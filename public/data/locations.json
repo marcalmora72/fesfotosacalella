@@ -1,0 +1,1050 @@
+{
+  "metadata": {
+    "project": "Fotofilm Calella 3D",
+    "version": "1.1.0",
+    "origin": {
+      "name": "Plaça de l'Església (Centre de referència)",
+      "lat": 41.61375,
+      "lon": 2.65833
+    },
+    "playableBoundsMeters": {
+      "minX": -1800,
+      "maxX": 1400,
+      "minZ": -1600,
+      "maxZ": 900
+    },
+    "attribution": [
+      "© OpenStreetMap contributors (ODbL v1.0)",
+      "Dirección General del Catastro (INSPIRE)",
+      "Institut Cartogràfic i Geològic de Catalunya - ICGC (CC BY 4.0)",
+      "Instituto Geográfico Nacional - IGN / CNIG (PNOA)",
+      "Pobles de Catalunya, Viquipèdia, Mapes de Patrimoni Cultural (DIBA)"
+    ]
+  },
+  "circuits": [
+    {
+      "id": "nucli_antic",
+      "name": "Nucli Antic i Places Històriques",
+      "badge": "Cronista del Nucli Antic"
+    },
+    {
+      "id": "modernisme_cultura",
+      "name": "Modernisme, Noucentisme i Equipaments Culturals",
+      "badge": "Especialista en Modernisme"
+    },
+    {
+      "id": "litoral_natura",
+      "name": "Litoral, Miradors i Entorn Natural",
+      "badge": "Vigilant del Litoral i del Far"
+    }
+  ],
+  "locations": [
+    {
+      "id": "esglesia_santa_maria",
+      "name": "Església de Santa Maria i Sant Nicolau i Portada dels Apòstols",
+      "circuit": "nucli_antic",
+      "address": "Plaça de l'Església, 25",
+      "lat": 41.61375,
+      "lon": 2.65833,
+      "elevationM": 9,
+      "style": "Neoclassicisme-barroc / Renaixement",
+      "era": "Segles XVI–XVIII",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "plujos",
+        "assolellat"
+      ],
+      "specialEvents": [
+        "reflex_paviment_pluja",
+        "detall_portada_apostols"
+      ],
+      "photoTips": "Fes servir el 24 mm per encabir tota la façana des de la plaça o el teleobjectiu per a les escultures de la Portada dels Apòstols."
+    },
+    {
+      "id": "can_salvador_placa",
+      "name": "Can Salvador de la Plaça (Biblioteca)",
+      "circuit": "nucli_antic",
+      "address": "Plaça de l'Ajuntament, 30",
+      "lat": 41.61335,
+      "lon": 2.65762,
+      "elevationM": 8,
+      "style": "Gòtic tardà / Obra popular",
+      "era": "Segles XIII–XVI",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [
+        "ambient_placa_ajuntament"
+      ],
+      "photoTips": "Cerca els finestrals gòtics i la vida quotidiana dels vianants a la plaça."
+    },
+    {
+      "id": "can_galceran",
+      "name": "Can Galceran (Can Giol)",
+      "circuit": "nucli_antic",
+      "address": "Plaça de l'Ajuntament, 16",
+      "lat": 41.61328,
+      "lon": 2.65675,
+      "elevationM": 8,
+      "style": "Gòtic tardà",
+      "era": "Segles XVI–XVII",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Observa la proporció de la façana històrica amb un objectiu de 50 mm."
+    },
+    {
+      "id": "can_basart",
+      "name": "Can Basart",
+      "circuit": "nucli_antic",
+      "address": "Plaça de l'Ajuntament, 5-6",
+      "lat": 41.6132,
+      "lon": 2.65728,
+      "elevationM": 8,
+      "style": "Obra popular",
+      "era": "Segle XIX",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "plujos"
+      ],
+      "specialEvents": [],
+      "photoTips": "Ideal per practicar la regla dels terços combinant façanes i terrasses de la plaça."
+    },
+    {
+      "id": "hostal_vell_can_saleta",
+      "name": "Hostal Vell (Can Saleta)",
+      "circuit": "nucli_antic",
+      "address": "Carrer de Sant Jaume, 225",
+      "lat": 41.615316,
+      "lon": 2.657851,
+      "elevationM": 12,
+      "style": "Obra popular",
+      "era": "Segle XVIII",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Antic edifici consistorial i hostal del Camí Ral; busca línies de fuga pel carrer."
+    },
+    {
+      "id": "capella_sant_elm",
+      "name": "Capella de Sant Elm (Sant Quirze i Santa Julita)",
+      "circuit": "nucli_antic",
+      "address": "Carrer de Francesc Bartrina, 18",
+      "lat": 41.61258,
+      "lon": 2.65813,
+      "elevationM": 7,
+      "style": "Gòtic-Renaixement",
+      "era": "Segle XV (1476)",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "plujos"
+      ],
+      "specialEvents": [
+        "silenci_carrer_estret"
+      ],
+      "photoTips": "Carrer estret: el gran angular de 24 mm ajuda a captar la portada i l'espadanya sense talls."
+    },
+    {
+      "id": "can_bartrina",
+      "name": "Can Bartrina",
+      "circuit": "nucli_antic",
+      "address": "Carrer de Francesc Bartrina, 18-20",
+      "lat": 41.61266,
+      "lon": 2.65807,
+      "elevationM": 7,
+      "style": "Gòtic / Obra popular",
+      "era": "Segle XIV",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Enquadra els elements medievals jugant amb l'ombra projectada al carrer estret."
+    },
+    {
+      "id": "finestral_can_llort",
+      "name": "Finestral gòtic de Can Llort",
+      "circuit": "nucli_antic",
+      "address": "Carrer de Francesc Bartrina, 21",
+      "lat": 41.61263,
+      "lon": 2.65798,
+      "elevationM": 7,
+      "style": "Gòtic tardà",
+      "era": "Segle XIV",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [
+        "detall_finestral_gotic"
+      ],
+      "photoTips": "Fes servir el teleobjectiu per omplir l'enquadrament amb la traceria del finestral gòtic."
+    },
+    {
+      "id": "can_rodona",
+      "name": "Can Rodona",
+      "circuit": "nucli_antic",
+      "address": "Carrer de Francesc Bartrina, 44",
+      "lat": 41.61318,
+      "lon": 2.65775,
+      "elevationM": 8,
+      "style": "Gòtic tardà / Obra popular",
+      "era": "Segle XVI",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Bona localització per practicar el contrapicat ajupit des de la vorera."
+    },
+    {
+      "id": "museu_arxiu_calella",
+      "name": "Museu-Arxiu Municipal Josep M. Codina i Bagué",
+      "circuit": "nucli_antic",
+      "address": "Carrer de les Escoles Pies, 36",
+      "lat": 41.61281,
+      "lon": 2.65732,
+      "elevationM": 7,
+      "style": "Obra popular / Modernisme",
+      "era": "Segle XVII",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Casal històric de tres plantes al cor del nucli antic."
+    },
+    {
+      "id": "can_mainegre",
+      "name": "Can Mainegre (Can Garriga)",
+      "circuit": "nucli_antic",
+      "address": "Carrer de la Bruguera, 2",
+      "lat": 41.614075,
+      "lon": 2.658867,
+      "elevationM": 9,
+      "style": "Obra popular",
+      "era": "Segles XVI–XVII",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Cantonada històrica ideal per a jocs de línies principals cap a un punt fort."
+    },
+    {
+      "id": "casa_marre",
+      "name": "Casa Marré",
+      "circuit": "nucli_antic",
+      "address": "Carrer del Raval, 19",
+      "lat": 41.61451,
+      "lon": 2.65825,
+      "elevationM": 10,
+      "style": "Noucentisme",
+      "era": "1941–1942",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Detalls noucentistes ben visibles amb llum lateral."
+    },
+    {
+      "id": "teatre_orfeo_calellenc",
+      "name": "Teatre de l'Orfeó Calellenc",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de l'Església, 249-251",
+      "lat": 41.61593,
+      "lon": 2.6656,
+      "elevationM": 8,
+      "style": "Eclecticisme / Noucentisme",
+      "era": "Segles XIX–XX",
+      "difficulty": 2,
+      "isHeroAsset": true,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "plujos"
+      ],
+      "specialEvents": [
+        "llums_façana_nit"
+      ],
+      "photoTips": "La façana il·luminada al capvespre i de nit destaca especialment després de la pluja."
+    },
+    {
+      "id": "fabrica_llobet_guri",
+      "name": "Fàbrica Llobet-Guri (Seu de Foto-Film Calella i Festimatge)",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Jaume, 139",
+      "lat": 41.61761,
+      "lon": 2.66137,
+      "elevationM": 14,
+      "style": "Monumentalisme academicista (Eusebi Bona)",
+      "era": "Segle XX",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "isHQ": true,
+      "exhibitionType": "festimatge",
+      "recommendedLenses": [
+        "24mm",
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol",
+        "plujos"
+      ],
+      "specialEvents": [
+        "taulell_encarregs",
+        "botiga_equipament",
+        "curs_fotografia",
+        "arxiu_anonim",
+        "mega_exposicio_festimatge",
+        "retrats_model_pati"
+      ],
+      "photoTips": "Punt d'entrada a Foto-Film Calella: consulta el curs d'enquadrament, equipa la càmera, entrega captures al taulell i visita la mega exposició interior del Festimatge. El pati i els arcs són ideals per a retrats amb 85 mm."
+    },
+    {
+      "id": "mercat_municipal",
+      "name": "Mercat Municipal i Torre d'aigua",
+      "circuit": "modernisme_cultura",
+      "address": "Plaça del Rei / Carrer de Sant Jaume, 88",
+      "lat": 41.6161,
+      "lon": 2.66021,
+      "elevationM": 12,
+      "style": "Noucentisme (Jeroni Martorell)",
+      "era": "Segle XX (1927)",
+      "difficulty": 2,
+      "isHeroAsset": true,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [
+        "fotos_grup_mercat",
+        "detall_torre_aigua"
+      ],
+      "photoTips": "Gran activitat de grups al matí; fes servir el teleobjectiu per a la torre d'aigua."
+    },
+    {
+      "id": "biblioteca_costa_fornaguera",
+      "name": "Antiga Biblioteca Popular Costa i Fornaguera",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Jaume, 151",
+      "lat": 41.61771,
+      "lon": 2.66225,
+      "elevationM": 14,
+      "style": "Noucentisme (Jeroni Martorell)",
+      "era": "Segle XX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Busca la simetria i l'harmonia noucentista de la façana."
+    },
+    {
+      "id": "escorxador_municipal",
+      "name": "Escorxador Municipal i Torre de l'Aigua",
+      "circuit": "modernisme_cultura",
+      "address": "Rierany d'en Valldenguli, 1",
+      "lat": 41.60985,
+      "lon": 2.6475,
+      "elevationM": 15,
+      "style": "Noucentisme (Jeroni Martorell)",
+      "era": "1927",
+      "difficulty": 3,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Allunyat del centre; la torre vertical funciona molt bé en enquadrament vertical (2:3)."
+    },
+    {
+      "id": "torre_macaya",
+      "name": "Torre Macaya (Can Lluís Macaya)",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer d'Anselm Clavé, 93-96",
+      "lat": 41.61333,
+      "lon": 2.66205,
+      "elevationM": 6,
+      "style": "Modernisme",
+      "era": "1888–1910",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Combina la façana modernista amb la vegetació de l'entorn."
+    },
+    {
+      "id": "els_filipinos",
+      "name": "Els Filipinos",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer d'Anselm Clavé, 86 / Jovara, 166",
+      "lat": 41.61351,
+      "lon": 2.661025,
+      "elevationM": 7,
+      "style": "Modernisme",
+      "era": "Segle XX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Ideal per a l'exercici de textures i obertures ornamentals."
+    },
+    {
+      "id": "cal_menuts",
+      "name": "Cal Menuts",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Jovara, 156",
+      "lat": 41.61334,
+      "lon": 2.66073,
+      "elevationM": 7,
+      "style": "Modernisme",
+      "era": "Final segle XIX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Façana estreta apta per a enquadrament vertical."
+    },
+    {
+      "id": "casa_sant_josep_16",
+      "name": "Casa del carrer Sant Josep, 16",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Josep, 16",
+      "lat": 41.61364,
+      "lon": 2.66129,
+      "elevationM": 7,
+      "style": "Modernisme",
+      "era": "1900",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Detalls modernistes del 1900 en un eix residencial tranquil."
+    },
+    {
+      "id": "ca_aleix_serra",
+      "name": "Ca l'Aleix Serra",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de l'Església, 139",
+      "lat": 41.6147,
+      "lon": 2.66208,
+      "elevationM": 8,
+      "style": "Modernisme",
+      "era": "Final segle XIX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "plujos"
+      ],
+      "specialEvents": [],
+      "photoTips": "Eix comercial animat; busca reflexos d'aparadors per a la prova Autoinclou-te."
+    },
+    {
+      "id": "can_dalmau",
+      "name": "Can Dalmau",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Pere, 1-15",
+      "lat": 41.61413,
+      "lon": 2.66313,
+      "elevationM": 6,
+      "style": "Noucentisme",
+      "era": "1920",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Edifici cantoner prop del front marítim."
+    },
+    {
+      "id": "convent_sant_agusti",
+      "name": "Convent de Sant Agustí",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Balmes, 152",
+      "lat": 41.62036,
+      "lon": 2.66657,
+      "elevationM": 15,
+      "style": "Barroc",
+      "era": "Segle XVIII",
+      "difficulty": 3,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Sector nord-est de Calella; aporta valor de novetat per llunyania."
+    },
+    {
+      "id": "escola_lestonnac",
+      "name": "Companyia de Maria (Escola Lestonnac)",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Pere, 12",
+      "lat": 41.61678,
+      "lon": 2.66194,
+      "elevationM": 11,
+      "style": "Historicisme",
+      "era": "Segle XIX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Conjunt escolar històric de gran volum."
+    },
+    {
+      "id": "capelleta_can_quadras",
+      "name": "Capelleta neogòtica de Can Quadras",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer Romaní, 26 - Carrer de l'Església, 20",
+      "lat": 41.61339,
+      "lon": 2.65825,
+      "elevationM": 8,
+      "style": "Modernisme / Neogòtic",
+      "era": "Segle XIX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Element petit de façana: exigeix acostar-s'hi o fer servir el teleobjectiu per omplir el quadre."
+    },
+    {
+      "id": "far_de_calella",
+      "name": "Far de Calella (Far del Capaspre)",
+      "circuit": "litoral_natura",
+      "address": "Capaspre (Mirador est-sud)",
+      "lat": 41.60807,
+      "lon": 2.64642,
+      "elevationM": 50,
+      "style": "Obra popular / Enginyeria marítima",
+      "era": "Segle XIX (1859)",
+      "difficulty": 4,
+      "isHeroAsset": true,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "85mm",
+        "200mm"
+      ],
+      "recommendedLight": [
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol",
+        "plujos"
+      ],
+      "specialEvents": [
+        "feix_lluminos_nocturn",
+        "marcatge_mirador_360"
+      ],
+      "photoTips": "Punt elevat ideal per escanejar la ciutat amb teleobjectiu i capturar el feix giratori de nit."
+    },
+    {
+      "id": "les_torretes",
+      "name": "Les Torretes (Torres de Telegrafia Òptica)",
+      "circuit": "litoral_natura",
+      "address": "Cim del Capaspre",
+      "lat": 41.60783,
+      "lon": 2.64181,
+      "elevationM": 72,
+      "style": "Obra popular / Militar",
+      "era": "Segle XIX",
+      "difficulty": 5,
+      "isHeroAsset": true,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "200mm"
+      ],
+      "recommendedLight": [
+        "capvespre",
+        "dia"
+      ],
+      "recommendedWeather": [
+        "nuvol",
+        "assolellat"
+      ],
+      "specialEvents": [
+        "concurs_torretes",
+        "marcatge_mirador_360"
+      ],
+      "photoTips": "Màxima dificultat d'accés i vistes panoràmiques. Punt clau per al Concurs Torretes i contrallums."
+    },
+    {
+      "id": "passeig_manuel_puigvert",
+      "name": "Passeig de Mar Manuel Puigvert (Seu de La Fira)",
+      "circuit": "litoral_natura",
+      "address": "Passeig de Mar Manuel Puigvert",
+      "lat": 41.61319,
+      "lon": 2.66256,
+      "elevationM": 3,
+      "style": "Noucentisme (Jeroni Martorell)",
+      "era": "1911–1929",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "isHQ": false,
+      "exhibitionType": "la_fira",
+      "recommendedLenses": [
+        "24mm",
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "plujos"
+      ],
+      "specialEvents": [
+        "exposicio_la_fira",
+        "pas_tren_r1",
+        "impacte_viu_npcs"
+      ],
+      "photoTips": "Acull els panells de La Fira. Aprofita els plataners com a marc natural i espera el pas del tren R1."
+    },
+    {
+      "id": "platja_gran_caseta_barques",
+      "name": "Platja Gran i Caseta de treure barques",
+      "circuit": "litoral_natura",
+      "address": "Passeig Manuel Puigvert / Platja Gran",
+      "lat": 41.6132,
+      "lon": 2.66366,
+      "elevationM": 1,
+      "style": "Patrimoni mariner",
+      "era": "1918",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [
+        "banyistes_estiu",
+        "reflex_mar"
+      ],
+      "photoTips": "Fes servir la Caseta de 1918 per practicar la recerca de l'horitzó i composició minimalista."
+    },
+    {
+      "id": "platja_les_roques",
+      "name": "Platja de les Roques (Roca Grossa i la Vinyeta)",
+      "circuit": "litoral_natura",
+      "address": "Sud de Calella, sota el Far",
+      "lat": 41.60695,
+      "lon": 2.6461,
+      "elevationM": 2,
+      "style": "Entorn natural litoral",
+      "era": "Natural",
+      "difficulty": 4,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "capvespre",
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [
+        "llarga_exposicio_aigua"
+      ],
+      "photoTips": "Fes servir velocitat d'obturació lenta (1 s – 4 s) amb Rèflex per suavitzar el moviment de les onades entre les roques."
+    },
+    {
+      "id": "parc_dalmau",
+      "name": "Parc Dalmau",
+      "circuit": "litoral_natura",
+      "address": "Carrer de Sant Jaume, 269",
+      "lat": 41.61746,
+      "lon": 2.6588,
+      "elevationM": 28,
+      "style": "Noucentisme / Bosc mediterrani (18 ha)",
+      "era": "1925",
+      "difficulty": 3,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [
+        "marcs_naturals_pins"
+      ],
+      "photoTips": "Ideal per a l'exercici d'emmarcar escenes entre pins i branques i buscar profunditat."
+    },
+    {
+      "id": "refugi_antiaeri_parc_dalmau",
+      "name": "Refugi Antiaeri del Parc Dalmau",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau (accés inferior)",
+      "lat": 41.61718,
+      "lon": 2.65948,
+      "elevationM": 22,
+      "style": "Patrimoni històric (Guerra Civil)",
+      "era": "1937–1938",
+      "difficulty": 3,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol",
+        "plujos"
+      ],
+      "specialEvents": [],
+      "photoTips": "Exigeix càmera lluminosa o ISO alt per captar la galeria sense soroll excessiu."
+    },
+    {
+      "id": "mas_salvador_capaspre",
+      "name": "Mas Salvador de Capaspre",
+      "circuit": "litoral_natura",
+      "address": "Carretera d'Hortsavinyà",
+      "lat": 41.6254,
+      "lon": 2.64378,
+      "elevationM": 68,
+      "style": "Masia gòtica",
+      "era": "Segle XVI",
+      "difficulty": 5,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Localització perifèrica de màxima recompensa per dificultat d'accés."
+    }
+  ]
+}

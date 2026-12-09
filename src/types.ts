@@ -1,0 +1,226 @@
+export type CircuitId = 'nucli_antic' | 'modernisme_cultura' | 'litoral_natura';
+
+export type LensId = '24mm' | '50mm' | '85mm' | '200mm';
+
+export type CameraTierId = 'mobil_basic' | 'compacta_bridge' | 'reflex_mirrorless';
+
+export type CameraViewMode = 'third_person' | 'first_person';
+
+export type SeasonType = 'primavera' | 'estiu' | 'tardor' | 'hivern';
+
+export type TimeOfDay = 'dia' | 'capvespre' | 'nit';
+
+export type WeatherType =
+  | 'assolellat'
+  | 'nuvol'
+  | 'plujos'
+  | 'temporal_llevant'
+  | 'boira_matinal';
+
+export type QualityPreset = 'normal' | 'low-poly';
+
+export type PersonCategory = 'cap' | 'gent_fons' | 'grup' | 'model_retrat';
+
+export type LivingSubjectType =
+  | 'aus'
+  | 'animals_marins'
+  | 'cursa_ciclista'
+  | 'triatlo'
+  | 'esports_platja'
+  | 'sardanes'
+  | 'geganters'
+  | 'rua_carnaval'
+  | 'focs_artificials'
+  | 'tirada_xarxa';
+
+export type ExhibitionType = 'la_fira' | 'festimatge' | null;
+
+export type CompositionGuide = 'none' | 'thirds' | 'golden' | 'dynamic_symmetry' | 'horizon';
+
+export type HairStyle = 'curt' | 'llarg' | 'recollit' | 'rapat';
+
+export type HatStyle = 'cap' | 'gorra' | 'barret_sol' | 'boina';
+
+export type GlassesStyle = 'cap' | 'ulleres_vista' | 'ulleres_sol';
+
+export type AvatarPose = 'neutre' | 'somriure' | 'pensatiu' | 'salutacio';
+
+export type CameraFinish =
+  | 'negre_classic'
+  | 'plata_retro'
+  | 'titani_pro'
+  | 'edicio_festimatge';
+
+export type CameraAccessory = 'cap' | 'para_sol' | 'flash_extern' | 'tripode_plegat';
+
+export type OpticalFilterType =
+  | 'cap'
+  | 'uv_protector'
+  | 'polaritzador_cpl'
+  | 'nd_densitat_neutra'
+  | 'difusor_cinematografic';
+
+export type LensRingColor = 'negre_mate' | 'daurat' | 'vermell' | 'blau_mar';
+
+export interface CharacterCustomization {
+  skinTone: string;
+  hairStyle: HairStyle;
+  hairColor: string;
+  jacketColor: string;
+  pantsColor: string;
+  hat: HatStyle;
+  glasses: GlassesStyle;
+  hasBackpack: boolean;
+  strapColor: string;
+  pose: AvatarPose;
+}
+
+export interface GearCustomization {
+  cameraFinish: CameraFinish;
+  gripColor: string;
+  accessory: CameraAccessory;
+  opticalFilter: OpticalFilterType;
+  lensRing: LensRingColor;
+  reticleColor: string;
+}
+
+export type CompetitionType =
+  | 'arxiu_general'
+  | 'lliga_forania'
+  | 'concurs_carpinell'
+  | 'concurs_torretes'
+  | 'la_fira'
+  | 'festimatge'
+  | 'lliga_social';
+
+export type BadgeId =
+  | 'emblema_bronze'
+  | 'emblema_plata'
+  | 'emblema_or'
+  | 'mestre_fotograf'
+  | 'ull_unic'
+  | 'purista'
+  | 'mes_votat'
+  | 'cronista_nucli_antic'
+  | 'especialista_modernisme'
+  | 'vigilant_litoral_far'
+  | 'cacador_r1'
+  | 'diploma_enquadrament'
+  | 'observador_natura'
+  | 'cronista_esportiu'
+  | 'cultura_popular'
+  | 'mestre_focs'
+  | 'sortida_en_grup'
+  | 'foto_de_grup';
+
+export interface GeoCoord {
+  lat: number;
+  lon: number;
+}
+
+export interface LocalPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface PlayableBounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export interface CalellaLocation {
+  id: string;
+  name: string;
+  circuit: CircuitId;
+  address: string;
+  lat: number;
+  lon: number;
+  elevationM: number;
+  style: string;
+  era: string;
+  difficulty: 1 | 2 | 3 | 4 | 5;
+  isHeroAsset: boolean;
+  isHQ: boolean;
+  exhibitionType: ExhibitionType;
+  recommendedLenses: LensId[];
+  recommendedLight: TimeOfDay[];
+  recommendedWeather: WeatherType[];
+  specialEvents: string[];
+  photoTips: string;
+}
+
+export interface LocationsCatalog {
+  metadata: {
+    project: string;
+    version: string;
+    origin: {
+      name: string;
+      lat: number;
+      lon: number;
+    };
+    playableBoundsMeters: PlayableBounds;
+    attribution: string[];
+  };
+  circuits: {
+    id: CircuitId;
+    name: string;
+    badge: string;
+  }[];
+  locations: CalellaLocation[];
+}
+
+export interface ExposureSettings {
+  shutterSpeedSec: number; // e.g. 1/2000 = 0.0005 up to 6.0
+  aperture: number; // e.g. 2.8, 5.6, 11
+  iso: number; // e.g. 100, 400, 1600, 3200
+  focusDistanceM: number;
+}
+
+export interface PhotoMetadata {
+  id: string;
+  dataUrl: string;
+  timestamp: number;
+  locationId: string | null;
+  locationName: string;
+  geoCoord: GeoCoord;
+  osmUrl: string;
+  cameraPosition: LocalPosition;
+  cameraRotationY: number;
+  cameraTier: CameraTierId;
+  lens: LensId;
+  exposure: ExposureSettings;
+  season: SeasonType;
+  timeOfDay: TimeOfDay;
+  weather: WeatherType;
+  isEdited: boolean; // false = Original (higher ticket value), true = Retocada
+  personCategory: PersonCategory;
+  livingSubjects?: LivingSubjectType[];
+  groupMemberCount?: number;
+  isGroupPhoto?: boolean;
+  groupCompanionAliases?: string[];
+  opticalFilter?: OpticalFilterType;
+  cameraFinish?: CameraFinish;
+  competition?: CompetitionType;
+  courseExerciseId?: number;
+  ticketValue: number;
+  communityStarsAvg?: number;
+  communityVotesCount?: number;
+}
+
+export interface PlayerProfile {
+  isMember: boolean; // Carnet de soci de Fotofilm Calella
+  tickets: number;
+  deliveredPhotosCount: number;
+  unlockedCameras: CameraTierId[];
+  unlockedLenses: LensId[];
+  unlockedGuides: CompositionGuide[];
+  unlockedCosmetics: string[];
+  badges: BadgeId[];
+  completedCourseExercises: number[];
+  godModeUnlocked: boolean;
+  character: CharacterCustomization;
+  gear: GearCustomization;
+}
