@@ -3305,7 +3305,6 @@ create policy "Insercio publica" on public.community_locations for insert with c
               method: `POST`,
               headers: {
                 apikey: appState.supabaseKey,
-                Authorization: `Bearer ${appState.supabaseKey}`,
                 'Content-Type': pendingUploadFile.type || `image/jpeg`,
                 'x-upsert': `true`
               },
@@ -3335,7 +3334,6 @@ create policy "Insercio publica" on public.community_locations for insert with c
             method: `POST`,
             headers: {
               apikey: appState.supabaseKey,
-              Authorization: `Bearer ${appState.supabaseKey}`,
               'Content-Type': `application/json`,
               Prefer: `return=representation`
             },
@@ -3454,7 +3452,6 @@ create policy "Insercio publica" on public.community_locations for insert with c
         const res = await fetch(endpoint, {
           headers: {
             apikey: appState.supabaseKey,
-            Authorization: `Bearer ${appState.supabaseKey}`
           }
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
