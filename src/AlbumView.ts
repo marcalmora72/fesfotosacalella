@@ -1,16 +1,21 @@
 import * as THREE from 'three';
 import type { PhotoMetadata } from './types';
+import { loadPhotoList, savePhotoList } from './PhotoStore';
 
 const STORAGE_KEY = 'fotofilm_calella_album_v1';
+const MAX_ALBUM_PHOTOS = 200;
 
 export class AlbumView {
   private photos: PhotoMetadata[] = [];
+  /** Es resol quan l'àlbum desat (IndexedDB) ja s'ha carregat. */
+  readonly ready: Promise<void>;
 
   constructor() {
-    this.loadFromStorage();
+    this.ready = this.loadFromStorage();
   }
 
   addPhoto(photo: PhotoMetadata): void {
+    this.photos = this.photos.filter((p) => p.id !== photo.id);
     this.photos.unshift(photo);
     this.saveToStorage();
   }
@@ -96,22 +101,14 @@ export class AlbumView {
     });
   }
 
-  private loadFromStorage(): void {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        this.photos = JSON.parse(raw) as PhotoMetadata[];
-      }
-    } catch {
-      this.photos = [];
-    }
+  private async loadFromStorage(): Promise<void> {
+    const stored = await loadPhotoList(STORAGE_KEY);
+    // Conserva les fotos afegides abans que acabés la càrrega asíncrona.
+    const ids = new Set(this.photos.map((p) => p.id));
+    this.photos = [...this.photos, ...stored.filter((p) => !ids.has(p.id))];
   }
 
   private saveToStorage(): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.photos.slice(0, 60)));
-    } catch {
-      // Ignora si s'omple el LocalStorage
-    }
+    void this.ready.then(() => savePhotoList(STORAGE_KEY, this.photos.slice(0, MAX_ALBUM_PHOTOS)));
   }
 }
