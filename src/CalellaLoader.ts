@@ -10,6 +10,24 @@ import type {
 } from './types';
 
 const EARTH_RADIUS_M = 6_378_137;
+
+/** Metadades del nivell generades per blender/build_calella_level.py (public/models/calella_level.json). */
+export interface CalellaLevelData {
+  version: number;
+  seaLevel: number;
+  terrain: { url: string; x0: number; z0: number; cell: number; nx: number; nz: number };
+  collision: { url: string; x0: number; z0: number; cell: number; nx: number; nz: number };
+  /** Eix de la via R1 (x, y, z en metres locals Three.js), de sud-oest a nord-est. */
+  railPath: [number, number, number][];
+  /** Línia de costa (x, z), de sud-oest a nord-est; el mar queda a +z. */
+  coastline: [number, number][];
+}
+
+/** Consulta del món per al jugador: alçada del terra i obstacles (edificis, mar). */
+export interface WorldQuery {
+  getGroundHeight(x: number, z: number): number;
+  isBlocked(x: number, z: number): boolean;
+}
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 
@@ -19,7 +37,7 @@ export function buildOpenStreetMapUrl(lat: number, lon: number, zoom = 18): stri
   return `https://www.openstreetmap.org/?mlat=${latStr}&mlon=${lonStr}#map=${zoom}/${latStr}/${lonStr}`;
 }
 
-export class CalellaLoader {
+export class CalellaLoader implements WorldQuery {
   private readonly scene: THREE.Scene;
   private readonly gltfLoader: GLTFLoader;
   private readonly dracoLoader: DRACOLoader;
@@ -33,6 +51,10 @@ export class CalellaLoader {
   };
   private locations: CalellaLocation[] = [];
   private poiMarkersGroup = new THREE.Group();
+  private levelData: CalellaLevelData | null = null;
+  private terrainHeights: Int16Array | null = null;
+  private collisionBits: Uint8Array | null = null;
+  private cityMesh: THREE.Group | null = null;
 
   constructor(scene: THREE.Scene, dracoDecoderPath = import.meta.env.BASE_URL + 'draco/') {
     this.scene = scene;
@@ -79,12 +101,136 @@ export class CalellaLoader {
             }
           });
           this.scene.add(city);
+          this.cityMesh = city;
           resolve(city);
         },
         undefined,
         (error) => reject(error)
       );
     });
+  }
+
+  /**
+   * Carrega les dades de joc del nivell (alçades del terreny, col·lisions, via R1 i costa).
+   * Si no hi són, el món continua pla (alçada 0) i sense obstacles.
+   */
+  async loadLevelData(baseUrl = import.meta.env.BASE_URL + 'models/'): Promise<CalellaLevelData> {
+    const metaRes = await fetch(baseUrl + 'calella_level.json');
+    if (!metaRes.ok) throw new Error(`No s'ha pogut carregar calella_level.json (${metaRes.status})`);
+    const meta: CalellaLevelData = await metaRes.json();
+    const [terrainBuf, collisionBuf] = await Promise.all([
+      fetch(baseUrl + meta.terrain.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(meta.terrain.url)))),
+      fetch(baseUrl + meta.collision.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(meta.collision.url)))),
+    ]);
+    this.terrainHeights = new Int16Array(terrainBuf);
+    this.collisionBits = new Uint8Array(collisionBuf);
+    this.levelData = meta;
+    this.placePoiMarkersOnTerrain();
+    return meta;
+  }
+
+  hasCityMesh(): boolean {
+    return this.cityMesh !== null;
+  }
+
+  getLevelData(): CalellaLevelData | null {
+    return this.levelData;
+  }
+
+  /**
+   * Alçada del terreny (m) a la posició local (x, z). Interpola exactament sobre els mateixos
+   * triangles que la malla exportada des de Blender (diagonal sud-oest → nord-est de cada cel·la).
+   */
+  getGroundHeight(x: number, z: number): number {
+    const t = this.levelData?.terrain;
+    const h = this.terrainHeights;
+    if (!t || !h) return 0;
+    const fx = (x - t.x0) / t.cell;
+    // Files de la graella de Blender (de sud a nord): j = (nz - 1) - fila Three.js
+    const fy = (t.nz - 1) - (z - t.z0) / t.cell;
+    const i = Math.min(Math.max(Math.floor(fx), 0), t.nx - 2);
+    const j = Math.min(Math.max(Math.floor(fy), 0), t.nz - 2);
+    const u = THREE.MathUtils.clamp(fx - i, 0, 1);
+    const v = THREE.MathUtils.clamp(fy - j, 0, 1);
+    const at = (ii: number, jj: number) => h[(t.nz - 1 - jj) * t.nx + ii] / 100;
+    const h00 = at(i, j);
+    const h10 = at(i + 1, j);
+    const h01 = at(i, j + 1);
+    const h11 = at(i + 1, j + 1);
+    const ground = u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + v * (h01 - h00) + u * (h11 - h01);
+    return Math.max(ground, this.levelData?.seaLevel ?? 0);
+  }
+
+  /** Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara de 2 m). */
+  isBlocked(x: number, z: number): boolean {
+    const c = this.levelData?.collision;
+    const bits = this.collisionBits;
+    if (!c || !bits) return false;
+    const col = Math.floor((x - c.x0) / c.cell);
+    const row = Math.floor((z - c.z0) / c.cell);
+    if (col < 0 || row < 0 || col >= c.nx || row >= c.nz) return true;
+    const idx = row * c.nx + col;
+    return ((bits[idx >> 3] >> (idx & 7)) & 1) === 1;
+  }
+
+  /**
+   * Col·loca un punt (p. ex. l'aparició del jugador) al lloc lliure més proper i a l'alçada
+   * del terreny. Retorna el mateix vector modificat. `eyeHeight` s'afegeix a la y.
+   */
+  snapToFreeGround(pos: THREE.Vector3, eyeHeight = 1.7, maxRadius = 80): THREE.Vector3 {
+    if (!this.levelData) return pos;
+    if (!this.isOpenArea(pos.x, pos.z)) {
+      search: for (let r = 2; r <= maxRadius; r += 2) {
+        const steps = Math.max(8, Math.round((2 * Math.PI * r) / 2));
+        for (let k = 0; k < steps; k++) {
+          const a = (k / steps) * Math.PI * 2;
+          const x = pos.x + Math.cos(a) * r;
+          const z = pos.z + Math.sin(a) * r;
+          if (this.isOpenArea(x, z)) {
+            pos.x = x;
+            pos.z = z;
+            break search;
+          }
+        }
+      }
+    }
+    pos.y = this.getGroundHeight(pos.x, pos.z) + eyeHeight;
+    return pos;
+  }
+
+  /**
+   * Cert si (x, z) és lliure i connecta amb una zona prou gran (carrers), no amb un pati tancat.
+   * Fa un recorregut en amplada limitat sobre la màscara de col·lisions.
+   */
+  private isOpenArea(x: number, z: number, minCells = 4000): boolean {
+    const c = this.levelData?.collision;
+    if (!c || this.isBlocked(x, z)) return false;
+    const startCol = Math.floor((x - c.x0) / c.cell);
+    const startRow = Math.floor((z - c.z0) / c.cell);
+    const seen = new Set<number>([startRow * c.nx + startCol]);
+    const queue = [startRow * c.nx + startCol];
+    for (let qi = 0; qi < queue.length && seen.size < minCells; qi++) {
+      const idx = queue[qi];
+      const row = Math.floor(idx / c.nx);
+      const col = idx % c.nx;
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const r2 = row + dr;
+        const c2 = col + dc;
+        if (r2 < 0 || c2 < 0 || r2 >= c.nz || c2 >= c.nx) continue;
+        const n = r2 * c.nx + c2;
+        if (seen.has(n)) continue;
+        if (((this.collisionBits![n >> 3] >> (n & 7)) & 1) === 1) continue;
+        seen.add(n);
+        queue.push(n);
+      }
+    }
+    return seen.size >= minCells;
+  }
+
+  private placePoiMarkersOnTerrain(): void {
+    for (const marker of this.poiMarkersGroup.children) {
+      marker.position.y = this.getGroundHeight(marker.position.x, marker.position.z) + 14;
+    }
   }
 
   /**

@@ -1,0 +1,1136 @@
+"""
+build_calella_level.py — Genera el nivell 3D de Calella (low-poly càlid) amb Blender.
+
+Execució (Blender headless o Blender com a mòdul Python):
+
+    blender --background --python blender/build_calella_level.py
+    # o bé, amb `pip install bpy shapely pillow numpy`:
+    python blender/build_calella_level.py
+
+Després cal comprimir amb Draco (el mòdul `bpy` de PyPI no porta Draco):
+
+    npx @gltf-transform/cli draco blender/export/calella_base_raw.glb public/models/calella_base.glb
+
+o simplement `npm run build:level` (fa els dos passos).
+
+Fonts de dades (blender/data/):
+  * calella_osm.osm            — extracció d'OpenStreetMap (© OpenStreetMap contributors, ODbL)
+  * buildings_mapa1..4.geojson — edificis amb plantes de la zona de Garbí / Far (OSM)
+  * public/data/locations.json — catàleg de localitzacions (alçades de referència)
+
+Sortides:
+  * blender/export/calella_base_raw.glb  (sense comprimir)
+  * public/models/calella_level.json     (metadades: graella del terreny, col·lisions, via R1, costa)
+  * public/models/calella_terrain.bin    (alçades Int16 en cm)
+  * public/models/calella_collision.bin  (màscara de bits d'edificis i mar)
+
+Convencions: Blender X = Est, Y = Nord, Z = amunt. A Three.js (glTF Y-up): x = X, y = Z, z = -Y,
+que coincideix amb CalellaLoader.latLonToLocal (+X Est, -Z Nord). Origen: Plaça de l'Església.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import random
+import struct
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import numpy as np
+import shapely
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon
+from shapely.ops import linemerge, polygonize, unary_union
+from shapely.strtree import STRtree
+
+import bpy
+
+# ---------------------------------------------------------------------------
+# Rutes i configuració
+# ---------------------------------------------------------------------------
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "blender" / "data"
+EXPORT_DIR = ROOT / "blender" / "export"
+PUBLIC_MODELS = ROOT / "public" / "models"
+EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+PUBLIC_MODELS.mkdir(parents=True, exist_ok=True)
+
+ORIGIN_LAT, ORIGIN_LON = 41.61375, 2.65833
+EARTH_R = 6_378_137.0
+COS0 = math.cos(math.radians(ORIGIN_LAT))
+
+# Àrea del terreny (metres Blender: X est, Y nord)
+T_MINX, T_MAXX = -2000.0, 1650.0
+T_MINY, T_MAXY = -1200.0, 1800.0
+T_CELL = 15.0
+
+COLL_CELL = 2.0           # resolució de la màscara de col·lisions
+BUILDING_SINK_Z = -1.5    # enfonsar base d'edificis (pendents)
+FLOOR_H = 3.1
+TILE = 1250.0             # mida dels blocs (frustum culling + precisió Draco)
+
+rng = random.Random(1918)  # any de la Caseta de treure barques :)
+
+
+def ll2xy(lat: float, lon: float) -> tuple[float, float]:
+    return (math.radians(lon - ORIGIN_LON) * EARTH_R * COS0, math.radians(lat - ORIGIN_LAT) * EARTH_R)
+
+
+def srgb2lin(c: float) -> float:
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def smoothstep(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+# ---------------------------------------------------------------------------
+# Paleta (sRGB) — estil low-poly càlid de les imatges de referència
+# ---------------------------------------------------------------------------
+PALETTE = {
+    "Facana_Crema": ((0.95, 0.88, 0.74), 0.9, True),
+    "Facana_Ocre": ((0.93, 0.76, 0.55), 0.9, True),
+    "Facana_Rosa": ((0.94, 0.80, 0.70), 0.9, True),
+    "Facana_Blanc": ((0.97, 0.95, 0.90), 0.9, True),
+    "Pedra_Esglesia": ((0.86, 0.76, 0.60), 0.9, False),
+    "Teula": ((0.80, 0.42, 0.25), 0.85, False),
+    "Terrat": ((0.84, 0.79, 0.70), 0.95, False),
+    "Asfalt": ((0.40, 0.38, 0.38), 0.95, False),
+    "Paviment": ((0.78, 0.72, 0.66), 0.9, False),
+    "Cami_Terra": ((0.76, 0.63, 0.46), 1.0, False),
+    "Sorra": ((0.97, 0.85, 0.58), 1.0, False),
+    "Terra_Urbana": ((0.72, 0.66, 0.55), 1.0, False),
+    "Gespa": ((0.52, 0.62, 0.33), 1.0, False),
+    "Herba_Seca": ((0.66, 0.66, 0.40), 1.0, False),
+    "Roca": ((0.60, 0.46, 0.36), 1.0, False),
+    "Balast": ((0.44, 0.39, 0.36), 1.0, False),
+    "Rail": ((0.36, 0.33, 0.32), 0.5, False),
+    "Mar": ((0.20, 0.63, 0.68), 0.15, False),
+    "Escuma": ((0.96, 0.98, 0.98), 0.6, False),
+    "Tronc": ((0.50, 0.38, 0.27), 1.0, False),
+    "Fulla_Platan": ((0.50, 0.60, 0.28), 1.0, False),
+    "Fulla_Pi": ((0.30, 0.45, 0.25), 1.0, False),
+    "Far_Blanc": ((0.97, 0.96, 0.93), 0.7, False),
+    "Metall_Fosc": ((0.24, 0.24, 0.26), 0.5, False),
+    "Maó": ((0.70, 0.38, 0.27), 0.95, False),
+    "Llum_Calida": ((1.00, 0.86, 0.55), 0.3, False),
+}
+EMISSIVE = {"Llum_Calida": 2.0}
+FACADE_MATS = ["Facana_Crema", "Facana_Ocre", "Facana_Rosa", "Facana_Blanc"]
+
+
+# ---------------------------------------------------------------------------
+# Constructor de malles agregades (per material i per bloc)
+# ---------------------------------------------------------------------------
+class MeshBucket:
+    def __init__(self):
+        self.verts: list[tuple[float, float, float]] = []
+        self.faces: list[tuple[int, ...]] = []
+        self.uvs: list[list[tuple[float, float]] | None] = []
+
+    def add_face(self, pts, uv=None):
+        base = len(self.verts)
+        self.verts.extend(pts)
+        self.faces.append(tuple(range(base, base + len(pts))))
+        self.uvs.append(uv)
+
+
+BUCKETS: dict[tuple[str, int, int], MeshBucket] = {}
+
+
+def bucket(mat: str, x: float, y: float) -> MeshBucket:
+    key = (mat, int(math.floor((x - T_MINX) / TILE)), int(math.floor((y - T_MINY) / TILE)))
+    b = BUCKETS.get(key)
+    if b is None:
+        b = BUCKETS[key] = MeshBucket()
+    return b
+
+
+def add_face(mat, pts, uv=None):
+    cx = sum(p[0] for p in pts) / len(pts)
+    cy = sum(p[1] for p in pts) / len(pts)
+    bucket(mat, cx, cy).add_face(pts, uv)
+
+
+# ---------------------------------------------------------------------------
+# Lectura OSM
+# ---------------------------------------------------------------------------
+print("[1/9] Llegint OpenStreetMap…")
+osm = ET.parse(DATA / "calella_osm.osm").getroot()
+NODES = {n.get("id"): ll2xy(float(n.get("lat")), float(n.get("lon"))) for n in osm.findall("node")}
+WAYS = {}
+for w in osm.findall("way"):
+    tags = {t.get("k"): t.get("v") for t in w.findall("tag")}
+    pts = [NODES[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in NODES]
+    WAYS[w.get("id")] = (tags, pts)
+RELS = []
+for r in osm.findall("relation"):
+    tags = {t.get("k"): t.get("v") for t in r.findall("tag")}
+    members = [(m.get("type"), m.get("ref"), m.get("role")) for m in r.findall("member")]
+    RELS.append((tags, members))
+
+
+def rel_lines(tags_match, role="outer"):
+    out = []
+    for tags, members in RELS:
+        if tags_match(tags):
+            lines = [LineString(WAYS[ref][1]) for t, ref, rl in members
+                     if t == "way" and ref in WAYS and rl == role and len(WAYS[ref][1]) > 1]
+            out.append((tags, lines))
+    return out
+
+
+def rel_polys(tags_match):
+    """Polígons de relacions multipolygon (outer menys inner: patis interiors)."""
+    polys = []
+    inners_by_tags = {id(t): ls for t, ls in rel_lines(tags_match, role="inner")}
+    for tags, lines in rel_lines(tags_match):
+        merged = linemerge(lines) if lines else None
+        if merged is None:
+            continue
+        holes = list(polygonize(linemerge(inners_by_tags.get(id(tags), [])))) if inners_by_tags.get(id(tags)) else []
+        for p in polygonize(merged):
+            for h in holes:
+                if p.contains(h.representative_point()):
+                    p = p.difference(h)
+            if p.is_valid and p.area > 20 and p.geom_type == "Polygon":
+                polys.append((tags, p))
+    return polys
+
+
+def way_polys(tags_match):
+    out = []
+    for wid, (tags, pts) in WAYS.items():
+        if tags_match(tags) and len(pts) >= 4 and pts[0] == pts[-1]:
+            p = Polygon(pts)
+            if not p.is_valid:
+                p = p.buffer(0)
+            if p.area > 4:
+                out.append((tags, p))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Costa, via del tren i platja
+# ---------------------------------------------------------------------------
+print("[2/9] Costa, via R1 i platja…")
+rail_rel = rel_lines(lambda t: t.get("landuse") == "railway")
+corr_lines = sorted([l for _, ls in rail_rel for l in ls], key=lambda l: -l.length)[:2]
+corr_a, corr_b = corr_lines
+if corr_a.coords[0][0] > corr_a.coords[-1][0]:
+    corr_a = LineString(list(corr_a.coords)[::-1])
+if corr_b.coords[0][0] > corr_b.coords[-1][0]:
+    corr_b = LineString(list(corr_b.coords)[::-1])
+
+# Centre de la via: punts mitjos entre les dues vores del corredor ferroviari
+rail_center = []
+for d in np.arange(0, corr_a.length, 6.0):
+    pa = corr_a.interpolate(d)
+    pb = corr_b.interpolate(corr_b.project(pa))
+    rail_center.append(((pa.x + pb.x) / 2, (pa.y + pb.y) / 2))
+rail_center = LineString(rail_center).simplify(0.8)
+rail_center = LineString([c for c in rail_center.coords if T_MINX + 50 < c[0] < T_MAXX - 30])
+
+# Platja Gran: línia de mar (la més allunyada de la via); Garbí: vora de terra desplaçada cap al mar
+beach_rels = rel_lines(lambda t: t.get("natural") == "beach")
+pg_lines = [l for t, ls in beach_rels if "Gran" in t.get("name", "") for l in ls if len(l.coords) > 5]
+pg_sea = max(pg_lines, key=lambda l: l.centroid.distance(rail_center))
+garbi = [l for t, ls in beach_rels if "Garb" in t.get("name", "") for l in ls if len(l.coords) > 5][0]
+
+
+def oriented(line: LineString) -> LineString:
+    return line if line.coords[0][0] < line.coords[-1][0] else LineString(list(line.coords)[::-1])
+
+
+pg_sea = oriented(pg_sea)
+garbi = oriented(garbi)
+garbi_sea = garbi.offset_curve(-30.0)  # dreta de la línia (SW→NE) = mar
+if garbi_sea.centroid.distance(rail_center) < garbi.centroid.distance(rail_center):
+    garbi_sea = garbi.offset_curve(30.0)
+garbi_sea = oriented(garbi_sea)
+
+coast_pts = [
+    (-2400, -1330), (-1900, -1130), (-1600, -1010), (-1380, -925), (-1200, -860), (-1090, -820),
+    (-1035, -790), (-1005, -765), (-992, -728), (-985, -690), (-962, -655), (-930, -628),
+]
+coast_pts += [c for c in garbi_sea.coords if c[0] > -925 and c[0] < -260]
+coast_pts += [c for c in pg_sea.coords if c[0] > -230]
+lx, ly = coast_pts[-1]
+px, py = coast_pts[-6]
+dx, dy = lx - px, ly - py
+n = math.hypot(dx, dy)
+for k in range(1, 6):
+    coast_pts.append((lx + dx / n * 220 * k, ly + dy / n * 220 * k))
+COAST = LineString(coast_pts).simplify(0.5)
+LAND = Polygon(list(COAST.coords) + [(3000, 3500), (-3000, 3500)]).buffer(0)
+
+# Zona de platja: entre la costa i la vora del corredor ferroviari que mira al mar
+corr_sea_edge = corr_a if corr_a.centroid.distance(COAST) < corr_b.centroid.distance(COAST) else corr_b
+corr_land_edge = corr_b if corr_sea_edge is corr_a else corr_a
+CORRIDOR = Polygon(list(corr_a.coords) + list(corr_b.coords)[::-1]).buffer(0)
+beach_poly = Polygon(
+    [c for c in COAST.coords if -935 < c[0] < 1500]
+    + [c for c in corr_sea_edge.coords if -935 < c[0] < 1500][::-1]
+).buffer(0)
+BEACH = beach_poly.difference(CORRIDOR.buffer(1.0)).intersection(LAND)
+# Cala de Platja de les Roques (sota el Far)
+cove = Point(ll2xy(41.60695, 2.6461)).buffer(38).intersection(LAND.difference(LAND.buffer(-26)))
+BEACH = unary_union([BEACH, cove])
+
+# ---------------------------------------------------------------------------
+# Localitzacions (alçades de referència)
+# ---------------------------------------------------------------------------
+LOCS = json.loads((ROOT / "public" / "data" / "locations.json").read_text(encoding="utf-8"))["locations"]
+LOC_XY = {l["id"]: ll2xy(l["lat"], l["lon"]) for l in LOCS}
+FAR_XY = ll2xy(41.60807, 2.64642)
+TORR_XY = ll2xy(41.60783, 2.64181)
+
+# ---------------------------------------------------------------------------
+# Terreny procedural (graella)
+# ---------------------------------------------------------------------------
+print("[3/9] Terreny…")
+gx = np.arange(T_MINX, T_MAXX + 0.1, T_CELL)
+gy = np.arange(T_MINY, T_MAXY + 0.1, T_CELL)
+GX, GY = np.meshgrid(gx, gy)  # GY rows south→north
+flatx, flaty = GX.ravel(), GY.ravel()
+dist = shapely.distance(COAST, shapely.points(flatx, flaty))
+inside = shapely.contains_xy(LAND, flatx, flaty)
+D = np.where(inside, dist, -dist).reshape(GX.shape)
+
+
+def base_height(d, x, y):
+    h = np.where(d < 100, 0.25 + 0.034 * d, 3.65 + 0.026 * (np.minimum(d, 950) - 100))
+    h = h + 0.03 * np.maximum(d - 950, 0)
+    # Turons (soroll suau) terra endins
+    ph = [(0.0061, 0.0043, 1.3), (0.0037, -0.0071, 4.1), (0.011, 0.009, 2.2), (-0.0083, 0.0121, 5.7)]
+    noise = sum(math.cos(0) * np.sin(x * a + y * b + c) for a, b, c in ph) / len(ph)
+    h = h + noise * 9.0 * smoothstep(650, 1100, d)
+    # Capaspre: Les Torretes i el Far, amb penya-segat cap al mar
+    tor = 74 * np.exp(-((x - TORR_XY[0]) ** 2 + (y - TORR_XY[1]) ** 2) / (2 * 240 ** 2))
+    ridge = 55 * np.exp(-((x + 1300) ** 2) / (2 * 260 ** 2)) * smoothstep(-700, -250, y)
+    far = 51 * np.exp(-((x - FAR_XY[0]) ** 2 + (y - FAR_XY[1]) ** 2) / (2 * 75 ** 2))
+    cap = np.maximum(np.maximum(tor, far), ridge) * smoothstep(2, 32, d)
+    h = np.maximum(h, cap + 0.6 * smoothstep(0, 10, d))
+    # Fons marí
+    h = np.where(d < 0, np.maximum(-8.0, d * 0.09) - 0.2, h)
+    return h
+
+
+H = base_height(D, GX, GY)
+
+# Ajust suau perquè el terreny coincideixi amb les alçades de locations.json
+for _ in range(3):
+    for l in LOCS:
+        x, y = LOC_XY[l["id"]]
+        if not (T_MINX < x < T_MAXX and T_MINY < y < T_MAXY):
+            continue
+        i = int((x - T_MINX) / T_CELL)
+        j = int((y - T_MINY) / T_CELL)
+        r = float(np.clip(l["elevationM"] - H[j, i], -15, 15))
+        if abs(r) < 0.3:
+            continue
+        sig = 55.0
+        w = np.exp(-((GX - x) ** 2 + (GY - y) ** 2) / (2 * sig ** 2)) * (D > 4)
+        H += r * w * 0.8
+
+NY, NX = H.shape
+
+
+def ground(x: float, y: float) -> float:
+    """Interpolació exacta sobre els triangles de la graella (diagonal (i,j)→(i+1,j+1))."""
+    fx = (x - T_MINX) / T_CELL
+    fy = (y - T_MINY) / T_CELL
+    i = int(min(max(math.floor(fx), 0), NX - 2))
+    j = int(min(max(math.floor(fy), 0), NY - 2))
+    u, v = fx - i, fy - j
+    h00, h10, h01, h11 = H[j, i], H[j, i + 1], H[j + 1, i], H[j + 1, i + 1]
+    if u >= v:
+        return float(h00 + u * (h10 - h00) + v * (h11 - h10))
+    return float(h00 + v * (h01 - h00) + u * (h11 - h01))
+
+
+# ---------------------------------------------------------------------------
+# Usos del sòl
+# ---------------------------------------------------------------------------
+green_polys = [p for _, p in rel_polys(lambda t: t.get("leisure") == "park" or t.get("landuse") in ("forest",) or t.get("natural") in ("scrub", "wood"))]
+green_polys += [p for _, p in way_polys(lambda t: t.get("leisure") in ("park", "garden", "pitch", "playground", "dog_park") or t.get("landuse") in ("grass", "forest", "cemetery") or t.get("natural") in ("scrub", "wood"))]
+GREEN = unary_union([g for g in green_polys if g.area > 1500]) if green_polys else Polygon()
+PARC_DALMAU = unary_union([p for t, p in rel_polys(lambda t: "Dalmau" in t.get("name", ""))])
+FOREST = unary_union([p for _, p in rel_polys(lambda t: t.get("landuse") == "forest" or t.get("natural") == "scrub")])
+
+# ---------------------------------------------------------------------------
+# Carrers
+# ---------------------------------------------------------------------------
+print("[4/9] Carrers i places…")
+ROAD_W = {
+    "motorway": 14, "trunk": 12, "primary": 11, "primary_link": 7, "secondary": 9, "tertiary": 8,
+    "unclassified": 6.5, "residential": 6.5, "service": 4.5, "living_street": 6, "pedestrian": 7,
+    "footway": 2.6, "cycleway": 2.4, "path": 1.8, "track": 3.0, "steps": 2.4,
+}
+ASPHALT = {"motorway", "trunk", "primary", "primary_link", "secondary", "tertiary", "unclassified", "residential", "service"}
+PAVED = {"living_street", "pedestrian", "footway", "cycleway", "steps"}
+road_geoms = {"Asfalt": [], "Paviment": [], "Cami_Terra": []}
+lot_block_geoms = []
+road_lines_for_lots = []
+for wid, (tags, pts) in WAYS.items():
+    hw = tags.get("highway")
+    if hw not in ROAD_W or len(pts) < 2:
+        continue
+    closed = pts[0] == pts[-1] and tags.get("area") == "yes"
+    if closed and len(pts) >= 4:
+        geom = Polygon(pts).buffer(0)
+    else:
+        line = LineString(pts)
+        geom = line.buffer(ROAD_W[hw] / 2, cap_style="flat", join_style="round", quad_segs=2)
+        if hw in ("residential", "living_street", "pedestrian", "tertiary", "secondary", "unclassified", "primary"):
+            road_lines_for_lots.append((hw, line))
+    in_town = GREEN.distance(geom.centroid) > 5 and D[int((geom.centroid.y - T_MINY) / T_CELL), int((geom.centroid.x - T_MINX) / T_CELL)] < 900
+    if hw in ASPHALT or hw in ("living_street", "pedestrian"):
+        lot_block_geoms.append(geom)
+    if hw in ASPHALT:
+        road_geoms["Asfalt"].append(geom)
+    elif hw in PAVED or (hw == "path" and in_town):
+        road_geoms["Paviment"].append(geom)
+    else:
+        road_geoms["Cami_Terra"].append(geom)
+# Places i zones de vianants (areas)
+for _, p in way_polys(lambda t: t.get("place") == "square" or t.get("highway") == "pedestrian" and t.get("area") == "yes"):
+    road_geoms["Paviment"].append(p)
+
+ROADS_UNION = unary_union(road_geoms["Asfalt"] + road_geoms["Paviment"])
+OFFSET = {"Asfalt": 0.10, "Paviment": 0.14, "Cami_Terra": 0.07}
+
+
+def drape_polygon(mat, geom, offset, max_seg=7.0):
+    geom = geom.intersection(LAND.buffer(-0.5)) if mat != "Escuma" else geom
+    polys = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
+    for p in polys:
+        if not isinstance(p, Polygon) or p.area < 0.5:
+            continue
+        p = shapely.segmentize(p, max_seg)
+        tris = shapely.constrained_delaunay_triangles(p)
+        for t in tris.geoms:
+            c = list(t.exterior.coords)[:3]
+            # assegurar orientació CCW (normal cap amunt)
+            if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0:
+                c = [c[0], c[2], c[1]]
+            add_face(mat, [(x, y, ground(x, y) + offset) for x, y in c])
+
+
+for mat, geoms in road_geoms.items():
+    if not geoms:
+        continue
+    u = unary_union(geoms)
+    if mat == "Cami_Terra":
+        u = u.difference(ROADS_UNION)
+    elif mat == "Asfalt":
+        u = u.difference(unary_union(road_geoms["Paviment"]).buffer(0.05)) if road_geoms["Paviment"] else u
+    drape_polygon(mat, u.simplify(0.3), OFFSET[mat])
+
+# ---------------------------------------------------------------------------
+# Via del tren R1: balast, rails i portal de túnel
+# ---------------------------------------------------------------------------
+print("[5/9] Via del tren R1…")
+drape_polygon("Balast", CORRIDOR.intersection(LAND).buffer(-0.6), 0.22)
+
+
+def ribbon(mat, line: LineString, half_w: float, z_off: float, height: float = 0.0, step=6.0):
+    L = line.length
+    ds = list(np.arange(0, L, step)) + [L]
+    prev = None
+    for d in ds:
+        p = line.interpolate(d)
+        q = line.interpolate(min(d + 0.5, L)) if d < L else p
+        r = line.interpolate(max(d - 0.5, 0))
+        tx, ty = q.x - r.x, q.y - r.y
+        tn = math.hypot(tx, ty) or 1
+        nx_, ny_ = -ty / tn, tx / tn
+        g = ground(p.x, p.y) + z_off
+        cur = ((p.x + nx_ * half_w, p.y + ny_ * half_w, g), (p.x - nx_ * half_w, p.y - ny_ * half_w, g))
+        if prev:
+            a, b = prev
+            c, e = cur
+            if height <= 0:
+                add_face(mat, [b, e, c, a])
+            else:
+                up = lambda v: (v[0], v[1], v[2] + height)
+                add_face(mat, [up(b), up(e), up(c), up(a)])
+                add_face(mat, [a, c, up(c), up(a)])
+                add_face(mat, [e, b, up(b), up(e)])
+        prev = cur
+
+
+for track_off in (-2.1, 2.1):
+    track = rail_center.offset_curve(track_off)
+    if track.is_empty:
+        continue
+    track = track if track.geom_type == "LineString" else max(track.geoms, key=lambda g: g.length)
+    for rail_off in (-0.72, 0.72):
+        rl = track.offset_curve(rail_off)
+        rl = rl if rl.geom_type == "LineString" else max(rl.geoms, key=lambda g: g.length)
+        rl = LineString([c for c in rl.coords if LAND.contains(Point(c))]) if len(rl.coords) > 2 else rl
+        if len(rl.coords) > 1:
+            ribbon("Rail", oriented(rl), 0.07, 0.32, height=0.14)
+
+for track_off in (-2.1, 2.1):
+    track = rail_center.offset_curve(track_off)
+    track = track if track.geom_type == "LineString" else max(track.geoms, key=lambda g: g.length)
+    track = oriented(track)
+    for d in np.arange(0, track.length, 1.6):
+        p = track.interpolate(d)
+        if not LAND.contains(p):
+            continue
+        q = track.interpolate(min(d + 0.5, track.length))
+        r = track.interpolate(max(d - 0.5, 0))
+        ang = math.atan2(q.y - r.y, q.x - r.x)
+        g = ground(p.x, p.y) + 0.22
+        c, s_ = math.cos(ang), math.sin(ang)
+        hw, hl, hh = 0.13, 1.3, 0.12
+        cs_ = [(p.x + dx * c - dy * s_, p.y + dx * s_ + dy * c) for dx, dy in ((-hw, -hl), (hw, -hl), (hw, hl), (-hw, hl))]
+        add_face("Tronc", [(x, y, g + hh) for x, y in cs_])
+        add_face("Tronc", [(cs_[0][0], cs_[0][1], g), (cs_[1][0], cs_[1][1], g), (cs_[1][0], cs_[1][1], g + hh), (cs_[0][0], cs_[0][1], g + hh)])
+        add_face("Tronc", [(cs_[2][0], cs_[2][1], g), (cs_[3][0], cs_[3][1], g), (cs_[3][0], cs_[3][1], g + hh), (cs_[2][0], cs_[2][1], g + hh)])
+
+# Portal del túnel cap al Capaspre (extrem sud-oest de la via)
+sw = Point(rail_center.coords[0])
+tdir = np.array(rail_center.coords[1]) - np.array(rail_center.coords[0])
+tdir /= np.linalg.norm(tdir)
+
+
+def box(mat, cx, cy, z0, sx, sy, sz, rot=0.0, uv_walls=False, top_mat=None):
+    c, s = math.cos(rot), math.sin(rot)
+    pts = []
+    for dx, dy in ((-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2)):
+        pts.append((cx + dx * c - dy * s, cy + dx * s + dy * c))
+    prism(mat, pts, z0, z0 + sz, top_mat=top_mat, uv_walls=uv_walls)
+
+
+def prism(mat, ring, z0, z1, top_mat=None, uv_walls=False, ground_ref=None, bottom=False):
+    ring = list(ring)
+    if Polygon(ring).exterior.is_ccw is False:
+        ring = ring[::-1]
+    n = len(ring)
+    s_acc = 0.0
+    gref = z0 if ground_ref is None else ground_ref
+    for k in range(n):
+        a, b = ring[k], ring[(k + 1) % n]
+        seg = math.hypot(b[0] - a[0], b[1] - a[1])
+        if seg < 0.05:
+            continue
+        uv = None
+        if uv_walls:
+            uv = [(s_acc / 8.0, (z0 - gref) / FLOOR_H), (s_acc / 8.0 + seg / 8.0, (z0 - gref) / FLOOR_H),
+                  (s_acc / 8.0 + seg / 8.0, (z1 - gref) / FLOOR_H), (s_acc / 8.0, (z1 - gref) / FLOOR_H)]
+        add_face(mat, [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], uv)
+        s_acc += seg
+    if top_mat is not False:
+        add_face(top_mat or mat, [(x, y, z1) for x, y in ring])
+    if bottom:
+        add_face(top_mat or mat, [(x, y, z0) for x, y in ring[::-1]])
+
+
+def cylinder(mat, cx, cy, z0, z1, r0, r1=None, sides=8, top_mat=None, rot=0.0):
+    r1 = r0 if r1 is None else r1
+    for k in range(sides):
+        a0 = rot + 2 * math.pi * k / sides
+        a1 = rot + 2 * math.pi * (k + 1) / sides
+        add_face(mat, [
+            (cx + r0 * math.cos(a0), cy + r0 * math.sin(a0), z0), (cx + r0 * math.cos(a1), cy + r0 * math.sin(a1), z0),
+            (cx + r1 * math.cos(a1), cy + r1 * math.sin(a1), z1), (cx + r1 * math.cos(a0), cy + r1 * math.sin(a0), z1)])
+    if top_mat is not False:
+        add_face(top_mat or mat, [(cx + r1 * math.cos(rot + 2 * math.pi * k / sides), cy + r1 * math.sin(rot + 2 * math.pi * k / sides), z1) for k in range(sides)])
+
+
+def cone(mat, cx, cy, z0, h, r, sides=8, rot=0.0):
+    for k in range(sides):
+        a0 = rot + 2 * math.pi * k / sides
+        a1 = rot + 2 * math.pi * (k + 1) / sides
+        add_face(mat, [(cx + r * math.cos(a0), cy + r * math.sin(a0), z0), (cx + r * math.cos(a1), cy + r * math.sin(a1), z0), (cx, cy, z0 + h)])
+
+
+rot_t = math.atan2(tdir[1], tdir[0])
+gz = ground(sw.x, sw.y)
+for side in (-1, 1):
+    ox, oy = -tdir[1] * side * 5.2, tdir[0] * side * 5.2
+    box("Roca", sw.x + ox, sw.y + oy, gz - 1, 3.0, 2.0, 9.5, rot=rot_t)
+box("Roca", sw.x - tdir[0] * 1.0, sw.y - tdir[1] * 1.0, gz + 6.5, 2.0, 13.4, 3.0, rot=rot_t)
+box("Metall_Fosc", sw.x - tdir[0] * 3.0, sw.y - tdir[1] * 3.0, gz, 0.4, 8.4, 6.6, rot=rot_t)
+
+# ---------------------------------------------------------------------------
+# Edificis (OSM + geojson + farciment procedural d'illes)
+# ---------------------------------------------------------------------------
+print("[6/9] Edificis…")
+buildings = []  # (Polygon, levels, kind)
+
+
+def parse_levels(tags):
+    for k in ("building:levels",):
+        if k in tags:
+            try:
+                return max(1, int(float(str(tags[k]).split(";")[0])))
+            except ValueError:
+                pass
+    if "height" in tags:
+        try:
+            return max(1, round(float(str(tags["height"]).replace("m", "")) / FLOOR_H))
+        except ValueError:
+            pass
+    return None
+
+
+for tags, p in way_polys(lambda t: "building" in t) + rel_polys(lambda t: "building" in t):
+    buildings.append((p, parse_levels(tags), tags))
+osm_union = unary_union([b[0] for b in buildings])
+for f in sorted(DATA.glob("buildings_mapa*.geojson")):
+    for ft in json.loads(f.read_text())["features"]:
+        g = ft["geometry"]
+        rings = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+        for poly in rings:
+            p = Polygon([ll2xy(lat, lon) for lon, lat in poly[0]]).buffer(0)
+            if p.area < 6 or osm_union.contains(p.representative_point()):
+                continue
+            buildings.append((p, parse_levels(ft.get("properties", {})), ft.get("properties", {})))
+
+# Zones on no es poden posar edificis procedurals
+keep_clear = [Point(LOC_XY[l["id"]]).buffer(26 if l.get("isHQ") else 12) for l in LOCS]
+hq = next(l for l in LOCS if l.get("isHQ"))
+hqx, hqy = LOC_XY[hq["id"]]
+keep_clear.append(Point(hqx, hqy - 18).buffer(14))  # punt d'aparició del jugador (z+18 a Three)
+keep_clear.append(Point(hqx, hqy - 6).buffer(10))
+BLOCKED_FOR_LOTS = unary_union(
+    [unary_union(lot_block_geoms).buffer(0.3), GREEN.buffer(2), CORRIDOR.buffer(6), BEACH.buffer(8), LAND.exterior.buffer(25)]
+    + [b[0].buffer(1.2) for b in buildings] + keep_clear
+)
+lot_tree_geoms: list[Polygon] = []
+lots = []
+dense_zone = Polygon([(-330, -140), (-330, 260), (-200, 330), (150, 520), (520, 760), (1350, 700), (1350, 150), (900, 120), (-100, -260)])
+for hw, line in road_lines_for_lots:
+    half = ROAD_W[hw] / 2
+    L = line.length
+    for side in (-1, 1):
+        d = rng.uniform(0, 5)
+        while d < L - 4:
+            p = line.interpolate(d)
+            if not (T_MINX + 60 < p.x < T_MAXX - 60 and T_MINY + 60 < p.y < T_MAXY - 60):
+                d += 20
+                continue
+            dz = D[int((p.y - T_MINY) / T_CELL), int((p.x - T_MINX) / T_CELL)]
+            dense = dense_zone.contains(p)
+            if dz > 1250 or (not dense and dz > 1050):
+                d += 25
+                continue
+            front = rng.uniform(6.5, 11.5) if dense else rng.uniform(10, 15)
+            depth = rng.uniform(13, 21) if dense else rng.uniform(9, 13)
+            setback = 0.9 if dense else rng.uniform(3, 6)
+            q = line.interpolate(min(d + 0.5, L))
+            r = line.interpolate(max(d - 0.5, 0))
+            tx, ty = q.x - r.x, q.y - r.y
+            tn = math.hypot(tx, ty) or 1
+            tx, ty = tx / tn, ty / tn
+            nx_, ny_ = -ty * side, tx * side
+            o = half + setback
+            c0 = (p.x + nx_ * o, p.y + ny_ * o)
+            ring = [c0, (c0[0] + tx * front, c0[1] + ty * front),
+                    (c0[0] + tx * front + nx_ * depth, c0[1] + ty * front + ny_ * depth),
+                    (c0[0] + nx_ * depth, c0[1] + ny_ * depth)]
+            lot = Polygon(ring)
+            ok = not BLOCKED_FOR_LOTS.intersects(lot)
+            if ok and lot_tree_geoms:
+                for other in lot_tree_geoms[-400:]:
+                    if other.intersects(lot):
+                        ok = False
+                        break
+            if ok:
+                lot_tree_geoms.append(lot.buffer(0.15 if dense else 2.5))
+                lev = rng.choice([2, 3, 3, 4, 4, 5]) if dense else rng.choice([1, 2, 2, 3])
+                lots.append((lot, lev, {"procedural": "1"}))
+                d += front + (rng.uniform(0, 0.6) if dense else rng.uniform(6, 14))
+            else:
+                d += 2.5 if dense else 5
+print(f"   edificis OSM/geojson: {len(buildings)}, procedurals: {len(lots)}")
+buildings += lots
+
+church = next((b for b in buildings if "Santa Maria" in b[2].get("name", "")), None)
+roof_count = 0
+
+
+def roof_hip(ring, z_top, rise, mat="Teula"):
+    p = Polygon(ring)
+    if not p.exterior.is_ccw:
+        ring = ring[::-1]
+        p = Polygon(ring)
+    minw = 2 * p.area / p.length
+    t = min(minw * 0.42, 4.5)
+    inner = p.buffer(-t, join_style="mitre", mitre_limit=3.0)
+    if inner.is_empty or inner.geom_type != "Polygon":
+        return False
+    icoords = list(inner.exterior.coords)[:-1]
+    if len(icoords) != len(ring):
+        return False
+    if not inner.exterior.is_ccw:
+        icoords = icoords[::-1]
+    # alinear índexs (rotació amb distància mínima)
+    best, bk = 1e18, 0
+    n = len(ring)
+    for k in range(n):
+        s = sum(math.dist(ring[m], icoords[(m + k) % n]) for m in range(n))
+        if s < best:
+            best, bk = s, k
+    icoords = [icoords[(m + bk) % n] for m in range(n)]
+    for m in range(n):
+        a, b = ring[m], ring[(m + 1) % n]
+        ia, ib = icoords[m], icoords[(m + 1) % n]
+        add_face(mat, [(a[0], a[1], z_top), (b[0], b[1], z_top), (ib[0], ib[1], z_top + rise), (ia[0], ia[1], z_top + rise)])
+    add_face(mat, [(x, y, z_top + rise) for x, y in icoords])
+    return True
+
+
+for idx, (poly, levels, tags) in enumerate(buildings):
+    poly = poly.simplify(0.35)
+    if poly.geom_type != "Polygon" or poly.area < 6:
+        continue
+    ring = list(poly.exterior.coords)[:-1]
+    if len(ring) < 3:
+        continue
+    gs = [ground(x, y) for x, y in ring]
+    g_min, g_max = min(gs), max(gs)
+    if levels is None:
+        name = (tags.get("name", "") + tags.get("tourism", "") + tags.get("building", "")).lower()
+        if "hotel" in name:
+            levels = rng.choice([6, 7, 8])
+        elif tags.get("building") in ("school", "hospital", "commercial", "retail", "industrial"):
+            levels = rng.choice([2, 3])
+        else:
+            levels = rng.choice([2, 3, 3, 4, 5])
+    is_church = church is not None and tags is church[2]
+    if poly.area > 2500 and "hotel" not in (tags.get("name", "") + tags.get("tourism", "")).lower():
+        levels = min(levels, 3)
+    height = 19.0 if is_church else levels * FLOOR_H + 0.5
+    z0 = g_min + BUILDING_SINK_Z
+    z1 = g_max + height
+    wall = "Pedra_Esglesia" if is_church else FACADE_MATS[(idx * 7 + int(poly.centroid.x)) % len(FACADE_MATS)]
+    hip = (poly.area < 650 and levels <= 5 and rng.random() < 0.75) or is_church
+    prism(wall, ring, z0, z1, top_mat=False, uv_walls=not is_church, ground_ref=g_min)
+    if poly.interiors:
+        # Pati interior: parets mirant cap a dins i terrat triangulat amb forats
+        for hole in poly.interiors:
+            hr = list(hole.coords)[:-1]
+            if Polygon(hr).exterior.is_ccw:
+                hr = hr[::-1]
+            for m in range(len(hr)):
+                a, b = hr[m], hr[(m + 1) % len(hr)]
+                seg = math.dist(a, b)
+                add_face(wall, [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)],
+                         [(0, (z0 - g_min) / FLOOR_H), (seg / 8.0, (z0 - g_min) / FLOOR_H), (seg / 8.0, (z1 - g_min) / FLOOR_H), (0, (z1 - g_min) / FLOOR_H)])
+        for t in shapely.constrained_delaunay_triangles(poly).geoms:
+            c = list(t.exterior.coords)[:3]
+            if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0:
+                c = [c[0], c[2], c[1]]
+            add_face("Teula", [(x, y, z1) for x, y in c])
+        continue
+    if hip and roof_hip(ring, z1, 2.4 if poly.area < 300 else 3.2):
+        roof_count += 1
+    else:
+        # terrat amb ampit (parapet) de teula
+        add_face("Terrat", [(x, y, z1) for x, y in (ring if Polygon(ring).exterior.is_ccw else ring[::-1])])
+        rr = ring if Polygon(ring).exterior.is_ccw else ring[::-1]
+        for m in range(len(rr)):
+            a, b = rr[m], rr[(m + 1) % len(rr)]
+            add_face("Teula", [(a[0], a[1], z1), (b[0], b[1], z1), (b[0], b[1], z1 + 0.6), (a[0], a[1], z1 + 0.6)])
+
+# ---------------------------------------------------------------------------
+# Edificis singulars (hero assets)
+# ---------------------------------------------------------------------------
+print("[7/9] Edificis singulars…")
+HERO_FOOTPRINTS = []
+
+# Far de Calella
+fx, fy = FAR_XY
+fg = ground(fx, fy)
+face_sea = math.atan2(-0.6, 0.35)
+box("Far_Blanc", fx - 4, fy + 3, fg - 1, 15, 9, 6.0, rot=face_sea, top_mat="Terrat")
+box("Far_Blanc", fx - 4, fy + 3, fg + 5.0, 15.6, 9.6, 0.5, rot=face_sea)
+cylinder("Far_Blanc", fx, fy, fg - 1, fg + 19, 2.5, 1.9, sides=10)
+cylinder("Metall_Fosc", fx, fy, fg + 19, fg + 19.35, 3.0, 3.0, sides=10)
+cylinder("Llum_Calida", fx, fy, fg + 19.35, fg + 21.6, 1.5, 1.5, sides=10, top_mat=False)
+cylinder("Metall_Fosc", fx, fy, fg + 21.6, fg + 21.8, 1.75, 1.75, sides=10, top_mat=False)
+cone("Metall_Fosc", fx, fy, fg + 21.8, 1.5, 1.75, sides=10)
+HERO_FOOTPRINTS.append(Point(fx - 4, fy + 3).buffer(9))
+
+# Les Torretes (dues torres de telegrafia òptica)
+for k, (ox, oy, hh) in enumerate(((-18, 6, 13.0), (22, -4, 10.0))):
+    tx_, ty_ = TORR_XY[0] + ox, TORR_XY[1] + oy
+    tg = ground(tx_, ty_)
+    box("Pedra_Esglesia", tx_, ty_, tg - 1.5, 6.5, 6.5, hh + 1.5, rot=0.2 * k)
+    box("Pedra_Esglesia", tx_ + 1.4, ty_, tg + hh, 3.6, 6.5, 1.2, rot=0.2 * k)  # merlet trencat
+    HERO_FOOTPRINTS.append(Point(tx_, ty_).buffer(4.6))
+
+# Campanar de l'Església de Santa Maria
+if church is not None:
+    cpoly = church[0]
+    cring = list(cpoly.exterior.coords)[:-1]
+    plaza = Point(LOC_XY["esglesia_santa_maria"])
+    vx, vy = min(cring, key=lambda c: c[1])
+    cx_, cy_ = cpoly.centroid.x, cpoly.centroid.y
+    bx, by = vx + (cx_ - vx) * 0.12, vy + (cy_ - vy) * 0.12
+    bg = ground(bx, by)
+    box("Pedra_Esglesia", bx, by, bg - 1, 7, 7, 31)
+    cylinder("Pedra_Esglesia", bx, by, bg + 30, bg + 36, 3.6, 3.2, sides=8, rot=math.pi / 8)
+    cone("Teula", bx, by, bg + 36, 3.5, 3.4, sides=8, rot=math.pi / 8)
+    HERO_FOOTPRINTS.append(Point(bx, by).buffer(5))
+
+# Xemeneia de la Fàbrica Llobet-Guri
+lx_, ly_ = LOC_XY["fabrica_llobet_guri"]
+llobet = min(buildings, key=lambda b: b[0].distance(Point(lx_, ly_)))
+chx, chy = llobet[0].centroid.x + 6, llobet[0].centroid.y + 14
+chg = ground(chx, chy)
+cylinder("Maó", chx, chy, chg - 1, chg + 3, 2.6, 2.6, sides=8)
+cylinder("Maó", chx, chy, chg + 3, chg + 38, 1.9, 1.15, sides=10)
+cylinder("Metall_Fosc", chx, chy, chg + 38, chg + 39, 1.35, 1.35, sides=10)
+HERO_FOOTPRINTS.append(Point(chx, chy).buffer(2.8))
+
+# Torres d'aigua (Mercat i Escorxador)
+for lid, dx_, dy_ in (("mercat_municipal", -14, 10), ("escorxador_municipal", 10, 8)):
+    wx, wy = LOC_XY[lid]
+    wx, wy = wx + dx_, wy + dy_
+    wg = ground(wx, wy)
+    cylinder("Facana_Crema", wx, wy, wg - 1, wg + 17, 1.6, 1.4, sides=8)
+    cylinder("Facana_Ocre", wx, wy, wg + 17, wg + 21, 3.2, 3.2, sides=8)
+    cone("Teula", wx, wy, wg + 21, 1.8, 3.4, sides=8)
+    HERO_FOOTPRINTS.append(Point(wx, wy).buffer(3.4))
+
+# Caseta de treure barques (1918) a la Platja Gran: es col·loca sobre la sorra
+cbx, cby = LOC_XY["platja_gran_caseta_barques"]
+pt = Point(cbx, cby)
+cs = corr_sea_edge.interpolate(corr_sea_edge.project(pt))
+cc = COAST.interpolate(COAST.project(cs))
+cbx, cby = cs.x + (cc.x - cs.x) * 0.45, cs.y + (cc.y - cs.y) * 0.45
+crot = math.atan2(cc.y - cs.y, cc.x - cs.x) + math.pi / 2
+cg = ground(cbx, cby)
+box("Facana_Blanc", cbx, cby, cg - 0.8, 11, 6.5, 4.6, rot=crot, uv_walls=False, top_mat=False)
+c_, s_ = math.cos(crot), math.sin(crot)
+P = lambda ax, ay, z: (cbx + ax * c_ - ay * s_, cby + ax * s_ + ay * c_, cg + z)
+add_face("Teula", [P(-5.9, -3.7, 3.8), P(5.9, -3.7, 3.8), P(5.9, 0, 6.0), P(-5.9, 0, 6.0)])
+add_face("Teula", [P(5.9, 3.7, 3.8), P(-5.9, 3.7, 3.8), P(-5.9, 0, 6.0), P(5.9, 0, 6.0)])
+add_face("Facana_Blanc", [P(-5.5, -3.25, 3.8), P(-5.5, 0, 5.8), P(-5.5, 3.25, 3.8)])
+add_face("Facana_Blanc", [P(5.5, 3.25, 3.8), P(5.5, 0, 5.8), P(5.5, -3.25, 3.8)])
+add_face("Maó", [P(-5.52, -1.2, 0), P(-5.52, 1.2, 0), P(-5.52, 1.2, 2.8), P(-5.52, -1.2, 2.8)])
+HERO_FOOTPRINTS.append(Polygon([P(-5.5, -3.25, 0)[:2], P(5.5, -3.25, 0)[:2], P(5.5, 3.25, 0)[:2], P(-5.5, 3.25, 0)[:2]]))
+
+# ---------------------------------------------------------------------------
+# Passeig Manuel Puigvert: balustrada, fanals i plàtans
+# ---------------------------------------------------------------------------
+print("[8/9] Passeig, arbres, roques i mar…")
+bal = corr_land_edge.offset_curve(-1.2 if corr_land_edge.offset_curve(-1.2).distance(COAST) > corr_land_edge.distance(COAST) else 1.2)
+bal = oriented(bal if bal.geom_type == "LineString" else max(bal.geoms, key=lambda g: g.length))
+bal = LineString([c for c in bal.coords if -260 < c[0] < 1000])
+ribbon("Facana_Blanc", bal, 0.22, 0.0, height=0.25, step=5.0)
+ribbon("Facana_Blanc", bal, 0.2, 0.95, height=0.14, step=5.0)
+for d in np.arange(0, bal.length, 0.55):
+    p = bal.interpolate(d)
+    g = ground(p.x, p.y)
+    if int(d / 0.55) % 7 == 0:
+        box("Facana_Blanc", p.x, p.y, g, 0.45, 0.45, 1.1, top_mat=False)
+    else:
+        cylinder("Facana_Blanc", p.x, p.y, g + 0.25, g + 0.95, 0.09, 0.09, sides=4, top_mat=False)
+# Línia del passeig (cap a terra des de la balustrada)
+pas_off = bal.offset_curve(6.0)
+pas_off = pas_off if pas_off.geom_type == "LineString" else max(pas_off.geoms, key=lambda g: g.length)
+if pas_off.distance(COAST) < bal.distance(COAST):
+    pas_off = bal.offset_curve(-6.0)
+    pas_off = pas_off if pas_off.geom_type == "LineString" else max(pas_off.geoms, key=lambda g: g.length)
+drape_polygon("Paviment", bal.buffer(9.0, cap_style="flat").difference(CORRIDOR), 0.16)
+
+TREES = []  # (x, y, kind, scale)
+for d in np.arange(4, pas_off.length, 9.0):
+    p = pas_off.interpolate(d)
+    TREES.append((p.x, p.y, "platan", rng.uniform(0.95, 1.15)))
+for d in np.arange(10, bal.length, 22.0):
+    p = bal.interpolate(d)
+    q = pas_off.interpolate(pas_off.project(p))
+    lx2, ly2 = p.x + (q.x - p.x) * 0.15, p.y + (q.y - p.y) * 0.15
+    g = ground(lx2, ly2)
+    cylinder("Metall_Fosc", lx2, ly2, g, g + 3.8, 0.09, 0.07, sides=6, top_mat=False)
+    box("Llum_Calida", lx2, ly2, g + 3.8, 0.42, 0.42, 0.55)
+    cone("Metall_Fosc", lx2, ly2, g + 4.35, 0.35, 0.34, sides=4, rot=math.pi / 4)
+
+# Arbres en filera (OSM natural=tree_row)
+for wid, (tags, pts) in WAYS.items():
+    if tags.get("natural") == "tree_row" and len(pts) > 1:
+        line = LineString(pts)
+        for d in np.arange(3, line.length, 8.5):
+            p = line.interpolate(d)
+            TREES.append((p.x, p.y, "platan", rng.uniform(0.8, 1.05)))
+
+# Pins i arbres als parcs, boscos i turons
+OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70)])
+
+
+def scatter(poly, n, kind):
+    if poly.is_empty:
+        return
+    minx, miny, maxx, maxy = poly.bounds
+    tries = 0
+    placed = 0
+    while placed < n and tries < n * 25:
+        tries += 1
+        x, y = rng.uniform(minx, maxx), rng.uniform(miny, maxy)
+        pt = Point(x, y)
+        if poly.contains(pt) and not OCCUPIED.contains(pt) and LAND.contains(pt):
+            TREES.append((x, y, kind, rng.uniform(0.8, 1.3)))
+            placed += 1
+
+
+scatter(PARC_DALMAU, 260, "pi")
+scatter(GREEN.difference(PARC_DALMAU), int(GREEN.area / 900), "mix")
+hill_zone = Polygon([(T_MINX + 40, -500), (-950, -400), (-700, 400), (-300, 900), (300, 1150), (900, 1300), (T_MAXX - 40, 1500), (T_MAXX - 40, T_MAXY - 40), (T_MINX + 40, T_MAXY - 40)])
+scatter(hill_zone.intersection(LAND.buffer(-30)), 900, "pi")
+headland = Point(-1150, -700).buffer(380).intersection(LAND.buffer(-20))
+scatter(headland, 260, "pi")
+
+
+def icosphere_template():
+    t = (1 + 5 ** 0.5) / 2
+    v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    f = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    v = [np.array(p) / np.linalg.norm(p) for p in v]
+    return v, f
+
+
+ICO_V, ICO_F = icosphere_template()
+
+
+def blob(mat, cx, cy, cz, sx, sy, sz, jitter=0.18):
+    vs = [(cx + p[0] * sx * (1 + rng.uniform(-jitter, jitter)), cy + p[1] * sy * (1 + rng.uniform(-jitter, jitter)), cz + p[2] * sz * (1 + rng.uniform(-jitter, jitter))) for p in ICO_V]
+    for a, b, c in ICO_F:
+        add_face(mat, [vs[a], vs[b], vs[c]])
+
+
+for x, y, kind, s in TREES:
+    g = ground(x, y)
+    if kind == "mix":
+        kind = "pi" if rng.random() < 0.6 else "platan"
+    if kind == "platan":
+        cylinder("Tronc", x, y, g - 0.3, g + 4.2 * s, 0.32 * s, 0.24 * s, sides=5, top_mat=False)
+        blob("Fulla_Platan", x, y, g + 6.0 * s, 3.3 * s, 3.3 * s, 2.6 * s)
+    else:  # pi pinyer mediterrani
+        cylinder("Tronc", x, y, g - 0.3, g + 6.5 * s, 0.28 * s, 0.2 * s, sides=5, top_mat=False)
+        blob("Fulla_Pi", x, y, g + 7.4 * s, 3.6 * s, 3.6 * s, 1.5 * s, jitter=0.22)
+
+# Roques facetades al llarg del penya-segat del Capaspre
+rock_line = LineString([c for c in COAST.coords if -1700 < c[0] < -900])
+for d in np.arange(0, rock_line.length, 7.0):
+    p = rock_line.interpolate(d)
+    for _ in range(2):
+        rx, ry = p.x + rng.uniform(-9, 9), p.y + rng.uniform(-9, 9)
+        s = rng.uniform(1.5, 5.5)
+        blob("Roca", rx, ry, max(ground(rx, ry), -1.0) + s * 0.3, s * rng.uniform(0.9, 1.5), s, s * rng.uniform(0.7, 1.1), jitter=0.3)
+# Roca Grossa i esculls
+for (lat, lon, s) in ((41.6060, 2.6449, 9.0), (41.6066, 2.6440, 5.5), (41.6071, 2.6468, 4.0), (41.6077, 2.6481, 3.5)):
+    rx, ry = ll2xy(lat, lon)
+    blob("Roca", rx, ry, -1.0, s * 1.3, s, s * 1.1, jitter=0.3)
+    HERO_FOOTPRINTS.append(Point(rx, ry).buffer(s))
+
+# Mar (pla facetat) i escuma a la vora
+sea_cell = 45.0
+sxs = np.arange(T_MINX - 400, T_MAXX + 401, sea_cell)
+sys_ = np.arange(T_MINY - 900, 400 + 1, sea_cell)
+SH = np.array([[rng.uniform(-0.12, 0.12) for _ in sxs] for _ in sys_])
+for j in range(len(sys_) - 1):
+    for i in range(len(sxs) - 1):
+        cxm, cym = sxs[i] + sea_cell / 2, sys_[j] + sea_cell / 2
+        if LAND.buffer(-60).contains(Point(cxm, cym)):
+            continue
+        a = (sxs[i], sys_[j], SH[j, i]); b = (sxs[i + 1], sys_[j], SH[j, i + 1])
+        c = (sxs[i + 1], sys_[j + 1], SH[j + 1, i + 1]); d_ = (sxs[i], sys_[j + 1], SH[j + 1, i])
+        add_face("Mar", [a, b, c]); add_face("Mar", [a, c, d_])
+foam = COAST.offset_curve(-2.5)
+foam = foam if foam.geom_type == "LineString" else max(foam.geoms, key=lambda g: g.length)
+if foam.distance(Point(0, 500)) < COAST.distance(Point(0, 500)):
+    foam = COAST.offset_curve(2.5)
+    foam = foam if foam.geom_type == "LineString" else max(foam.geoms, key=lambda g: g.length)
+foam = oriented(foam)
+L = foam.length
+prev = None
+for d in list(np.arange(0, L, 8.0)) + [L]:
+    p = foam.interpolate(d)
+    q = foam.interpolate(min(d + 0.5, L)); r = foam.interpolate(max(d - 0.5, 0))
+    tx, ty = q.x - r.x, q.y - r.y
+    tn = math.hypot(tx, ty) or 1
+    w = 1.6 + 0.8 * math.sin(d * 0.07)
+    cur = ((p.x - ty / tn * w, p.y + tx / tn * w, 0.18), (p.x + ty / tn * w, p.y - tx / tn * w, 0.18))
+    if prev:
+        add_face("Escuma", [prev[1], cur[1], cur[0], prev[0]])
+    prev = cur
+
+# ---------------------------------------------------------------------------
+# Malla del terreny amb materials per zona
+# ---------------------------------------------------------------------------
+print("[9/9] Malla del terreny, exportació i dades de joc…")
+URBAN = unary_union([b[0].buffer(18) for b in buildings]).buffer(-6)
+for j in range(NY - 1):
+    for i in range(NX - 1):
+        v00 = (gx[i], gy[j], H[j, i]); v10 = (gx[i + 1], gy[j], H[j, i + 1])
+        v01 = (gx[i], gy[j + 1], H[j + 1, i]); v11 = (gx[i + 1], gy[j + 1], H[j + 1, i + 1])
+        for tri in ((v00, v10, v11), (v00, v11, v01)):
+            zs = [t[2] for t in tri]
+            if max(zs) < -1.2:
+                continue
+            cx_ = sum(t[0] for t in tri) / 3; cy_ = sum(t[1] for t in tri) / 3
+            dz = D[j, i]
+            e1 = np.subtract(tri[1], tri[0]); e2 = np.subtract(tri[2], tri[0])
+            nrm = np.cross(e1, e2); slope = 1 - abs(nrm[2]) / (np.linalg.norm(nrm) + 1e-9)
+            pt = Point(cx_, cy_)
+            if min(zs) < 0.4 or BEACH.contains(pt):
+                mat = "Sorra" if slope < 0.2 else "Roca"
+            elif slope > 0.22:
+                mat = "Roca"
+            elif GREEN.contains(pt):
+                mat = "Gespa"
+            elif URBAN.contains(pt) or CORRIDOR.contains(pt):
+                mat = "Terra_Urbana"
+            else:
+                patch = math.sin(cx_ * 0.011 + 0.7) + math.sin(cy_ * 0.014 + cx_ * 0.004) + 0.6 * math.sin(cx_ * 0.031 - cy_ * 0.027)
+                mat = "Gespa" if patch > 0.35 else "Herba_Seca"
+            add_face(mat, list(tri))
+
+# ---------------------------------------------------------------------------
+# Textura de façana (finestres amb persianes) — es multiplica pel color del material
+# ---------------------------------------------------------------------------
+TW, TH = 256, 128
+tex = np.ones((TH, TW, 4), dtype=np.float32)
+for bay in range(2):
+    x0 = bay * 128 + 46
+    # persianes
+    tex[24:96, x0 - 16:x0, :3] = (0.55, 0.66, 0.55)
+    tex[24:96, x0 + 36:x0 + 52, :3] = (0.55, 0.66, 0.55)
+    tex[24:96:6, x0 - 16:x0, :3] = (0.45, 0.55, 0.45)
+    tex[24:96:6, x0 + 36:x0 + 52, :3] = (0.45, 0.55, 0.45)
+    # finestra
+    tex[24:96, x0:x0 + 36, :3] = (0.26, 0.29, 0.33)
+    tex[58:61, x0:x0 + 36, :3] = (0.85, 0.85, 0.85)
+    tex[24:96, x0 + 16:x0 + 19, :3] = (0.85, 0.85, 0.85)
+    # ampit / balcó
+    tex[94:100, x0 - 20:x0 + 56, :3] = (0.78, 0.74, 0.70)
+# cornisa entre plantes
+tex[124:128, :, :3] = 0.86
+img = bpy.data.images.new("facana_finestres", TW, TH, alpha=False)
+img.pixels = tex[::-1].ravel()  # Blender: fila 0 = baix
+img.filepath_raw = str(EXPORT_DIR / "facana_finestres.png")
+img.file_format = "PNG"
+img.save()
+
+# ---------------------------------------------------------------------------
+# Escena Blender
+# ---------------------------------------------------------------------------
+bpy.ops.wm.read_factory_settings(use_empty=True)
+img = bpy.data.images.load(str(EXPORT_DIR / "facana_finestres.png"))
+MATS = {}
+for name, (rgb, rough, textured) in PALETTE.items():
+    m = bpy.data.materials.new("Calella_" + name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*[srgb2lin(c) for c in rgb], 1.0)
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if name in EMISSIVE:
+        bsdf.inputs["Emission Color"].default_value = (*[srgb2lin(c) for c in rgb], 1.0)
+        bsdf.inputs["Emission Strength"].default_value = EMISSIVE[name]
+    if textured:
+        tnode = m.node_tree.nodes.new("ShaderNodeTexImage")
+        tnode.image = img
+        mix = m.node_tree.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs["Factor"].default_value = 1.0
+        mix.inputs[6].default_value = (*[srgb2lin(c) for c in rgb], 1.0)
+        m.node_tree.links.new(tnode.outputs["Color"], mix.inputs[7])
+        m.node_tree.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    MATS[name] = m
+
+col = bpy.context.scene.collection
+tri_total = 0
+for (mat, ti, tj), b in sorted(BUCKETS.items()):
+    if not b.faces:
+        continue
+    me = bpy.data.meshes.new(f"{mat}_{ti}_{tj}")
+    me.from_pydata(b.verts, [], b.faces)
+    me.materials.append(MATS[mat])
+    if any(uv is not None for uv in b.uvs):
+        uvl = me.uv_layers.new(name="UVMap")
+        k = 0
+        for poly, uv in zip(me.polygons, b.uvs):
+            for li, loop_index in enumerate(poly.loop_indices):
+                uvl.data[loop_index].uv = uv[li] if uv is not None else (0.02, 0.02)
+    me.validate(clean_customdata=False)
+    for p in me.polygons:
+        p.use_smooth = False
+    ob = bpy.data.objects.new(f"Calella_{mat}_{ti}_{tj}", me)
+    col.objects.link(ob)
+    tri_total += sum(len(p.vertices) - 2 for p in me.polygons)
+print(f"   objectes: {len(BUCKETS)}, triangles ≈ {tri_total:,}")
+
+raw_glb = EXPORT_DIR / "calella_base_raw.glb"
+bpy.ops.export_scene.gltf(
+    filepath=str(raw_glb), export_format="GLB", export_yup=True, export_apply=True,
+    export_lights=False, export_cameras=False, export_materials="EXPORT", export_normals=True,
+    export_texcoords=True, export_image_format="AUTO",
+)
+print(f"   GLB sense comprimir: {raw_glb} ({raw_glb.stat().st_size / 1e6:.1f} MB)")
+
+# ---------------------------------------------------------------------------
+# Dades de joc: alçades, col·lisions, via i costa (coordenades Three.js)
+# ---------------------------------------------------------------------------
+# Graella d'alçades en coordenades Three: x0 = T_MINX, z0 = -T_MAXY, fila r ↔ z = z0 + r*cell
+H3 = H[::-1, :]  # fila 0 = nord (z mínim)
+(PUBLIC_MODELS / "calella_terrain.bin").write_bytes(np.round(H3 * 100).astype("<i2").tobytes())
+
+from PIL import Image, ImageDraw  # noqa: E402
+
+cw = int((T_MAXX - T_MINX) / COLL_CELL)
+ch = int((T_MAXY - T_MINY) / COLL_CELL)
+mask = Image.new("1", (cw, ch), 0)
+dr = ImageDraw.Draw(mask)
+
+
+def to_px(x, y):
+    return ((x - T_MINX) / COLL_CELL, (T_MAXY - y) / COLL_CELL)
+
+
+def draw_poly(p, fill=1):
+    if p.is_empty:
+        return
+    for g in (p.geoms if hasattr(p, "geoms") else [p]):
+        if g.geom_type == "Polygon" and g.area > 1:
+            dr.polygon([to_px(x, y) for x, y in g.exterior.coords], fill=fill)
+            for hole in g.interiors:
+                dr.polygon([to_px(x, y) for x, y in hole.coords], fill=0)
+
+
+draw_poly(Polygon([(T_MINX - 10, T_MINY - 10), (T_MAXX + 10, T_MINY - 10), (T_MAXX + 10, T_MAXY + 10), (T_MINX - 10, T_MAXY + 10)]).difference(LAND.buffer(-1.5).union(BEACH)))
+for poly, _, _ in buildings:
+    draw_poly(poly.buffer(-0.25))
+for p in HERO_FOOTPRINTS:
+    draw_poly(p)
+draw_poly(CORRIDOR.intersection(Polygon([(-260, -500), (1000, -500), (1000, 400), (-260, 400)])).buffer(-0.5))  # la balustrada separa el passeig de la via
+bits = np.packbits(np.array(mask, dtype=np.uint8).ravel(), bitorder="little")
+(PUBLIC_MODELS / "calella_collision.bin").write_bytes(bits.tobytes())
+
+meta = {
+    "version": 1,
+    "generatedBy": "blender/build_calella_level.py",
+    "attribution": ["© OpenStreetMap contributors (ODbL v1.0)"],
+    "origin": {"lat": ORIGIN_LAT, "lon": ORIGIN_LON},
+    "seaLevel": 0.0,
+    "terrain": {"url": "calella_terrain.bin", "format": "int16le_cm", "x0": T_MINX, "z0": -T_MAXY, "cell": T_CELL, "nx": int(NX), "nz": int(NY),
+                "triangulation": "diagonal from (i,r) to (i+1,r+1) in Blender south-up rows; see CalellaLoader.getGroundHeight"},
+    "collision": {"url": "calella_collision.bin", "format": "bits_lsb_first", "x0": T_MINX, "z0": -T_MAXY, "cell": COLL_CELL, "nx": cw, "nz": ch},
+    "railPath": [[round(x, 2), round(ground(x, y) + 0.45, 2), round(-y, 2)] for x, y in shapely.segmentize(rail_center, 25.0).coords],
+    "coastline": [[round(x, 1), round(-y, 1)] for x, y in COAST.coords if T_MINX <= x <= T_MAXX],
+    "stats": {"buildings": len(buildings), "trees": len(TREES), "triangles": tri_total},
+}
+(PUBLIC_MODELS / "calella_level.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+print("Fet. Ara comprimeix amb Draco: npm run build:level")

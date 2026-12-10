@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { WorldQuery } from './CalellaLoader';
 import type {
   CameraTierId,
   CameraViewMode,
@@ -67,6 +68,7 @@ export class PlayerController {
   private yaw = 0;
   private pitch = 0;
   private groundY = 0;
+  private worldQuery: WorldQuery | null = null;
   private isGrounded = true;
   private isCrouching = false;
   private currentEyeHeight = STAND_EYE_HEIGHT;
@@ -107,6 +109,12 @@ export class PlayerController {
     this.scene.add(this.avatarGroup);
     this.updateAvatarVisibility();
     this.bindDesktopInputs();
+  }
+
+  /** Connecta el terreny i les col·lisions del nivell (CalellaLoader). */
+  setWorldQuery(query: WorldQuery | null): void {
+    this.worldQuery = query;
+    if (query) this.groundY = query.getGroundHeight(this.position.x, this.position.z);
   }
 
   setPlayableBounds(bounds: PlayableBounds): void {
@@ -223,11 +231,29 @@ export class PlayerController {
       moveDir.normalize();
     }
 
+    const prevX = this.position.x;
+    const prevZ = this.position.z;
     this.position.x += moveDir.x * speed * deltaSec;
     this.position.z += moveDir.z * speed * deltaSec;
 
     this.position.x = THREE.MathUtils.clamp(this.position.x, this.bounds.minX, this.bounds.maxX);
     this.position.z = THREE.MathUtils.clamp(this.position.z, this.bounds.minZ, this.bounds.maxZ);
+
+    if (this.worldQuery) {
+      const q = this.worldQuery;
+      // Només bloqueja si veníem d'una zona lliure (si l'aparició cau dins un edifici, deixa sortir)
+      if (!q.isBlocked(prevX, prevZ) && q.isBlocked(this.position.x, this.position.z)) {
+        if (!q.isBlocked(this.position.x, prevZ)) {
+          this.position.z = prevZ;
+        } else if (!q.isBlocked(prevX, this.position.z)) {
+          this.position.x = prevX;
+        } else {
+          this.position.x = prevX;
+          this.position.z = prevZ;
+        }
+      }
+      this.groundY = q.getGroundHeight(this.position.x, this.position.z);
+    }
 
     if ((input.jump || this.queuedJump) && this.isGrounded) {
       this.velocity.y = JUMP_VELOCITY;

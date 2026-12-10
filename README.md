@@ -22,7 +22,7 @@ fotofilm-calella-3d/
 │   │   └── locations.json        ← (locations-v2.json)
 │   ├── draco/                    ← (copiar els fitxers del descodificador Draco)
 │   └── models/
-│       └── calella_base.glb      ← (generat des de Blender amb build_city_glb.py)
+│       └── calella_base.glb      ← (generat amb blender/build_calella_level.py)
 └── src/
     ├── main.ts                   ← (main-v10.ts)
     ├── types.ts                  ← (types-v6.ts)
@@ -92,12 +92,34 @@ npm run dev
 
 ## 3. Generar la Calella 3D real des de Blender (`calella_base.glb`)
 
-1. Descarrega les dades reals de Calella:
-   - **Carrers, vies del tren R1 i parcs**: OpenStreetMap (`.osm` o via connector **Blosm** / **BlenderGIS**).
-   - **Edificis oficials**: Catastro INSPIRE (`descarga-catastro.openstreetmap.es` en `.geojson` o serveis ATOM/WFS).
-   - **Relleu i costa**: Visor de descàrregues de l'**ICGC** (LiDAR / MDE 50 cm).
-2. Importa les capes a **Blender**, augmenta el `Clip End` a `5000 m` i executa `blender/build_city_glb.py` des de la pestanya *Scripting*.
-3. Mou el fitxer resultant a `public/models/calella_base.glb`.
+El nivell ja ve generat a `public/models/` (GLB amb Draco d'~1,3 MB + dades de joc). Per regenerar-lo:
+
+```bash
+pip install bpy shapely pillow numpy        # Blender 5.x com a mòdul Python (o fes servir `blender --background --python`)
+npm run build:level                         # executa blender/build_calella_level.py i comprimeix amb Draco (gltf-transform)
+```
+
+**Què fa `blender/build_calella_level.py`** (estil low-poly càlid: facetes planes, teules de terracota, façanes crema):
+
+- **Dades**: `blender/data/calella_osm.osm` (OpenStreetMap) i `blender/data/buildings_mapa1..4.geojson` (edificis amb plantes de Garbí i el Far). Les alçades de referència surten de `public/data/locations.json`.
+- **Terreny** procedural en graella de 15 m: platja plana, pendent suau del nucli, turons terra endins i el Capaspre (Far a ~50 m i Les Torretes a ~72 m) amb penya-segat i roques facetades.
+- **Costa i mar**: línia de costa a partir de les platges d'OSM, mar turquesa facetat i escuma a la vora.
+- **Edificis**: footprints d'OSM/geojson (amb patis interiors) + farciment procedural d'illes al llarg dels carrers. Teulades a quatre aigües de teula o terrats amb ampit; façanes amb textura de finestres i persianes.
+- **Carrers** (asfalt, carrers de vianants i camins de terra), **via del tren R1** (balast, rails, travesses i portal del túnel), **Passeig Manuel Puigvert** (balustrada, fanals i plàtans), pins als parcs i turons.
+- **Edificis singulars**: Far de Calella, Les Torretes, campanar de Santa Maria, xemeneia de la Llobet-Guri, torres d'aigua del Mercat i de l'Escorxador i Caseta de treure barques.
+
+**Sortides** (a `public/models/`):
+
+| Fitxer | Contingut |
+| :--- | :--- |
+| `calella_base.glb` | Malla del nivell, dividida en blocs de 1.250 m per material (frustum culling), Draco. |
+| `calella_level.json` | Metadades: graella del terreny i de col·lisions, eix de la via R1 (`railPath`) i línia de costa (`coastline`) en coordenades Three.js. |
+| `calella_terrain.bin` | Alçades del terreny (Int16, cm). `CalellaLoader.getGroundHeight(x, z)`. |
+| `calella_collision.bin` | Màscara de bits (2 m) d'edificis, mar i via. `CalellaLoader.isBlocked(x, z)`. |
+
+El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerController.setWorldQuery(loader)`. Els materials es diuen `Calella_<Nom>` (p. ex. `Calella_Llum_Calida`, `Calella_Facana_Crema`, `Calella_Mar`) perquè el sistema d'estil els pugui reconèixer (fanals i far que s'encenen de nit, paviment mullat...).
+
+L'script antic `blender/build_city_glb.py` es manté per a qui vulgui importar capes manualment amb Blosm/BlenderGIS.
 
 ---
 
