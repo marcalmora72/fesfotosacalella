@@ -20,6 +20,8 @@ export interface CommunityPhotoEntry {
   locationName: string;
   geoCoord: GeoCoord;
   osmUrl: string;
+  subjectGeoCoord?: GeoCoord;
+  subjectOsmUrl?: string;
   cameraPosition?: LocalPosition;
   lens: LensId;
   cameraTier: CameraTierId;
@@ -267,6 +269,8 @@ export class CommunityGallery {
       locationName: photo.locationName,
       geoCoord: photo.geoCoord,
       osmUrl: photo.osmUrl,
+      subjectGeoCoord: photo.subjectGeoCoord,
+      subjectOsmUrl: photo.subjectOsmUrl,
       cameraPosition: photo.cameraPosition,
       lens: photo.lens,
       cameraTier: photo.cameraTier,

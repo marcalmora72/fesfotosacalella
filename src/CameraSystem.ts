@@ -7,6 +7,7 @@ import type {
   CameraTierId,
   CompositionGuide,
   ExposureSettings,
+  GeoCoord,
   GearCustomization,
   LensId,
   LivingSubjectType,
@@ -295,6 +296,15 @@ export class CameraSystem {
       ? this.loader.buildOpenStreetMapUrl(geoCoord.lat, geoCoord.lon)
       : `https://www.openstreetmap.org/?mlat=${geoCoord.lat}&mlon=${geoCoord.lon}#map=18/${geoCoord.lat}/${geoCoord.lon}`;
 
+    // El motiu: el monument apuntat (coordenades del catàleg) o, si no n'hi ha cap
+    // al centre del visor, el punt del món 3D on mira la càmera.
+    const subjectGeoCoord = this.findSubjectGeoCoord(targetLoc);
+    const subjectOsmUrl = subjectGeoCoord
+      ? this.loader
+        ? this.loader.buildOpenStreetMapUrl(subjectGeoCoord.lat, subjectGeoCoord.lon)
+        : `https://www.openstreetmap.org/?mlat=${subjectGeoCoord.lat}&mlon=${subjectGeoCoord.lon}#map=18/${subjectGeoCoord.lat}/${subjectGeoCoord.lon}`
+      : undefined;
+
     const photo: PhotoMetadata = {
       id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       dataUrl,
@@ -303,6 +313,8 @@ export class CameraSystem {
       locationName: targetLoc?.name ?? 'Carrers de Calella',
       geoCoord,
       osmUrl,
+      subjectGeoCoord: subjectGeoCoord ?? undefined,
+      subjectOsmUrl,
       cameraPosition: {
         x: Number(this.player.position.x.toFixed(2)),
         y: Number(this.player.position.y.toFixed(2)),
@@ -389,17 +401,41 @@ export class CameraSystem {
     );
   }
 
-  private findTargetedOrNearestLocation(): CalellaLocation | null {
-    const poiGroup = this.engine.scene.getObjectByName('Calella_POI_Markers');
-    if (poiGroup) {
+  /**
+   * Coordenades WGS84 del motiu de la foto. Si el visor apunta a un punt d'interès
+   * (o n'hi ha un a prop), fa servir les coordenades reals de locations.json.
+   * Si no, llança un raig des del centre del visor contra la ciutat 3D (fins a 800 m).
+   */
+  private findSubjectGeoCoord(targetLoc: CalellaLocation | null): GeoCoord | null {
+    const aimed = this.findAimedLocation();
+    if (aimed) return { lat: aimed.lat, lon: aimed.lon };
+    const city = this.loader ? this.engine.scene.getObjectByName('Calella_Base_City') : undefined;
+    if (this.loader && city) {
       this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.engine.camera);
-      const hits = this.raycaster.intersectObjects(poiGroup.children, false);
-      const hitId = hits[0]?.object.userData?.locationId as string | undefined;
-      if (hitId) {
-        const matched = this.locations.find((l) => l.id === hitId);
-        if (matched) return matched;
-      }
+      const prevFar = this.raycaster.far;
+      this.raycaster.far = 800;
+      const hit = this.raycaster.intersectObject(city, true)[0];
+      this.raycaster.far = prevFar;
+      if (hit) return this.loader.localToLatLon(hit.point.x, hit.point.z);
     }
+    // Cel obert o mar: com a últim recurs, el monument proper que dona nom a la foto.
+    return targetLoc ? { lat: targetLoc.lat, lon: targetLoc.lon } : null;
+  }
+
+  /** Punt d'interès que hi ha just al centre del visor (marcador del catàleg), si n'hi ha. */
+  private findAimedLocation(): CalellaLocation | null {
+    const poiGroup = this.engine.scene.getObjectByName('Calella_POI_Markers');
+    if (!poiGroup) return null;
+    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.engine.camera);
+    const hits = this.raycaster.intersectObjects(poiGroup.children, false);
+    const hitId = hits[0]?.object.userData?.locationId as string | undefined;
+    return hitId ? this.locations.find((l) => l.id === hitId) ?? null : null;
+  }
+
+  private findTargetedOrNearestLocation(): CalellaLocation | null {
+    const aimed = this.findAimedLocation();
+    if (aimed) return aimed;
+    const poiGroup = this.engine.scene.getObjectByName('Calella_POI_Markers');
 
     let closest: CalellaLocation | null = null;
     let bestDistSq = 120 * 120;
