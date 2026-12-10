@@ -1,3 +1,4 @@
+import { StreetLamps } from './world/StreetLamps';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import { LowPolyWorld } from './style/LowPolyWorld';
 import * as THREE from 'three';
@@ -185,6 +186,14 @@ async function bootstrap(): Promise<void> {
 
   const environment = new EnvironmentController(engine, loader);
   environment.setLampSources(cityLampSources);
+
+  // Fanals al llarg dels carrers reals (OSM); s'encenen amb la transició cap a la nit
+  const streetLamps = new StreetLamps(loader);
+  engine.scene.add(streetLamps.group);
+  streetLamps
+    .load(cityLampSources)
+    .then(() => environment.attachStreetLamps(streetLamps))
+    .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
   if (lowPolyWorld) {
     const world = lowPolyWorld;
     player.setGroundSampler((x, z) => world.heightAt(x, z));
