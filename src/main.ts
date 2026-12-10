@@ -35,6 +35,7 @@ import { MapData, type MapPoi } from './ui/hud/MapData';
 import { shortName, worldToScreen } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
+import { ScreenFade } from './ui/ScreenFade';
 import { TouchControls, isTouchDevice } from './TouchControls';
 import {
   CustomizationManager,
@@ -265,17 +266,16 @@ async function bootstrap(): Promise<void> {
   };
   syncWorldWithEnv();
 
-  carrilet.setOnArrival((_destStop, dropPos, yaw) => {
+  carrilet.setOnArrival((destStop, dropPos, yaw) => {
     player.teleportTo(dropPos, yaw);
     multiplayerBots.repositionGroupWithPlayer(dropPos);
+    hud.toast(`🚌 Has arribat amb el Carrilet a: ${destStop.name}`);
   });
   carrilet.setOnStopActivated((stop) => {
     lastCarriletNotice = `✨ Parada activada: ${stop.name}. Ja hi pots tornar amb el Carrilet des de qualsevol parada.`;
-    if (statusLocationEl) statusLocationEl.textContent = `🚌 Parada del Carrilet activada: ${stop.name}`;
+    hud.toast(`🚌 Parada del Carrilet activada: ${stop.name}`);
   });
   carrilet.onChange(() => {
-    lastCarriletNotice = `🚌 Has arribat amb el Carrilet a: ${destStop.name}!`;
-    hud.toast(lastCarriletNotice);
     if (carriletPanel.style.display === 'block') renderCarriletPanel();
     syncUi();
   });
@@ -1422,23 +1422,6 @@ async function bootstrap(): Promise<void> {
     hud.setObjective(computeObjective(officeStatus.pendingCount));
   };
 
-    if (viewModeBtn) {
-      viewModeBtn.textContent =
-        viewMode === 'third_person' ? 'Vista: 3a Persona (V)' : 'Vista: 1a Persona (V)';
-      viewModeBtn.disabled = state.isMounted;
-    }
-    if (mountCamBtn) {
-      mountCamBtn.textContent = state.isMounted ? 'Sortir Modo Foto (F)' : 'Modo Foto (F)';
-    }
-    if (statusLocationEl) {
-      const locText = state.targetedLocation ? state.targetedLocation.name : 'Carrers de Calella';
-      const pendingTag = officeStatus.pendingCount > 0 ? ` · 📥 ${officeStatus.pendingCount}` : '';
-      const groupCount = multiplayerBots.getGroupMembers().length;
-      const groupTag = groupCount > 0 ? ` · 👥 Grup: ${groupCount}` : '';
-      const carriletStatus = carrilet.getStatus(player.position);
-      const stopTag = carriletStatus.atStop ? ' · 🚌 Parada Carrilet (B)' : '';
-      statusLocationEl.textContent = `📍 ${locText} · ${SEASON_LABELS[env.season]} · ${env.timeOfDay}/${WEATHER_LABELS[env.weather]} · 🎟️ ${playerProfile.tickets}${groupTag}${pendingTag}${stopTag}`;
-    }
   const syncUi = () => {
     const state = cameraSystem.getState();
     syncHud();
