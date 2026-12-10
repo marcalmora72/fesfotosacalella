@@ -212,7 +212,7 @@ function lerpLook(out: EnvLook, a: EnvLook, b: EnvLook, t: number): void {
   }
 }
 
-const LAMP_LIGHT_INTENSITY = 55;
+const LAMP_LIGHT_INTENSITY = 20;
 /** Durada de les transicions: canvi manual (botons) i cicle automàtic. */
 const MANUAL_TRANSITION_SEC = 6;
 const AUTO_TRANSITION_SEC = 30;
@@ -733,7 +733,8 @@ export class EnvironmentController {
   /** Connecta els fanals dels carrers: s'encenen amb la transició i alimenten el pool de llums reals. */
   attachStreetLamps(lamps: StreetLamps): void {
     this.streetLamps = lamps;
-    for (const p of lamps.positions) this.lampPositions.push(new THREE.Vector3(p.x, p.y + 4.1, p.z));
+    // assignLampLights baixa 0,35 m la llum: es compensa per deixar-la al centre de la bombeta
+    for (const p of lamps.bulbPositions) this.lampPositions.push(new THREE.Vector3(p.x, p.y + 0.35, p.z));
     if (this.currentLook) lamps.setLevel(this.currentLook.wDusk * 0.65 + this.currentLook.wNight);
     this.lampAssignTimer = 0;
   }
@@ -858,6 +859,11 @@ export class EnvironmentController {
     trainGroup.visible = false;
     this.engine.scene.add(trainGroup);
     this.r1TrainGroup = trainGroup;
+  }
+
+  /** Comboi de l'R1 (per lligar-hi el so posicional). */
+  getR1Train(): THREE.Object3D | null {
+    return this.r1TrainGroup;
   }
 
   private updateR1Train(deltaSec: number): void {
