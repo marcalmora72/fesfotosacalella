@@ -7,21 +7,28 @@ import type {
   GlassesStyle,
   HairStyle,
   HatStyle,
+  TopStyle,
   LensRingColor,
   OpticalFilterType,
   PlayerProfile,
 } from './types';
 
+// Valors per defecte inspirats en el fotògraf de la portada:
+// armilla caqui, motxilla oliva i cabell castany.
 export const DEFAULT_CHARACTER_CUSTOMIZATION: CharacterCustomization = {
+  photographerName: 'Fotògraf/a',
   skinTone: '#f1c27d',
   hairStyle: 'curt',
-  hairColor: '#292524',
-  jacketColor: '#1e3a5f',
-  pantsColor: '#1e293b',
+  hairColor: '#5a3a22',
+  topStyle: 'armilla',
+  jacketColor: '#8a7a55',
+  shirtColor: '#3b4a5a',
+  pantsColor: '#44403c',
   hat: 'cap',
   glasses: 'cap',
   hasBackpack: true,
-  strapColor: '#b45309',
+  backpackColor: '#6b5a3e',
+  strapColor: '#7c2d12',
   pose: 'neutre',
 };
 
@@ -61,6 +68,24 @@ export const HAT_STYLES: CosmeticOption<HatStyle>[] = [
   { id: 'gorra', label: 'Gorra urbana', costTickets: 0 },
   { id: 'barret_sol', label: 'Barret de sol (Platja)', costTickets: 15 },
   { id: 'boina', label: 'Boina de fotògraf', costTickets: 25 },
+  { id: 'caputxa', label: 'Caputxa posada', costTickets: 0 },
+];
+
+export const TOP_STYLES: CosmeticOption<TopStyle>[] = [
+  { id: 'armilla', label: 'Armilla de fotògraf', costTickets: 0, description: 'Butxaques per a targetes i filtres.' },
+  { id: 'jaqueta', label: 'Jaqueta', costTickets: 0 },
+  { id: 'dessuadora', label: 'Dessuadora', costTickets: 10, description: 'Per a les matinades de llevant.' },
+];
+
+/** Paletes càlides (estil low-poly de la portada) per als selectors de color. */
+export const CLOTHING_PALETTE: string[] = [
+  '#8a7a55', '#6b5a3e', '#a16207', '#7c2d12', '#b45309', '#9a3412',
+  '#3f6212', '#365314', '#1e3a5f', '#0e7490', '#3b4a5a', '#44403c',
+  '#1c1917', '#e7e5e4', '#fde68a', '#be123c',
+];
+
+export const HAIR_PALETTE: string[] = [
+  '#1c1917', '#3b2416', '#5a3a22', '#8b5a2b', '#c08a4a', '#e5c07b', '#a8a29e', '#9f1239',
 ];
 
 export const GLASSES_STYLES: CosmeticOption<GlassesStyle>[] = [
