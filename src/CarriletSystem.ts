@@ -34,8 +34,8 @@ const CALELLA_CARRILET_STOPS: CarriletStop[] = [
   {
     id: 'parada_hospital',
     name: 'Hospital de Calella (N-II)',
-    lat: 41.6159,
-    lon: 2.6512,
+    lat: 41.6151,
+    lon: 2.6566,
     elevationM: 6,
     description: 'Eix de la carretera N-II i rotonda d’accés oest.',
   },
@@ -66,8 +66,8 @@ const CALELLA_CARRILET_STOPS: CarriletStop[] = [
   {
     id: 'parada_garbi',
     name: 'Platja de Garbí (Zona Hotelera)',
-    lat: 41.6095,
-    lon: 2.6518,
+    lat: 41.6102,
+    lon: 2.652,
     elevationM: 3,
     description: 'Passeig de les Roques, esports de platja i hotels.',
   },
