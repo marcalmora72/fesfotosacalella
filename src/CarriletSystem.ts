@@ -13,14 +13,46 @@ export interface CarriletStop {
 export interface CarriletStatus {
   nearestStop: CarriletStop;
   distanceToNearestM: number;
+  /** Parada on és ara el jugador (dins el radi), o null. */
   atStop: CarriletStop | null;
-  phase: 'idle' | 'waiting' | 'arrived';
-  waitRemainingSec: number;
-  destinationStop: CarriletStop | null;
+  /** Cert mentre dura la transició (fos a negre) d'un viatge. */
+  isTraveling: boolean;
+  activatedCount: number;
+  totalStops: number;
 }
 
+/** Dades d'una parada pensades per al mapa gran / minimapa del HUD. */
+export interface CarriletMapStop {
+  stop: CarriletStop;
+  /** Parada descoberta (el jugador hi ha passat caminant): ja s'hi pot viatjar. */
+  activated: boolean;
+  /** El jugador és ara mateix en aquesta parada. */
+  isCurrent: boolean;
+  /** Posició local de la marquesina (metres, mateix sistema que l'escena). */
+  worldX: number;
+  worldZ: number;
+}
+
+export interface CarriletTravelResult {
+  ok: boolean;
+  message: string;
+  destination?: CarriletStop;
+}
+
+/** Transició visual del viatge (p. ex. fos a negre). La implementa la UI. */
+export interface CarriletTransition {
+  fadeOut(): Promise<void>;
+  fadeIn(): Promise<void>;
+}
+
+export type CarriletArrivalHandler = (destStop: CarriletStop, dropPos: THREE.Vector3, yawRad: number) => void;
+
 export const CARRILET_STOP_RADIUS_M = 18;
-export const CARRILET_ARRIVAL_WAIT_SEC = 3.5;
+/** Parada activada des del primer minut: la de la seu de Foto-Film Calella. */
+export const CARRILET_HOME_STOP_ID = 'parada_fabrica';
+
+const STORAGE_KEY = 'ffc_carrilet_parades_activades_v1';
+const EYE_HEIGHT_M = 1.68;
 
 const CALELLA_CARRILET_STOPS: CarriletStop[] = [
   {
@@ -90,46 +122,106 @@ const CALELLA_CARRILET_STOPS: CarriletStop[] = [
 ];
 
 /**
- * Sistema de transport públic realista de Calella (Carrilet / Bus Urbà):
- * - No hi ha teletransport lliure.
- * - Cal apropar-se a una parada senyalitzada, esperar uns segons a que arribi el Carrilet
- *   i triar a quina parada de destinació vols baixar.
+ * Carrilet de Calella com a viatge ràpid:
+ * - Les parades s'activen quan el jugador hi passa caminant (la de la seu ja ve activada).
+ * - Des de qualsevol parada, el jugador pot anar a l'instant a una altra parada activada,
+ *   amb una transició curta (fos a negre). No hi ha teletransport lliure fora de les parades.
+ * - El punt d'arribada sempre és al mig del carrer, mai dins d'un edifici.
  */
 export class CarriletSystem {
   private readonly scene: THREE.Scene;
   private readonly loader: CalellaLoader;
   private readonly stopsGroup = new THREE.Group();
-  private readonly trainGroup = new THREE.Group();
+  /** Posició de cada marquesina (a terra). */
   private readonly stopPositions = new Map<string, THREE.Vector3>();
+  /** Punt on baixa el jugador (alçada dels ulls) i orientació cap al carrer obert. */
+  private readonly arrivalPoints = new Map<string, { pos: THREE.Vector3; yaw: number }>();
+  private readonly activated = new Set<string>();
+  private readonly stopMarkers = new Map<string, THREE.Group>();
+  private readonly changeListeners = new Set<() => void>();
 
-  private phase: 'idle' | 'waiting' | 'arrived' = 'idle';
-  private waitRemainingSec = 0;
-  private originStop: CarriletStop | null = null;
-  private destinationStop: CarriletStop | null = null;
-  private onTripCompleted?: (destStop: CarriletStop, destWorldPos: THREE.Vector3) => void;
+  private groundSampler: ((x: number, z: number) => number) | null = null;
+  private transition: CarriletTransition | null = null;
+  private onArrival?: CarriletArrivalHandler;
+  private onStopActivated?: (stop: CarriletStop) => void;
+  private traveling = false;
+  private currentStopId: string | null = null;
 
   constructor(scene: THREE.Scene, loader: CalellaLoader) {
     this.scene = scene;
     this.loader = loader;
     this.stopsGroup.name = 'Calella_Carrilet_Stops';
-    this.trainGroup.name = 'Calella_Carrilet_Vehicle';
     this.scene.add(this.stopsGroup);
-    this.scene.add(this.trainGroup);
 
+    this.loadActivated();
+    this.computeStopPlacement();
     this.buildStopsInWorld();
-    this.buildCarriletVehicle();
   }
 
-  setOnTripCompleted(cb: (destStop: CarriletStop, destWorldPos: THREE.Vector3) => void): void {
-    this.onTripCompleted = cb;
+  // ---------------------------------------------------------------------------
+  // Configuració
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Alçada del terreny quan no hi ha dades del nivell de Blender (entorn provisional low-poly).
+   * Torna a col·locar les parades sobre el terreny.
+   */
+  setGroundSampler(sampler: (x: number, z: number) => number): void {
+    this.groundSampler = sampler;
+    this.computeStopPlacement();
+    for (const [id, marker] of this.stopMarkers) {
+      const p = this.stopPositions.get(id);
+      if (p) marker.position.copy(p);
+    }
   }
+
+  setTransition(transition: CarriletTransition): void {
+    this.transition = transition;
+  }
+
+  /** Es crida en arribar: el joc hi mou el jugador (i el grup). */
+  setOnArrival(cb: CarriletArrivalHandler): void {
+    this.onArrival = cb;
+  }
+
+  setOnStopActivated(cb: (stop: CarriletStop) => void): void {
+    this.onStopActivated = cb;
+  }
+
+  /** Avisa quan canvien les parades activades o la parada actual (per refrescar mapes). */
+  onChange(cb: () => void): () => void {
+    this.changeListeners.add(cb);
+    return () => this.changeListeners.delete(cb);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Consultes
+  // ---------------------------------------------------------------------------
 
   getStops(): CarriletStop[] {
     return CALELLA_CARRILET_STOPS;
   }
 
+  isActivated(stopId: string): boolean {
+    return this.activated.has(stopId);
+  }
+
   getStopWorldPosition(stopId: string): THREE.Vector3 | null {
     return this.stopPositions.get(stopId)?.clone() ?? null;
+  }
+
+  /** Llista de parades amb l'estat i la posició per dibuixar-les al mapa del HUD. */
+  getMapStops(): CarriletMapStop[] {
+    return CALELLA_CARRILET_STOPS.map((stop) => {
+      const p = this.stopPositions.get(stop.id);
+      return {
+        stop,
+        activated: this.activated.has(stop.id),
+        isCurrent: this.currentStopId === stop.id,
+        worldX: p?.x ?? 0,
+        worldZ: p?.z ?? 0,
+      };
+    });
   }
 
   getNearestStopToLatLon(lat: number, lon: number): { stop: CarriletStop; distanceM: number } {
@@ -161,127 +253,227 @@ export class CarriletSystem {
       nearestStop,
       distanceToNearestM: distanceM,
       atStop,
-      phase: this.phase,
-      waitRemainingSec: Number(Math.max(0, this.waitRemainingSec).toFixed(1)),
-      destinationStop: this.destinationStop,
+      isTraveling: this.traveling,
+      activatedCount: this.activated.size,
+      totalStops: CALELLA_CARRILET_STOPS.length,
     };
   }
 
-  /**
-   * Demana el Carrilet des de la parada actual cap a la parada de destinació triada.
-   * Triga CARRILET_ARRIVAL_WAIT_SEC segons a arribar abans de portar-te al destí.
-   */
-  requestRide(
-    playerPos: THREE.Vector3,
-    destinationStopId: string
-  ): { ok: boolean; message: string } {
-    if (this.phase === 'waiting') {
-      return {
-        ok: false,
-        message: `El Carrilet ja ve cap aquí! Arriba en ${this.waitRemainingSec.toFixed(1)} s.`,
-      };
-    }
+  /** Comprova si es pot viatjar ara cap a `destinationStopId` (sense moure res). */
+  canTravel(playerPos: THREE.Vector3, destinationStopId: string): CarriletTravelResult {
+    if (this.traveling) return { ok: false, message: 'Ja vas dins el Carrilet!' };
+
+    const dest = CALELLA_CARRILET_STOPS.find((s) => s.id === destinationStopId);
+    if (!dest) return { ok: false, message: 'Parada de destinació no trobada.' };
 
     const status = this.getStatus(playerPos);
     if (!status.atStop) {
       return {
         ok: false,
-        message: `Has d’estar a una parada de bus/carrilet (la més propera és ${status.nearestStop.name}, a ${status.distanceToNearestM} m).`,
+        message: `Has d’estar a una parada del Carrilet (la més propera és ${status.nearestStop.name}, a ${status.distanceToNearestM} m).`,
       };
     }
-
-    const dest = CALELLA_CARRILET_STOPS.find((s) => s.id === destinationStopId);
-    if (!dest) {
-      return { ok: false, message: 'Parada de destinació no trobada.' };
+    if (dest.id === status.atStop.id) return { ok: false, message: 'Ja ets en aquesta parada.' };
+    if (!this.activated.has(dest.id)) {
+      return {
+        ok: false,
+        message: `La parada ${dest.name} encara no està activada: arriba-hi caminant una vegada per activar-la.`,
+      };
     }
-    if (dest.id === status.atStop.id) {
-      return { ok: false, message: 'Ja ets en aquesta parada.' };
-    }
-
-    this.originStop = status.atStop;
-    this.destinationStop = dest;
-    this.waitRemainingSec = CARRILET_ARRIVAL_WAIT_SEC;
-    this.phase = 'waiting';
-    this.trainGroup.visible = true;
-
-    return {
-      ok: true,
-      message: `🚌 Carrilet sol·licitat a ${status.atStop.name}! Arriba en ${CARRILET_ARRIVAL_WAIT_SEC} s cap a ${dest.name}.`,
-    };
+    return { ok: true, message: '', destination: dest };
   }
 
-  cancelRide(): void {
-    this.phase = 'idle';
-    this.waitRemainingSec = 0;
-    this.originStop = null;
-    this.destinationStop = null;
-    this.trainGroup.visible = false;
+  // ---------------------------------------------------------------------------
+  // Accions
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Viatge ràpid: des de la parada actual fins a una parada activada.
+   * Fa la transició (si n'hi ha), mou el jugador amb `onArrival` i torna a mostrar l'escena.
+   */
+  async travelTo(playerPos: THREE.Vector3, destinationStopId: string): Promise<CarriletTravelResult> {
+    const check = this.canTravel(playerPos, destinationStopId);
+    if (!check.ok || !check.destination) return check;
+    const dest = check.destination;
+
+    this.traveling = true;
+    this.emitChange();
+    try {
+      if (this.transition) await this.transition.fadeOut();
+      const arrival = this.getArrivalPoint(dest.id);
+      this.onArrival?.(dest, arrival.pos.clone(), arrival.yaw);
+      this.currentStopId = dest.id;
+      if (this.transition) await this.transition.fadeIn();
+    } finally {
+      this.traveling = false;
+      this.emitChange();
+    }
+    return { ok: true, message: `🚌 Has arribat amb el Carrilet a: ${dest.name}!`, destination: dest };
   }
 
-  update(deltaSec: number, playerPos: THREE.Vector3, isScenePaused = false): void {
-    if (isScenePaused || this.phase !== 'waiting') return;
+  /**
+   * Cal cridar-ho cada fotograma: activa les parades quan el jugador hi arriba caminant
+   * i manté quina és la parada actual.
+   */
+  update(playerPos: THREE.Vector3): void {
+    if (this.traveling) return;
+    const { stop, distanceM } = this.getNearestStop(playerPos);
+    const here = distanceM <= CARRILET_STOP_RADIUS_M ? stop.id : null;
+    let changed = false;
+    if (here !== this.currentStopId) {
+      this.currentStopId = here;
+      changed = true;
+    }
+    if (here && !this.activated.has(here)) {
+      this.activateStop(here);
+      this.onStopActivated?.(stop);
+      changed = false; // activateStop ja avisa
+    }
+    if (changed) this.emitChange();
+  }
 
-    // Si el jugador marxa caminant lluny de la parada mentre espera, cancel·lem
-    if (this.originStop) {
-      const originPos = this.stopPositions.get(this.originStop.id);
-      if (originPos) {
-        const dist = Math.hypot(playerPos.x - originPos.x, playerPos.z - originPos.z);
-        if (dist > CARRILET_STOP_RADIUS_M + 8) {
-          this.cancelRide();
-          return;
+  /** Activa una parada (també útil per a proves o recompenses). */
+  activateStop(stopId: string): void {
+    if (this.activated.has(stopId) || !CALELLA_CARRILET_STOPS.some((s) => s.id === stopId)) return;
+    this.activated.add(stopId);
+    this.saveActivated();
+    this.refreshMarker(stopId);
+    this.emitChange();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Intern
+  // ---------------------------------------------------------------------------
+
+  private getArrivalPoint(stopId: string): { pos: THREE.Vector3; yaw: number } {
+    const known = this.arrivalPoints.get(stopId);
+    if (known) return known;
+    const p = this.stopPositions.get(stopId) ?? new THREE.Vector3();
+    return { pos: new THREE.Vector3(p.x + 2.5, p.y + EYE_HEIGHT_M, p.z + 2.5), yaw: 0 };
+  }
+
+  /**
+   * Situa cada parada al carrer. Amb el nivell de Blender, busca el punt de carrer lliure més
+   * proper a la coordenada real (la mateixa lògica que l'aparició inicial del jugador) i hi
+   * deixa el jugador mirant cap a la direcció més oberta; la marquesina queda just al costat.
+   */
+  private computeStopPlacement(): void {
+    const hasLevel = this.loader.getLevelData() !== null;
+    for (const stop of CALELLA_CARRILET_STOPS) {
+      const local = this.loader.latLonToLocal(stop.lat, stop.lon, stop.elevationM);
+      const ground = (x: number, z: number): number =>
+        hasLevel ? this.loader.getGroundHeight(x, z) : this.groundSampler ? this.groundSampler(x, z) : local.y;
+
+      if (hasLevel) {
+        let drop = this.loader.findStreetSpawn(new THREE.Vector3(local.x, 0, local.z), EYE_HEIGHT_M, 60, 3);
+        if (this.loader.getClearance(drop.x, drop.z, 3) < 3) {
+          // Carrers estrets: amplia la cerca abans de conformar-se amb un racó
+          drop = this.loader.findStreetSpawn(new THREE.Vector3(local.x, 0, local.z), EYE_HEIGHT_M, 120, 3);
         }
-        // Anima el trenet apropant-se a la parada
-        const progress = 1 - Math.max(0, this.waitRemainingSec / CARRILET_ARRIVAL_WAIT_SEC);
-        const approachOffset = (1 - progress) * 42;
-        this.trainGroup.position.set(originPos.x + approachOffset, originPos.y, originPos.z + 4);
-        this.trainGroup.rotation.y = Math.PI / 2;
+        drop = this.awayFromCrowds(drop);
+        const yaw = this.getArrivalHeading(drop.x, drop.z);
+        this.arrivalPoints.set(stop.id, { pos: drop, yaw });
+        // Marquesina 3 m a un costat del jugador (perpendicular a on mira), si hi ha lloc
+        const sideX = Math.cos(yaw);
+        const sideZ = -Math.sin(yaw);
+        let sx = drop.x;
+        let sz = drop.z;
+        for (const sign of [1, -1]) {
+          const cx = drop.x + sideX * 3 * sign;
+          const cz = drop.z + sideZ * 3 * sign;
+          if (!this.loader.isBlocked(cx, cz)) {
+            sx = cx;
+            sz = cz;
+            break;
+          }
+        }
+        this.stopPositions.set(stop.id, new THREE.Vector3(sx, ground(sx, sz), sz));
+      } else {
+        const pos = new THREE.Vector3(local.x, ground(local.x, local.z), local.z);
+        this.stopPositions.set(stop.id, pos);
+        this.arrivalPoints.set(stop.id, {
+          pos: new THREE.Vector3(pos.x + 2.5, ground(pos.x + 2.5, pos.z + 2.5) + EYE_HEIGHT_M, pos.z + 2.5),
+          yaw: 0,
+        });
       }
     }
+  }
 
-    this.waitRemainingSec -= deltaSec;
-    if (this.waitRemainingSec <= 0 && this.destinationStop) {
-      const dest = this.destinationStop;
-      const destPos = this.stopPositions.get(dest.id)?.clone() ?? new THREE.Vector3(0, 0, 0);
-      this.phase = 'arrived';
-      this.waitRemainingSec = 0;
-      this.trainGroup.visible = false;
-      this.originStop = null;
-      this.destinationStop = null;
-      this.phase = 'idle';
-
-      // El jugador baixa just al costat de la parada de destí
-      const dropPos = new THREE.Vector3(destPos.x + 2.5, destPos.y + 1.68, destPos.z + 2.5);
-      this.onTripCompleted?.(dest, dropPos);
+  /**
+   * Els grups de vianants es concentren a 2-6 m del centre de cada localització; si el jugador
+   * hi arribés, la càmera en 3a persona quedaria dins d'algú. Busca un punt de carrer proper a
+   * més de 9 m de qualsevol centre de localització.
+   */
+  private awayFromCrowds(drop: THREE.Vector3): THREE.Vector3 {
+    const centers = this.loader
+      .getLocations()
+      .map((l) => this.loader.latLonToLocal(l.lat, l.lon, 0))
+      .filter((c) => Math.hypot(c.x - drop.x, c.z - drop.z) < 40);
+    const isCrowded = (x: number, z: number) => centers.some((c) => Math.hypot(c.x - x, c.z - z) < 9);
+    if (!isCrowded(drop.x, drop.z)) return drop;
+    for (let r = 4; r <= 24; r += 2) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const x = drop.x + Math.cos(a) * r;
+        const z = drop.z + Math.sin(a) * r;
+        if (this.loader.isBlocked(x, z) || isCrowded(x, z)) continue;
+        if (this.loader.getClearance(x, z, 3) < 2.5) continue;
+        return new THREE.Vector3(x, this.loader.getGroundHeight(x, z) + EYE_HEIGHT_M, z);
+      }
     }
+    return drop;
+  }
+
+  /**
+   * Orientació d'arribada (convenció de PlayerController: endavant = (-sin, -cos)): cap al carrer
+   * més llarg i obert, evitant mirar contra un pendent (Capaspre, Far, Les Torretes).
+   */
+  private getArrivalHeading(x: number, z: number): number {
+    const h0 = this.loader.getGroundHeight(x, z);
+    let bestYaw = this.loader.getOpenHeading(x, z);
+    let bestScore = -Infinity;
+    for (let k = 0; k < 24; k++) {
+      const yaw = (k / 24) * Math.PI * 2;
+      const dx = -Math.sin(yaw);
+      const dz = -Math.cos(yaw);
+      let d = 0;
+      while (d < 80 && !this.loader.isBlocked(x + dx * d, z + dz * d)) d += 2;
+      let back = 0;
+      while (back < 8 && !this.loader.isBlocked(x - dx * back, z - dz * back)) back += 1;
+      const rise = this.loader.getGroundHeight(x + dx * 12, z + dz * 12) - h0;
+      const score = d + Math.min(back, 6) * 8 - Math.max(0, rise) * 12;
+      if (score > bestScore) {
+        bestScore = score;
+        bestYaw = yaw;
+      }
+    }
+    return bestYaw;
   }
 
   private buildStopsInWorld(): void {
     const poleMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.3 });
-    const signMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
     const shelterMat = new THREE.MeshStandardMaterial({
       color: 0xe2e8f0,
       roughness: 0.5,
       transparent: true,
       opacity: 0.78,
     });
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xf59e0b,
-      transparent: true,
-      opacity: 0.38,
-      side: THREE.DoubleSide,
-    });
 
     for (const stop of CALELLA_CARRILET_STOPS) {
-      const local = this.loader.latLonToLocal(stop.lat, stop.lon, stop.elevationM);
-      const pos = new THREE.Vector3(local.x, local.y, local.z);
-      this.stopPositions.set(stop.id, pos);
+      const pos = this.stopPositions.get(stop.id);
+      if (!pos) continue;
 
       const stopGroup = new THREE.Group();
+      stopGroup.name = `Carrilet_${stop.id}`;
       stopGroup.position.copy(pos);
 
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.2, 8), poleMat);
       pole.position.y = 1.6;
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.12), signMat);
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.55, 0.12),
+        new THREE.MeshStandardMaterial({ roughness: 0.35 })
+      );
+      sign.name = 'sign';
       sign.position.y = 3.0;
 
       const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 1.4), shelterMat);
@@ -289,30 +481,64 @@ export class CarriletSystem {
       const bench = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 0.6), poleMat);
       bench.position.set(-1.2, 0.35, 0);
 
-      const zoneRing = new THREE.Mesh(new THREE.RingGeometry(4.5, 4.9, 28), ringMat);
+      const zoneRing = new THREE.Mesh(
+        new THREE.RingGeometry(4.5, 4.9, 28),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, side: THREE.DoubleSide })
+      );
+      zoneRing.name = 'ring';
       zoneRing.rotation.x = -Math.PI / 2;
       zoneRing.position.y = 0.06;
 
       stopGroup.add(pole, sign, roof, bench, zoneRing);
       this.stopsGroup.add(stopGroup);
+      this.stopMarkers.set(stop.id, stopGroup);
+      this.refreshMarker(stop.id);
     }
   }
 
-  private buildCarriletVehicle(): void {
-    const locoMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35 });
-    const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+  /** Activada: rètol blau i anella daurada; pendent: rètol gris i anella blanca tènue. */
+  private refreshMarker(stopId: string): void {
+    const marker = this.stopMarkers.get(stopId);
+    if (!marker) return;
+    const on = this.activated.has(stopId);
+    const sign = marker.getObjectByName('sign') as THREE.Mesh | undefined;
+    const ring = marker.getObjectByName('ring') as THREE.Mesh | undefined;
+    if (sign) {
+      const m = sign.material as THREE.MeshStandardMaterial;
+      m.color.set(on ? 0x0284c7 : 0x64748b);
+      m.emissive.set(on ? 0x0b4a6f : 0x000000);
+    }
+    if (ring) {
+      const m = ring.material as THREE.MeshBasicMaterial;
+      m.color.set(on ? 0xf59e0b : 0xf8fafc);
+      m.opacity = on ? 0.45 : 0.22;
+    }
+  }
 
-    const loco = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.0, 2.2), locoMat);
-    loco.position.y = 1.2;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.25, 2.4), trimMat);
-    roof.position.y = 2.3;
-    const wagon = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.9, 2.2), trimMat);
-    wagon.position.set(-5.2, 1.15, 0);
-    const frontWindow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.9, 1.8), cabinMat);
-    frontWindow.position.set(2.1, 1.4, 0);
+  private loadActivated(): void {
+    this.activated.add(CARRILET_HOME_STOP_ID);
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const ids: unknown = JSON.parse(raw);
+      if (!Array.isArray(ids)) return;
+      for (const id of ids) {
+        if (typeof id === 'string' && CALELLA_CARRILET_STOPS.some((s) => s.id === id)) this.activated.add(id);
+      }
+    } catch {
+      // Ignora errors de localStorage en entorns restringits
+    }
+  }
 
-    this.trainGroup.add(loco, roof, wagon, frontWindow);
-    this.trainGroup.visible = false;
+  private saveActivated(): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...this.activated]));
+    } catch {
+      // Ignora errors de localStorage en entorns restringits
+    }
+  }
+
+  private emitChange(): void {
+    for (const cb of this.changeListeners) cb();
   }
 }

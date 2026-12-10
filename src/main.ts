@@ -30,6 +30,7 @@ import { FotofilmOffice } from './FotofilmOffice';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
 import { CharacterSheet } from './ui/CharacterSheet';
 import { AlbumView } from './AlbumView';
+import { ScreenFade } from './ui/ScreenFade';
 import { TouchControls, isTouchDevice } from './TouchControls';
 import {
   CustomizationManager,
@@ -195,6 +196,12 @@ async function bootstrap(): Promise<void> {
   const livingEvents = new LivingWorldEvents(engine.scene, loader);
   const multiplayerBots = new MultiplayerBotsSystem(engine.scene, loader);
   const carrilet = new CarriletSystem(engine.scene, loader);
+  if (lowPolyWorld) {
+    const world = lowPolyWorld;
+    carrilet.setGroundSampler((x, z) => world.heightAt(x, z));
+  }
+  const screenFade = new ScreenFade();
+  carrilet.setTransition(screenFade);
   const cameraSystem = new CameraSystem(engine, player, playerProfile.gear, loader);
   cameraSystem.setLocations(catalog.locations);
 
@@ -224,13 +231,29 @@ async function bootstrap(): Promise<void> {
   };
   syncWorldWithEnv();
 
-  carrilet.setOnTripCompleted((destStop, dropPos) => {
-    player.teleportTo(dropPos, 0);
+  carrilet.setOnArrival((_destStop, dropPos, yaw) => {
+    player.teleportTo(dropPos, yaw);
     multiplayerBots.repositionGroupWithPlayer(dropPos);
-    lastCarriletNotice = `🚌 Has arribat amb el Carrilet a: ${destStop.name}!`;
+  });
+  carrilet.setOnStopActivated((stop) => {
+    lastCarriletNotice = `✨ Parada activada: ${stop.name}. Ja hi pots tornar amb el Carrilet des de qualsevol parada.`;
+    if (statusLocationEl) statusLocationEl.textContent = `🚌 Parada del Carrilet activada: ${stop.name}`;
+  });
+  carrilet.onChange(() => {
     if (carriletPanel.style.display === 'block') renderCarriletPanel();
     syncUi();
   });
+
+  /** Viatge ràpid en Carrilet (el fa servir el panell i el pot fer servir el mapa gran del HUD). */
+  const travelWithCarrilet = async (destStopId: string): Promise<void> => {
+    const dest = carrilet.getStops().find((s) => s.id === destStopId);
+    if (cameraSystem.getState().isMounted) cameraSystem.toggleCamera();
+    screenFade.setLabel(dest ? `🚌 Carrilet cap a ${dest.name}…` : '');
+    const res = await carrilet.travelTo(player.position, destStopId);
+    lastCarriletNotice = res.message;
+    if (carriletPanel.style.display === 'block') renderCarriletPanel();
+    syncUi();
+  };
 
   environment.setOnChange(() => {
     syncWorldWithEnv();
@@ -368,21 +391,22 @@ async function bootstrap(): Promise<void> {
 
   const renderCarriletPanel = () => {
     const status = carrilet.getStatus(player.position);
-    const stops = carrilet.getStops();
+    const mapStops = carrilet.getMapStops();
 
-    const stopsHtml = stops
-      .map((s) => {
-        const isHere = status.atStop?.id === s.id;
-        const disabled = !status.atStop || isHere || status.phase === 'waiting' ? 'disabled' : '';
+    const stopsHtml = mapStops
+      .map(({ stop: s, activated, isCurrent }) => {
+        const disabled = !status.atStop || isCurrent || !activated || status.isTraveling ? 'disabled' : '';
+        const icon = isCurrent ? '📍 ' : activated ? '🚌 ' : '🔒 ';
+        const label = isCurrent ? 'Ets aquí' : activated ? 'Viatjar' : 'Per activar';
         return `
-          <div style="margin:5px 0;padding:7px;border-radius:8px;background:${isHere ? 'rgba(245,158,11,0.16)' : 'rgba(255,255,255,0.05)'};border:1px solid ${isHere ? 'rgba(245,158,11,0.45)' : 'rgba(255,255,255,0.1)'};">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>${isHere ? '📍 ' : '🚌 '}${s.name}</strong>
-              <button data-carrilet-dest="${s.id}" ${disabled} style="font-size:11px;padding:3px 8px;background:#0284c7;">
-                ${isHere ? 'Ets aquí' : 'Anar-hi'}
+          <div style="margin:5px 0;padding:7px;border-radius:8px;opacity:${activated ? 1 : 0.7};background:${isCurrent ? 'rgba(245,158,11,0.16)' : 'rgba(255,255,255,0.05)'};border:1px solid ${isCurrent ? 'rgba(245,158,11,0.45)' : 'rgba(255,255,255,0.1)'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong>${icon}${s.name}</strong>
+              <button data-carrilet-dest="${s.id}" ${disabled} style="font-size:11px;padding:3px 8px;background:${activated ? '#0284c7' : '#475569'};">
+                ${label}
               </button>
             </div>
-            <small style="color:#cbd5e1;">${s.description}</small>
+            <small style="color:#cbd5e1;">${activated ? s.description : 'Arriba-hi caminant una vegada per activar-la.'}</small>
           </div>
         `;
       })
@@ -390,43 +414,29 @@ async function bootstrap(): Promise<void> {
 
     carriletPanel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>🚌 Carrilet / Bus Urbà de Calella</strong>
-        <span style="font-size:11px;color:#fbbf24;">Sense teletransport</span>
+        <strong>🚌 Carrilet de Calella · Viatge ràpid</strong>
+        <span style="font-size:11px;color:#fbbf24;">${status.activatedCount}/${status.totalStops} parades</span>
       </div>
       <div style="margin-bottom:10px;padding:8px;border-radius:8px;background:${status.atStop ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.12)'};border:1px solid ${status.atStop ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};">
         ${
-          status.phase === 'waiting'
-            ? `<strong style="color:#fde68a;">⏳ El Carrilet arriba en ${status.waitRemainingSec.toFixed(1)} s...</strong><br/>
-               <small>Destinació: ${status.destinationStop?.name ?? ''}</small><br/>
-               <button id="btn-cancel-carrilet" style="margin-top:6px;font-size:11px;">Cancel·lar</button>`
-            : status.atStop
-              ? `<strong style="color:#6ee7b7;">✅ Ets a la parada: ${status.atStop.name}</strong><br/>
-                 <small>Tria a quina parada de Calella vols que et porti el Carrilet.</small>`
-              : `<strong>🚶 No ets a cap parada</strong><br/>
-                 <small>Apropa’t caminant a una parada de bus/carrilet. La més propera és <b>${status.nearestStop.name}</b> (a <b>${status.distanceToNearestM} m</b>).</small>`
+          status.atStop
+            ? `<strong style="color:#6ee7b7;">✅ Ets a la parada: ${status.atStop.name}</strong><br/>
+               <small>Tria una parada activada i el Carrilet t’hi porta a l’instant.</small>`
+            : `<strong>🚶 No ets a cap parada</strong><br/>
+               <small>Apropa’t caminant a una parada. La més propera és <b>${status.nearestStop.name}</b> (a <b>${status.distanceToNearestM} m</b>). Cada parada nova que trobis queda activada.</small>`
         }
       </div>
       ${lastCarriletNotice ? `<div style="margin-bottom:8px;padding:6px;background:rgba(56,189,248,0.15);border-radius:6px;color:#bae6fd;"><small>${lastCarriletNotice}</small></div>` : ''}
       <div>
-        <strong>Parades disponibles:</strong>
+        <strong>Parades:</strong>
         ${stopsHtml}
       </div>
     `;
 
     carriletPanel.querySelectorAll<HTMLButtonElement>('[data-carrilet-dest]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const res = carrilet.requestRide(player.position, btn.dataset.carriletDest!);
-        lastCarriletNotice = res.message;
-        renderCarriletPanel();
-        syncUi();
+        void travelWithCarrilet(btn.dataset.carriletDest!);
       });
-    });
-
-    carriletPanel.querySelector('#btn-cancel-carrilet')?.addEventListener('click', () => {
-      carrilet.cancelRide();
-      lastCarriletNotice = 'Viatge en Carrilet cancel·lat.';
-      renderCarriletPanel();
-      syncUi();
     });
   };
 
@@ -1286,7 +1296,7 @@ async function bootstrap(): Promise<void> {
       const groupTag = groupCount > 0 ? ` · 👥 Grup: ${groupCount}` : '';
       const carriletStatus = carrilet.getStatus(player.position);
       const stopTag = carriletStatus.atStop ? ' · 🚌 Parada Carrilet (B)' : '';
-      statusLocationEl.textContent = `📍 ${locText} · ${SEASON_LABELS[env.season]} · ${env.timeOfDay}/${WEATHER_LABELS[env.weather]} · 🎟️ ${playerProfile.tickets}${groupTag}${pendingTag}`;
+      statusLocationEl.textContent = `📍 ${locText} · ${SEASON_LABELS[env.season]} · ${env.timeOfDay}/${WEATHER_LABELS[env.weather]} · 🎟️ ${playerProfile.tickets}${groupTag}${pendingTag}${stopTag}`;
     }
 
     const showCamHud = state.isMounted;
@@ -1469,6 +1479,7 @@ async function bootstrap(): Promise<void> {
     livingEvents.update(deltaSec, paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
     npcCrowd.update(deltaSec, paused);
+    carrilet.update(player.position);
     const viewfinderOn = cameraSystem.isViewfinderActive();
     streetNames.setSuppressed(viewfinderOn);
     streetNames.update(deltaSec, player.position);
@@ -1483,7 +1494,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet };
   }
 }
 

@@ -139,7 +139,7 @@ L'script antic `blender/build_city_glb.py` es manté per a qui vulgui importar c
 | `E` | **Estacions i Esdeveniments** (clima estacional, fauna, esports, sardanes, focs, pesca) |
 | `M` | **Mòbil / Mapa OSM** (GPS real, OpenStreetMap, missatges de trobada grupal i galeria) |
 | `G` | **Grup / Multi** (bots fotògrafs, foto de grup i intercanvi temporal d'objectius) |
-| `B` | **Carrilet** (desplaçament entre les 8 parades de Calella en 3,5 segons) |
+| `B` | **Carrilet** (viatge ràpid: les parades s’activen en arribar-hi caminant; des de qualsevol parada vas a l’instant a una altra d’activada) |
 
 ---
 
