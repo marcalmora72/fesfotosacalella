@@ -162,7 +162,8 @@ async function bootstrap(): Promise<void> {
   }
 
   const spawnPos = loader.getSpawnPosition();
-  loader.snapToFreeGround(spawnPos);
+  // Aparició al mig d'un carrer prop de la seu, mai dins o sota un edifici
+  loader.findStreetSpawn(spawnPos);
   const player = new PlayerController(
     engine.scene,
     engine.camera,
