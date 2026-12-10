@@ -1,0 +1,700 @@
+import './hud.css';
+import type { CalellaLoader } from '../../CalellaLoader';
+import type { SeasonType, TimeOfDay, WeatherType } from '../../types';
+import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './MapData';
+import {
+  MapRenderer,
+  drawObjectiveDiamond,
+  screenToWorld,
+  worldToScreen,
+  type MapMarker,
+  type MapView,
+} from './MapRenderer';
+
+/**
+ * HUD de joc modern: ubicació, brúixola amb objectiu, minimapa GPS circular que gira amb el
+ * jugador, mapa gran a pantalla completa (M), menú de pausa (Esc) i avisos.
+ * Durant el Modo Foto tot s'amaga (vista neta) excepte el recordatori per sortir.
+ */
+
+export interface HudMenuItem {
+  id: string;
+  icon: string;
+  label: string;
+  desc: string;
+  key: string;
+  action: () => void;
+  isActive?: () => boolean;
+}
+
+export interface HudObjective {
+  id: string;
+  label: string;
+  x: number;
+  z: number;
+}
+
+export interface HudStatus {
+  placeName: string;
+  placeSub: string;
+  timeOfDay: TimeOfDay;
+  weather: WeatherType;
+  season: SeasonType;
+  tickets: number;
+  pendingPhotos: number;
+  groupCount: number;
+  atStopName: string | null;
+}
+
+export interface GameHudOptions {
+  loader: CalellaLoader;
+  map: MapData;
+  menu: HudMenuItem[];
+  getPlayer: () => { x: number; z: number; bearing: number };
+  getCompanions?: () => MapMarker[];
+  /** Tanca panells oberts; retorna true si n'hi havia algun. */
+  closePanels: () => boolean;
+  onPhotoMode: () => void;
+  onSetWaypoint: (poi: MapPoi | null) => void;
+  onOpenCarrilet: () => void;
+}
+
+const TIME_ICON: Record<TimeOfDay, string> = { dia: '☀️', capvespre: '🌅', nit: '🌙' };
+const TIME_LABEL: Record<TimeOfDay, string> = { dia: 'Dia', capvespre: 'Capvespre', nit: 'Nit' };
+const WEATHER_ICON: Record<WeatherType, string> = {
+  assolellat: '☀️',
+  nuvol: '☁️',
+  plujos: '🌧️',
+  temporal_llevant: '🌊',
+  boira_matinal: '🌫️',
+};
+const WEATHER_LABEL: Record<WeatherType, string> = {
+  assolellat: 'Assolellat',
+  nuvol: 'Núvol',
+  plujos: 'Plujós',
+  temporal_llevant: 'Llevant',
+  boira_matinal: 'Boira',
+};
+const SEASON_LABEL: Record<SeasonType, string> = {
+  primavera: 'Primavera',
+  estiu: 'Estiu',
+  tardor: 'Tardor',
+  hivern: 'Hivern',
+};
+
+const PIN_SVG =
+  '<svg viewBox="0 0 24 24" fill="#fff7ed"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>';
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+function formatDistance(m: number): string {
+  return m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`;
+}
+
+function bearingLabel(deg: number): string {
+  const names = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  return names[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+export class GameHud {
+  readonly root: HTMLDivElement;
+  private readonly renderer: MapRenderer;
+  private readonly locName: HTMLElement;
+  private readonly locSub: HTMLElement;
+  private readonly stats: HTMLElement;
+  private readonly compassCanvas: HTMLCanvasElement;
+  private readonly objectiveEl: HTMLElement;
+  private readonly mmCanvas: HTMLCanvasElement;
+  private readonly mmNorth: HTMLElement;
+  private readonly mmStreet: HTMLElement;
+  private readonly mmScale: HTMLElement;
+  private readonly toasts: HTMLElement;
+
+  private readonly mapOverlay: HTMLDivElement;
+  private readonly mapCanvas: HTMLCanvasElement;
+  private readonly mapCard: HTMLElement;
+  private readonly menuOverlay: HTMLDivElement;
+
+  private objective: HudObjective | null = null;
+  private status: HudStatus | null = null;
+  private mmAccum = 1;
+  private streetAccum = 1;
+  private mapView: MapView = { cx: 0, cy: 0, x: 0, z: 0, scale: 0.6, rotation: 0 };
+  private selectedPoi: MapPoi | null = null;
+  private lastStatsHtml = '';
+
+  constructor(private readonly opts: GameHudOptions) {
+    this.renderer = new MapRenderer(opts.map);
+
+    this.root = document.createElement('div');
+    this.root.id = 'ffc-hud';
+    this.root.innerHTML = `
+      <div class="hud-loc glass">
+        <div class="hud-loc-pin">${PIN_SVG}</div>
+        <div class="hud-loc-text"><div class="hud-loc-name">Calella</div><div class="hud-loc-sub">Maresme</div></div>
+      </div>
+      <div class="hud-stats"></div>
+      <div class="hud-compass">
+        <div class="hud-compass-tape glass"><canvas></canvas></div>
+        <div class="hud-objective glass"><span class="dia"></span><span class="txt"></span><span class="dist"></span></div>
+      </div>
+      <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">Esc</span></button>
+      <div class="hud-minimap" role="button" aria-label="Obrir el mapa (M)" title="Mapa de Calella (M)">
+        <div class="hud-minimap-disc"><canvas></canvas><span class="hud-mm-scale"></span></div>
+        <div class="hud-mm-north">N</div>
+        <div class="hud-mm-street glass"></div>
+      </div>
+      <div class="hud-hints">
+        <button type="button" class="hud-hint glass" data-hint="map"><span class="hud-key">M</span>Mapa</button>
+        <button type="button" class="hud-hint glass" data-hint="view"><span class="hud-key">V</span>Vista</button>
+        <button type="button" class="hud-hint glass is-primary" data-hint="photo"><span class="hud-key">F</span>Modo Foto</button>
+      </div>
+      <button type="button" class="hud-photo-exit glass"><span class="hud-key">F</span>Sortir del Modo Foto</button>
+      <div class="hud-toasts" aria-live="polite"></div>
+    `;
+    document.body.appendChild(this.root);
+
+    const q = <T extends HTMLElement>(sel: string, root: ParentNode = this.root) => root.querySelector(sel) as T;
+    this.locName = q('.hud-loc-name');
+    this.locSub = q('.hud-loc-sub');
+    this.stats = q('.hud-stats');
+    this.compassCanvas = q('.hud-compass-tape canvas');
+    this.objectiveEl = q('.hud-objective');
+    this.mmCanvas = q('.hud-minimap canvas');
+    this.mmNorth = q('.hud-mm-north');
+    this.mmStreet = q('.hud-mm-street');
+    this.mmScale = q('.hud-mm-scale');
+    this.toasts = q('.hud-toasts');
+
+    q('.hud-menu-btn').addEventListener('click', () => this.toggleMenu());
+    q('.hud-minimap').addEventListener('click', () => this.toggleMap(true));
+    q('[data-hint="map"]').addEventListener('click', () => this.toggleMap(true));
+    q('[data-hint="view"]').addEventListener('click', () => this.runMenuItem('view'));
+    q('[data-hint="photo"]').addEventListener('click', () => opts.onPhotoMode());
+    q('.hud-photo-exit').addEventListener('click', () => opts.onPhotoMode());
+
+    // Mapa gran
+    this.mapOverlay = document.createElement('div');
+    this.mapOverlay.id = 'ffc-map';
+    this.mapOverlay.className = 'hud-overlay';
+    this.mapOverlay.setAttribute('role', 'dialog');
+    this.mapOverlay.setAttribute('aria-label', 'Mapa de Calella');
+    this.mapOverlay.innerHTML = `
+      <canvas></canvas>
+      <div class="map-head">
+        <div class="map-title glass"><h2>Mapa de Calella</h2><small>Toca un punt per marcar-lo com a objectiu</small></div>
+        <span class="spacer"></span>
+        <button type="button" class="map-btn glass" data-map="center">◎ Centra'm</button>
+        <button type="button" class="map-btn glass" data-map="close" aria-label="Tancar el mapa">✕ <span class="hud-key">M</span></button>
+      </div>
+      <aside class="map-card glass"></aside>
+      <div class="map-legend glass">
+        <span><i class="arrow"></i>Tu</span>
+        <span><i class="dia" style="background:#FCD34D"></i>Objectiu</span>
+        <span><i style="background:${CIRCUIT_COLORS.nucli_antic}"></i>${CIRCUIT_LABELS.nucli_antic}</span>
+        <span><i style="background:${CIRCUIT_COLORS.modernisme_cultura}"></i>${CIRCUIT_LABELS.modernisme_cultura}</span>
+        <span><i style="background:${CIRCUIT_COLORS.litoral_natura}"></i>${CIRCUIT_LABELS.litoral_natura}</span>
+        <span><i class="sq" style="background:#F59E0B"></i>Parada Carrilet</span>
+        <span><i style="background:#B85A3A;border-color:#fff7ed"></i>Fotofilm Calella</span>
+        <span><i style="background:#34D399"></i>Fotògrafs</span>
+      </div>
+      <div class="map-zoom">
+        <button type="button" class="map-btn glass" data-map="in" aria-label="Apropar">+</button>
+        <button type="button" class="map-btn glass" data-map="out" aria-label="Allunyar">−</button>
+      </div>
+      <div class="map-attrib"></div>
+    `;
+    document.body.appendChild(this.mapOverlay);
+    this.mapCanvas = q('canvas', this.mapOverlay);
+    this.mapCard = q('.map-card', this.mapOverlay);
+    q('[data-map="close"]', this.mapOverlay).addEventListener('click', () => this.toggleMap(false));
+    q('[data-map="center"]', this.mapOverlay).addEventListener('click', () => this.centerMapOnPlayer());
+    q('[data-map="in"]', this.mapOverlay).addEventListener('click', () => this.zoomMap(1.4));
+    q('[data-map="out"]', this.mapOverlay).addEventListener('click', () => this.zoomMap(1 / 1.4));
+    this.bindMapGestures();
+
+    // Menú de pausa
+    this.menuOverlay = document.createElement('div');
+    this.menuOverlay.id = 'ffc-menu';
+    this.menuOverlay.className = 'hud-overlay';
+    this.menuOverlay.setAttribute('role', 'dialog');
+    this.menuOverlay.setAttribute('aria-label', 'Menú del joc');
+    document.body.appendChild(this.menuOverlay);
+    this.menuOverlay.addEventListener('click', (e) => {
+      if (e.target === this.menuOverlay || (e.target as HTMLElement).classList.contains('menu-wrap')) this.toggleMenu(false);
+    });
+
+    window.addEventListener('resize', () => {
+      this.mmAccum = 1;
+      if (this.isMapOpen()) this.drawBigMap();
+    });
+  }
+
+  // ------------------------------------------------------------------ API
+
+  setStatus(s: HudStatus): void {
+    this.status = s;
+    this.locName.textContent = s.placeName;
+    this.locSub.textContent = s.placeSub;
+    const chips: string[] = [
+      `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
+      `<span class="hud-chip glass is-accent" title="Tiquets"><span class="ic">🎟️</span>${s.tickets}</span>`,
+    ];
+    if (s.pendingPhotos > 0) {
+      chips.push(`<span class="hud-chip glass is-pulse" title="Fotos pendents d'entregar"><span class="ic">📷</span>${s.pendingPhotos} per entregar</span>`);
+    }
+    if (s.groupCount > 0) chips.push(`<span class="hud-chip glass"><span class="ic">👥</span>${s.groupCount}</span>`);
+    if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent"><span class="ic">🚌</span>Parada · B</span>`);
+    const html = chips.join('');
+    if (html !== this.lastStatsHtml) {
+      this.stats.innerHTML = html;
+      this.lastStatsHtml = html;
+    }
+  }
+
+  setObjective(obj: HudObjective | null): void {
+    const changed = obj?.id !== this.objective?.id;
+    this.objective = obj;
+    this.objectiveEl.classList.toggle('is-on', !!obj);
+    if (obj && changed) (this.objectiveEl.querySelector('.txt') as HTMLElement).textContent = obj.label;
+    if (this.isMapOpen()) this.drawBigMap();
+  }
+
+  getObjective(): HudObjective | null {
+    return this.objective;
+  }
+
+  toast(text: string): void {
+    const el = document.createElement('div');
+    el.className = 'hud-toast glass';
+    el.textContent = text;
+    this.toasts.appendChild(el);
+    while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
+    window.setTimeout(() => el.remove(), 4300);
+  }
+
+  isMapOpen(): boolean {
+    return this.mapOverlay.classList.contains('is-open');
+  }
+
+  isMenuOpen(): boolean {
+    return this.menuOverlay.classList.contains('is-open');
+  }
+
+  isOverlayOpen(): boolean {
+    return this.isMapOpen() || this.isMenuOpen();
+  }
+
+  toggleMap(force?: boolean): void {
+    const open = force ?? !this.isMapOpen();
+    if (open) {
+      this.toggleMenu(false);
+      document.exitPointerLock?.();
+      this.mapOverlay.classList.add('is-open');
+      const attrib = this.mapOverlay.querySelector('.map-attrib') as HTMLElement;
+      attrib.textContent = this.opts.map.attribution.join(' · ');
+      this.centerMapOnPlayer(this.mapView.scale === 0.6 ? 0.75 : undefined);
+      this.showCard(this.selectedPoi);
+    } else {
+      this.mapOverlay.classList.remove('is-open');
+    }
+  }
+
+  toggleMenu(force?: boolean): void {
+    const open = force ?? !this.isMenuOpen();
+    if (open) {
+      this.mapOverlay.classList.remove('is-open');
+      document.exitPointerLock?.();
+      this.renderMenu();
+      this.menuOverlay.classList.add('is-open');
+      (this.menuOverlay.querySelector('.menu-tile') as HTMLElement | null)?.focus({ preventScroll: true });
+    } else {
+      this.menuOverlay.classList.remove('is-open');
+    }
+  }
+
+  /** Esc: tanca el mapa, el menú o els panells; si no hi ha res obert, obre el menú. */
+  handleEscape(): void {
+    if (this.isMapOpen()) return this.toggleMap(false);
+    if (this.isMenuOpen()) return this.toggleMenu(false);
+    if (this.opts.closePanels()) return;
+    this.toggleMenu(true);
+  }
+
+  /** Dibuixa el mapa (orientat al nord) dins un canvas qualsevol, p. ex. el del Mòbil. */
+  drawMapInto(canvas: HTMLCanvasElement, centerX: number, centerZ: number, scale: number): MapView {
+    const { w, h, ctx } = this.prepareCanvas(canvas);
+    const view: MapView = { cx: w / 2, cy: h / 2, x: centerX, z: centerZ, scale, rotation: 0 };
+    if (ctx) {
+      this.renderer.draw(ctx, view, w, h, {
+        labels: false,
+        poiRadius: 4,
+        objective: this.objective,
+        player: this.opts.getPlayer(),
+      });
+    }
+    return view;
+  }
+
+  /** Cridat cada fotograma. */
+  update(deltaSec: number): void {
+    if (this.isMapOpen()) return;
+    const player = this.opts.getPlayer();
+    this.drawCompass(player);
+    this.updateObjectiveDistance(player);
+
+    this.mmAccum += deltaSec;
+    if (this.mmAccum >= 1 / 30) {
+      this.mmAccum = 0;
+      this.drawMinimap(player);
+    }
+    this.streetAccum += deltaSec;
+    if (this.streetAccum >= 0.6) {
+      this.streetAccum = 0;
+      this.mmStreet.textContent = this.opts.map.nearestStreet(player.x, player.z) ?? '';
+    }
+  }
+
+  // ------------------------------------------------------------------ Dibuix
+
+  private prepareCanvas(canvas: HTMLCanvasElement): { w: number; h: number; ctx: CanvasRenderingContext2D | null } {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h, ctx };
+  }
+
+  private drawMinimap(player: { x: number; z: number; bearing: number }): void {
+    const { w, h, ctx } = this.prepareCanvas(this.mmCanvas);
+    if (!ctx || w === 0) return;
+    const radius = w / 2;
+    // ~260 m de diàmetre a l'escriptori; una mica més ample al mòbil
+    const scale = w / (w < 160 ? 300 : 260);
+    const view: MapView = { cx: w / 2, cy: h / 2, x: player.x, z: player.z, scale, rotation: player.bearing };
+    this.renderer.draw(ctx, view, w, h, {
+      labels: false,
+      poiRadius: w < 160 ? 3.5 : 5,
+      objective: null,
+      player,
+      companions: this.opts.getCompanions?.(),
+    });
+
+    // Objectiu: dins el disc o enganxat a la vora
+    if (this.objective) {
+      const { sx, sy } = worldToScreen(view, this.objective.x, this.objective.z);
+      const dx = sx - w / 2;
+      const dy = sy - h / 2;
+      const d = Math.hypot(dx, dy);
+      const max = radius - 10;
+      const k = d > max ? max / d : 1;
+      drawObjectiveDiamond(ctx, w / 2 + dx * k, h / 2 + dy * k, w < 160 ? 5 : 6.5);
+    }
+
+    // Indicador del nord a la vora del disc
+    const ang = -player.bearing;
+    const r = radius - 1;
+    this.mmNorth.style.left = `${w / 2 + Math.sin(ang) * r}px`;
+    this.mmNorth.style.top = `${h / 2 - Math.cos(ang) * r}px`;
+    this.mmScale.textContent = `⌀ ${Math.round(w / scale)} m`;
+  }
+
+  private drawCompass(player: { x: number; z: number; bearing: number }): void {
+    const { w, h, ctx } = this.prepareCanvas(this.compassCanvas);
+    if (!ctx || w === 0) return;
+    ctx.clearRect(0, 0, w, h);
+    const fov = 150; // graus visibles a la cinta
+    const pxPerDeg = w / fov;
+    const headingDeg = (player.bearing * 180) / Math.PI;
+    const toX = (deg: number) => {
+      let d = deg - headingDeg;
+      d = ((((d + 180) % 360) + 360) % 360) - 180;
+      return w / 2 + d * pxPerDeg;
+    };
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const small = h < 30;
+    for (let deg = 0; deg < 360; deg += 15) {
+      const x = toX(deg);
+      if (x < -20 || x > w + 20) continue;
+      const fade = 1 - Math.min(1, Math.abs(x - w / 2) / (w / 2)) ** 2;
+      if (deg % 45 === 0) {
+        const label = bearingLabel(deg);
+        const cardinal = deg % 90 === 0;
+        ctx.font = `${cardinal ? 800 : 600} ${small ? (cardinal ? 12 : 10) : cardinal ? 14 : 11}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+        ctx.fillStyle = deg === 0 ? `rgba(251,146,60,${fade})` : `rgba(253,246,227,${fade * (cardinal ? 1 : 0.75)})`;
+        ctx.fillText(label, x, h / 2 + 1);
+      } else {
+        ctx.strokeStyle = `rgba(253,246,227,${fade * 0.45})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, h / 2 - 3);
+        ctx.lineTo(x, h / 2 + 3);
+        ctx.stroke();
+      }
+    }
+
+    // Punts d'interès propers (< 400 m) com a petites marques
+    for (const p of this.opts.map.pois) {
+      if (p.kind === 'carrilet') continue;
+      const dist = Math.hypot(p.x - player.x, p.z - player.z);
+      if (dist > 400 || dist < 4) continue;
+      const deg = (Math.atan2(p.x - player.x, -(p.z - player.z)) * 180) / Math.PI;
+      const x = toX(deg);
+      if (x < 6 || x > w - 6) continue;
+      ctx.fillStyle = p.kind === 'hq' ? '#fb923c' : p.circuit ? CIRCUIT_COLORS[p.circuit] : '#efe5d1';
+      ctx.beginPath();
+      ctx.arc(x, h - 5, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (this.objective) {
+      const deg = (Math.atan2(this.objective.x - player.x, -(this.objective.z - player.z)) * 180) / Math.PI;
+      let x = toX(deg);
+      const off = x < 8 || x > w - 8;
+      x = Math.max(9, Math.min(w - 9, x));
+      ctx.save();
+      ctx.globalAlpha = off ? 0.65 : 1;
+      drawObjectiveDiamond(ctx, x, 7, 4.5);
+      ctx.restore();
+    }
+
+    // Marca central
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 5, 0);
+    ctx.lineTo(w / 2 + 5, 0);
+    ctx.lineTo(w / 2, 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  private updateObjectiveDistance(player: { x: number; z: number }): void {
+    if (!this.objective) return;
+    const d = Math.hypot(this.objective.x - player.x, this.objective.z - player.z);
+    const distEl = this.objectiveEl.querySelector('.dist') as HTMLElement;
+    const txt = formatDistance(d);
+    if (distEl.textContent !== txt) distEl.textContent = txt;
+  }
+
+  // ------------------------------------------------------------------ Mapa gran
+
+  private centerMapOnPlayer(scale?: number): void {
+    const p = this.opts.getPlayer();
+    this.mapView.x = p.x;
+    this.mapView.z = p.z;
+    if (scale) this.mapView.scale = scale;
+    this.drawBigMap();
+  }
+
+  private zoomMap(factor: number, sx?: number, sy?: number): void {
+    const w = this.mapCanvas.clientWidth;
+    const h = this.mapCanvas.clientHeight;
+    const px = sx ?? w / 2;
+    const py = sy ?? h / 2;
+    const before = screenToWorld({ ...this.mapView, cx: w / 2, cy: h / 2 }, px, py);
+    this.mapView.scale = Math.max(0.12, Math.min(6, this.mapView.scale * factor));
+    const after = screenToWorld({ ...this.mapView, cx: w / 2, cy: h / 2 }, px, py);
+    this.mapView.x += before.x - after.x;
+    this.mapView.z += before.z - after.z;
+    this.drawBigMap();
+  }
+
+  private drawBigMap(): void {
+    const { w, h, ctx } = this.prepareCanvas(this.mapCanvas);
+    if (!ctx || w === 0) return;
+    this.mapView.cx = w / 2;
+    this.mapView.cy = h / 2;
+    const b = this.opts.loader.getPlayableBounds();
+    this.mapView.x = Math.max(b.minX, Math.min(b.maxX, this.mapView.x));
+    this.mapView.z = Math.max(b.minZ, Math.min(b.maxZ, this.mapView.z));
+    this.renderer.draw(ctx, this.mapView, w, h, {
+      labels: true,
+      poiRadius: 7,
+      selectedPoiId: this.selectedPoi?.id ?? null,
+      objective: this.objective,
+      player: this.opts.getPlayer(),
+      companions: this.opts.getCompanions?.(),
+    });
+    // Límits de la zona jugable
+    const a = worldToScreen(this.mapView, b.minX, b.minZ);
+    const c = worldToScreen(this.mapView, b.maxX, b.maxZ);
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = 'rgba(252,211,77,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(a.sx, a.sy, c.sx - a.sx, c.sy - a.sy);
+    ctx.restore();
+  }
+
+  private bindMapGestures(): void {
+    const canvas = this.mapCanvas;
+    const pointers = new Map<number, { x: number; y: number }>();
+    let moved = 0;
+    let pinchDist = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      moved = 0;
+      if (pointers.size === 2) {
+        const [p1, p2] = [...pointers.values()];
+        pinchDist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      }
+      canvas.classList.add('is-dragging');
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const prev = pointers.get(e.pointerId);
+      if (!prev) return;
+      const cur = { x: e.clientX, y: e.clientY };
+      pointers.set(e.pointerId, cur);
+      if (pointers.size === 1) {
+        const dx = cur.x - prev.x;
+        const dy = cur.y - prev.y;
+        moved += Math.abs(dx) + Math.abs(dy);
+        this.mapView.x -= dx / this.mapView.scale;
+        this.mapView.z -= dy / this.mapView.scale;
+        this.drawBigMap();
+      } else if (pointers.size === 2) {
+        const [p1, p2] = [...pointers.values()];
+        const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        if (pinchDist > 0) {
+          const rect = canvas.getBoundingClientRect();
+          this.zoomMap(d / pinchDist, (p1.x + p2.x) / 2 - rect.left, (p1.y + p2.y) / 2 - rect.top);
+        }
+        pinchDist = d;
+        moved += 10;
+      }
+    });
+    const end = (e: PointerEvent) => {
+      const wasTap = pointers.size === 1 && moved < 6;
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchDist = 0;
+      if (pointers.size === 0) canvas.classList.remove('is-dragging');
+      if (wasTap && e.type === 'pointerup') {
+        const rect = canvas.getBoundingClientRect();
+        this.pickPoi(e.clientX - rect.left, e.clientY - rect.top);
+      }
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        this.zoomMap(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
+      },
+      { passive: false }
+    );
+  }
+
+  private pickPoi(sx: number, sy: number): void {
+    let best: MapPoi | null = null;
+    let bestD = 18;
+    for (const p of this.opts.map.pois) {
+      const s = worldToScreen(this.mapView, p.x, p.z);
+      const d = Math.hypot(s.sx - sx, s.sy - sy);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    this.selectedPoi = best;
+    this.showCard(best);
+    this.drawBigMap();
+  }
+
+  private showCard(poi: MapPoi | null): void {
+    if (!poi) {
+      this.mapCard.classList.remove('is-on');
+      return;
+    }
+    const player = this.opts.getPlayer();
+    const dist = formatDistance(Math.hypot(poi.x - player.x, poi.z - player.z));
+    const geo = this.opts.loader.localToLatLon(poi.x, poi.z);
+    const osm = this.opts.loader.buildOpenStreetMapUrl(geo.lat, geo.lon);
+    const isObjective = this.objective?.id === poi.id;
+    const loc = poi.location;
+    const color = poi.kind === 'carrilet' ? '#F59E0B' : poi.kind === 'hq' ? '#B85A3A' : poi.circuit ? CIRCUIT_COLORS[poi.circuit] : '#efe5d1';
+    const circuit = poi.kind === 'carrilet' ? 'Carrilet / Bus urbà' : poi.kind === 'hq' ? 'Seu de Fotofilm Calella' : poi.circuit ? CIRCUIT_LABELS[poi.circuit] : '';
+    this.mapCard.innerHTML = `
+      <div class="meta"><span class="dot" style="background:${color}"></span>${esc(circuit)} · <b>${dist}</b></div>
+      <h3>${esc(poi.name)}</h3>
+      ${loc ? `<div class="meta">${esc(loc.address)}${loc.era ? ` · ${esc(loc.era)}` : ''}</div>` : ''}
+      ${loc?.photoTips ? `<p>💡 ${esc(loc.photoTips)}</p>` : ''}
+      ${poi.stop ? `<p>${esc(poi.stop.description)}</p>` : ''}
+      ${loc ? `<p style="color:var(--hud-muted)">Objectius: ${loc.recommendedLenses.join(' · ')} · Millor llum: ${loc.recommendedLight.join(', ')}</p>` : ''}
+      <div class="row">
+        <button type="button" class="hud-btn ${isObjective ? '' : 'is-primary'}" data-card="wp">${isObjective ? '✕ Treure objectiu' : '◆ Marcar objectiu'}</button>
+      </div>
+      <div class="row">
+        <a class="hud-btn" href="${osm}" target="_blank" rel="noopener noreferrer">🗺️ OpenStreetMap ↗</a>
+        ${poi.kind === 'carrilet' ? '<button type="button" class="hud-btn" data-card="carrilet">🚌 Carrilet</button>' : ''}
+      </div>
+    `;
+    this.mapCard.classList.add('is-on');
+    this.mapCard.querySelector('[data-card="wp"]')?.addEventListener('click', () => {
+      this.opts.onSetWaypoint(isObjective ? null : poi);
+      this.showCard(poi);
+    });
+    this.mapCard.querySelector('[data-card="carrilet"]')?.addEventListener('click', () => {
+      this.toggleMap(false);
+      this.opts.onOpenCarrilet();
+    });
+  }
+
+  // ------------------------------------------------------------------ Menú
+
+  private runMenuItem(id: string): void {
+    this.opts.menu.find((m) => m.id === id)?.action();
+  }
+
+  private renderMenu(): void {
+    const s = this.status;
+    const statsHtml = s
+      ? `<div class="stats">
+          <span class="hud-chip glass">${TIME_ICON[s.timeOfDay]} ${TIME_LABEL[s.timeOfDay]} · ${WEATHER_ICON[s.weather]} ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}</span>
+          <span class="hud-chip glass is-accent">🎟️ ${s.tickets} tiquets</span>
+          ${s.pendingPhotos > 0 ? `<span class="hud-chip glass">📷 ${s.pendingPhotos} per entregar</span>` : ''}
+        </div>`
+      : '';
+    const tiles = this.opts.menu
+      .map(
+        (m, i) => `
+        <button type="button" class="menu-tile ${m.isActive?.() ? 'is-on' : ''}" data-menu="${m.id}" style="animation-delay:${i * 22}ms">
+          <span class="ico">${m.icon}</span>
+          <span class="lbl">${esc(m.label)}</span>
+          <span class="desc">${esc(m.desc)}</span>
+          <span class="hud-key">${m.key}</span>
+        </button>`
+      )
+      .join('');
+    this.menuOverlay.innerHTML = `
+      <div class="menu-wrap">
+        <div class="menu-head">
+          <div class="brand">Foto-Film Calella</div>
+          <h2>${esc(s?.placeName ?? 'Calella')}</h2>
+          ${statsHtml}
+        </div>
+        <div class="menu-grid">${tiles}</div>
+        <div class="menu-foot">
+          <span><span class="hud-key">Esc</span> tanca · <span class="hud-key">WASD</span> caminar · <span class="hud-key">Shift</span> córrer · <span class="hud-key">C</span> ajupir · <span class="hud-key">Espai</span> saltar</span>
+        </div>
+      </div>
+    `;
+    this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-menu]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.toggleMenu(false);
+        this.runMenuItem(btn.dataset.menu!);
+      });
+    });
+  }
+}

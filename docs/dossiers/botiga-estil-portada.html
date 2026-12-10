@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="terracotta">
+  <title>Foto-Film Calella 3D · Dossier UX/UI de Botiga, Compra i Espais de Joc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Terracotta base tokens & Mediterranean Golden-Hour adaptation */
+      --background: #f9f3eb;
+      --surface-container-low: #f3e9dc;
+      --surface-container: #ede0d0;
+      --surface-container-high: #e4d4c0;
+      --surface-paper: #fdfaf5;
+
+      /* Ink */
+      --on-surface: #261b15;
+      --on-surface-variant: #57483f;
+
+      /* Borders & rules */
+      --outline: #9e8a78;
+      --outline-variant: #dfd0be;
+      --outline-featured: #c98a6b;
+
+      /* Accents: Burnt Terracotta, Golden Amber & Deep Navy Blue */
+      --primary: #b84a24;
+      --primary-hover: #963918;
+      --on-primary: #ffffff;
+      --primary-container: #f7ebe0;
+      --on-primary-container: #7d2e12;
+
+      --secondary: #865d1e;
+      --amber-glow: #d99326;
+      --amber-light: #f4be6b;
+      --amber-pale: #fbe9c8;
+
+      --tertiary: #163a5f;
+      --tertiary-hover: #0f2944;
+      --on-tertiary: #ffffff;
+      --tertiary-container: #e3ebf3;
+      --on-tertiary-container: #0f2944;
+      --tertiary-border: #adc1d6;
+
+      /* Semantic */
+      --positive: #1d6356;
+      --positive-container: #e1efe9;
+      --on-positive-container: #13473d;
+      --positive-border: #b5d6c9;
+      --warning: #8f5310;
+      --warning-container: #faecd8;
+      --error: #b82929;
+      --error-container: #fbe8e8;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #b84a24;
+      --data-2: #163a5f;
+      --data-3: #b5893e;
+      --data-4: #1d6356;
+      --data-context: #a39384;
+
+      /* Low-poly illustration tokens (zero inline hex in body/SVG) */
+      --sky-zenith: #163a5f;
+      --sky-mid: #435775;
+      --sky-warm: #c9683b;
+      --sky-horizon: #f4be6b;
+      --sea-deep: #112d4a;
+      --sea-mid: #1c4770;
+      --sea-light: #2b6291;
+      --sea-glint: #f8d288;
+      --stone-lit: #f1dec4;
+      --stone-mid: #d6ba98;
+      --stone-shade: #a6896b;
+      --roof-lit: #cf5a2f;
+      --roof-shade: #8f3314;
+      --foliage-lit: #527347;
+      --foliage-shade: #344d2d;
+      --metal-dark: #261f1b;
+      --metal-mid: #4d423b;
+      --metal-light: #8f8278;
+      --glass-tint: #b8d0e6;
+      --viewfinder-ink: #fdfaf5;
+      --viewfinder-shadow: rgb(17 45 74 / 0.55);
+      --vf-pill-border: rgb(253 250 245 / 0.25);
+      --hud-overlay-bg: rgb(17 45 74 / 0.85);
+      --hud-overlay-border: rgb(244 190 107 / 0.5);
+
+      /* Focus */
+      --focus: #163a5f;
+
+      /* Typography */
+      --font-headline: 'Space Grotesk', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.35rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.45vw, 1.4rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Radii */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.75rem;
+      --rounded-arch: 28px 28px 6px 6px;
+      --rounded-full: 9999px;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Style effects */
+      --soft-shadow: 0 4px 18px rgb(38 27 21 / 0.05);
+      --soft-shadow-raised: 0 10px 28px rgb(38 27 21 / 0.09);
+      --warm-hairline: 1px solid var(--outline-variant);
+      --brass-gradient: linear-gradient(90deg, var(--outline-variant), var(--amber-glow), var(--outline-variant));
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Page layout */
+    .dossier-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-2xl);
+    }
+    .dossier-shell * { min-width: 0; }
+
+    /* Subtle Viewfinder Corner Brackets on the outer dossier frame */
+    .viewfinder-stage {
+      position: relative;
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      border: 1px solid var(--outline-variant);
+      background: var(--sea-deep);
+      box-shadow: var(--soft-shadow-raised);
+    }
+    .vf-corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      pointer-events: none;
+      z-index: 3;
+      border-color: var(--viewfinder-ink);
+      opacity: 0.88;
+    }
+    .vf-tl { top: 14px; left: 14px; border-top: 2px solid; border-left: 2px solid; }
+    .vf-tr { top: 14px; right: 14px; border-top: 2px solid; border-right: 2px solid; }
+    .vf-bl { bottom: 14px; left: 14px; border-bottom: 2px solid; border-left: 2px solid; }
+    .vf-br { bottom: 14px; right: 14px; border-bottom: 2px solid; border-right: 2px solid; }
+
+    .vf-hud-top {
+      position: absolute;
+      top: 16px;
+      left: 48px;
+      right: 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 3;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.08em;
+      color: var(--viewfinder-ink);
+      text-shadow: 0 1px 4px var(--viewfinder-shadow);
+    }
+    .vf-hud-bottom {
+      position: absolute;
+      bottom: 16px;
+      left: 48px;
+      right: 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      pointer-events: none;
+      z-index: 3;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      color: var(--viewfinder-ink);
+      text-shadow: 0 1px 4px var(--viewfinder-shadow);
+    }
+    .vf-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: var(--rounded-full);
+      background: var(--viewfinder-shadow);
+      border: 1px solid var(--vf-pill-border);
+    }
+    .vf-reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.45;
+    }
+
+    /* Hero section */
+    .hero-block {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+    .hero-kicker-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .kicker-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+    .exif-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--on-tertiary-container);
+      background: var(--tertiary-container);
+      border: 1px solid var(--tertiary-border);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+    }
+    .hero-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--display-size);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0;
+      color: var(--on-surface);
+      text-transform: uppercase;
+    }
+    .hero-title em {
+      font-style: normal;
+      color: var(--primary);
+    }
+    .hero-lede {
+      font-size: var(--subhead-size);
+      line-height: 1.48;
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+      margin: 0;
+    }
+
+    /* Brass diamond rule from Terracotta style */
+    .ornament-rule {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-block: var(--space-xs);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .ornament-rule::before,
+    .ornament-rule::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--brass-gradient);
+    }
+
+    /* Quick navigation strip (in-flow anchors, not tab switcher) */
+    .dossier-index {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .arch-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-arch);
+      padding: var(--space-lg) var(--space-md) var(--space-md);
+      box-shadow: var(--soft-shadow);
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .arch-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--soft-shadow-raised);
+    }
+    .arch-card.is-featured {
+      background: var(--primary-container);
+      border-color: var(--outline-featured);
+    }
+    .arch-card .arch-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--secondary);
+      letter-spacing: 0.1em;
+    }
+    .arch-card .arch-val {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.35rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .arch-card .arch-caption {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .arch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--tertiary);
+      text-decoration: none;
+      min-height: 44px;
+    }
+    .arch-link:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    /* Section framing */
+    .dossier-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--warm-hairline);
+    }
+    .section-header {
+      display: grid;
+      gap: var(--space-xs);
+      max-width: 72ch;
+    }
+    .section-eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--secondary);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-title em {
+      font-style: normal;
+      color: var(--primary);
+    }
+    .section-intro {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    /* Reusable badges and buttons */
+    .badge-navy {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--tertiary-border);
+      padding: 4px 12px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .badge-terracotta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--outline-featured);
+      padding: 4px 12px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+    .badge-positive {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+      border: 1px solid var(--positive-border);
+      padding: 4px 12px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+    .badge-amber {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--amber-pale);
+      color: var(--on-surface);
+      border: 1px solid var(--amber-glow);
+      padding: 4px 12px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--rounded-full);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      box-shadow: var(--soft-shadow);
+    }
+    .btn-navy {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+    .btn-navy:hover:not(:disabled) {
+      background: var(--tertiary-hover);
+      box-shadow: var(--soft-shadow);
+    }
+    .btn-outline {
+      background: var(--surface-paper);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface-container-low);
+    }
+    .btn-toggle {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-toggle[aria-pressed="true"],
+    .btn-toggle.is-active {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+      border-color: var(--tertiary);
+    }
+
+    /* Panels & Surface Containers */
+    .panel {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow);
+    }
+    .panel-paper {
+      background: var(--surface-paper);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow);
+    }
+    .tonal-band {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    /* Section 1: 3-Paradigm Interactive Split */
+    .paradigm-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .paradigm-cards {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .paradigm-card {
+      background: var(--surface-paper);
+      border: 1px solid var(--outline-variant);
+      border-left: 4px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      transition: box-shadow var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .paradigm-card.is-highlighted {
+      background: var(--primary-container);
+      border-left-color: var(--primary);
+      box-shadow: var(--soft-shadow);
+    }
+    .paradigm-card.is-navy {
+      border-left-color: var(--tertiary);
+    }
+    .paradigm-card.is-amber {
+      border-left-color: var(--amber-glow);
+    }
+    .paradigm-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .paradigm-card h3 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+    .paradigm-card p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+    }
+    .balance-meter {
+      display: grid;
+      gap: var(--space-xs);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--warm-hairline);
+    }
+    .meter-track {
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+      display: flex;
+    }
+    .meter-seg-dieg { background: var(--primary); transition: width var(--dur-short) var(--ease-out); }
+    .meter-seg-esque { background: var(--amber-glow); transition: width var(--dur-short) var(--ease-out); }
+    .meter-seg-nodieg { background: var(--tertiary); transition: width var(--dur-short) var(--ease-out); }
+
+    /* Section 2: Anatomy & 4 Frictions */
+    .anatomy-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .anatomy-stage {
+      position: relative;
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      border: 1px solid var(--outline-variant);
+      background: var(--sea-deep);
+      min-height: 330px;
+    }
+    .anatomy-hud-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hud-chip-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .hud-badge-live {
+      background: var(--hud-overlay-bg);
+      color: var(--viewfinder-ink);
+      border: 1px solid var(--hud-overlay-border);
+      padding: 6px 12px;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      line-height: 1.4;
+    }
+    .friction-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .friction-card {
+      background: var(--surface-paper);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .friction-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .friction-num {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      color: var(--primary);
+    }
+    .friction-card h3 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .friction-pair {
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.92rem;
+    }
+    .friction-bad {
+      background: var(--error-container);
+      color: var(--on-surface);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--error);
+    }
+    .friction-good {
+      background: var(--positive-container);
+      color: var(--on-surface);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--positive);
+    }
+
+    /* Section 3: Two-Way Shop at Fàbrica Llobet-Guri */
+    .llobet-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .slider-control-group {
+      display: grid;
+      gap: var(--space-xs);
+      margin-top: var(--space-md);
+    }
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .slider-label-row label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    /* Section 4: Wheeler-Rawson Inspired Interactive Foto-Film Catalog */
+    .catalog-shell {
+      background: var(--surface-container);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow-raised);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .catalog-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .catalog-brand {
+      display: grid;
+      gap: 2px;
+    }
+    .catalog-brand-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.35rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--on-surface);
+    }
+    .catalog-brand-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .wallet-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .ticket-balance-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+      padding: 8px 16px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: var(--soft-shadow);
+    }
+    .catalog-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 268px;
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    /* Double-page spread */
+    .catalog-spread {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: var(--surface-paper);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      box-shadow: var(--soft-shadow);
+      overflow: hidden;
+    }
+    .spread-page {
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .spread-page-left {
+      border-right: 2px dashed var(--outline-variant);
+      background: linear-gradient(90deg, var(--surface-paper) 94%, var(--surface-container-low) 100%);
+    }
+    .spread-page-right {
+      background: linear-gradient(270deg, var(--surface-paper) 94%, var(--surface-container-low) 100%);
+    }
+    .page-header-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      border-bottom: var(--warm-hairline);
+      padding-bottom: var(--space-xs);
+    }
+    .item-illustration-box {
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      overflow: hidden;
+      background: var(--surface-container-low);
+    }
+    .item-title {
+      font-family: var(--font-headline);
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .item-price-tag {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+
+    /* Spec impact bars (eliminates RDR2 opacity) */
+    .impact-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .impact-row {
+      display: grid;
+      gap: 4px;
+    }
+    .impact-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+    .impact-track {
+      height: 8px;
+      background: var(--surface-container);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .impact-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .impact-fill.is-navy { background: var(--tertiary); }
+
+    .mechanic-callout {
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--tertiary);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.92rem;
+    }
+
+    /* Fixed right-hand control panel (Recognition over Recall) */
+    .control-panel-fixed {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .control-panel-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin: 0;
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--warm-hairline);
+    }
+    .key-hint-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+    .kbd-badge {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--surface-paper);
+      border: 1px solid var(--outline);
+      border-radius: 4px;
+      padding: 2px 8px;
+      color: var(--on-surface);
+    }
+
+    /* Quick selector strip for the 4 real items + free course */
+    .catalog-tabs-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Progression & Free Course card pair */
+    .progression-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .delivery-card {
+      background: var(--surface-paper);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .delivery-states {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+    .delivery-mode-box {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      font-size: 0.9rem;
+    }
+    .delivery-mode-box.is-unlocked {
+      background: var(--positive-container);
+      border-color: var(--positive-border);
+    }
+
+    /* Section 5: Roadmap of Upcoming Dossiers */
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .roadmap-card {
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+    }
+    .roadmap-card[aria-expanded="true"] {
+      background: var(--primary-container);
+      border-color: var(--outline-featured);
+    }
+    .roadmap-detail {
+      background: var(--surface-paper);
+      border: 1px solid var(--outline-variant);
+      border-left: 4px solid var(--tertiary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Inline status feedback */
+    .status-toast {
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--tertiary-border);
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-toast.is-error {
+      background: var(--error-container);
+      color: var(--error);
+      border-color: var(--error);
+    }
+    .status-toast.is-success {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+      border-color: var(--positive-border);
+    }
+
+    /* Sources footer */
+    .dossier-footer {
+      border-top: var(--warm-hairline);
+      padding-top: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      display: grid;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+    }
+    .sources-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .paradigm-grid,
+      .anatomy-layout,
+      .llobet-grid,
+      .catalog-workspace {
+        grid-template-columns: 1fr;
+      }
+      .catalog-spread {
+        grid-template-columns: 1fr;
+      }
+      .spread-page-left {
+        border-right: none;
+        border-bottom: 2px dashed var(--outline-variant);
+      }
+    }
+    @media (max-width: 640px) {
+      .dossier-shell {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .delivery-states {
+        grid-template-columns: 1fr;
+      }
+      .vf-hud-top, .vf-hud-bottom {
+        left: 28px;
+        right: 28px;
+        font-size: 0.6875rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="dossier-shell">
+    <!-- HERO: COVER AESTHETIC & VIEWFINDER FRAME -->
+    <header class="hero-block">
+      <div class="hero-kicker-row">
+        <span class="kicker-tag">DOSSIER UX/UI · SECCIÓ 01 · BOTIGA, COMPRA I ESPAIS DE JOC</span>
+        <span class="exif-chip">SEU: FÀBRICA LLOBET-GURI · C/ SANT JAUME, 139 · CALELLA</span>
+      </div>
+
+      <h1 class="hero-title">
+        FOTO-FILM CALELLA 3D · <em>AVENTURA FOTOGRÀFICA</em>
+      </h1>
+
+      <p class="hero-lede">
+        Adaptació arquitectònica i d'interfície del model de <em>Red Dead Redemption 2</em> per a la botiga física i el catàleg imprès de Foto-Film Calella a la Fàbrica Llobet-Guri, dissenyat amb estètica mediterrània low-poly a l'hora daurada.
+      </p>
+
+      <!-- Warm Low-Poly 3D Cover Illustration inside Discrete Camera Viewfinder -->
+      <figure class="viewfinder-stage" style="margin: 0;">
+        <div class="vf-corner vf-tl" aria-hidden="true"></div>
+        <div class="vf-corner vf-tr" aria-hidden="true"></div>
+        <div class="vf-corner vf-bl" aria-hidden="true"></div>
+        <div class="vf-corner vf-br" aria-hidden="true"></div>
+
+        <div class="vf-hud-top" aria-hidden="true">
+          <span class="vf-pill">RAW · HORA DAURADA · CALELLA</span>
+          <span class="vf-pill">AF-S [ ● ] · LLOBET-GURI</span>
+        </div>
+
+        <svg class="vf-reticle" viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="14" fill="none" stroke="var(--viewfinder-ink)" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <line x1="22" y1="2" x2="22" y2="12" stroke="var(--viewfinder-ink)" stroke-width="1.2"/>
+          <line x1="22" y1="32" x2="22" y2="42" stroke="var(--viewfinder-ink)" stroke-width="1.2"/>
+          <line x1="2" y1="22" x2="12" y2="22" stroke="var(--viewfinder-ink)" stroke-width="1.2"/>
+          <line x1="32" y1="22" x2="42" y2="22" stroke="var(--viewfinder-ink)" stroke-width="1.2"/>
+        </svg>
+
+        <svg viewBox="0 0 1120 420" width="100%" height="auto" style="display: block;" role="img" aria-label="Il·lustració low-poly 3D càlida a l'hora daurada del litoral de Calella, el Far del Capaspre i la Fàbrica Llobet-Guri">
+          <defs>
+            <linearGradient id="coverSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--sky-zenith)"/>
+              <stop offset="45%" stop-color="var(--sky-mid)"/>
+              <stop offset="78%" stop-color="var(--sky-warm)"/>
+              <stop offset="100%" stop-color="var(--sky-horizon)"/>
+            </linearGradient>
+            <linearGradient id="coverSea" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="var(--sea-mid)"/>
+              <stop offset="55%" stop-color="var(--sea-deep)"/>
+              <stop offset="100%" stop-color="var(--sky-zenith)"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Low-poly sky & golden sun facets -->
+          <rect width="1120" height="270" fill="url(#coverSky)"/>
+          <polygon points="0,0 380,0 240,120 0,90" fill="var(--sky-zenith)" opacity="0.55"/>
+          <polygon points="380,0 760,0 590,115 240,120" fill="var(--sky-mid)" opacity="0.4"/>
+          <polygon points="760,0 1120,0 1120,145 590,115" fill="var(--sky-zenith)" opacity="0.45"/>
+          <polygon points="240,120 590,115 440,210 110,200" fill="var(--sky-warm)" opacity="0.32"/>
+
+          <!-- Low-poly Golden Hour Sun -->
+          <polygon points="335,135 375,112 415,135 415,175 375,198 335,175" fill="var(--sky-horizon)" opacity="0.92"/>
+          <polygon points="350,142 375,128 400,142 400,168 375,182 350,168" fill="var(--viewfinder-ink)" opacity="0.65"/>
+
+          <!-- Distant Montnegre hills -->
+          <polygon points="0,250 140,175 290,220 450,190 610,245 0,270" fill="var(--stone-shade)" opacity="0.72"/>
+          <polygon points="140,175 290,220 210,255" fill="var(--roof-shade)" opacity="0.45"/>
+
+          <!-- Mediterranean Sea with faceted amber reflections -->
+          <rect y="250" width="1120" height="170" fill="url(#coverSea)"/>
+          <polygon points="0,250 420,250 310,330 0,310" fill="var(--sea-light)" opacity="0.6"/>
+          <polygon points="335,250 425,250 400,285 350,285" fill="var(--sea-glint)" opacity="0.75"/>
+          <polygon points="348,295 398,295 385,325 358,325" fill="var(--sea-glint)" opacity="0.52"/>
+          <polygon points="355,338 388,338 378,365 362,365" fill="var(--sea-glint)" opacity="0.32"/>
+          <polygon points="420,250 860,250 690,360 310,330" fill="var(--sea-mid)" opacity="0.55"/>
+
+          <!-- Capaspre Cliff & Far de Calella (left) -->
+          <polygon points="0,235 190,210 250,275 180,350 0,350" fill="var(--stone-shade)"/>
+          <polygon points="0,235 110,222 165,280 0,305" fill="var(--stone-mid)"/>
+          <polygon points="95,185 112,185 112,222 95,222" fill="var(--stone-lit)"/>
+          <polygon points="112,185 128,185 128,222 112,222" fill="var(--stone-mid)"/>
+          <polygon points="92,175 131,175 128,185 95,185" fill="var(--roof-lit)"/>
+          <polygon points="103,162 120,162 120,175 103,175" fill="var(--amber-light)"/>
+          <polygon points="120,168 335,140 335,195" fill="var(--amber-light)" opacity="0.16"/>
+
+          <!-- Platja Gran & Passeig Manuel Puigvert Balustrade -->
+          <polygon points="180,350 580,295 1120,285 1120,420 0,420 0,350" fill="var(--stone-lit)"/>
+          <polygon points="490,308 1120,285 1120,340 420,345" fill="var(--stone-mid)"/>
+          <polygon points="0,365 440,330 620,420 0,420" fill="var(--stone-mid)"/>
+
+          <!-- Fàbrica Llobet-Guri (Right-center hero architecture: twin pediments, central neoclassical wing, chimney) -->
+          <!-- Chimney -->
+          <polygon points="985,112 1002,112 1008,268 980,268" fill="var(--roof-lit)"/>
+          <polygon points="1002,112 1014,115 1018,268 1008,268" fill="var(--roof-shade)"/>
+          <!-- Left Nave + Triangular Pediment -->
+          <polygon points="625,195 755,195 755,295 625,295" fill="var(--stone-lit)"/>
+          <polygon points="625,195 690,155 755,195" fill="var(--roof-lit)"/>
+          <polygon points="690,155 755,195 735,195" fill="var(--roof-shade)"/>
+          <!-- Central symmetrical linking body -->
+          <polygon points="755,212 895,212 895,295 755,295" fill="var(--stone-mid)"/>
+          <polygon points="755,204 895,204 895,212 755,212" fill="var(--roof-lit)"/>
+          <!-- Right Nave + Triangular Pediment -->
+          <polygon points="895,195 1025,195 1025,295 895,295" fill="var(--stone-lit)"/>
+          <polygon points="895,195 960,155 1025,195" fill="var(--roof-lit)"/>
+          <polygon points="960,155 1025,195 1005,195" fill="var(--roof-shade)"/>
+          <!-- Tall vertical arched windows (predomini del buit sobre el massís) -->
+          <rect x="650" y="222" width="18" height="44" rx="2" fill="var(--sky-zenith)"/>
+          <rect x="682" y="222" width="18" height="44" rx="2" fill="var(--amber-light)" opacity="0.88"/>
+          <rect x="714" y="222" width="18" height="44" rx="2" fill="var(--sky-zenith)"/>
+          <rect x="780" y="232" width="16" height="36" rx="2" fill="var(--amber-light)" opacity="0.82"/>
+          <rect x="815" y="232" width="22" height="63" rx="2" fill="var(--roof-shade)"/>
+          <rect x="855" y="232" width="16" height="36" rx="2" fill="var(--amber-light)" opacity="0.82"/>
+          <rect x="920" y="222" width="18" height="44" rx="2" fill="var(--sky-zenith)"/>
+          <rect x="952" y="222" width="18" height="44" rx="2" fill="var(--amber-light)" opacity="0.88"/>
+          <rect x="984" y="222" width="18" height="44" rx="2" fill="var(--sky-zenith)"/>
+
+          <!-- Low-poly Mediterranean Pine / Plàtan trees -->
+          <polygon points="560,248 585,202 612,248" fill="var(--foliage-lit)"/>
+          <polygon points="585,202 612,248 595,255" fill="var(--foliage-shade)"/>
+          <rect x="582" y="248" width="7" height="38" fill="var(--stone-shade)"/>
+
+          <!-- Low-poly Photographer with Tripod in foreground left -->
+          <polygon points="248,325 272,325 278,365 242,365" fill="var(--sky-zenith)"/>
+          <polygon points="252,302 268,302 271,322 249,322" fill="var(--roof-lit)"/>
+          <line x1="292" y1="322" x2="274" y2="395" stroke="var(--metal-dark)" stroke-width="3.5"/>
+          <line x1="292" y1="322" x2="292" y2="398" stroke="var(--metal-dark)" stroke-width="3.5"/>
+          <line x1="292" y1="322" x2="310" y2="395" stroke="var(--metal-dark)" stroke-width="3.5"/>
+          <rect x="281" y="310" width="22" height="14" rx="2" fill="var(--metal-dark)"/>
+          <rect x="299" y="313" width="10" height="8" rx="1" fill="var(--amber-glow)"/>
+        </svg>
+
+        <div class="vf-hud-bottom" aria-hidden="true">
+          <span>1/250 · f/5.6 · ISO 100 · 35 MM</span>
+          <span class="vf-pill">FÀBRICA LLOBET-GURI · C/ SANT JAUME 139</span>
+        </div>
+      </figure>
+
+      <div class="ornament-rule" aria-hidden="true">◆ Arquitectura d'Experiència · 5 Blocs ◆</div>
+
+      <!-- Quick Orientation Cards (Terracotta Arch Cards) -->
+      <nav class="dossier-index" aria-label="Índex del dossier">
+        <div class="arch-card">
+          <span class="arch-num">BLOC 01</span>
+          <div class="arch-val">3 Paradigmes RDR2</div>
+          <p class="arch-caption">Equilibri entre interfície diegètica, esqueuomòrfica i no-diegètica.</p>
+          <a class="arch-link" href="#sec-paradigmes">Explorar capes ↓</a>
+        </div>
+        <div class="arch-card">
+          <span class="arch-num">BLOC 02</span>
+          <div class="arch-val">Espais i 4 Friccions</div>
+          <p class="arch-caption">HUD net, informació sota demanda i solucions als errors de RDR2.</p>
+          <a class="arch-link" href="#sec-anatomia">Auditar HUD ↓</a>
+        </div>
+        <div class="arch-card is-featured">
+          <span class="arch-num">BLOC 03 · 04</span>
+          <div class="arch-val">Botiga Doble Via</div>
+          <p class="arch-caption">Vitrines a 45 m a Llobet-Guri, catàleg interactiu i 4 equips reals.</p>
+          <a class="arch-link" href="#sec-cataleg">Obrir catàleg ↓</a>
+        </div>
+        <div class="arch-card">
+          <span class="arch-num">BLOC 05</span>
+          <div class="arch-val">Full de Ruta</div>
+          <p class="arch-caption">Propers dossiers: Visor, Mapa, Laboratori Digital i Exposicions.</p>
+          <a class="arch-link" href="#sec-ruta">Veure calendari ↓</a>
+        </div>
+      </nav>
+    </header>
+
+    <!-- SECTION 1: 3 PARADIGMES A RDR2 -->
+    <section id="sec-paradigmes" class="dossier-section">
+      <div class="section-header">
+        <span class="section-eyebrow">01 · Lliçó de Red Dead Redemption 2</span>
+        <h2 class="section-title">Com conviuen <em>tres paradigmes d'interfície</em> sense trencar la immersió</h2>
+        <p class="section-intro">
+          La recerca UX sobre <em>Red Dead Redemption 2</em> (Life's Hectic, UX Collective i el TFG de la UOC d'Alba Gil Gago) demostra que la pantalla principal es manté neta quan cada dada viu al paradigma adequat. Activa o combina les capes per veure com s'aplica a la Seu de Foto-Film Calella.
+        </p>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row" style="margin-bottom: var(--space-md);">
+          <span class="section-eyebrow" style="margin-right: var(--space-xs);">Escena ràpida:</span>
+          <button type="button" class="btn btn-toggle is-active" id="preset-exploracio" onclick="applyParadigmPreset('exploracio')">Exploració pel carrer</button>
+          <button type="button" class="btn btn-toggle" id="preset-botiga" onclick="applyParadigmPreset('botiga')">Dins la botiga (Taulell)</button>
+          <button type="button" class="btn btn-toggle" id="preset-visor" onclick="applyParadigmPreset('visor')">Mode Visor fotogràfic</button>
+        </div>
+
+        <div class="paradigm-grid">
+          <!-- Interactive Low-Poly Scene showing active layers -->
+          <div>
+            <div class="viewfinder-stage" style="background: var(--stone-mid);">
+              <svg viewBox="0 0 640 380" width="100%" height="auto" style="display: block;" role="img" aria-label="Diagrama interactiu dels tres paradigmes d'interfície a la Fàbrica Llobet-Guri">
+                <!-- Base low-poly interior of Fàbrica Llobet-Guri -->
+                <rect width="640" height="380" fill="var(--surface-container-low)"/>
+                <polygon points="0,0 640,0 560,115 80,115" fill="var(--stone-mid)"/>
+                <polygon points="0,0 80,115 80,300 0,380" fill="var(--stone-shade)"/>
+                <polygon points="640,0 560,115 560,300 640,380" fill="var(--stone-shade)"/>
+                <!-- Arched entrance windows letting golden hour light in -->
+                <polygon points="150,120 230,120 230,245 150,245" fill="var(--sky-horizon)" opacity="0.85"/>
+                <polygon points="280,120 360,120 360,245 280,245" fill="var(--sky-horizon)" opacity="0.85"/>
+                <polygon points="410,120 490,120 490,245 410,245" fill="var(--sky-horizon)" opacity="0.85"/>
+                <!-- Warm sunbeam polygons on floor -->
+                <polygon points="150,245 230,245 190,380 80,380" fill="var(--amber-light)" opacity="0.28"/>
+                <polygon points="280,245 360,245 350,380 260,380" fill="var(--amber-light)" opacity="0.28"/>
+
+                <!-- LAYER 1: DIEGETIC (3D vitrine, physical camera, printed counter book) -->
+                <g id="svg-layer-diegetic" style="transition: opacity 220ms ease;">
+                  <!-- 3D Glass Vitrine -->
+                  <polygon points="115,210 250,210 250,295 115,295" fill="var(--glass-tint)" opacity="0.72" stroke="var(--tertiary)" stroke-width="2"/>
+                  <rect x="115" y="295" width="135" height="40" fill="var(--roof-shade)"/>
+                  <!-- Camera body inside vitrine -->
+                  <rect x="148" y="248" width="38" height="24" rx="3" fill="var(--metal-dark)"/>
+                  <circle cx="167" cy="260" r="8" fill="var(--amber-glow)"/>
+                  <!-- Counter & Open Physical Catalog -->
+                  <polygon points="365,255 545,255 565,335 345,335" fill="var(--roof-lit)"/>
+                  <polygon points="405,245 495,245 505,270 395,270" fill="var(--surface-paper)" stroke="var(--on-surface)" stroke-width="1.5"/>
+                  <line x1="450" y1="245" x2="450" y2="270" stroke="var(--primary)" stroke-width="1.5"/>
+                  <!-- Diegetic proximity ring on floor -->
+                  <ellipse cx="182" cy="342" rx="76" ry="18" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="6 4"/>
+                  <rect x="128" y="182" width="108" height="22" rx="4" fill="var(--primary)"/>
+                  <text x="182" y="197" text-anchor="middle" fill="var(--on-primary)" font-family="var(--font-label)" font-size="10" font-weight="700">VITRINA 3D · 45 M</text>
+                </g>
+
+                <!-- LAYER 2: SKEUOMORPHIC (Tactile folded map & illustrated catalog spread) -->
+                <g id="svg-layer-skeuo" style="transition: opacity 220ms ease;">
+                  <polygon points="46,44 265,34 275,180 56,190" fill="var(--surface-paper)" stroke="var(--secondary)" stroke-width="2"/>
+                  <line x1="158" y1="39" x2="168" y2="185" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="4 3"/>
+                  <polygon points="75,85 135,68 148,140 82,152" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.5"/>
+                  <polygon points="180,75 245,65 250,145 186,150" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="1.5"/>
+                  <text x="160" y="172" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10" font-weight="700">CATÀLEG &amp; MAPA PAPER</text>
+                </g>
+
+                <!-- LAYER 3: NON-DIEGETIC (Clean viewfinder frame, ticket HUD, explicit controls) -->
+                <g id="svg-layer-nondieg" style="transition: opacity 220ms ease;">
+                  <!-- Corner viewfinder marks -->
+                  <path d="M18,34 L18,18 L34,18" fill="none" stroke="var(--tertiary)" stroke-width="2.5"/>
+                  <path d="M606,18 L622,18 L622,34" fill="none" stroke="var(--tertiary)" stroke-width="2.5"/>
+                  <path d="M18,346 L18,362 L34,362" fill="none" stroke="var(--tertiary)" stroke-width="2.5"/>
+                  <path d="M606,362 L622,362 L622,346" fill="none" stroke="var(--tertiary)" stroke-width="2.5"/>
+                  <!-- Ticket balance top-right -->
+                  <rect x="470" y="24" width="142" height="28" rx="14" fill="var(--tertiary)"/>
+                  <text x="541" y="42" text-anchor="middle" fill="var(--on-tertiary)" font-family="var(--font-label)" font-size="11" font-weight="700">SALDO: 240 TIQUETS</text>
+                  <!-- Right control hint box -->
+                  <rect x="466" y="286" width="146" height="62" rx="6" fill="var(--on-surface)" opacity="0.9"/>
+                  <text x="480" y="308" fill="var(--amber-light)" font-family="var(--font-label)" font-size="10" font-weight="700">[E] OBRIR VITRINA</text>
+                  <text x="480" y="325" fill="var(--viewfinder-ink)" font-family="var(--font-label)" font-size="10">[←/→] PASSAR PÀGINA</text>
+                  <text x="480" y="340" fill="var(--viewfinder-ink)" font-family="var(--font-label)" font-size="10">[ESC] TORNAR AL JOC</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Interactive toggles for each layer -->
+            <div class="controls-row" style="margin-top: var(--space-md);">
+              <button type="button" class="btn btn-toggle is-active" id="btn-layer-diegetic" aria-pressed="true" onclick="toggleParadigmLayer('diegetic')">Capa Diegètica</button>
+              <button type="button" class="btn btn-toggle" id="btn-layer-skeuo" aria-pressed="false" onclick="toggleParadigmLayer('skeuo')">Capa Esqueuomòrfica</button>
+              <button type="button" class="btn btn-toggle is-active" id="btn-layer-nondieg" aria-pressed="true" onclick="toggleParadigmLayer('nondieg')">Capa No-Diegètica</button>
+            </div>
+
+            <div class="balance-meter" aria-live="polite">
+              <div class="slider-label-row">
+                <span class="kicker-tag" style="color: var(--on-surface);">Equilibri visual de la pantalla</span>
+                <span id="paradigm-balance-label" style="font-family: var(--font-label); font-size: var(--label-size); color: var(--tertiary);">Mode Exploració: 70% Món / 30% UI</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-seg-dieg" id="seg-dieg" style="width: 70%;"></div>
+                <div class="meter-seg-esque" id="seg-esque" style="width: 10%;"></div>
+                <div class="meter-seg-nodieg" id="seg-nodieg" style="width: 20%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Explanatory cards for the 3 paradigms -->
+          <div class="paradigm-cards">
+            <article class="paradigm-card is-highlighted" id="card-paradigm-diegetic">
+              <div class="paradigm-card-head">
+                <h3>1. Interfície Diegètica</h3>
+                <span class="badge-terracotta">Dins la ficció</span>
+              </div>
+              <p>
+                Existeix físicament a l'espai 3D i el personatge hi interactua directament. A RDR2 són els prestatges i el catàleg sobre el taulell; a <strong>Foto-Film Calella 3D</strong> són les vitrines de la Fàbrica Llobet-Guri, la càmera física i el diari de camp.
+              </p>
+            </article>
+
+            <article class="paradigm-card is-amber" id="card-paradigm-skeuo">
+              <div class="paradigm-card-head">
+                <h3>2. Interfície Esqueuomòrfica</h3>
+                <span class="badge-amber">Paper i textura</span>
+              </div>
+              <p>
+                Imita suports tangibles per consultar informació sense perdre el to artesanal. A RDR2 és el mapa de paper antic i el catàleg il·lustrat <em>Wheeler, Rawson &amp; Co.</em>; aquí pren forma al <strong>Catàleg Imprès Foto-Film</strong> i al <strong>Mapa Esqueuomòrfic de Calella</strong>.
+              </p>
+            </article>
+
+            <article class="paradigm-card is-navy" id="card-paradigm-nondieg">
+              <div class="paradigm-card-head">
+                <h3>3. Interfície No-Diegètica</h3>
+                <span class="badge-navy">Mínima i explícita</span>
+              </div>
+              <p>
+                Superposada a la pantalla només per garantir claredat i «reconeixement abans que record». Inclou el visor discret <code>1/250 f/5.6 ISO 100</code>, el saldo de tiquets a dalt a la dreta i el panell fix de tecles a la botiga.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ANATOMIA DELS ESPAIS DE JOC & 4 PUNTS DE FRICCIÓ -->
+    <section id="sec-anatomia" class="dossier-section">
+      <div class="section-header">
+        <span class="section-eyebrow">02 · Diagnòstic d'Usabilitat i Immersió</span>
+        <h2 class="section-title">Anatomia dels espais de joc i <em>4 punts de fricció a evitar</em></h2>
+        <p class="section-intro">
+          L'anàlisi heurística de RDR2 revela quatre encerts espacials que cal conservar, però també quatre friccions documentades en proves d'usuari que resolem des del primer dia a Foto-Film Calella 3D.
+        </p>
+      </div>
+
+      <!-- Interactive Spatial Anatomy Explorer -->
+      <div class="panel">
+        <div class="controls-row" style="margin-bottom: var(--space-md);">
+          <span class="section-eyebrow" style="margin-right: var(--space-xs);">Espai de joc:</span>
+          <button type="button" class="btn btn-toggle is-active" id="anat-btn-hud" onclick="selectAnatomyMode('hud')">1. HUD Net</button>
+          <button type="button" class="btn btn-toggle" id="anat-btn-demand" onclick="selectAnatomyMode('demand')">2. Info Sota Demanda</button>
+          <button type="button" class="btn btn-toggle" id="anat-btn-map" onclick="selectAnatomyMode('map')">3. Mapa Jeràrquic</button>
+          <button type="button" class="btn btn-toggle" id="anat-btn-gear" onclick="selectAnatomyMode('gear')">4. Càmera / Diari Físics</button>
+        </div>
+
+        <div class="anatomy-layout">
+          <div class="anatomy-stage">
+            <svg viewBox="0 0 640 340" width="100%" height="auto" style="display: block;" role="img" aria-label="Simulació dels quatre espais de joc a Calella">
+              <rect width="640" height="340" fill="var(--sky-zenith)"/>
+              <polygon points="0,120 640,95 640,210 0,210" fill="var(--sky-warm)" opacity="0.72"/>
+              <polygon points="0,210 640,210 640,340 0,340" fill="var(--sea-mid)"/>
+              <!-- Low-poly Santa Maria octagonal belfry & Calella Old Town -->
+              <polygon points="80,210 155,155 245,165 320,210" fill="var(--stone-mid)"/>
+              <rect x="172" y="102" width="26" height="72" fill="var(--stone-lit)"/>
+              <polygon points="170,102 185,78 200,102" fill="var(--roof-lit)"/>
+              <!-- Passeig Manuel Puigvert -->
+              <polygon points="0,255 640,235 640,340 0,340" fill="var(--stone-lit)"/>
+              <line x1="0" y1="255" x2="640" y2="235" stroke="var(--stone-shade)" stroke-width="4"/>
+
+              <!-- Hierarchical Map Overlay (shown when map mode active) -->
+              <g id="anat-svg-map" opacity="0">
+                <rect x="45" y="28" width="550" height="284" rx="8" fill="var(--surface-paper)" stroke="var(--secondary)" stroke-width="2"/>
+                <polygon points="60,220 260,175 490,185 570,260 570,295 60,295" fill="var(--sea-light)" opacity="0.25"/>
+                <line x1="85" y1="135" x2="535" y2="120" stroke="var(--primary)" stroke-width="3"/>
+                <line x1="210" y1="60" x2="225" y2="210" stroke="var(--outline)" stroke-width="1.5"/>
+                <line x1="365" y1="65" x2="375" y2="210" stroke="var(--outline)" stroke-width="1.5"/>
+                <circle cx="370" cy="126" r="10" fill="var(--primary)"/>
+                <text x="386" y="130" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="700">LLOBET-GURI (BOTIGA)</text>
+                <circle cx="145" cy="195" r="7" fill="var(--tertiary)"/>
+                <text x="158" y="199" fill="var(--tertiary)" font-family="var(--font-label)" font-size="10" font-weight="700">FAR DEL CAPASPRE</text>
+              </g>
+
+              <!-- Physical Camera / Journal Overlay (shown when gear mode active) -->
+              <g id="anat-svg-gear" opacity="0">
+                <rect x="90" y="65" width="210" height="210" rx="10" fill="var(--surface-paper)" stroke="var(--on-surface)" stroke-width="2"/>
+                <rect x="108" y="85" width="174" height="115" fill="var(--stone-mid)"/>
+                <polygon points="108,200 185,125 282,200" fill="var(--roof-lit)" opacity="0.8"/>
+                <text x="195" y="226" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10" font-weight="700">DIARI DE CAMP · REF. 04</text>
+                <rect x="340" y="95" width="210" height="150" rx="10" fill="var(--metal-dark)" stroke="var(--amber-glow)" stroke-width="2"/>
+                <circle cx="445" cy="170" r="46" fill="var(--metal-mid)" stroke="var(--amber-light)" stroke-width="2"/>
+                <circle cx="445" cy="170" r="24" fill="var(--sea-mid)"/>
+                <text x="445" y="122" text-anchor="middle" fill="var(--amber-light)" font-family="var(--font-label)" font-size="10" font-weight="700">CÀMERA FÍSICA DIEGÈTICA</text>
+              </g>
+            </svg>
+
+            <div class="anatomy-hud-overlay">
+              <div class="hud-chip-bar">
+                <div class="hud-badge-live" id="anat-hud-topleft">
+                  Lloc: Passeig Manuel Puigvert · Hora daurada
+                </div>
+                <div class="hud-badge-live" id="anat-hud-topright" style="opacity: 0.25;">
+                  [↑] 240 Tiquets · 18:45 · 21 °C · 0 Emblemes
+                </div>
+              </div>
+              <div class="hud-chip-bar" style="align-items: flex-end;">
+                <div class="hud-badge-live" id="anat-hud-bottomleft">
+                  Brúixola mínima: N · Platja Gran
+                </div>
+                <div class="hud-badge-live">
+                  1/250 · f/5.6 · ISO 100
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tonal-band" style="display: grid; gap: var(--space-sm); align-content: start;">
+            <span class="badge-navy" id="anat-detail-tag">1. HUD NET PER DEFECTE</span>
+            <h3 id="anat-detail-title" style="font-family: var(--font-headline); font-size: 1.35rem; margin: 0;">
+              Paisatge lliure fins al 90% de la pantalla
+            </h3>
+            <p id="anat-detail-body" style="margin: 0;">
+              Com a RDR2, el minimapa es pot reduir a una brúixola discreta o ocultar-se del tot perquè el jugador observi la llum i l'arquitectura de Calella sense barres permanents que distreguin la composició.
+            </p>
+            <div class="mechanic-callout" id="anat-detail-rule">
+              <strong>Aplicació a Foto-Film Calella 3D:</strong> Només romanen visibles les cantonades subtils del visor i una brúixola mínima fins que el jugador invoca el menú o entra en un radi d'interacció.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- The 4 Friction Points to Avoid -->
+      <div class="friction-grid">
+        <article class="friction-card">
+          <div class="friction-head">
+            <span class="friction-num">FRICCIÓ 01</span>
+            <span class="badge-terracotta">Troballa UOC #25</span>
+          </div>
+          <h3>Anuncis falsos distractors</h3>
+          <div class="friction-pair">
+            <div class="friction-bad"><strong>Error a RDR2:</strong> El catàleg barreja articles comprables amb anuncis decoratius ficticis que confonen l'ull.</div>
+            <div class="friction-good"><strong>Solució Foto-Film:</strong> 100% d'elements reals i accionables al catàleg; cap bàner decoratiu sense funció.</div>
+          </div>
+        </article>
+
+        <article class="friction-card">
+          <div class="friction-head">
+            <span class="friction-num">FRICCIÓ 02</span>
+            <span class="badge-terracotta">Troballes UOC #21 · #26</span>
+          </div>
+          <h3>Lletra massa petita</h3>
+          <div class="friction-pair">
+            <div class="friction-bad"><strong>Error a RDR2:</strong> Tipografia diminuta als catàlegs impresos i subtítols difícils de llegir a distància.</div>
+            <div class="friction-good"><strong>Solució Foto-Film:</strong> Cos mínim de 16 px, contrast AA ≥ 4.5:1 i etiquetes monoespai d'alta llegibilitat.</div>
+          </div>
+        </article>
+
+        <article class="friction-card">
+          <div class="friction-head">
+            <span class="friction-num">FRICCIÓ 03</span>
+            <span class="badge-terracotta">Troballa UOC #27</span>
+          </div>
+          <h3>Opacitat sobre l'impacte mecànic</h3>
+          <div class="friction-pair">
+            <div class="friction-bad"><strong>Error a RDR2:</strong> Costa saber com modifica cada sella o accessori les estadístiques reals del jugador.</div>
+            <div class="friction-good"><strong>Solució Foto-Film:</strong> Cada càmera i objectiu mostra barres clares d'abast, control manual i profunditat de camp.</div>
+          </div>
+        </article>
+
+        <article class="friction-card">
+          <div class="friction-head">
+            <span class="friction-num">FRICCIÓ 04</span>
+            <span class="badge-terracotta">UX Collective · Prototypr</span>
+          </div>
+          <h3>Desequilibri econòmic / grinding</h3>
+          <div class="friction-pair">
+            <div class="friction-bad"><strong>Error freqüent:</strong> Animacions lentes repetitives o preus inassolibles que forcen tasques tedioses.</div>
+            <div class="friction-good"><strong>Solució Foto-Film:</strong> Escala clara (60–180 tiquets), Curs gratuït de 16 pràctiques i entrega per Email en obtenir 1 emblema.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3: MODEL DE BOTIGA A DOBLE VIA A LA FÀBRICA LLOBET-GURI -->
+    <section id="sec-llobet" class="dossier-section">
+      <div class="section-header">
+        <span class="section-eyebrow">03 · Arquitectura Comercial a C/ Sant Jaume, 139</span>
+        <h2 class="section-title">El model de botiga a <em>doble via</em> a la Fàbrica Llobet-Guri</h2>
+        <p class="section-intro">
+          Respectant la doble via de <em>Red Dead Redemption 2</em> (prestatges físics vs. catàleg de taulell), el jugador pot passejar per la nau d'entrada neoclàssica d'Eusebi Bona i examinar les vitrines en 3D o obrir directament el Catàleg Imprès Foto-Film.
+        </p>
+      </div>
+
+      <div class="llobet-grid">
+        <!-- Interactive Llobet-Guri Spatial Proximity Map -->
+        <div class="panel-paper">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+            <span class="kicker-tag">Plànol interactiu · Nau d'entrada</span>
+            <span id="radius-status-pill" class="badge-positive">DINS EL RADI (18 m ≤ 45 m)</span>
+          </div>
+
+          <svg viewBox="0 0 540 320" width="100%" height="auto" style="display: block; border-radius: var(--rounded); border: 1px solid var(--outline-variant); background: var(--surface-container-low);" role="img" aria-label="Plànol interactiu de la Fàbrica Llobet-Guri amb radi d'interacció de 45 metres">
+            <!-- Two perpendicular naves + central symmetrical wing + 2 courtyards -->
+            <polygon points="45,45 170,45 170,275 45,275" fill="var(--stone-mid)" stroke="var(--on-surface)" stroke-width="2"/>
+            <polygon points="370,45 495,45 495,275 370,275" fill="var(--stone-mid)" stroke="var(--on-surface)" stroke-width="2"/>
+            <polygon points="170,185 370,185 370,275 170,275" fill="var(--stone-lit)" stroke="var(--on-surface)" stroke-width="2"/>
+            <!-- Patios -->
+            <rect x="180" y="55" width="180" height="120" fill="var(--surface-paper)" stroke="var(--outline)" stroke-dasharray="4 4"/>
+            <text x="270" y="118" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">PATI INTERIOR LLOBET-GURI</text>
+
+            <!-- Street Sant Jaume 139 -->
+            <rect x="20" y="285" width="500" height="24" rx="4" fill="var(--surface-container-high)"/>
+            <text x="270" y="301" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="700">CARRER DE SANT JAUME, 139 · ACCÉS PRINCIPAL</text>
+
+            <!-- 45 m interaction radius centered on Vitrines / Taulell -->
+            <circle cx="270" cy="230" r="118" fill="var(--primary)" opacity="0.11" stroke="var(--primary)" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="270" y="128" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="10" font-weight="700">RADI D'INTERACCIÓ: 45 M</text>
+
+            <!-- Via 1: Vitrines 3D -->
+            <rect x="195" y="210" width="58" height="24" rx="3" fill="var(--tertiary)"/>
+            <text x="224" y="226" text-anchor="middle" fill="var(--on-tertiary)" font-family="var(--font-label)" font-size="9" font-weight="700">VIA 1: VITRINES</text>
+
+            <!-- Via 2: Taulell Catàleg -->
+            <rect x="285" y="210" width="66" height="24" rx="3" fill="var(--primary)"/>
+            <text x="318" y="226" text-anchor="middle" fill="var(--on-primary)" font-family="var(--font-label)" font-size="9" font-weight="700">VIA 2: CATÀLEG</text>
+
+            <!-- Dynamic Player Marker -->
+            <g id="llobet-player-marker" transform="translate(270, 255)">
+              <circle cx="0" cy="0" r="10" fill="var(--amber-glow)" stroke="var(--on-surface)" stroke-width="2"/>
+              <text x="0" y="-14" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10" font-weight="700">JUGADOR</text>
+            </g>
+          </svg>
+
+          <div class="slider-control-group">
+            <div class="slider-label-row">
+              <label for="distance-slider">Distància respecte a les vitrines i taulell (m)</label>
+              <span id="distance-readout" style="font-family: var(--font-label); font-weight: 700; color: var(--primary);">18 m</span>
+            </div>
+            <input type="range" id="distance-slider" min="4" max="60" value="18" oninput="updateShopDistance(this.value)">
+            <div class="controls-row">
+              <button type="button" class="btn btn-outline" onclick="setShopDistancePreset(12)">12 m (Dins nau)</button>
+              <button type="button" class="btn btn-outline" onclick="setShopDistancePreset(45)">45 m (Llindar exacte)</button>
+              <button type="button" class="btn btn-outline" onclick="setShopDistancePreset(58)">58 m (Fora de radi)</button>
+            </div>
+            <div id="llobet-prompt-preview" class="status-toast is-success" aria-live="polite">
+              Prompt actiu a 18 m: Prem [E] per inspeccionar vitrines 3D o obrir el Catàleg Imprès.
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparison of Via 1 vs Via 2 -->
+        <div style="display: grid; gap: var(--space-md);">
+          <article class="panel" style="border-left: 4px solid var(--tertiary);">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xs);">
+              <h3 style="margin: 0; font-family: var(--font-headline); font-size: 1.25rem;">Via 1 · Vitrines físiques 3D</h3>
+              <span class="badge-navy">Radi de 45 m</span>
+            </div>
+            <p style="margin: 0 0 var(--space-sm) 0; color: var(--on-surface-variant);">
+              Ubicades a la nau d'entrada de la Fàbrica Llobet-Guri. Quan el jugador es troba dins el radi d'interacció de <strong>45 metres</strong>, les vitrines il·luminen l'equip real en 3D i permeten examinar mides, òptiques i preus directament sobre l'expositor, sense obrir menús globals.
+            </p>
+            <ul style="margin: 0; padding-left: 1.2rem; color: var(--on-surface); font-size: 0.9375rem;">
+              <li>Inspecció espacial directa amb llum càlida d'hora daurada.</li>
+              <li>Indicador diegètic subtil a terra i etiqueta flotant neta a partir de 45 m.</li>
+            </ul>
+          </article>
+
+          <article class="panel" style="border-left: 4px solid var(--primary);">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xs);">
+              <h3 style="margin: 0; font-family: var(--font-headline); font-size: 1.25rem;">Via 2 · Catàleg Imprès Foto-Film</h3>
+              <span class="badge-terracotta">Estil Wheeler, Rawson &amp; Co.</span>
+            </div>
+            <p style="margin: 0 0 var(--space-sm) 0; color: var(--on-surface-variant);">
+              Al taulell d'atenció de Foto-Film Calella s'obre un fulletó il·lustrat a <strong>doble pàgina</strong> amb un equilibri precís entre peça impresa esqueuomòrfica i funcionalitat no-diegètica:
+            </p>
+            <ul style="margin: 0; padding-left: 1.2rem; color: var(--on-surface); font-size: 0.9375rem;">
+              <li><strong>Saldo de tiquets a dalt a la dreta</strong> sempre visible i actualitzat.</li>
+              <li><strong>Panell fix de controls a la dreta</strong> (reconeixement abans que record).</li>
+              <li><strong>Botons amb verbs explícits</strong> com <code>Comprar per 180 tiquets</code>.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: INTERACTIVE WHEELER-RAWSON CATALOG & 4 REAL ITEMS -->
+    <section id="sec-cataleg" class="dossier-section">
+      <div class="section-header">
+        <span class="section-eyebrow">04 · Prototip Interactiu de Taulell</span>
+        <h2 class="section-title">Catàleg Imprès <em>Foto-Film Calella</em> i progressió sense grinding</h2>
+        <p class="section-intro">
+          Explora els 4 articles reals del catàleg del joc més el Curs gratuït de 16 pràctiques. Cada fitxa exposa el seu cost en tiquets i l'impacte mecànic exacte sobre la càmera del jugador. Prova de comprar equip o simular l'obtenció d'un emblema.
+        </p>
+      </div>
+
+      <div class="catalog-shell">
+        <!-- Top Bar with Brand & Ticket Balance top-right -->
+        <div class="catalog-topbar">
+          <div class="catalog-brand">
+            <span class="catalog-brand-title">Catàleg Oficial · Foto-Film Calella 3D</span>
+            <span class="catalog-brand-sub">EDICIÓ FÀBRICA LLOBET-GURI · INSPIRAT EN WHEELER, RAWSON &amp; CO.</span>
+          </div>
+
+          <div class="wallet-hud">
+            <span id="emblem-status-pill" class="badge-amber">0 Emblemes · Entrega Presencial</span>
+            <div class="ticket-balance-pill" aria-live="polite">
+              <i data-lucide="ticket" style="width: 18px; height: 18px;"></i>
+              <span id="ticket-balance-display">240 tiquets</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Item Index Strip -->
+        <div class="catalog-tabs-strip" role="group" aria-label="Pàgines del catàleg">
+          <button type="button" class="btn btn-toggle is-active" id="cat-tab-0" onclick="goToCatalogPage(0)">Pàg. 1 · Compacta / Bridge (60)</button>
+          <button type="button" class="btn btn-toggle" id="cat-tab-1" onclick="goToCatalogPage(1)">Pàg. 2 · Rèflex / Mirrorless (180)</button>
+          <button type="button" class="btn btn-toggle" id="cat-tab-2" onclick="goToCatalogPage(2)">Pàg. 3 · Objectiu 85 mm (95)</button>
+          <button type="button" class="btn btn-toggle" id="cat-tab-3" onclick="goToCatalogPage(3)">Pàg. 4 · Teleobjectiu 200 mm (140)</button>
+          <button type="button" class="btn btn-toggle" id="cat-tab-4" onclick="goToCatalogPage(4)">Pàg. 5 · Curs 16 Pràctiques (0)</button>
+        </div>
+
+        <!-- Double-page Spread + Fixed Right Control Panel -->
+        <div class="catalog-workspace">
+          <div class="catalog-spread" id="catalog-spread">
+            <!-- Left Page: Low-Poly Illustration & Narrative -->
+            <div class="spread-page spread-page-left">
+              <div class="page-header-meta">
+                <span id="cat-page-category">EQUIPAMENT · CÀMERA D'INICI</span>
+                <span id="cat-page-number">PÀGINA 01 / 05</span>
+              </div>
+
+              <div class="item-illustration-box" id="cat-item-svg-wrap">
+                <!-- Dynamically injected crisp low-poly SVG -->
+              </div>
+
+              <div>
+                <h3 class="item-title" id="cat-item-title">Càmera Compacta / Bridge</h3>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px;">
+                  <span class="item-price-tag" id="cat-item-cost">60 tiquets</span>
+                  <span id="cat-item-owned-badge" class="badge-navy" style="display: none;">ADQUIRIT</span>
+                </div>
+              </div>
+
+              <p id="cat-item-desc" style="margin: 0; font-size: 0.95rem; color: var(--on-surface-variant);"></p>
+            </div>
+
+            <!-- Right Page: Transparent Mechanical Impact & Explicit Action Verb -->
+            <div class="spread-page spread-page-right">
+              <div class="page-header-meta">
+                <span>IMPACTE MECÀNIC VISIBLE</span>
+                <span id="cat-item-unlock-tag">SENSE OPACITAT</span>
+              </div>
+
+              <div class="impact-list" id="cat-impact-bars">
+                <!-- Populated by JS -->
+              </div>
+
+              <div class="mechanic-callout" id="cat-mechanic-note">
+                <!-- Populated by JS -->
+              </div>
+
+              <div style="display: grid; gap: var(--space-sm); margin-top: auto;">
+                <button type="button" class="btn btn-primary" id="cat-buy-btn" onclick="purchaseCurrentItem()">
+                  Comprar per 60 tiquets
+                </button>
+                <div id="catalog-feedback" class="status-toast" aria-live="polite">
+                  Selecciona un article o fulleja les pàgines per comparar prestacions.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fixed Right Control Panel (Recognition over Recall) -->
+          <aside class="control-panel-fixed" aria-label="Panell fix de controls del catàleg">
+            <h4 class="control-panel-title">Controls del catàleg</h4>
+
+            <button type="button" class="btn btn-outline" onclick="prevCatalogPage()">
+              <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
+              Pàgina anterior
+            </button>
+            <button type="button" class="btn btn-outline" onclick="nextCatalogPage()">
+              Pàgina següent
+              <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+            </button>
+
+            <button type="button" class="btn btn-navy" id="panel-buy-shortcut" onclick="purchaseCurrentItem()">
+              Confirmar acció
+            </button>
+
+            <div style="border-top: var(--warm-hairline); padding-top: var(--space-sm); display: grid; gap: 6px;">
+              <div class="key-hint-row">
+                <span>Passar pàgina</span>
+                <span class="kbd-badge">← / →</span>
+              </div>
+              <div class="key-hint-row">
+                <span>Comprar article</span>
+                <span class="kbd-badge">ENTER</span>
+              </div>
+              <div class="key-hint-row">
+                <span>Entrega a distància</span>
+                <span class="kbd-badge" id="panel-emblem-kbd">BLOCADA</span>
+              </div>
+            </div>
+
+            <div style="border-top: var(--warm-hairline); padding-top: var(--space-sm); display: grid; gap: var(--space-xs);">
+              <span class="kicker-tag" style="font-size: 0.7rem;">Simulador de progrés</span>
+              <button type="button" class="btn btn-outline" onclick="earnPracticeTickets()">
+                +60 tiquets (Pràctica)
+              </button>
+              <button type="button" class="btn btn-outline" id="btn-toggle-emblem" onclick="toggleEmblemProgress()">
+                Obtenir 1 Emblema
+              </button>
+              <button type="button" class="btn btn-outline" onclick="resetCatalogState(this)">
+                Reiniciar prova
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        <!-- 4 Real Items + Free Course & Delivery Progression Summary -->
+        <div class="progression-grid">
+          <article class="delivery-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <h3 style="margin: 0; font-family: var(--font-headline); font-size: 1.2rem;">Curs gratuït de 16 pràctiques</h3>
+              <span class="badge-positive">0 TIQUETS · ACCÉS LLIURE</span>
+            </div>
+            <p style="margin: 0; color: var(--on-surface-variant); font-size: 0.94rem;">
+              Basat en els 16 jocs d'enquadrament fotogràfic (regla dels terços, punts d'interès enfrontats i comparativa de ràtios <code>1:1</code>, <code>3:2</code>, <code>2:3</code> i <code>16:9</code>). Permet aprendre i guanyar tiquets des del minut zero sense barreres econòmiques ni grinding.
+            </p>
+          </article>
+
+          <article class="delivery-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <h3 style="margin: 0; font-family: var(--font-headline); font-size: 1.2rem;">Progressió d'entrega (Presencial → Email)</h3>
+              <span id="progression-badge" class="badge-amber">FASE 1 · PRESENCIAL</span>
+            </div>
+            <div class="delivery-states">
+              <div class="delivery-mode-box is-unlocked">
+                <strong>0 emblemes · Entrega Presencial</strong>
+                <div style="color: var(--on-surface-variant); margin-top: 2px;">
+                  Retorn obligatori a la Seu de Foto-Film Calella (Llobet-Guri) per fomentar l'exploració física de la nau.
+                </div>
+              </div>
+              <div class="delivery-mode-box" id="email-delivery-box">
+                <strong>≥ 1 emblema · Entrega per Email</strong>
+                <div id="email-delivery-text" style="color: var(--on-surface-variant); margin-top: 2px;">
+                  Bloquejada fins obtenir 1 emblema. Un cop assolida, estalvia desplaçaments innecessaris.
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: ROADMAP OF UPCOMING SECTION DOSSIERS -->
+    <section id="sec-ruta" class="dossier-section">
+      <div class="section-header">
+        <span class="section-eyebrow">05 · Continuïtat del Projecte</span>
+        <h2 class="section-title">Full de ruta dels <em>propers dossiers de seccions</em></h2>
+        <p class="section-intro">
+          La botiga i els seus espais són el primer capítol del sistema UX/UI de Foto-Film Calella 3D. Selecciona qualsevol dels propers dossiers per consultar-ne l'abast i la connexió directa amb l'equipament adquirit.
+        </p>
+      </div>
+
+      <div class="roadmap-grid">
+        <button type="button" class="arch-card roadmap-card" id="road-0" aria-expanded="true" onclick="selectRoadmapItem(0)">
+          <span class="arch-num">DOSSIER 02 · PROPERAMENT</span>
+          <div class="arch-val">Visor Fotogràfic</div>
+          <p class="arch-caption">Òptica, exposició, regla dels terços i ràtios 1:1, 3:2, 2:3 i 16:9.</p>
+        </button>
+
+        <button type="button" class="arch-card roadmap-card" id="road-1" aria-expanded="false" onclick="selectRoadmapItem(1)">
+          <span class="arch-num">DOSSIER 03 · PROPERAMENT</span>
+          <div class="arch-val">Mapa Esqueuomòrfic</div>
+          <p class="arch-caption">Zoom jeràrquic de Calella: Capaspre, Les Torretes, Platja Gran i Parc Dalmau.</p>
+        </button>
+
+        <button type="button" class="arch-card roadmap-card" id="road-2" aria-expanded="false" onclick="selectRoadmapItem(2)">
+          <span class="arch-num">DOSSIER 04 · PROPERAMENT</span>
+          <div class="arch-val">Laboratori Digital</div>
+          <p class="arch-caption">Revelat càlid d'hora daurada, selecció de sèries i tramesa per Email.</p>
+        </button>
+
+        <button type="button" class="arch-card roadmap-card" id="road-3" aria-expanded="false" onclick="selectRoadmapItem(3)">
+          <span class="arch-num">DOSSIER 05 · PROPERAMENT</span>
+          <div class="arch-val">Comunitat i Exposicions</div>
+          <p class="arch-caption">Sales de la Fàbrica Llobet-Guri, FestImatge i sistema d'emblemes.</p>
+        </button>
+      </div>
+
+      <div class="roadmap-detail" id="roadmap-detail-panel" aria-live="polite">
+        <span class="kicker-tag" id="road-detail-kicker">DOSSIER 02 · VISOR FOTOGRÀFIC</span>
+        <h3 id="road-detail-title" style="margin: 0; font-family: var(--font-headline); font-size: 1.3rem;">
+          Connexió directa amb les 4 òptiques i càmeres de la botiga
+        </h3>
+        <p id="road-detail-desc" style="margin: 0; color: var(--on-surface-variant);">
+          Definirà com el visor 1/250 f/5.6 ISO 100 s'adapta mecànicament quan el jugador passa de la Càmera Compacta/Bridge (60 tiquets) a la Rèflex/Mirrorless (180 tiquets) o acobla l'Objectiu 85 mm i el Teleobjectiu 200 mm, integrant les 16 pràctiques d'enquadrament.
+        </p>
+      </div>
+    </section>
+
+    <footer class="dossier-footer">
+      <div class="ornament-rule" aria-hidden="true">◆ Fonts i Referències Documentals ◆</div>
+      <ul class="sources-list">
+        <li>Fàbrica Llobet-Guri (Eusebi Bona i Puig, 1930) · Inventari Patrimoni Arquitectònic (8425) i Pobles de Catalunya</li>
+        <li>Model UX/UI RDR2 · Alba Gil Gago (UOC TFG, 2020), Life's Hectic (2020), UX Collective (2021, 2024), Prototypr (2018)</li>
+        <li>Mecànica fotogràfica · 16 Jocs d'Enquadrament, Lushfoil Photography Sim i nivell low-poly de Calella (calella_base.glb)</li>
+      </ul>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const CATALOG_ITEMS = [
+      {
+        id: `compacta`,
+        pageLabel: `PÀGINA 01 / 05`,
+        category: `EQUIPAMENT · CÀMERA D'INICI`,
+        unlockTag: `ACCÉS IMMEDIAT`,
+        title: `Càmera Compacta / Bridge`,
+        cost: 60,
+        verb: `Comprar per 60 tiquets`,
+        ownedLabel: `Ja adquirida · Equipada`,
+        desc: `Cos lleuger i polivalent per fer les primeres sortides fotogràfiques des de la Fàbrica Llobet-Guri fins a Platja Gran i el Nucli Antic. Incorpora zoom integrat i selector ràpid de ràtios d'enquadrament.`,
+        mechanicNote: `Impacte real: desbloqueja els retalls predeterminats 1:1, 3:2, 2:3 i 16:9 i la compensació bàsica d'exposició per a les primeres pràctiques.`,
+        stats: [
+          { label: `Abast focal (24–105 mm equiv.)`, pct: 55, navy: false },
+          { label: `Control manual (Diafragma / ISO)`, pct: 40, navy: true },
+          { label: `Desenfocament selectiu (Bokeh)`, pct: 35, navy: false },
+          { label: `Velocitat i lleugeresa de pas`, pct: 92, navy: true }
+        ]
+      },
+      {
+        id: `reflex`,
+        pageLabel: `PÀGINA 02 / 05`,
+        category: `EQUIPAMENT · COS AVANÇAT`,
+        unlockTag: `MUNTURA INTERCANVIABLE`,
+        title: `Càmera Rèflex / Mirrorless`,
+        cost: 180,
+        verb: `Comprar per 180 tiquets`,
+        ownedLabel: `Ja adquirida · Equipada`,
+        desc: `El salt professional del catàleg Foto-Film. Permet acoblar objectius dedicats (85 mm i 200 mm) i prendre el control absolut del triangle d'exposició a l'hora daurada mediterrània.`,
+        mechanicNote: `Impacte real: desbloqueja control manual complet (obturació 1/4000–30 s, obertura f/ i ISO), mode RAW i compatibilitat amb tots els objectius.`,
+        stats: [
+          { label: `Rang dinàmic a l'hora daurada`, pct: 95, navy: false },
+          { label: `Control manual (Diafragma / ISO)`, pct: 100, navy: true },
+          { label: `Precisió d'enfocament selectiu`, pct: 90, navy: false },
+          { label: `Compatibilitat d'òptiques dedicades`, pct: 100, navy: true }
+        ]
+      },
+      {
+        id: `obj85`,
+        pageLabel: `PÀGINA 03 / 05`,
+        category: `ÒPTICA DEDICADA · RETRAT I DETALL`,
+        unlockTag: `LLUMINOSITAT F/1.8`,
+        title: `Objectiu Retrat 85 mm`,
+        cost: 95,
+        verb: `Comprar per 95 tiquets`,
+        ownedLabel: `Ja adquirit · Disponible a la bossa`,
+        desc: `Focal fixa lluminosa pensada per aïllar elements patrimonials sense distorsió: la rosassa de Santa Maria, les llindes gòtiques de Can Bartrina o els fanals del Passeig Manuel Puigvert.`,
+        mechanicNote: `Impacte real: amplia la profunditat de camp selectiva fins a f/1.8 i augmenta la puntuació de netedat de fons en reptes de detall i retrat urbà.`,
+        stats: [
+          { label: `Abast focal (85 mm fix)`, pct: 62, navy: false },
+          { label: `Lluminositat (f/1.8)`, pct: 96, navy: true },
+          { label: `Desenfocament selectiu (Bokeh)`, pct: 95, navy: false },
+          { label: `Zero distorsió arquitectònica`, pct: 88, navy: true }
+        ]
+      },
+      {
+        id: `tele200`,
+        pageLabel: `PÀGINA 04 / 05`,
+        category: `ÒPTICA DEDICADA · LLARGA DISTÀNCIA`,
+        unlockTag: `GRAN ABAST`,
+        title: `Teleobjectiu 200 mm`,
+        cost: 140,
+        verb: `Comprar per 140 tiquets`,
+        ownedLabel: `Ja adquirit · Disponible a la bossa`,
+        desc: `Òptica de gran abast per comprimir plans des de la costa o el Parc Dalmau. Ideal per capturar el Far del Capaspre, Les Torretes de telegrafia òptica o la xemeneia de Llobet-Guri.`,
+        mechanicNote: `Impacte real: permet fotografiar objectius llunyans (+80 m) amb nitidesa i desbloqueja l'efecte de compressió de plans en postes de sol.`,
+        stats: [
+          { label: `Abast focal (200 mm)`, pct: 98, navy: false },
+          { label: `Compressió de perspectiva`, pct: 94, navy: true },
+          { label: `Estabilització òptica en mà`, pct: 80, navy: false },
+          { label: `Versatilitat en espai estret`, pct: 42, navy: true }
+        ]
+      },
+      {
+        id: `curs16`,
+        pageLabel: `PÀGINA 05 / 05`,
+        category: `FORMACIÓ GRATUÏTA · SENSE GRINDING`,
+        unlockTag: `0 TIQUETS · OBERT`,
+        title: `Curs gratuït de 16 pràctiques`,
+        cost: 0,
+        verb: `Inscriure's gratis (0 tiquets)`,
+        ownedLabel: `Curs activat al Diari de Camp`,
+        desc: `Programa complet de 16 exercicis d'enquadrament (regla dels terços, punts d'interès enfrontats i comparativa de retalls 1:1, 3:2, 2:3 i 16:9). Garanteix progrés i tiquets sense barreres de pagament.`,
+        mechanicNote: `Impacte real: atorga fins a +60 tiquets per bloc completat i prepara el jugador per aconseguir el seu primer emblema i desbloquejar l'entrega per Email.`,
+        stats: [
+          { label: `Domini de la regla dels terços`, pct: 100, navy: false },
+          { label: `Comparativa de ràtios d'aspecte`, pct: 100, navy: true },
+          { label: `Generació justa de tiquets`, pct: 90, navy: false },
+          { label: `Cost d'accés (Gratuït)`, pct: 100, navy: true }
+        ]
+      }
+    ];
+
+    const ANATOMY_MODES = {
+      hud: {
+        tag: `1. HUD NET PER DEFECTE`,
+        title: `Paisatge lliure fins al 90% de la pantalla`,
+        body: `Com a RDR2, el minimapa es pot reduir a una brúixola discreta o ocultar-se del tot perquè el jugador observi la llum i l'arquitectura de Calella sense barres permanents que distreguin la composició.`,
+        rule: `Aplicació a Foto-Film Calella 3D: Només romanen visibles les cantonades subtils del visor i una brúixola mínima fins que el jugador invoca el menú o entra en un radi d'interacció.`,
+        topRightOpacity: `0.25`,
+        mapOpacity: `0`,
+        gearOpacity: `0`,
+        topLeftText: `Lloc: Passeig Manuel Puigvert · Hora daurada`,
+        bottomLeftText: `Brúixola mínima: N · Platja Gran`
+      },
+      demand: {
+        tag: `2. INFORMACIÓ SOTA DEMANDA`,
+        title: `Dades de context només quan es sol·liciten`,
+        body: `Prement la tecla superior (fletxa amunt a RDR2), es desplega temporalment el saldo de tiquets, l'hora solar (crucial per a l'hora daurada), la ubicació exacta i els emblemes obtinguts.`,
+        rule: `Evita la troballa #20 de RDR2: a Foto-Film Calella 3D l'hora de llum i el saldo apareixen junts a l'instant, sense fer esperar segons per rètols superposats.`,
+        topRightOpacity: `1`,
+        mapOpacity: `0`,
+        gearOpacity: `0`,
+        topLeftText: `Lloc: Passeig Manuel Puigvert · 18:45 (Hora daurada)`,
+        bottomLeftText: `Objectiu actiu: Balustrada i Caseta de barques`
+      },
+      map: {
+        tag: `3. MAPA JERÀRQUIC`,
+        title: `Vista artística general que revela carrers amb zoom`,
+        body: `El mapa parteix d'una il·lustració topogràfica neta de Calella i només dibuixa la trama de carrers i les icones de la botiga de Llobet-Guri quan l'usuari apropa el zoom.`,
+        rule: `Connecta la cartografia real d'OSM/Catastro amb un acabat esqueuomòrfic en paper càlid, evitant saturar la pantalla amb desenes de punts simultanis.`,
+        topRightOpacity: `0.85`,
+        mapOpacity: `1`,
+        gearOpacity: `0`,
+        topLeftText: `Mapa Jeràrquic · Zoom 1:2.500 (C/ Sant Jaume)`,
+        bottomLeftText: `Pin destacat: Fàbrica Llobet-Guri (Botiga)`
+      },
+      gear: {
+        tag: `4. CÀMERA I DIARI FÍSICS`,
+        title: `L'acte fotogràfic dins la diègesi del món`,
+        body: `Igual que el quadern d'Arthur Morgan o la càmera de RDR2, l'equipament no és una icona abstracta: el jugador sosté físicament la càmera i arxiva les sèries al Diari de Camp.`,
+        rule: `Quan s'adquireix un cos o objectiu a la botiga, es reflecteix immediatament al comportament òptic del visor i a les fitxes del diari.`,
+        topRightOpacity: `0.65`,
+        mapOpacity: `0`,
+        gearOpacity: `1`,
+        topLeftText: `Diari de Camp · Sèrie Patrimoni Marítim`,
+        bottomLeftText: `Equip equipat: Visor directe en ús`
+      }
+    };
+
+    const ROADMAP_DETAILS = [
+      {
+        kicker: `DOSSIER 02 · VISOR FOTOGRÀFIC`,
+        title: `Connexió directa amb les 4 òptiques i càmeres de la botiga`,
+        desc: `Definirà com el visor 1/250 f/5.6 ISO 100 s'adapta mecànicament quan el jugador passa de la Càmera Compacta/Bridge (60 tiquets) a la Rèflex/Mirrorless (180 tiquets) o acobla l'Objectiu 85 mm i el Teleobjectiu 200 mm, integrant les 16 pràctiques d'enquadrament.`
+      },
+      {
+        kicker: `DOSSIER 03 · MAPA ESQUEUOMÒRFIC`,
+        title: `Cartografia jeràrquica de Calella sense soroll visual`,
+        desc: `Dissenyarà el mapa desplegable en paper càlid mediterrani amb nivells de zoom: vista general del Capaspre al Montnegre, trama urbana en apropar-se i icones de patrimoni (Far de Calella, Les Torretes, Mercat Municipal, Santa Maria i Fàbrica Llobet-Guri).`
+      },
+      {
+        kicker: `DOSSIER 04 · LABORATORI DIGITAL`,
+        title: `Revelat a l'hora daurada i flux d'entrega per Email`,
+        desc: `Estructurarà la taula de llum per comparar retalls (1:1, 3:2, 2:3, 16:9), revisar l'exposició i gestionar el pas de l'entrega presencial a la Seu fins a l'enviament directe per Email un cop obtingut 1 emblema.`
+      },
+      {
+        kicker: `DOSSIER 05 · COMUNITAT I EXPOSICIONS`,
+        title: `Les naus de Llobet-Guri com a galeria viva`,
+        desc: `Planificarà l'espai expositiu inspirat en el FestImatge a la Fàbrica Llobet-Guri, on les millors captures dels jugadors s'exposen físicament dins la diègesi del joc i atorguen emblemes comunitaris.`
+      }
+    ];
+
+    let appState = {
+      layers: { diegetic: true, skeuo: false, nondieg: true },
+      anatomyMode: `hud`,
+      shopDistance: 18,
+      catalogPage: 0,
+      tickets: 240,
+      owned: [],
+      emblems: 0,
+      roadmapIdx: 0
+    };
+
+    function getItemSvg(id) {
+      if (id === `compacta`) {
+        return `<svg viewBox="0 0 360 190" width="100%" height="auto" style="display:block;" aria-hidden="true">
+          <rect width="360" height="190" fill="var(--primary-container)"/>
+          <polygon points="0,140 360,115 360,190 0,190" fill="var(--stone-mid)"/>
+          <rect x="92" y="54" width="176" height="92" rx="10" fill="var(--metal-dark)"/>
+          <polygon points="92,54 268,54 256,74 104,74" fill="var(--metal-mid)"/>
+          <rect x="218" y="44" width="28" height="10" rx="2" fill="var(--amber-glow)"/>
+          <circle cx="176" cy="100" r="34" fill="var(--metal-mid)" stroke="var(--stone-lit)" stroke-width="3"/>
+          <circle cx="176" cy="100" r="22" fill="var(--sea-mid)"/>
+          <polygon points="164,90 184,84 190,104" fill="var(--amber-light)" opacity="0.55"/>
+          <rect x="108" y="64" width="22" height="12" rx="2" fill="var(--primary)"/>
+        </svg>`;
+      }
+      if (id === `reflex`) {
+        return `<svg viewBox="0 0 360 190" width="100%" height="auto" style="display:block;" aria-hidden="true">
+          <rect width="360" height="190" fill="var(--tertiary-container)"/>
+          <polygon points="0,142 360,122 360,190 0,190" fill="var(--stone-mid)"/>
+          <rect x="80" y="56" width="200" height="94" rx="8" fill="var(--metal-dark)"/>
+          <polygon points="134,56 154,32 206,32 226,56" fill="var(--metal-mid)"/>
+          <rect x="228" y="46" width="32" height="10" rx="2" fill="var(--primary)"/>
+          <circle cx="180" cy="104" r="38" fill="var(--metal-light)" stroke="var(--amber-glow)" stroke-width="3"/>
+          <circle cx="180" cy="104" r="27" fill="var(--sea-deep)"/>
+          <polygon points="165,92 194,86 196,112" fill="var(--amber-light)" opacity="0.6"/>
+          <rect x="86" y="72" width="28" height="70" rx="4" fill="var(--roof-shade)"/>
+        </svg>`;
+      }
+      if (id === `obj85`) {
+        return `<svg viewBox="0 0 360 190" width="100%" height="auto" style="display:block;" aria-hidden="true">
+          <rect width="360" height="190" fill="var(--amber-pale)"/>
+          <polygon points="0,142 360,128 360,190 0,190" fill="var(--stone-mid)"/>
+          <rect x="112" y="56" width="136" height="86" rx="6" fill="var(--metal-dark)"/>
+          <rect x="132" y="56" width="44" height="86" fill="var(--metal-mid)"/>
+          <line x1="186" y1="62" x2="186" y2="136" stroke="var(--amber-glow)" stroke-width="3"/>
+          <rect x="248" y="64" width="14" height="70" rx="2" fill="var(--sea-light)"/>
+          <polygon points="248,64 262,64 262,102 248,90" fill="var(--amber-light)" opacity="0.5"/>
+          <text x="154" y="103" text-anchor="middle" fill="var(--viewfinder-ink)" font-family="var(--font-label)" font-size="11" font-weight="700">85 MM F/1.8</text>
+        </svg>`;
+      }
+      if (id === `tele200`) {
+        return `<svg viewBox="0 0 360 190" width="100%" height="auto" style="display:block;" aria-hidden="true">
+          <rect width="360" height="190" fill="var(--primary-container)"/>
+          <polygon points="0,142 360,124 360,190 0,190" fill="var(--stone-mid)"/>
+          <rect x="58" y="60" width="232" height="76" rx="6" fill="var(--stone-lit)" stroke="var(--metal-dark)" stroke-width="2"/>
+          <rect x="112" y="60" width="64" height="76" fill="var(--metal-dark)"/>
+          <rect x="235" y="60" width="26" height="76" fill="var(--primary)"/>
+          <rect x="290" y="66" width="14" height="64" rx="2" fill="var(--sea-mid)"/>
+          <rect x="150" y="136" width="28" height="14" fill="var(--metal-mid)"/>
+          <text x="144" y="102" text-anchor="middle" fill="var(--amber-light)" font-family="var(--font-label)" font-size="11" font-weight="700">200 MM</text>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 360 190" width="100%" height="auto" style="display:block;" aria-hidden="true">
+        <rect width="360" height="190" fill="var(--positive-container)"/>
+        <polygon points="0,140 360,125 360,190 0,190" fill="var(--stone-mid)"/>
+        <rect x="85" y="38" width="190" height="114" rx="4" fill="var(--surface-paper)" stroke="var(--positive)" stroke-width="2"/>
+        <line x1="148" y1="38" x2="148" y2="152" stroke="var(--primary)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <line x1="212" y1="38" x2="212" y2="152" stroke="var(--primary)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <line x1="85" y1="76" x2="275" y2="76" stroke="var(--primary)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <line x1="85" y1="114" x2="275" y2="114" stroke="var(--primary)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <circle cx="212" cy="76" r="7" fill="var(--primary)"/>
+        <text x="180" y="138" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10" font-weight="700">16 PRÀCTIQUES · TERÇOS I RÀTIOS</text>
+      </svg>`;
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {
+        // Non-fatal in standalone preview
+      }
+    }
+
+    function renderParadigmLayers() {
+      const l = appState.layers;
+      const svgD = document.getElementById('svg-layer-diegetic');
+      const svgS = document.getElementById('svg-layer-skeuo');
+      const svgN = document.getElementById('svg-layer-nondieg');
+      if (svgD) svgD.style.opacity = l.diegetic ? '1' : '0.08';
+      if (svgS) svgS.style.opacity = l.skeuo ? '1' : '0.08';
+      if (svgN) svgN.style.opacity = l.nondieg ? '1' : '0.08';
+
+      const btnD = document.getElementById('btn-layer-diegetic');
+      const btnS = document.getElementById('btn-layer-skeuo');
+      const btnN = document.getElementById('btn-layer-nondieg');
+      if (btnD) { btnD.setAttribute('aria-pressed', String(l.diegetic)); btnD.classList.toggle('is-active', l.diegetic); }
+      if (btnS) { btnS.setAttribute('aria-pressed', String(l.skeuo)); btnS.classList.toggle('is-active', l.skeuo); }
+      if (btnN) { btnN.setAttribute('aria-pressed', String(l.nondieg)); btnN.classList.toggle('is-active', l.nondieg); }
+
+      const cardD = document.getElementById('card-paradigm-diegetic');
+      const cardS = document.getElementById('card-paradigm-skeuo');
+      const cardN = document.getElementById('card-paradigm-nondieg');
+      if (cardD) cardD.classList.toggle('is-highlighted', l.diegetic);
+      if (cardS) cardS.classList.toggle('is-highlighted', l.skeuo);
+      if (cardN) cardN.classList.toggle('is-highlighted', l.nondieg);
+
+      const dW = l.diegetic ? 50 : 10;
+      const sW = l.skeuo ? 35 : 5;
+      const nW = l.nondieg ? 25 : 5;
+      const sum = dW + sW + nW;
+      const segD = document.getElementById('seg-dieg');
+      const segS = document.getElementById('seg-esque');
+      const segN = document.getElementById('seg-nodieg');
+      if (segD) segD.style.width = `${Math.round((dW / sum) * 100)}%`;
+      if (segS) segS.style.width = `${Math.round((sW / sum) * 100)}%`;
+      if (segN) segN.style.width = `${100 - Math.round((dW / sum) * 100) - Math.round((sW / sum) * 100)}%`;
+
+      const lbl = document.getElementById('paradigm-balance-label');
+      if (lbl) {
+        if (l.skeuo && l.nondieg) {
+          lbl.textContent = `Dins la botiga: Catàleg paper + Controls fixos`;
+        } else if (l.diegetic && !l.skeuo) {
+          lbl.textContent = `Exploració: Prioritat món 3D i visor net`;
+        } else {
+          lbl.textContent = `Configuració personalitzada de capes`;
+        }
+      }
+    }
+
+    function toggleParadigmLayer(key) {
+      appState.layers[key] = !appState.layers[key];
+      ['preset-exploracio', 'preset-botiga', 'preset-visor'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('is-active');
+      });
+      renderParadigmLayers();
+      persistState();
+    }
+
+    function applyParadigmPreset(preset) {
+      if (preset === 'exploracio') {
+        appState.layers = { diegetic: true, skeuo: false, nondieg: true };
+      } else if (preset === 'botiga') {
+        appState.layers = { diegetic: true, skeuo: true, nondieg: true };
+      } else {
+        appState.layers = { diegetic: false, skeuo: false, nondieg: true };
+      }
+      const mapIds = {
+        exploracio: 'preset-exploracio',
+        botiga: 'preset-botiga',
+        visor: 'preset-visor'
+      };
+      Object.entries(mapIds).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('is-active', k === preset);
+      });
+      renderParadigmLayers();
+      persistState();
+    }
+
+    function selectAnatomyMode(mode) {
+      appState.anatomyMode = mode;
+      const data = ANATOMY_MODES[mode];
+      if (!data) return;
+
+      ['hud', 'demand', 'map', 'gear'].forEach(k => {
+        const btn = document.getElementById(`anat-btn-${k}`);
+        if (btn) btn.classList.toggle('is-active', k === mode);
+      });
+
+      const tag = document.getElementById('anat-detail-tag');
+      const title = document.getElementById('anat-detail-title');
+      const body = document.getElementById('anat-detail-body');
+      const rule = document.getElementById('anat-detail-rule');
+      if (tag) tag.textContent = data.tag;
+      if (title) title.textContent = data.title;
+      if (body) body.textContent = data.body;
+      if (rule) rule.innerHTML = `<strong>Aplicació a Foto-Film Calella 3D:</strong> ${data.rule}`;
+
+      const topR = document.getElementById('anat-hud-topright');
+      const topL = document.getElementById('anat-hud-topleft');
+      const botL = document.getElementById('anat-hud-bottomleft');
+      const svgMap = document.getElementById('anat-svg-map');
+      const svgGear = document.getElementById('anat-svg-gear');
+      if (topR) topR.style.opacity = data.topRightOpacity;
+      if (topL) topL.textContent = data.topLeftText;
+      if (botL) botL.textContent = data.bottomLeftText;
+      if (svgMap) svgMap.setAttribute('opacity', data.mapOpacity);
+      if (svgGear) svgGear.setAttribute('opacity', data.gearOpacity);
+
+      persistState();
+    }
+
+    function renderShopDistance() {
+      const dist = Number(appState.shopDistance);
+      const slider = document.getElementById('distance-slider');
+      const readout = document.getElementById('distance-readout');
+      const pill = document.getElementById('radius-status-pill');
+      const prompt = document.getElementById('llobet-prompt-preview');
+      const marker = document.getElementById('llobet-player-marker');
+
+      if (slider) slider.value = String(dist);
+      if (readout) readout.textContent = `${dist} m`;
+
+      const inRadius = dist <= 45;
+      if (pill) {
+        pill.textContent = inRadius ? `DINS EL RADI (${dist} m ≤ 45 m)` : `FORA DE RADI (${dist} m > 45 m)`;
+        pill.className = inRadius ? `badge-positive` : `badge-terracotta`;
+      }
+      if (prompt) {
+        if (inRadius) {
+          prompt.className = `status-toast is-success`;
+          prompt.textContent = `Prompt actiu a ${dist} m: Prem [E] per inspeccionar vitrines 3D o obrir el Catàleg Imprès.`;
+        } else {
+          prompt.className = `status-toast`;
+          prompt.textContent = `A ${dist} m (fora del radi de 45 m): la pantalla roman neta sense avisos intrusius.`;
+        }
+      }
+      if (marker) {
+        const y = 225 + Math.round((dist / 60) * 68);
+        marker.setAttribute('transform', `translate(270, ${y})`);
+      }
+    }
+
+    function updateShopDistance(val) {
+      appState.shopDistance = Number(val);
+      renderShopDistance();
+      persistState();
+    }
+
+    function setShopDistancePreset(val) {
+      appState.shopDistance = Number(val);
+      renderShopDistance();
+      persistState();
+    }
+
+    function renderCatalog() {
+      const idx = appState.catalogPage;
+      const item = CATALOG_ITEMS[idx];
+      if (!item) return;
+
+      const isOwned = appState.owned.includes(item.id);
+      const canAfford = appState.tickets >= item.cost;
+
+      // Topbar wallet & emblems
+      const balanceEl = document.getElementById('ticket-balance-display');
+      const emblemPill = document.getElementById('emblem-status-pill');
+      const progBadge = document.getElementById('progression-badge');
+      const emailBox = document.getElementById('email-delivery-box');
+      const emailText = document.getElementById('email-delivery-text');
+      const panelEmblemKbd = document.getElementById('panel-emblem-kbd');
+      const toggleEmblemBtn = document.getElementById('btn-toggle-emblem');
+
+      if (balanceEl) balanceEl.textContent = `${appState.tickets} tiquets`;
+      const hasEmblem = appState.emblems >= 1;
+      if (emblemPill) {
+        emblemPill.textContent = hasEmblem
+          ? `${appState.emblems} Emblema · Entrega per Email ACTIVA`
+          : `0 Emblemes · Entrega Presencial`;
+        emblemPill.className = hasEmblem ? `badge-positive` : `badge-amber`;
+      }
+      if (progBadge) {
+        progBadge.textContent = hasEmblem ? `FASE 2 · EMAIL DESBLOQUEJAT` : `FASE 1 · PRESENCIAL`;
+        progBadge.className = hasEmblem ? `badge-positive` : `badge-amber`;
+      }
+      if (emailBox) emailBox.classList.toggle('is-unlocked', hasEmblem);
+      if (emailText) {
+        emailText.textContent = hasEmblem
+          ? `Desbloquejada amb 1 emblema: envia les sèries directament per Email des de qualsevol punt de Calella.`
+          : `Bloquejada fins obtenir 1 emblema. Un cop assolida, estalvia desplaçaments innecessaris.`;
+      }
+      if (panelEmblemKbd) panelEmblemKbd.textContent = hasEmblem ? `EMAIL ACTIU` : `PRESENCIAL`;
+      if (toggleEmblemBtn) {
+        toggleEmblemBtn.textContent = hasEmblem ? `Tornar a 0 Emblemes` : `Obtenir 1 Emblema`;
+      }
+
+      // Tabs
+      CATALOG_ITEMS.forEach((_, i) => {
+        const t = document.getElementById(`cat-tab-${i}`);
+        if (t) t.classList.toggle('is-active', i === idx);
+      });
+
+      // Left page
+      const catEl = document.getElementById('cat-page-category');
+      const numEl = document.getElementById('cat-page-number');
+      const svgWrap = document.getElementById('cat-item-svg-wrap');
+      const titleEl = document.getElementById('cat-item-title');
+      const costEl = document.getElementById('cat-item-cost');
+      const ownedBadge = document.getElementById('cat-item-owned-badge');
+      const descEl = document.getElementById('cat-item-desc');
+
+      if (catEl) catEl.textContent = item.category;
+      if (numEl) numEl.textContent = item.pageLabel;
+      if (svgWrap) svgWrap.innerHTML = getItemSvg(item.id);
+      if (titleEl) titleEl.textContent = item.title;
+      if (costEl) costEl.textContent = item.cost === 0 ? `Gratuït (0 tiquets)` : `${item.cost} tiquets`;
+      if (ownedBadge) ownedBadge.style.display = isOwned ? `inline-flex` : `none`;
+      if (descEl) descEl.textContent = item.desc;
+
+      // Right page
+      const unlockEl = document.getElementById('cat-item-unlock-tag');
+      const barsEl = document.getElementById('cat-impact-bars');
+      const noteEl = document.getElementById('cat-mechanic-note');
+      const buyBtn = document.getElementById('cat-buy-btn');
+      const shortcutBtn = document.getElementById('panel-buy-shortcut');
+
+      if (unlockEl) unlockEl.textContent = item.unlockTag;
+      if (barsEl) {
+        barsEl.innerHTML = item.stats.map(st => `
+          <div class="impact-row">
+            <div class="impact-row-head">
+              <span>${st.label}</span>
+              <span>${st.pct}%</span>
+            </div>
+            <div class="impact-track">
+              <div class="impact-fill ${st.navy ? 'is-navy' : ''}" style="width: ${st.pct}%;"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+      if (noteEl) noteEl.textContent = item.mechanicNote;
+
+      const btnLabel = isOwned ? item.ownedLabel : item.verb;
+      if (buyBtn) {
+        buyBtn.textContent = btnLabel;
+        buyBtn.disabled = isOwned;
+      }
+      if (shortcutBtn) {
+        shortcutBtn.textContent = isOwned ? `Adquirit` : item.verb;
+        shortcutBtn.disabled = isOwned;
+      }
+    }
+
+    function setCatalogFeedback(text, statusClass) {
+      const fb = document.getElementById('catalog-feedback');
+      if (!fb) return;
+      fb.className = `status-toast ${statusClass || ''}`.trim();
+      fb.textContent = text;
+    }
+
+    function goToCatalogPage(index) {
+      appState.catalogPage = Math.max(0, Math.min(CATALOG_ITEMS.length - 1, index));
+      renderCatalog();
+      setCatalogFeedback(`Mostrant ${CATALOG_ITEMS[appState.catalogPage].title}.`, '');
+      persistState();
+    }
+
+    function prevCatalogPage() {
+      const next = (appState.catalogPage - 1 + CATALOG_ITEMS.length) % CATALOG_ITEMS.length;
+      goToCatalogPage(next);
+    }
+
+    function nextCatalogPage() {
+      const next = (appState.catalogPage + 1) % CATALOG_ITEMS.length;
+      goToCatalogPage(next);
+    }
+
+    function purchaseCurrentItem() {
+      const item = CATALOG_ITEMS[appState.catalogPage];
+      if (!item) return;
+      if (appState.owned.includes(item.id)) {
+        setCatalogFeedback(`${item.title} ja forma part del teu equipament.`, 'is-success');
+        return;
+      }
+      if (appState.tickets < item.cost) {
+        const missing = item.cost - appState.tickets;
+        setCatalogFeedback(`Saldo insuficient: et falten ${missing} tiquets. Fes una pràctica gratuïta (+60 tiquets) al panell dret.`, 'is-error');
+        return;
+      }
+      appState.tickets -= item.cost;
+      appState.owned.push(item.id);
+      renderCatalog();
+      setCatalogFeedback(`Adquirit: ${item.title} (${item.cost} tiquets). Saldo restant: ${appState.tickets} tiquets.`, 'is-success');
+      persistState();
+    }
+
+    function earnPracticeTickets() {
+      appState.tickets += 60;
+      renderCatalog();
+      setCatalogFeedback(`Pràctica completada! Has sumat +60 tiquets (saldo actual: ${appState.tickets} tiquets).`, 'is-success');
+      persistState();
+    }
+
+    function toggleEmblemProgress() {
+      appState.emblems = appState.emblems >= 1 ? 0 : 1;
+      renderCatalog();
+      if (appState.emblems >= 1) {
+        setCatalogFeedback(`Emblema obtingut! L'entrega de fotografies per Email ha quedat desbloquejada.`, 'is-success');
+      } else {
+        setCatalogFeedback(`Tornat a 0 emblemes: entrega presencial requerida a la Fàbrica Llobet-Guri.`, '');
+      }
+      persistState();
+    }
+
+    function resetCatalogState(btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Clica de nou per reiniciar`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.textContent = `Reiniciar prova`;
+      }
+      appState.tickets = 240;
+      appState.owned = [];
+      appState.emblems = 0;
+      appState.catalogPage = 0;
+      renderCatalog();
+      setCatalogFeedback(`Catàleg reiniciat a 240 tiquets i 0 emblemes.`, '');
+      persistState();
+    }
+
+    function selectRoadmapItem(idx) {
+      appState.roadmapIdx = idx;
+      const item = ROADMAP_DETAILS[idx];
+      if (!item) return;
+
+      ROADMAP_DETAILS.forEach((_, i) => {
+        const card = document.getElementById(`road-${i}`);
+        if (card) card.setAttribute('aria-expanded', String(i === idx));
+      });
+
+      const kicker = document.getElementById('road-detail-kicker');
+      const title = document.getElementById('road-detail-title');
+      const desc = document.getElementById('road-detail-desc');
+      if (kicker) kicker.textContent = item.kicker;
+      if (title) title.textContent = item.title;
+      if (desc) desc.textContent = item.desc;
+      persistState();
+    }
+
+    // Keyboard support for the catalog spread (when focus is not inside range slider)
+    document.addEventListener('keydown', function(e) {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowLeft') {
+        prevCatalogPage();
+      } else if (e.key === 'ArrowRight') {
+        nextCatalogPage();
+      } else if (e.key === 'Enter' && tag !== 'BUTTON' && tag !== 'A') {
+        purchaseCurrentItem();
+      }
+    });
+
+    async function initDossier() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.layers) appState.layers = saved.layers;
+            if (typeof saved.anatomyMode === 'string') appState.anatomyMode = saved.anatomyMode;
+            if (typeof saved.shopDistance === 'number') appState.shopDistance = saved.shopDistance;
+            if (typeof saved.catalogPage === 'number') appState.catalogPage = saved.catalogPage;
+            if (typeof saved.tickets === 'number') appState.tickets = saved.tickets;
+            if (Array.isArray(saved.owned)) appState.owned = saved.owned;
+            if (typeof saved.emblems === 'number') appState.emblems = saved.emblems;
+            if (typeof saved.roadmapIdx === 'number') appState.roadmapIdx = saved.roadmapIdx;
+          }
+        }
+      } catch (err) {
+        // Fallback silently to default state
+      }
+
+      renderParadigmLayers();
+      selectAnatomyMode(appState.anatomyMode);
+      renderShopDistance();
+      renderCatalog();
+      selectRoadmapItem(appState.roadmapIdx);
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initDossier();
+  </script>
+</body>
+</html>

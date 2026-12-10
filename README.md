@@ -123,6 +123,20 @@ L'script antic `blender/build_city_glb.py` es manté per a qui vulgui importar c
 
 ---
 
+### 3.1. Protagonista modelat a Blender (`photographer.glb`)
+
+El fotògraf/a jugable es genera amb `blender/build_photographer.py` (low-poly, ~1.400 cares, 161 KB amb Draco):
+
+```bash
+pip install bpy                 # Blender com a mòdul (o bé: blender -b -P blender/build_photographer.py)
+npm run build:character         # genera i comprimeix public/models/photographer.glb
+```
+
+* **Esquelet i animacions**: `Idle`, `Walk`, `Run`, `Crouch`, `CrouchWalk`, `Jump`, `Photo` (alça la càmera a l'ull), `Wave` (posat «salutació») i `Think` (posat «pensatiu»).
+* **Peces personalitzables com a malles separades**: `Top_Jaqueta` / `Top_Armilla` / `Top_Dessuadora`, `Hair_*`, `Hat_*`, `Glasses_*`, `Face_Mouth` / `Face_Smile`, `Backpack`, `Tripod`, `Strap`.
+* **Materials amb nom fix** (`M_Jacket`, `M_Pants`, `M_Skin`, `M_Hair`, `M_Backpack`...) que `src/PhotographerModel.ts` recoloreix segons el Full del personatge.
+* La càmera equipable (cos, objectiu, filtre, para-sol, flaix) continua generada per codi (`buildCameraMesh`) i s'enganxa a l'os `Camera` (o a la mà dreta si és el mòbil). Mentre el GLB carrega es mostra l'avatar procedural d'`AvatarBuilder.ts`.
+
 ## 4. Controls i dreceres del joc
 
 | Tecla / Botó | Funció |
