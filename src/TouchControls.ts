@@ -1,0 +1,167 @@
+import type { PlayerController } from './PlayerController';
+
+/**
+ * Controls tàctils per a mòbil i tauleta (en horitzontal):
+ *  - Joystick virtual a baix a l'esquerra per caminar.
+ *  - Arrossegar el dit per la resta de la pantalla per girar la vista.
+ *  - Botons grans a la dreta: saltar, córrer, ajupir-se, vista, Modo Foto i disparar.
+ */
+export interface TouchControlsCallbacks {
+  onToggleCamera: () => void;
+  onToggleView: () => void;
+  onShutter: () => void;
+}
+
+const LOOK_SENSITIVITY = 0.0055;
+
+export function isTouchDevice(): boolean {
+  return (
+    window.matchMedia?.('(pointer: coarse)').matches === true ||
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0
+  );
+}
+
+export class TouchControls {
+  private readonly root: HTMLDivElement;
+  private readonly stick: HTMLDivElement;
+  private readonly knob: HTMLDivElement;
+  private readonly runBtn: HTMLButtonElement;
+  private readonly crouchBtn: HTMLButtonElement;
+  private readonly shutterBtn: HTMLButtonElement;
+
+  private stickPointer: number | null = null;
+  private stickCenter = { x: 0, y: 0 };
+  private lookPointer: number | null = null;
+  private lastLook = { x: 0, y: 0 };
+  private running = false;
+  private crouching = false;
+
+  constructor(
+    private readonly player: PlayerController,
+    private readonly canvas: HTMLCanvasElement,
+    callbacks: TouchControlsCallbacks
+  ) {
+    this.root = document.createElement('div');
+    this.root.id = 'touch-controls';
+    this.root.innerHTML = `
+      <div class="tc-stick" aria-label="Joystick de moviment"><div class="tc-knob"></div></div>
+      <div class="tc-buttons">
+        <button type="button" class="tc-btn" data-act="view" aria-label="Canviar vista">👁️<small>Vista</small></button>
+        <button type="button" class="tc-btn" data-act="crouch" aria-label="Ajupir-se">🧎<small>Ajupir</small></button>
+        <button type="button" class="tc-btn" data-act="run" aria-label="Córrer">🏃<small>Córrer</small></button>
+        <button type="button" class="tc-btn" data-act="jump" aria-label="Saltar">⤴️<small>Saltar</small></button>
+        <button type="button" class="tc-btn tc-photo" data-act="photo" aria-label="Modo Foto">📷<small>Foto</small></button>
+      </div>
+      <button type="button" class="tc-shutter" data-act="shutter" aria-label="Disparar"></button>
+    `;
+    document.body.appendChild(this.root);
+
+    this.stick = this.root.querySelector('.tc-stick') as HTMLDivElement;
+    this.knob = this.root.querySelector('.tc-knob') as HTMLDivElement;
+    this.runBtn = this.root.querySelector('[data-act="run"]') as HTMLButtonElement;
+    this.crouchBtn = this.root.querySelector('[data-act="crouch"]') as HTMLButtonElement;
+    this.shutterBtn = this.root.querySelector('[data-act="shutter"]') as HTMLButtonElement;
+
+    this.bindStick();
+    this.bindLook();
+
+    const on = (act: string, fn: () => void) => {
+      const el = this.root.querySelector(`[data-act="${act}"]`);
+      el?.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        fn();
+      });
+    };
+    on('jump', () => this.player.triggerJump());
+    on('run', () => {
+      this.running = !this.running;
+      if (this.running) this.crouching = false;
+      this.syncModifiers();
+    });
+    on('crouch', () => {
+      this.crouching = !this.crouching;
+      if (this.crouching) this.running = false;
+      this.syncModifiers();
+    });
+    on('view', callbacks.onToggleView);
+    on('photo', callbacks.onToggleCamera);
+    on('shutter', callbacks.onShutter);
+  }
+
+  /** Mostra el disparador gran quan el visor està obert. */
+  setViewfinderActive(active: boolean): void {
+    this.root.classList.toggle('viewfinder-on', active);
+  }
+
+  private syncModifiers(): void {
+    this.player.setTouchModifiers(this.running, this.crouching);
+    this.runBtn.classList.toggle('active', this.running);
+    this.crouchBtn.classList.toggle('active', this.crouching);
+  }
+
+  private bindStick(): void {
+    const radius = () => this.stick.clientWidth / 2;
+
+    const move = (clientX: number, clientY: number) => {
+      const r = radius();
+      let dx = clientX - this.stickCenter.x;
+      let dy = clientY - this.stickCenter.y;
+      const len = Math.hypot(dx, dy);
+      if (len > r) {
+        dx = (dx / len) * r;
+        dy = (dy / len) * r;
+      }
+      this.knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      // Endavant = dit cap amunt (y negativa a la pantalla).
+      this.player.setVirtualJoystick(dx / r, -dy / r);
+    };
+
+    const reset = () => {
+      this.stickPointer = null;
+      this.knob.style.transform = 'translate(-50%, -50%)';
+      this.player.setVirtualJoystick(0, 0);
+    };
+
+    this.stick.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.stickPointer = e.pointerId;
+      this.stick.setPointerCapture(e.pointerId);
+      const rect = this.stick.getBoundingClientRect();
+      this.stickCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      move(e.clientX, e.clientY);
+    });
+    this.stick.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this.stickPointer) return;
+      move(e.clientX, e.clientY);
+    });
+    this.stick.addEventListener('pointerup', (e) => {
+      if (e.pointerId === this.stickPointer) reset();
+    });
+    this.stick.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === this.stickPointer) reset();
+    });
+  }
+
+  private bindLook(): void {
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || this.lookPointer !== null) return;
+      this.lookPointer = e.pointerId;
+      this.lastLook = { x: e.clientX, y: e.clientY };
+      this.canvas.setPointerCapture(e.pointerId);
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this.lookPointer) return;
+      const dx = e.clientX - this.lastLook.x;
+      const dy = e.clientY - this.lastLook.y;
+      this.lastLook = { x: e.clientX, y: e.clientY };
+      this.player.addLookDelta(dx * LOOK_SENSITIVITY, dy * LOOK_SENSITIVITY);
+    });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId === this.lookPointer) this.lookPointer = null;
+    };
+    this.canvas.addEventListener('pointerup', end);
+    this.canvas.addEventListener('pointercancel', end);
+  }
+}

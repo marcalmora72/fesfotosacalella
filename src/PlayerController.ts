@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { WorldQuery } from './CalellaLoader';
 import type {
   CameraTierId,
   CameraViewMode,
@@ -11,6 +12,7 @@ import {
   DEFAULT_CHARACTER_CUSTOMIZATION,
   DEFAULT_GEAR_CUSTOMIZATION,
 } from './CustomizationManager';
+import { buildPhotographerAvatar } from './AvatarBuilder';
 
 export interface MovementInput {
   forward: number; // -1..1
@@ -29,27 +31,6 @@ const JUMP_VELOCITY = 5.4; // m/s
 const GRAVITY = 15.0; // m/s²
 const THIRD_PERSON_DISTANCE = 3.6;
 const THIRD_PERSON_HEIGHT_OFFSET = 0.55;
-
-const FINISH_COLORS: Record<GearCustomization['cameraFinish'], number> = {
-  negre_classic: 0x0f172a,
-  plata_retro: 0xcbd5e1,
-  titani_pro: 0x475569,
-  edicio_festimatge: 0xd97706,
-};
-
-const RING_COLORS: Record<GearCustomization['lensRing'], number> = {
-  negre_mate: 0x1e293b,
-  daurat: 0xf59e0b,
-  vermell: 0xdc2626,
-  blau_mar: 0x0284c7,
-};
-
-const LENS_LENGTH_M: Record<LensId, number> = {
-  '24mm': 0.06,
-  '50mm': 0.09,
-  '85mm': 0.14,
-  '200mm': 0.24,
-};
 
 export class PlayerController {
   public readonly position = new THREE.Vector3();
@@ -185,6 +166,12 @@ export class PlayerController {
     this.isTouchCrouch = crouch;
   }
 
+  /** Gir de càmera des de controls tàctils (radians). */
+  addLookDelta(deltaYaw: number, deltaPitch: number): void {
+    this.yaw -= deltaYaw;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - deltaPitch, -Math.PI / 2.2, Math.PI / 2.2);
+  }
+
   triggerJump(): void {
     if (this.isGrounded) {
       this.queuedJump = true;
@@ -232,6 +219,8 @@ export class PlayerController {
       moveDir.normalize();
     }
 
+    const prevX = this.position.x;
+    const prevZ = this.position.z;
     this.position.x += moveDir.x * speed * deltaSec;
     this.position.z += moveDir.z * speed * deltaSec;
 
@@ -290,207 +279,13 @@ export class PlayerController {
   }
 
   private rebuildAvatarMesh(): void {
-    this.avatarGroup.clear();
-    this.avatarGroup.name = 'Player_Photographer_Avatar';
-
-    const c = this.characterCustom;
-    const g = this.gearCustom;
-
-    const jacketMat = new THREE.MeshStandardMaterial({ color: c.jacketColor, roughness: 0.72 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: c.pantsColor, roughness: 0.85 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: c.skinTone, roughness: 0.6 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: c.hairColor, roughness: 0.8 });
-    const strapMat = new THREE.MeshStandardMaterial({ color: c.strapColor, roughness: 0.75 });
-
-    // Cames
-    const legGeo = new THREE.CapsuleGeometry(0.1, 0.55, 4, 8);
-    const leftLeg = new THREE.Mesh(legGeo, pantsMat);
-    leftLeg.position.set(-0.12, 0.38, 0);
-    leftLeg.castShadow = true;
-
-    const rightLeg = new THREE.Mesh(legGeo, pantsMat);
-    rightLeg.position.set(0.12, 0.38, 0);
-    rightLeg.castShadow = true;
-
-    // Tors (jaqueta)
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.23, 0.52, 4, 8), jacketMat);
-    torso.position.y = 1.05;
-    torso.castShadow = true;
-
-    // Braços (posat salutació aixeca un braç)
-    const armGeo = new THREE.CapsuleGeometry(0.075, 0.42, 4, 8);
-    const leftArm = new THREE.Mesh(armGeo, jacketMat);
-    leftArm.position.set(-0.3, 1.08, 0);
-    leftArm.castShadow = true;
-
-    const rightArm = new THREE.Mesh(armGeo, jacketMat);
-    if (c.pose === 'salutacio') {
-      rightArm.position.set(0.34, 1.4, -0.08);
-      rightArm.rotation.z = -2.4;
-    } else if (c.pose === 'pensatiu') {
-      rightArm.position.set(0.24, 1.25, -0.2);
-      rightArm.rotation.x = -0.9;
-    } else {
-      rightArm.position.set(0.3, 1.08, 0);
-    }
-    rightArm.castShadow = true;
-
-    // Cap
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 14), skinMat);
-    head.position.y = 1.62;
-    head.castShadow = true;
-
-    // Pentinat
-    if (c.hairStyle !== 'rapat') {
-      const capHair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.185, 12, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
-        hairMat
-      );
-      capHair.position.y = 1.64;
-      this.avatarGroup.add(capHair);
-
-      if (c.hairStyle === 'llarg') {
-        const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.12), hairMat);
-        backHair.position.set(0, 1.5, 0.13);
-        this.avatarGroup.add(backHair);
-      } else if (c.hairStyle === 'recollit') {
-        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), hairMat);
-        bun.position.set(0, 1.68, 0.18);
-        this.avatarGroup.add(bun);
-      }
-    }
-
-    // Barret
-    if (c.hat === 'gorra') {
-      const crown = new THREE.Mesh(
-        new THREE.SphereGeometry(0.19, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-        jacketMat
-      );
-      crown.position.y = 1.67;
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.16), jacketMat);
-      visor.position.set(0, 1.68, -0.18);
-      this.avatarGroup.add(crown, visor);
-    } else if (c.hat === 'barret_sol') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.02, 18), strapMat);
-      brim.position.y = 1.72;
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.12, 14), strapMat);
-      top.position.y = 1.78;
-      this.avatarGroup.add(brim, top);
-    } else if (c.hat === 'boina') {
-      const beret = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.21, 0.19, 0.07, 16),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
-      );
-      beret.position.set(0.02, 1.77, 0);
-      beret.rotation.z = -0.12;
-      this.avatarGroup.add(beret);
-    }
-
-    // Ulleres
-    if (c.glasses !== 'cap') {
-      const glassMat = new THREE.MeshStandardMaterial({
-        color: c.glasses === 'ulleres_sol' ? 0x0f172a : 0x93c5fd,
-        roughness: 0.15,
-        metalness: 0.4,
-      });
-      const leftLens = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.02), glassMat);
-      leftLens.position.set(-0.06, 1.63, -0.17);
-      const rightLens = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.02), glassMat);
-      rightLens.position.set(0.06, 1.63, -0.17);
-      this.avatarGroup.add(leftLens, rightLens);
-    }
-
-    // Motxilla fotogràfica
-    if (c.hasBackpack) {
-      const pack = new THREE.Mesh(
-        new THREE.BoxGeometry(0.32, 0.42, 0.18),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
-      );
-      pack.position.set(0, 1.12, 0.24);
-      pack.castShadow = true;
-      this.avatarGroup.add(pack);
-
-      if (g.accessory === 'tripode_plegat') {
-        const tripod = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.025, 0.025, 0.48, 8),
-          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 })
-        );
-        tripod.position.set(0.18, 1.12, 0.28);
-        this.avatarGroup.add(tripod);
-      }
-    }
-
-    // Corretja i Càmera equipada amb acabat i objectiu personalitzat
-    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 6, 20), strapMat);
-    strap.position.set(0, 1.24, -0.02);
-    strap.rotation.x = Math.PI / 2.6;
-
-    const cameraGroup = this.buildEquippedCameraMesh();
-    cameraGroup.position.set(0, 1.18, -0.27);
-
-    this.avatarGroup.add(leftLeg, rightLeg, torso, leftArm, rightArm, head, strap, cameraGroup);
-  }
-
-  private buildEquippedCameraMesh(): THREE.Group {
-    const group = new THREE.Group();
-    const finishHex = FINISH_COLORS[this.gearCustom.cameraFinish];
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: finishHex,
-      roughness: 0.35,
-      metalness: this.gearCustom.cameraFinish === 'negre_classic' ? 0.2 : 0.65,
-    });
-    const gripMat = new THREE.MeshStandardMaterial({ color: this.gearCustom.gripColor, roughness: 0.85 });
-    const ringMat = new THREE.MeshStandardMaterial({ color: RING_COLORS[this.gearCustom.lensRing], roughness: 0.3 });
-
-    if (this.equippedCameraTier === 'mobil_basic') {
-      const phone = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.015), bodyMat);
-      group.add(phone);
-      return group;
-    }
-
-    const isReflex = this.equippedCameraTier === 'reflex_mirrorless';
-    const bodyWidth = isReflex ? 0.18 : 0.14;
-    const bodyHeight = isReflex ? 0.12 : 0.09;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(bodyWidth, bodyHeight, 0.08), bodyMat);
-    group.add(body);
-
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.04, bodyHeight, 0.09), gripMat);
-    grip.position.x = -bodyWidth / 2 + 0.02;
-    group.add(grip);
-
-    // Objectiu amb longitud real segons focal
-    const lensLen = LENS_LENGTH_M[this.equippedLens];
-    const barrel = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.042, 0.042, lensLen, 14),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.4 })
+    buildPhotographerAvatar(
+      this.characterCustom,
+      this.gearCustom,
+      this.equippedCameraTier,
+      this.equippedLens,
+      this.avatarGroup
     );
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.z = -0.04 - lensLen / 2;
-    group.add(barrel);
-
-    const accentRing = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.014, 14), ringMat);
-    accentRing.rotation.x = Math.PI / 2;
-    accentRing.position.z = -0.04 - lensLen * 0.72;
-    group.add(accentRing);
-
-    if (this.gearCustom.accessory === 'para_sol') {
-      const hood = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.056, 0.044, 0.045, 14, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x09090b, side: THREE.DoubleSide })
-      );
-      hood.rotation.x = Math.PI / 2;
-      hood.position.z = -0.04 - lensLen - 0.02;
-      group.add(hood);
-    } else if (this.gearCustom.accessory === 'flash_extern') {
-      const flash = new THREE.Mesh(
-        new THREE.BoxGeometry(0.065, 0.055, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
-      );
-      flash.position.set(0, bodyHeight / 2 + 0.03, 0);
-      group.add(flash);
-    }
-
-    return group;
   }
 
   private readInput(): MovementInput {

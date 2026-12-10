@@ -26,35 +26,18 @@ import {
 } from './FotofilmHQ';
 import { FotofilmOffice } from './FotofilmOffice';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
+import { CharacterSheet } from './ui/CharacterSheet';
 import { AlbumView } from './AlbumView';
 import {
-  AVATAR_POSES,
-  CAMERA_ACCESSORIES,
-  CAMERA_FINISHES,
   CustomizationManager,
   DEFAULT_CHARACTER_CUSTOMIZATION,
   DEFAULT_GEAR_CUSTOMIZATION,
-  GLASSES_STYLES,
-  HAIR_STYLES,
-  HAT_STYLES,
-  LENS_RINGS,
-  OPTICAL_FILTERS,
-  SKIN_TONES,
 } from './CustomizationManager';
 import type {
-  AvatarPose,
-  CameraAccessory,
-  CameraFinish,
-  CameraTierId,
   CompetitionType,
   CompositionGuide,
-  GlassesStyle,
-  HairStyle,
-  HatStyle,
   LensId,
-  LensRingColor,
   LivingSubjectType,
-  OpticalFilterType,
   PhotoMetadata,
   PlayerProfile,
   SeasonType,
@@ -165,8 +148,16 @@ async function bootstrap(): Promise<void> {
     console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.');
     lowPolyWorld = new LowPolyWorld(engine.scene, loader);
   }
+  if (loader.hasCityMesh()) {
+    try {
+      await loader.loadLevelData(import.meta.env.BASE_URL + 'models/');
+    } catch (err) {
+      console.warn('calella_level.json no trobat; el terreny es tractarà com a pla.', err);
+    }
+  }
 
   const spawnPos = loader.getSpawnPosition();
+  loader.snapToFreeGround(spawnPos);
   const player = new PlayerController(
     engine.scene,
     engine.camera,
@@ -176,6 +167,11 @@ async function bootstrap(): Promise<void> {
     playerProfile.character,
     playerProfile.gear
   );
+
+  if (loader.getLevelData()) {
+    player.setWorldQuery(loader);
+    player.teleportTo(spawnPos, loader.getOpenHeading(spawnPos.x, spawnPos.z));
+  }
 
   const environment = new EnvironmentController(engine, loader);
   if (lowPolyWorld) {
@@ -256,79 +252,98 @@ async function bootstrap(): Promise<void> {
   const focusRange = document.getElementById('range-focus') as HTMLInputElement | null;
   const focusLabel = document.getElementById('label-focus');
 
-  // Botons d'accés ràpid sota la barra superior
+  // Botons d'accés ràpid sota la barra superior, dins una barra flexible que
+  // s'adapta a l'amplada de la pantalla (al mòbil es plega dins el menú ☰).
+  const toolbar = document.createElement('nav');
+  toolbar.id = 'hud-toolbar';
+  toolbar.setAttribute('aria-label', 'Menú del joc');
+  document.body.appendChild(toolbar);
+
+  const menuBtn = document.createElement('button');
+  menuBtn.id = 'btn-menu';
+  menuBtn.type = 'button';
+  menuBtn.textContent = '☰ Menú';
+  menuBtn.setAttribute('aria-expanded', 'false');
+  document.querySelector('.hud-top .hud-pill:last-child')?.prepend(menuBtn);
+  const setMenuOpen = (open: boolean) => {
+    document.body.classList.toggle('menu-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  };
+  menuBtn.addEventListener('click', () => setMenuOpen(!document.body.classList.contains('menu-open')));
+  // En triar una opció del menú, el menú es tanca i queda el panell obert.
+  toolbar.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('button')) setMenuOpen(false);
+  });
   const toggleCustomBtn = document.createElement('button');
-  toggleCustomBtn.textContent = '🎨 Personalitzar (K)';
+  toggleCustomBtn.textContent = '🧑‍🎨 Personatge (K)';
+  toggleCustomBtn.title = 'Full del personatge: aparença i càmeres';
   toggleCustomBtn.style.cssText = 'position:fixed;top:58px;left:12px;z-index:25;';
   document.body.appendChild(toggleCustomBtn);
 
   const toggleNotebookBtn = document.createElement('button');
   toggleNotebookBtn.textContent = '📔 Quadern de Tasques (Q)';
-  toggleNotebookBtn.style.cssText = 'position:fixed;top:58px;left:162px;z-index:25;';
-  document.body.appendChild(toggleNotebookBtn);
+  toolbar.appendChild(toggleNotebookBtn);
 
   const toggleEventsBtn = document.createElement('button');
   toggleEventsBtn.textContent = '🌦️ Estacions i Esdeveniments (E)';
-  toggleEventsBtn.style.cssText = 'position:fixed;top:58px;left:348px;z-index:25;';
-  document.body.appendChild(toggleEventsBtn);
+  toolbar.appendChild(toggleEventsBtn);
 
   const toggleGroupBtn = document.createElement('button');
   toggleGroupBtn.textContent = '👥 Grup / Multi (G)';
-  toggleGroupBtn.style.cssText = 'position:fixed;top:58px;left:565px;z-index:25;';
-  document.body.appendChild(toggleGroupBtn);
+  toolbar.appendChild(toggleGroupBtn);
 
   const toggleMobileWebBtn = document.createElement('button');
   toggleMobileWebBtn.textContent = '📱 Mòbil / Mapa OSM (M)';
-  toggleMobileWebBtn.style.cssText = 'position:fixed;top:58px;right:192px;z-index:25;';
-  document.body.appendChild(toggleMobileWebBtn);
+  toolbar.appendChild(toggleMobileWebBtn);
 
   const toggleHqBtn = document.createElement('button');
   toggleHqBtn.textContent = '🏛️ Oficina Foto-Film (H)';
-  toggleHqBtn.style.cssText = 'position:fixed;top:58px;right:12px;z-index:25;';
-  document.body.appendChild(toggleHqBtn);
+  toolbar.appendChild(toggleHqBtn);
 
   const toggleCarriletBtn = document.createElement('button');
   toggleCarriletBtn.textContent = '🚌 Carrilet (B)';
-  toggleCarriletBtn.style.cssText = 'position:fixed;top:58px;left:720px;z-index:25;';
-  document.body.appendChild(toggleCarriletBtn);
+  toolbar.appendChild(toggleCarriletBtn);
 
   // Panells flotants
-  const customPanel = document.createElement('aside');
-  customPanel.style.cssText =
-    'position:fixed;top:96px;left:12px;width:340px;max-height:74vh;overflow-y:auto;background:rgba(15,23,42,0.93);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:14px;display:none;z-index:30;font-size:13px;color:#f8fafc;';
-  document.body.appendChild(customPanel);
+  const characterSheet = new CharacterSheet({
+    profile: playerProfile,
+    customization: customizationManager,
+    cameraSystem,
+    player,
+    hq,
+    onChanged: () => syncUi(),
+  });
 
   const notebookPanel = document.createElement('aside');
   notebookPanel.style.cssText =
-    'position:fixed;top:96px;left:12px;width:370px;max-height:74vh;overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(251,191,36,0.35);border-radius:12px;padding:14px;display:none;z-index:31;font-size:13px;color:#f8fafc;';
+    'position:fixed;top:96px;left:12px;width:min(370px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(251,191,36,0.35);border-radius:12px;padding:14px;display:none;z-index:31;font-size:13px;color:#f8fafc;';
   document.body.appendChild(notebookPanel);
 
   const eventsPanel = document.createElement('aside');
   eventsPanel.style.cssText =
-    'position:fixed;top:96px;left:12px;width:390px;max-height:74vh;overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:14px;display:none;z-index:31;font-size:13px;color:#f8fafc;';
+    'position:fixed;top:96px;left:12px;width:min(390px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:14px;display:none;z-index:31;font-size:13px;color:#f8fafc;';
   document.body.appendChild(eventsPanel);
 
   const carriletPanel = document.createElement('aside');
   carriletPanel.style.cssText =
-    'position:fixed;top:96px;left:12px;width:390px;max-height:74vh;overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(245,158,11,0.45);border-radius:12px;padding:14px;display:none;z-index:31;font-size:13px;color:#f8fafc;';
+    'position:fixed;top:96px;left:12px;width:min(390px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(245,158,11,0.45);border-radius:12px;padding:14px;display:none;z-index:31;font-size:13px;color:#f8fafc;';
   document.body.appendChild(carriletPanel);
 
   const groupPanel = document.createElement('aside');
   groupPanel.style.cssText =
-    'position:fixed;top:96px;left:12px;width:395px;max-height:74vh;overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(16,185,129,0.4);border-radius:12px;padding:14px;display:none;z-index:31;font-size:13px;color:#f8fafc;';
+    'position:fixed;top:96px;left:12px;width:min(395px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(16,185,129,0.4);border-radius:12px;padding:14px;display:none;z-index:31;font-size:13px;color:#f8fafc;';
   document.body.appendChild(groupPanel);
 
   const mobileWebPanel = document.createElement('aside');
   mobileWebPanel.style.cssText =
-    'position:fixed;top:96px;right:12px;width:350px;max-height:76vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:3px solid #475569;border-radius:24px;padding:14px;display:none;z-index:32;font-size:13px;color:#f8fafc;box-shadow:0 18px 40px rgba(0,0,0,0.55);';
+    'position:fixed;top:96px;right:12px;width:min(350px,calc(100vw - 24px));max-height:min(76vh,calc(100dvh - 110px));overflow-y:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:3px solid #475569;border-radius:24px;padding:14px;display:none;z-index:32;font-size:13px;color:#f8fafc;box-shadow:0 18px 40px rgba(0,0,0,0.55);';
   document.body.appendChild(mobileWebPanel);
 
   const hqPanel = document.createElement('aside');
   hqPanel.style.cssText =
-    'position:fixed;top:96px;right:12px;width:380px;max-height:74vh;overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:14px;display:none;z-index:30;font-size:13px;color:#f8fafc;';
+    'position:fixed;top:96px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:14px;display:none;z-index:30;font-size:13px;color:#f8fafc;';
   document.body.appendChild(hqPanel);
 
-  let activeCustomTab: 'character' | 'gear' = 'character';
 
   const renderCarriletPanel = () => {
     const status = carrilet.getStatus(player.position);
@@ -999,242 +1014,6 @@ async function bootstrap(): Promise<void> {
     });
   };
 
-  const renderCustomPanel = () => {
-    const camState = cameraSystem.getState();
-
-    const tabHeader = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong>🎨 Personalització</strong>
-        <span>🎟️ ${playerProfile.tickets}</span>
-      </div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <button id="tab-char" style="flex:1;${activeCustomTab === 'character' ? 'border:1px solid #38bdf8;' : ''}">👤 Personatge</button>
-        <button id="tab-gear" style="flex:1;${activeCustomTab === 'gear' ? 'border:1px solid #38bdf8;' : ''}">📷 Càmera i Lents</button>
-      </div>
-    `;
-
-    if (activeCustomTab === 'character') {
-      const c = playerProfile.character;
-      customPanel.innerHTML = `
-        ${tabHeader}
-        <label style="display:block;margin-bottom:6px;">To de pell:
-          <select id="cust-skin" style="width:100%;margin-top:2px;">
-            ${SKIN_TONES.map((s) => `<option value="${s.id}" ${c.skinTone === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}
-          </select>
-        </label>
-        <label style="display:block;margin-bottom:6px;">Pentinat:
-          <select id="cust-hair" style="width:100%;margin-top:2px;">
-            ${HAIR_STYLES.map((h) => `<option value="${h.id}" ${c.hairStyle === h.id ? 'selected' : ''}>${h.label}</option>`).join('')}
-          </select>
-        </label>
-        <div style="display:flex;gap:8px;margin-bottom:6px;">
-          <label style="flex:1;">Cabell: <input id="cust-hair-color" type="color" value="${c.hairColor}" /></label>
-          <label style="flex:1;">Jaqueta: <input id="cust-jacket" type="color" value="${c.jacketColor}" /></label>
-          <label style="flex:1;">Pantalons: <input id="cust-pants" type="color" value="${c.pantsColor}" /></label>
-        </div>
-        <label style="display:block;margin-bottom:6px;">Barret:
-          <select id="cust-hat" style="width:100%;margin-top:2px;">
-            ${HAT_STYLES.map((h) => {
-              const unlocked = customizationManager.isUnlocked(h.id, h.costTickets, playerProfile);
-              const tag = unlocked ? '' : ` (${h.costTickets} 🎟️)`;
-              return `<option value="${h.id}" ${c.hat === h.id ? 'selected' : ''}>${h.label}${tag}</option>`;
-            }).join('')}
-          </select>
-        </label>
-        <label style="display:block;margin-bottom:6px;">Ulleres:
-          <select id="cust-glasses" style="width:100%;margin-top:2px;">
-            ${GLASSES_STYLES.map((g) => {
-              const unlocked = customizationManager.isUnlocked(g.id, g.costTickets, playerProfile);
-              const tag = unlocked ? '' : ` (${g.costTickets} 🎟️)`;
-              return `<option value="${g.id}" ${c.glasses === g.id ? 'selected' : ''}>${g.label}${tag}</option>`;
-            }).join('')}
-          </select>
-        </label>
-        <label style="display:block;margin-bottom:6px;">Posat (Autoretrats):
-          <select id="cust-pose" style="width:100%;margin-top:2px;">
-            ${AVATAR_POSES.map((p) => `<option value="${p.id}" ${c.pose === p.id ? 'selected' : ''}>${p.label}</option>`).join('')}
-          </select>
-        </label>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-          <label><input id="cust-backpack" type="checkbox" ${c.hasBackpack ? 'checked' : ''} /> Motxilla fotogràfica</label>
-          <label>Corretja: <input id="cust-strap" type="color" value="${c.strapColor}" /></label>
-        </div>
-      `;
-
-      const applyChar = () => {
-        player.setCharacterCustomization(playerProfile.character);
-        customizationManager.save(playerProfile);
-      };
-
-      customPanel.querySelector('#cust-skin')?.addEventListener('change', (e) => {
-        playerProfile.character.skinTone = (e.target as HTMLSelectElement).value;
-        applyChar();
-      });
-      customPanel.querySelector('#cust-hair')?.addEventListener('change', (e) => {
-        playerProfile.character.hairStyle = (e.target as HTMLSelectElement).value as HairStyle;
-        applyChar();
-      });
-      customPanel.querySelector('#cust-hair-color')?.addEventListener('input', (e) => {
-        playerProfile.character.hairColor = (e.target as HTMLInputElement).value;
-        applyChar();
-      });
-      customPanel.querySelector('#cust-jacket')?.addEventListener('input', (e) => {
-        playerProfile.character.jacketColor = (e.target as HTMLInputElement).value;
-        applyChar();
-      });
-      customPanel.querySelector('#cust-pants')?.addEventListener('input', (e) => {
-        playerProfile.character.pantsColor = (e.target as HTMLInputElement).value;
-        applyChar();
-      });
-      customPanel.querySelector('#cust-strap')?.addEventListener('input', (e) => {
-        playerProfile.character.strapColor = (e.target as HTMLInputElement).value;
-        applyChar();
-      });
-      customPanel.querySelector('#cust-backpack')?.addEventListener('change', (e) => {
-        playerProfile.character.hasBackpack = (e.target as HTMLInputElement).checked;
-        applyChar();
-      });
-      customPanel.querySelector('#cust-pose')?.addEventListener('change', (e) => {
-        playerProfile.character.pose = (e.target as HTMLSelectElement).value as AvatarPose;
-        applyChar();
-      });
-      customPanel.querySelector('#cust-hat')?.addEventListener('change', (e) => {
-        const val = (e.target as HTMLSelectElement).value as HatStyle;
-        const opt = HAT_STYLES.find((x) => x.id === val);
-        customizationManager.unlockOrEquipOption(val, opt?.costTickets ?? 0, playerProfile, () => {
-          playerProfile.character.hat = val;
-        });
-        applyChar();
-        renderCustomPanel();
-      });
-      customPanel.querySelector('#cust-glasses')?.addEventListener('change', (e) => {
-        const val = (e.target as HTMLSelectElement).value as GlassesStyle;
-        const opt = GLASSES_STYLES.find((x) => x.id === val);
-        customizationManager.unlockOrEquipOption(val, opt?.costTickets ?? 0, playerProfile, () => {
-          playerProfile.character.glasses = val;
-        });
-        applyChar();
-        renderCustomPanel();
-      });
-    } else {
-      const g = playerProfile.gear;
-      customPanel.innerHTML = `
-        ${tabHeader}
-        <label style="display:block;margin-bottom:6px;">Cos de càmera equipat:
-          <select id="gear-camera" style="width:100%;margin-top:2px;">
-            ${playerProfile.unlockedCameras.map((cam) => `<option value="${cam}" ${camState.activeCamera === cam ? 'selected' : ''}>${cam}</option>`).join('')}
-          </select>
-        </label>
-        <label style="display:block;margin-bottom:6px;">Objectiu equipat:
-          <select id="gear-lens" style="width:100%;margin-top:2px;">
-            ${playerProfile.unlockedLenses.map((l) => `<option value="${l}" ${camState.activeLens === l ? 'selected' : ''}>${l}</option>`).join('')}
-          </select>
-        </label>
-        <label style="display:block;margin-bottom:6px;">Acabat del cos:
-          <select id="gear-finish" style="width:100%;margin-top:2px;">
-            ${CAMERA_FINISHES.map((f) => {
-              const unlocked = customizationManager.isUnlocked(f.id, f.costTickets, playerProfile);
-              return `<option value="${f.id}" ${g.cameraFinish === f.id ? 'selected' : ''}>${f.label}${unlocked ? '' : ` (${f.costTickets} 🎟️)`}</option>`;
-            }).join('')}
-          </select>
-        </label>
-        <label style="display:block;margin-bottom:6px;">Anell de l'objectiu:
-          <select id="gear-ring" style="width:100%;margin-top:2px;">
-            ${LENS_RINGS.map((r) => {
-              const unlocked = customizationManager.isUnlocked(r.id, r.costTickets, playerProfile);
-              return `<option value="${r.id}" ${g.lensRing === r.id ? 'selected' : ''}>${r.label}${unlocked ? '' : ` (${r.costTickets} 🎟️)`}</option>`;
-            }).join('')}
-          </select>
-        </label>
-        <label style="display:block;margin-bottom:6px;">Accessori físic:
-          <select id="gear-acc" style="width:100%;margin-top:2px;">
-            ${CAMERA_ACCESSORIES.map((a) => {
-              const unlocked = customizationManager.isUnlocked(a.id, a.costTickets, playerProfile);
-              return `<option value="${a.id}" ${g.accessory === a.id ? 'selected' : ''}>${a.label}${unlocked ? '' : ` (${a.costTickets} 🎟️)`}</option>`;
-            }).join('')}
-          </select>
-        </label>
-        <label style="display:block;margin-bottom:6px;">Filtre òptic:
-          <select id="gear-filter" style="width:100%;margin-top:2px;">
-            ${OPTICAL_FILTERS.map((fl) => {
-              const unlocked = customizationManager.isUnlocked(fl.id, fl.costTickets, playerProfile);
-              return `<option value="${fl.id}" ${g.opticalFilter === fl.id ? 'selected' : ''}>${fl.label}${unlocked ? '' : ` (${fl.costTickets} 🎟️)`}</option>`;
-            }).join('')}
-          </select>
-        </label>
-        <div style="display:flex;gap:8px;margin-top:6px;">
-          <label style="flex:1;">Grip: <input id="gear-grip" type="color" value="${g.gripColor}" /></label>
-          <label style="flex:1;">Retícula visor: <input id="gear-reticle" type="color" value="${g.reticleColor}" /></label>
-        </div>
-      `;
-
-      const applyGear = () => {
-        cameraSystem.setGearCustomization(playerProfile.gear);
-        customizationManager.save(playerProfile);
-      };
-      customPanel.querySelector('#gear-camera')?.addEventListener('change', (e) => {
-        cameraSystem.selectCameraTier((e.target as HTMLSelectElement).value as CameraTierId, playerProfile);
-        renderCustomPanel();
-      });
-      customPanel.querySelector('#gear-lens')?.addEventListener('change', (e) => {
-        cameraSystem.selectLens((e.target as HTMLSelectElement).value as LensId, playerProfile);
-        renderCustomPanel();
-      });
-      customPanel.querySelector('#gear-grip')?.addEventListener('input', (e) => {
-        playerProfile.gear.gripColor = (e.target as HTMLInputElement).value;
-        applyGear();
-      });
-      customPanel.querySelector('#gear-reticle')?.addEventListener('input', (e) => {
-        playerProfile.gear.reticleColor = (e.target as HTMLInputElement).value;
-        applyGear();
-      });
-      customPanel.querySelector('#gear-finish')?.addEventListener('change', (e) => {
-        const val = (e.target as HTMLSelectElement).value as CameraFinish;
-        const opt = CAMERA_FINISHES.find((x) => x.id === val);
-        customizationManager.unlockOrEquipOption(val, opt?.costTickets ?? 0, playerProfile, () => {
-          playerProfile.gear.cameraFinish = val;
-        });
-        applyGear();
-        renderCustomPanel();
-      });
-      customPanel.querySelector('#gear-ring')?.addEventListener('change', (e) => {
-        const val = (e.target as HTMLSelectElement).value as LensRingColor;
-        const opt = LENS_RINGS.find((x) => x.id === val);
-        customizationManager.unlockOrEquipOption(val, opt?.costTickets ?? 0, playerProfile, () => {
-          playerProfile.gear.lensRing = val;
-        });
-        applyGear();
-        renderCustomPanel();
-      });
-      customPanel.querySelector('#gear-acc')?.addEventListener('change', (e) => {
-        const val = (e.target as HTMLSelectElement).value as CameraAccessory;
-        const opt = CAMERA_ACCESSORIES.find((x) => x.id === val);
-        customizationManager.unlockOrEquipOption(val, opt?.costTickets ?? 0, playerProfile, () => {
-          playerProfile.gear.accessory = val;
-        });
-        applyGear();
-        renderCustomPanel();
-      });
-      customPanel.querySelector('#gear-filter')?.addEventListener('change', (e) => {
-        const val = (e.target as HTMLSelectElement).value as OpticalFilterType;
-        const opt = OPTICAL_FILTERS.find((x) => x.id === val);
-        customizationManager.unlockOrEquipOption(val, opt?.costTickets ?? 0, playerProfile, () => {
-          playerProfile.gear.opticalFilter = val;
-        });
-        applyGear();
-        renderCustomPanel();
-      });
-    }
-
-    customPanel.querySelector('#tab-char')?.addEventListener('click', () => {
-      activeCustomTab = 'character';
-      renderCustomPanel();
-    });
-    customPanel.querySelector('#tab-gear')?.addEventListener('click', () => {
-      activeCustomTab = 'gear';
-      renderCustomPanel();
-    });
-  };
 
   const renderHqPanel = () => {
     const officeStatus = office.getStatus(player.position, playerProfile);
@@ -1388,7 +1167,7 @@ async function bootstrap(): Promise<void> {
           const res = hq.buyItem(btn.dataset.buy!, playerProfile);
           lastOfficeNotice = res.message;
           renderHqPanel();
-          if (customPanel.style.display === 'block') renderCustomPanel();
+          characterSheet.refresh();
           syncUi();
         });
       });
@@ -1414,17 +1193,11 @@ async function bootstrap(): Promise<void> {
   };
 
   toggleCustomBtn.addEventListener('click', () => {
-    const show = customPanel.style.display === 'none';
-    notebookPanel.style.display = 'none';
-    eventsPanel.style.display = 'none';
-    groupPanel.style.display = 'none';
-    customPanel.style.display = show ? 'block' : 'none';
-    if (show) renderCustomPanel();
+    characterSheet.toggle();
   });
 
   toggleNotebookBtn.addEventListener('click', () => {
     const show = notebookPanel.style.display === 'none';
-    customPanel.style.display = 'none';
     eventsPanel.style.display = 'none';
     groupPanel.style.display = 'none';
     notebookPanel.style.display = show ? 'block' : 'none';
@@ -1433,7 +1206,6 @@ async function bootstrap(): Promise<void> {
 
   toggleEventsBtn.addEventListener('click', () => {
     const show = eventsPanel.style.display === 'none';
-    customPanel.style.display = 'none';
     notebookPanel.style.display = 'none';
     groupPanel.style.display = 'none';
     eventsPanel.style.display = show ? 'block' : 'none';
@@ -1442,7 +1214,6 @@ async function bootstrap(): Promise<void> {
 
   toggleCarriletBtn.addEventListener('click', () => {
     const show = carriletPanel.style.display === 'none';
-    customPanel.style.display = 'none';
     notebookPanel.style.display = 'none';
     eventsPanel.style.display = 'none';
     groupPanel.style.display = 'none';
@@ -1453,7 +1224,6 @@ async function bootstrap(): Promise<void> {
   toggleGroupBtn.addEventListener('click', () => {
     carriletPanel.style.display = 'none';
     const show = groupPanel.style.display === 'none';
-    customPanel.style.display = 'none';
     notebookPanel.style.display = 'none';
     eventsPanel.style.display = 'none';
     groupPanel.style.display = show ? 'block' : 'none';
@@ -1595,7 +1365,19 @@ async function bootstrap(): Promise<void> {
     );
   };
 
+  const touchMode = isTouchDevice();
+  document.body.classList.toggle('is-touch', touchMode);
+  const touchControls = touchMode
+    ? new TouchControls(player, engine.renderer.domElement, {
+        onToggleCamera: () => cameraSystem.toggleCamera(),
+        onToggleView: () => player.toggleViewMode(),
+        onShutter: () => triggerCapture(),
+      })
+    : null;
+
   engine.renderer.domElement.addEventListener('click', () => {
+    // Al mòbil el dit serveix per mirar; es dispara amb el botó rodó.
+    if (touchMode) return;
     if (document.pointerLockElement !== engine.renderer.domElement) {
       engine.renderer.domElement.requestPointerLock?.();
     } else if (cameraSystem.isViewfinderActive()) {
@@ -1637,6 +1419,8 @@ async function bootstrap(): Promise<void> {
 
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
+    const target = e.target as HTMLElement | null;
+    if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && (target as HTMLInputElement).type !== 'range') return;
     if (e.code === 'KeyF') cameraSystem.toggleCamera();
     if (e.code === 'KeyP') cameraSystem.toggleScenePause();
     if (e.code === 'KeyH') toggleHqBtn.click();
@@ -1663,6 +1447,11 @@ async function bootstrap(): Promise<void> {
     livingEvents.update(deltaSec, paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
     npcCrowd.update(deltaSec, paused);
+    const viewfinderOn = cameraSystem.isViewfinderActive();
+    if (viewfinderOn !== document.body.classList.contains('viewfinder-on')) {
+      document.body.classList.toggle('viewfinder-on', viewfinderOn);
+      touchControls?.setViewfinderActive(viewfinderOn);
+    }
   });
 
   syncUi();
