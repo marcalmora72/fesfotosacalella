@@ -142,6 +142,34 @@ export class Engine {
     return this.renderer.domElement.toDataURL(mimeType, quality);
   }
 
+  /**
+   * Captura només una zona del llenç (el quadre del visor). `rect` en fraccions 0–1.
+   * Es fa just després de renderitzar, dins la mateixa tasca, perquè el buffer WebGL sigui vàlid.
+   */
+  captureCanvasRegionDataUrl(
+    rect: { x: number; y: number; w: number; h: number },
+    mimeType: 'image/png' | 'image/jpeg' = 'image/png',
+    quality = 0.92
+  ): string {
+    this.sky.followCamera(this.camera);
+    this.postFx.render(0, this.clock.elapsedTime);
+    const src = this.renderer.domElement;
+    const sx = Math.round(rect.x * src.width);
+    const sy = Math.round(rect.y * src.height);
+    const sw = Math.max(1, Math.round(rect.w * src.width));
+    const sh = Math.max(1, Math.round(rect.h * src.height));
+    if (sx === 0 && sy === 0 && sw === src.width && sh === src.height) {
+      return src.toDataURL(mimeType, quality);
+    }
+    const out = document.createElement('canvas');
+    out.width = sw;
+    out.height = sh;
+    const ctx = out.getContext('2d');
+    if (!ctx) return src.toDataURL(mimeType, quality);
+    ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+    return out.toDataURL(mimeType, quality);
+  }
+
   private onResize(container: HTMLElement): void {
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;

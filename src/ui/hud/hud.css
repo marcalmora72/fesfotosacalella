@@ -200,3 +200,55 @@ body.is-touch #touch-controls .tc-photo { background: linear-gradient(160deg, rg
 body.is-touch #touch-controls .tc-stick { background: rgba(30, 21, 15, 0.35); border-color: rgba(253, 230, 190, 0.45); }
 body.is-touch #touch-controls .tc-knob { background: rgba(253, 246, 227, 0.8); }
 button.glass:hover { background: rgba(56, 36, 22, 0.8); }
+
+/* ---------- Visor fotogràfic del Modo Foto (Viewfinder.ts) ---------- */
+#ffc-viewfinder { position: fixed; inset: 0; z-index: 14; pointer-events: none; display: none; font-family: var(--hud-font); color: #fff; --vf-mask: 0.62; }
+#ffc-viewfinder.is-on { display: block; }
+/* La màscara és l'ombra del quadre: tot el que queda fora s'enfosqueix. */
+.vf-frame { position: absolute; border-radius: 18px; box-shadow: 0 0 0 200vmax rgba(6, 4, 3, var(--vf-mask)), inset 0 0 0 1px rgba(255, 255, 255, 0.16); overflow: hidden; transition: left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease; }
+#ffc-viewfinder.is-full .vf-frame { border-radius: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.vf-frame.is-flash { animation: vf-flash 0.28s ease-out; }
+@keyframes vf-flash { 0% { background: rgba(255, 255, 255, 0.85); } 100% { background: transparent; } }
+.vf-guides { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vf-reticle { position: absolute; left: 50%; top: 50%; width: 54px; height: 44px; transform: translate(-50%, -50%); --vf-reticle: #fff; }
+.vf-reticle i { position: absolute; width: 12px; height: 12px; border: 0 solid var(--vf-reticle); opacity: 0.9; }
+.vf-reticle i:nth-child(1) { left: 0; top: 0; border-left-width: 1.5px; border-top-width: 1.5px; }
+.vf-reticle i:nth-child(2) { right: 0; top: 0; border-right-width: 1.5px; border-top-width: 1.5px; }
+.vf-reticle i:nth-child(3) { left: 0; bottom: 0; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+.vf-reticle i:nth-child(4) { right: 0; bottom: 0; border-right-width: 1.5px; border-bottom-width: 1.5px; }
+.vf-reticle b { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--vf-reticle); }
+.vf-target { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: rgba(10, 7, 5, 0.45); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; max-width: 80%; overflow: hidden; text-overflow: ellipsis; }
+.vf-target::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 6px #4ade80; }
+.vf-pause { position: absolute; top: 14px; left: 16px; padding: 4px 10px; border-radius: 8px; background: rgba(220, 38, 38, 0.7); font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.vf-data { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 8px; background: rgba(10, 7, 5, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vf-data i { font-style: normal; opacity: 0.6; }
+.vf-data em { font-style: normal; font-size: 11px; color: var(--hud-gold); text-transform: uppercase; letter-spacing: 0.06em; }
+.vf-data .is-locked { opacity: 0.5; }
+.vf-legend { position: absolute; right: calc(var(--hud-safe-r) + 6px); bottom: 26px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+.vf-legend b { font-weight: 500; color: #fff; }
+.vf-settings-btn { position: absolute; top: 14px; left: var(--hud-safe-l); pointer-events: auto; width: 42px; height: 42px; border-radius: 12px; font-size: 20px; line-height: 1; display: grid; place-items: center; padding: 0; background: rgba(30, 21, 15, 0.6) !important; border: 1px solid var(--hud-border) !important; color: var(--hud-text); }
+#ffc-viewfinder.is-settings .vf-settings-btn { border-color: var(--hud-accent) !important; }
+
+/* Contactes de la sessió: columna al marge esquerre, fora del quadre */
+body.viewfinder-on #contact-strip { top: 70px; bottom: 16px; left: var(--hud-safe-l); right: auto; width: 96px; height: auto; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
+body.viewfinder-on #contact-strip .thumb { width: 92px; height: auto; flex: none; }
+
+/* Opcions del visor dins el panell d'ajustos */
+#camera-dials-panel { max-height: calc(100dvh - 110px); overflow-y: auto; }
+.vf-options { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(253, 186, 116, 0.18); padding-top: 8px; font-family: var(--hud-font); }
+.vf-opt-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--hud-muted); }
+.vf-opt-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vf-opt-label { width: 64px; font-size: 12px; color: var(--hud-muted); }
+.vf-seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.vf-seg button { padding: 4px 10px; font-size: 12px; border-radius: 8px; background: rgba(253, 246, 227, 0.07) !important; border: 1px solid var(--hud-border) !important; color: var(--hud-text); }
+.vf-seg button.is-on { background: linear-gradient(160deg, rgba(251, 146, 60, 0.85), rgba(194, 65, 12, 0.85)) !important; border-color: rgba(255, 237, 213, 0.5) !important; }
+.vf-seg button:disabled { opacity: 0.45; }
+
+@media (max-width: 900px), (pointer: coarse) {
+  .vf-data { font-size: 12px; padding: 5px 10px; gap: 5px; bottom: 8px; }
+  .vf-target { top: 8px; font-size: 11px; }
+  .vf-pause { top: 8px; left: 8px; font-size: 10px; }
+  .vf-frame { border-radius: 12px; }
+  .vf-settings-btn { top: 8px; width: 38px; height: 38px; font-size: 18px; }
+  .vf-opt-label { width: auto; }
+}

@@ -45,6 +45,16 @@ export const SHUTTER_SPEEDS_SEC = [
 export const APERTURE_STOPS = [2.8, 4.0, 5.6, 8.0, 11, 16];
 export const ISO_VALUES = [100, 200, 400, 800, 1600, 3200];
 
+/** Rectangle del quadre del visor, en fraccions de la pantalla (0–1). */
+export interface ViewfinderRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export const FULL_VIEWFINDER_RECT: ViewfinderRect = { x: 0, y: 0, w: 1, h: 1 };
+
 export interface CameraStateSnapshot {
   isMounted: boolean;
   isScenePaused: boolean;
@@ -78,6 +88,8 @@ export class CameraSystem {
   private borrowedLens: LensId | null = null;
   private activeGuide: CompositionGuide = 'none';
   private gearCustom: GearCustomization = { ...DEFAULT_GEAR_CUSTOMIZATION };
+  /** Zona de la pantalla que ocupa el quadre del visor: és el que es desa a la foto. */
+  private viewfinderRect: ViewfinderRect = { ...FULL_VIEWFINDER_RECT };
 
   private exposure: ExposureSettings = {
     shutterSpeedSec: 1 / 250,
@@ -222,6 +234,23 @@ export class CameraSystem {
     return true;
   }
 
+  /**
+   * Defineix el quadre del visor (més petit que la pantalla). L'angle de l'objectiu
+   * s'aplica a l'alçada del quadre, de manera que el que hi ha dins el marc és
+   * exactament el que veu l'objectiu, i la captura es retalla a aquest quadre.
+   */
+  setViewfinderRect(rect: ViewfinderRect): void {
+    const clamp01 = (v: number) => THREE.MathUtils.clamp(v, 0, 1);
+    const w = THREE.MathUtils.clamp(rect.w, 0.05, 1);
+    const h = THREE.MathUtils.clamp(rect.h, 0.05, 1);
+    this.viewfinderRect = { x: clamp01(rect.x), y: clamp01(rect.y), w, h };
+    if (this.isMounted) this.applyLensFov();
+  }
+
+  getViewfinderRect(): ViewfinderRect {
+    return { ...this.viewfinderRect };
+  }
+
   selectGuide(guide: CompositionGuide, profile: PlayerProfile): boolean {
     if (guide !== 'none' && !profile.unlockedGuides.includes(guide)) return false;
     this.activeGuide = guide;
@@ -279,7 +308,7 @@ export class CameraSystem {
     if (!this.isMounted) return null;
 
     hideOverlayFn?.();
-    const dataUrl = this.engine.captureCanvasDataUrl('image/png', 0.95);
+    const dataUrl = this.engine.captureCanvasRegionDataUrl(this.viewfinderRect, 'image/png', 0.95);
     restoreOverlayFn?.();
 
     const targetLoc = this.findTargetedOrNearestLocation();
@@ -347,7 +376,12 @@ export class CameraSystem {
   }
 
   private applyLensFov(): void {
-    this.engine.camera.fov = LENS_FOV_DEG[this.activeLens];
+    // L'angle de l'objectiu correspon a l'alçada del quadre; la pantalla sencera en
+    // mostra una mica més al voltant (la zona emmascarada del visor).
+    const lensFovRad = THREE.MathUtils.degToRad(LENS_FOV_DEG[this.activeLens]);
+    const frameH = this.viewfinderRect.h;
+    const fullFovRad = 2 * Math.atan(Math.tan(lensFovRad / 2) / frameH);
+    this.engine.camera.fov = Math.min(THREE.MathUtils.radToDeg(fullFovRad), 120);
     this.engine.camera.updateProjectionMatrix();
   }
 

@@ -14,11 +14,7 @@
     button:hover { background: #334155; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Elements exclusius del Modo Foto (ocults durant l'exploració pels carrers) */
-    #viewfinder-frame { position: fixed; inset: 22px; pointer-events: none; display: none; z-index: 14; border: 1px solid rgba(255,255,255,0.22); }
-    #viewfinder-frame::before { content: ''; position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 1px solid rgba(255,255,255,0.55); border-radius: 50%; }
-    #guide-overlay { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 15; }
-    #guide-overlay svg { width: 100%; height: 100%; }
+    /* El visor del Modo Foto (quadre, màscara, guies i dades) el crea src/ui/hud/Viewfinder.ts */
 
     /* Secció Punt de Vista de la Càmera i Dials de Configuració (només en Modo Foto) */
     #camera-dials-panel {
@@ -79,12 +75,6 @@
 <body>
   <div id="app"></div>
 
-  <!-- Marc òptic i guies (només Modo Foto) -->
-  <div id="viewfinder-frame"></div>
-  <div id="guide-overlay">
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
-  </div>
-
   <!-- El HUD d'exploració (ubicació, brúixola, minimapa GPS i menú) el crea src/ui/hud/GameHud.ts -->
 
   <!-- Secció Punt de Vista de la Càmera amb Dials de Configuració (només Modo Foto) -->
@@ -101,17 +91,6 @@
           <option value="50mm" selected>50 mm</option>
           <option value="85mm">85 mm</option>
           <option value="200mm">200 mm</option>
-        </select>
-      </label>
-
-      <label class="dial-group">
-        Guia d'enquadrament
-        <select id="select-guide" aria-label="Guia">
-          <option value="none">Sense guia</option>
-          <option value="thirds" selected>Terços</option>
-          <option value="golden">Proporció Àuria</option>
-          <option value="dynamic_symmetry">Simetria Dinàmica</option>
-          <option value="horizon">Horitzó</option>
         </select>
       </label>
 
