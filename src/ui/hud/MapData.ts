@@ -29,6 +29,8 @@ export interface MapPoi {
   isHero: boolean;
   location: CalellaLocation | null;
   stop: CarriletStop | null;
+  /** Només parades del Carrilet: false si encara no s'ha activat (el jugador no hi ha arribat). */
+  activated?: boolean;
 }
 
 interface StreetNamesFile {

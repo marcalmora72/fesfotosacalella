@@ -34,6 +34,7 @@ import { GameHud, type HudObjective } from './ui/hud/GameHud';
 import { MapData, type MapPoi } from './ui/hud/MapData';
 import { shortName, worldToScreen } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
+import { ScreenFade } from './ui/ScreenFade';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
 import { TouchControls, isTouchDevice } from './TouchControls';
 import {
@@ -271,11 +272,9 @@ async function bootstrap(): Promise<void> {
   });
   carrilet.setOnStopActivated((stop) => {
     lastCarriletNotice = `✨ Parada activada: ${stop.name}. Ja hi pots tornar amb el Carrilet des de qualsevol parada.`;
-    if (statusLocationEl) statusLocationEl.textContent = `🚌 Parada del Carrilet activada: ${stop.name}`;
+    hud.toast(`🚌 Parada del Carrilet activada: ${shortName(stop.name)}`);
   });
   carrilet.onChange(() => {
-    lastCarriletNotice = `🚌 Has arribat amb el Carrilet a: ${destStop.name}!`;
-    hud.toast(lastCarriletNotice);
     if (carriletPanel.style.display === 'block') renderCarriletPanel();
     syncUi();
   });
@@ -287,6 +286,7 @@ async function bootstrap(): Promise<void> {
     screenFade.setLabel(dest ? `🚌 Carrilet cap a ${dest.name}…` : '');
     const res = await carrilet.travelTo(player.position, destStopId);
     lastCarriletNotice = res.message;
+    hud.toast(res.message);
     if (carriletPanel.style.display === 'block') renderCarriletPanel();
     syncUi();
   };
@@ -452,6 +452,11 @@ async function bootstrap(): Promise<void> {
       if (poi) hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
       syncUi();
     },
+    getCarriletTravel: (stopId) => {
+      const check = carrilet.canTravel(player.position, stopId);
+      return { activated: carrilet.isActivated(stopId), canTravel: check.ok, reason: check.message };
+    },
+    onTravelCarrilet: (stopId) => void travelWithCarrilet(stopId),
     onOpenCarrilet: () => {
       if (carriletPanel.style.display !== 'block') toggleCarriletBtn.click();
     },
@@ -470,9 +475,22 @@ async function bootstrap(): Promise<void> {
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
   });
-  mapData.load(import.meta.env.BASE_URL + 'data/street_names.json', carrilet.getStops()).catch((err) =>
-    console.warn('Minimapa sense dades:', err)
-  );
+  /** Parades del mapa: posició a peu de carrer (on baixa el jugador) i si ja estan activades. */
+  const syncCarriletMapStops = () => {
+    for (const ms of carrilet.getMapStops()) {
+      const poi = mapData.pois.find((p) => p.stop?.id === ms.stop.id);
+      if (!poi) continue;
+      poi.x = ms.worldX;
+      poi.z = ms.worldZ;
+      poi.activated = ms.activated;
+    }
+    hud.refreshMap();
+  };
+  mapData
+    .load(import.meta.env.BASE_URL + 'data/street_names.json', carrilet.getStops())
+    .then(syncCarriletMapStops)
+    .catch((err) => console.warn('Minimapa sense dades:', err));
+  carrilet.onChange(syncCarriletMapStops);
 
   const computeObjective = (pendingCount: number): HudObjective | null => {
     if (waypoint) return { id: waypoint.id, label: shortName(waypoint.name), x: waypoint.x, z: waypoint.z };
@@ -1422,23 +1440,6 @@ async function bootstrap(): Promise<void> {
     hud.setObjective(computeObjective(officeStatus.pendingCount));
   };
 
-    if (viewModeBtn) {
-      viewModeBtn.textContent =
-        viewMode === 'third_person' ? 'Vista: 3a Persona (V)' : 'Vista: 1a Persona (V)';
-      viewModeBtn.disabled = state.isMounted;
-    }
-    if (mountCamBtn) {
-      mountCamBtn.textContent = state.isMounted ? 'Sortir Modo Foto (F)' : 'Modo Foto (F)';
-    }
-    if (statusLocationEl) {
-      const locText = state.targetedLocation ? state.targetedLocation.name : 'Carrers de Calella';
-      const pendingTag = officeStatus.pendingCount > 0 ? ` · 📥 ${officeStatus.pendingCount}` : '';
-      const groupCount = multiplayerBots.getGroupMembers().length;
-      const groupTag = groupCount > 0 ? ` · 👥 Grup: ${groupCount}` : '';
-      const carriletStatus = carrilet.getStatus(player.position);
-      const stopTag = carriletStatus.atStop ? ' · 🚌 Parada Carrilet (B)' : '';
-      statusLocationEl.textContent = `📍 ${locText} · ${SEASON_LABELS[env.season]} · ${env.timeOfDay}/${WEATHER_LABELS[env.weather]} · 🎟️ ${playerProfile.tickets}${groupTag}${pendingTag}${stopTag}`;
-    }
   const syncUi = () => {
     const state = cameraSystem.getState();
     syncHud();
@@ -1652,7 +1653,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData };
   }
 }
 
