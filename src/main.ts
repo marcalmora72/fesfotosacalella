@@ -31,6 +31,7 @@ import { FotofilmOffice } from './FotofilmOffice';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
 import { CharacterSheet } from './ui/CharacterSheet';
 import { GameHud, type HudObjective } from './ui/hud/GameHud';
+import { Viewfinder } from './ui/hud/Viewfinder';
 import { MapData, type MapPoi } from './ui/hud/MapData';
 import { shortName, worldToScreen } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
@@ -44,7 +45,6 @@ import {
 } from './CustomizationManager';
 import type {
   CompetitionType,
-  CompositionGuide,
   LensId,
   LivingSubjectType,
   PhotoMetadata,
@@ -100,41 +100,6 @@ const LIVING_LABELS: Record<LivingSubjectType, string> = {
 function formatShutter(sec: number): string {
   if (sec >= 1) return `${sec.toFixed(0)}s`;
   return `1/${Math.round(1 / sec)}`;
-}
-
-function renderGuideSvg(guide: CompositionGuide, color: string): string {
-  if (guide === 'thirds') {
-    return `
-      <line x1="33.33" y1="0" x2="33.33" y2="100" stroke="${color}" stroke-width="0.25" />
-      <line x1="66.66" y1="0" x2="66.66" y2="100" stroke="${color}" stroke-width="0.25" />
-      <line x1="0" y1="33.33" x2="100" y2="33.33" stroke="${color}" stroke-width="0.25" />
-      <line x1="0" y1="66.66" x2="100" y2="66.66" stroke="${color}" stroke-width="0.25" />
-    `;
-  }
-  if (guide === 'golden') {
-    return `
-      <line x1="38.2" y1="0" x2="38.2" y2="100" stroke="${color}" stroke-width="0.25" />
-      <line x1="61.8" y1="0" x2="61.8" y2="100" stroke="${color}" stroke-width="0.25" />
-      <line x1="0" y1="38.2" x2="100" y2="38.2" stroke="${color}" stroke-width="0.25" />
-      <line x1="0" y1="61.8" x2="100" y2="61.8" stroke="${color}" stroke-width="0.25" />
-    `;
-  }
-  if (guide === 'dynamic_symmetry') {
-    return `
-      <line x1="0" y1="0" x2="100" y2="100" stroke="${color}" stroke-width="0.25" />
-      <line x1="100" y1="0" x2="0" y2="100" stroke="${color}" stroke-width="0.25" />
-      <line x1="0" y1="100" x2="61.8" y2="0" stroke="${color}" stroke-width="0.2" stroke-dasharray="1.5,1.5" />
-      <line x1="100" y1="100" x2="38.2" y2="0" stroke="${color}" stroke-width="0.2" stroke-dasharray="1.5,1.5" />
-    `;
-  }
-  if (guide === 'horizon') {
-    return `
-      <line x1="15" y1="50" x2="42" y2="50" stroke="${color}" stroke-width="0.3" />
-      <line x1="58" y1="50" x2="85" y2="50" stroke="${color}" stroke-width="0.3" />
-      <circle cx="50" cy="50" r="1.2" fill="none" stroke="${color}" stroke-width="0.3" />
-    `;
-  }
-  return '';
 }
 
 async function bootstrap(): Promise<void> {
@@ -300,15 +265,25 @@ async function bootstrap(): Promise<void> {
   const contactStrip = document.getElementById('contact-strip');
 
   // Elements exclusius del Punt de Vista de la Càmera i Dials (només Modo Foto)
-  const viewfinderFrame = document.getElementById('viewfinder-frame');
-  const guideOverlay = document.getElementById('guide-overlay');
-  const guideSvg = guideOverlay?.querySelector('svg') ?? null;
+  // Visor fotogràfic emmascarat (quadre, guies, dades i llegenda). Només amb la càmera muntada.
+  const viewfinder = new Viewfinder(
+    {
+      onRectChange: (rect) => cameraSystem.setViewfinderRect(rect),
+      getUnlockedGuides: () => playerProfile.unlockedGuides,
+      onSelectGuide: (guide) => {
+        if (cameraSystem.selectGuide(guide, playerProfile)) {
+          hud.toast(`Guia: ${viewfinder.guideLabel(guide)}`);
+        }
+      },
+      onSettingsToggle: () => syncUi(),
+    },
+    isTouchDevice()
+  );
   const cameraDialsPanel = document.getElementById('camera-dials-panel');
   const camPovTitle = document.getElementById('cam-pov-title');
   const camEvReadout = document.getElementById('cam-ev-readout');
   const shutterBtn = document.getElementById('btn-shutter') as HTMLButtonElement | null;
   const pauseBtn = document.getElementById('btn-pause-scene') as HTMLButtonElement | null;
-  const guideSelect = document.getElementById('select-guide') as HTMLSelectElement | null;
   const lensSelect = document.getElementById('select-lens') as HTMLSelectElement | null;
   const shutterRange = document.getElementById('range-shutter') as HTMLInputElement | null;
   const shutterLabel = document.getElementById('label-shutter');
@@ -1459,14 +1434,10 @@ async function bootstrap(): Promise<void> {
     syncHud();
 
     const showCamHud = state.isMounted;
-    if (viewfinderFrame) viewfinderFrame.style.display = showCamHud ? 'block' : 'none';
-    if (cameraDialsPanel) cameraDialsPanel.style.display = showCamHud ? 'flex' : 'none';
+    viewfinder.update(state);
+    // Els dials manuals i les opcions del visor s'obren a demanda (Tab / ⚙) per deixar el quadre net.
+    if (cameraDialsPanel) cameraDialsPanel.style.display = showCamHud && viewfinder.isSettingsOpen() ? 'flex' : 'none';
     if (contactStrip) contactStrip.style.display = showCamHud ? 'flex' : 'none';
-
-    if (guideOverlay && guideSvg) {
-      guideOverlay.style.display = showCamHud && state.activeGuide !== 'none' ? 'block' : 'none';
-      guideSvg.innerHTML = showCamHud ? renderGuideSvg(state.activeGuide, state.reticleColor) : '';
-    }
 
     if (showCamHud) {
       const visibleLiving = livingEvents.detectVisibleSubjects(engine.camera);
@@ -1549,11 +1520,11 @@ async function bootstrap(): Promise<void> {
     multiplayerBots.notifyPlayerShutter();
     cameraSystem.capturePhoto(
       personCategory,
+      undefined,
       () => {
-        if (viewfinderFrame) viewfinderFrame.style.display = 'none';
-        if (cameraDialsPanel) cameraDialsPanel.style.display = 'none';
+        viewfinder.flash();
+        syncUi();
       },
-      () => syncUi(),
       livingSubjects,
       groupCtx
     );
@@ -1586,10 +1557,6 @@ async function bootstrap(): Promise<void> {
     cameraSystem.selectLens(lensSelect.value as LensId, playerProfile);
   });
 
-  guideSelect?.addEventListener('change', () => {
-    cameraSystem.selectGuide(guideSelect.value as CompositionGuide, playerProfile);
-  });
-
   shutterRange?.addEventListener('input', () => {
     const speed = SHUTTER_SPEEDS_SEC[Number(shutterRange.value)] ?? 1 / 250;
     cameraSystem.updateExposure({ shutterSpeedSec: speed });
@@ -1609,6 +1576,32 @@ async function bootstrap(): Promise<void> {
     cameraSystem.updateExposure({ focusDistanceM: Number(focusRange.value) });
   });
 
+  // Canvi directe d'objectiu (roda o 1-4), sense submenús (dossier 2, §4).
+  const LENS_SEQUENCE: LensId[] = ['24mm', '50mm', '85mm', '200mm'];
+  const selectLensFromViewfinder = (lens: LensId) => {
+    if (cameraSystem.selectLens(lens, playerProfile)) {
+      if (lensSelect) lensSelect.value = lens;
+    } else {
+      hud.toast(`🔒 Objectiu ${lens.replace('mm', ' mm')} encara no desbloquejat`);
+    }
+  };
+  let lastWheelAt = 0;
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      if (!cameraSystem.isViewfinderActive() || viewfinder.isSettingsOpen()) return;
+      const now = performance.now();
+      if (now - lastWheelAt < 180 || Math.abs(e.deltaY) < 1) return;
+      lastWheelAt = now;
+      const state = cameraSystem.getState();
+      const available = LENS_SEQUENCE.filter((l) => playerProfile.unlockedLenses.includes(l) || l === state.borrowedLens);
+      const idx = available.indexOf(state.activeLens);
+      const next = available[Math.max(0, Math.min(available.length - 1, idx + (e.deltaY > 0 ? -1 : 1)))];
+      if (next && next !== state.activeLens) selectLensFromViewfinder(next);
+    },
+    { passive: true }
+  );
+
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     const target = e.target as HTMLElement | null;
@@ -1619,7 +1612,19 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'KeyK') toggleCustomBtn.click();
     if (e.code === 'KeyQ') toggleNotebookBtn.click();
     if (e.code === 'KeyE') toggleEventsBtn.click();
-    if (e.code === 'KeyG') toggleGroupBtn.click();
+    // Dins el visor, G canvia la guia de composició; fora, obre el panell de Grup.
+    if (e.code === 'KeyG') {
+      if (cameraSystem.isViewfinderActive()) viewfinder.cycleGuide(cameraSystem.getState().activeGuide);
+      else toggleGroupBtn.click();
+    }
+    if (e.code === 'Tab' && cameraSystem.isViewfinderActive()) {
+      e.preventDefault();
+      viewfinder.toggleSettings();
+    }
+    if (cameraSystem.isViewfinderActive() && /^Digit[1-4]$/.test(e.code)) {
+      const lens = LENS_SEQUENCE[Number(e.code.slice(5)) - 1];
+      if (lens) selectLensFromViewfinder(lens);
+    }
     if (e.code === 'KeyB') toggleCarriletBtn.click();
     if (e.code === 'KeyM') hud.toggleMap();
     if (e.code === 'KeyO') toggleMobileWebBtn.click();
@@ -1667,7 +1672,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder };
   }
 }
 
