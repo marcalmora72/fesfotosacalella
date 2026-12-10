@@ -45,6 +45,9 @@ import { MOBILITY_MODES } from './mobility/MobilityModes';
 import { AudioSettingsStore } from './audio/AudioSettings';
 import { CitySoundscape } from './audio/CitySoundscape';
 import { SoundPanel } from './audio/SoundPanel';
+import { FieldGuide } from './ui/guide/FieldGuide';
+import { pickFirstOutingLocation, suggestRoute } from './ui/guide/GuideRoutes';
+import { TutorialController } from './tutorial/TutorialController';
 import {
   CustomizationManager,
   DEFAULT_CHARACTER_CUSTOMIZATION,
@@ -486,6 +489,7 @@ async function bootstrap(): Promise<void> {
       { id: 'photo', icon: '📷', label: 'Modo Foto', desc: 'Visor, dials i guies', key: 'F', action: () => cameraSystem.toggleCamera() },
       { id: 'character', icon: '🧑‍🎨', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'K', action: () => toggleCustomBtn.click() },
       { id: 'notebook', icon: '📔', label: 'Quadern', desc: 'Tasques i curs d\'enquadrament', key: 'Q', action: () => toggleNotebookBtn.click(), isActive: () => notebookPanel.style.display === 'block' },
+      { id: 'guide', icon: '🗒️', label: 'Quadern del fotògraf', desc: 'Una via proposada per a cada lloc', key: 'J', action: () => fieldGuide.toggle(true), isActive: () => fieldGuide.isOpen() },
       { id: 'hq', icon: '🏛️', label: 'Oficina', desc: 'Entregues, botiga i comunitat', key: 'H', action: () => toggleHqBtn.click(), isActive: () => hqPanel.style.display === 'block' },
       { id: 'phone', icon: '📱', label: 'Mòbil', desc: 'Missatges, galeria i fotos', key: 'O', action: () => toggleMobileWebBtn.click(), isActive: () => mobileWebPanel.style.display === 'block' },
       { id: 'carrilet', icon: '🚌', label: 'Carrilet', desc: 'Viatja entre parades', key: 'B', action: () => toggleCarriletBtn.click(), isActive: () => carriletPanel.style.display === 'block' },
@@ -569,7 +573,56 @@ async function bootstrap(): Promise<void> {
     .catch((err) => console.warn('Minimapa sense dades:', err));
   carrilet.onChange(syncCarriletMapStops);
 
+  // ---------------------------------------------------------------- Quadern del fotògraf i tutorial
+  // Propostes per a cada lloc (J o menú) i tutorial pas a pas de partida nova (es desa al perfil).
+  const markLocationOnMap = (locationId: string) => {
+    const poi = mapData.pois.find((p) => p.id === locationId);
+    if (!poi) return;
+    waypoint = poi;
+    hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
+    syncUi();
+  };
+  const fieldGuide = new FieldGuide({
+    locations: catalog.locations,
+    stops: carrilet.getStops(),
+    onMarkOnMap: markLocationOnMap,
+    onReplayTutorial: () => tutorial?.restart(),
+    isPhotographed: (id) => photographedLocationIds.has(id),
+  });
+  const hqLocation = catalog.locations.find((l) => l.isHQ) ?? null;
+  const firstOuting = pickFirstOutingLocation(catalog.locations);
+  const tutorialTarget = firstOuting ? mapData.pois.find((p) => p.id === firstOuting.id) : undefined;
+  const tutorialHq = mapData.pois.find((p) => p.kind === 'hq');
+  const tutorial =
+    firstOuting && hqLocation && tutorialTarget && tutorialHq
+      ? new TutorialController(
+          {
+            getPlayerXZ: () => ({ x: player.position.x, z: player.position.z }),
+            getMobilityMode: () => player.getMobilityMode(),
+            isMobilityPickerOpen: () => mobilityPicker.isOpen(),
+            openMobilityPicker: () => mobilityPicker.toggle(true),
+            isMapOpen: () => hud.isMapOpen(),
+            openMap: () => hud.toggleMap(true),
+            isViewfinderActive: () => cameraSystem.isViewfinderActive(),
+            getPendingCount: () => office.getStatus(player.position, playerProfile).pendingCount,
+            getDeliveredCount: () => playerProfile.deliveredPhotosCount,
+            isAtOffice: () => office.getStatus(player.position, playerProfile).isAtOffice,
+            openOffice: () => {
+              if (hqPanel.style.display !== 'block') toggleHqBtn.click();
+            },
+            openGuideAt: (id) => fieldGuide.openAt(id),
+            isTouch: () => document.body.classList.contains('is-touch'),
+          },
+          { get: () => profileStore.getTutorial(), set: (p) => profileStore.setTutorial(p) },
+          { id: tutorialTarget.id, name: shortName(tutorialTarget.name), x: tutorialTarget.x, z: tutorialTarget.z },
+          suggestRoute(firstOuting, hqLocation, carrilet.getStops()),
+          { id: tutorialHq.id, name: 'Foto-Film Calella', x: tutorialHq.x, z: tutorialHq.z }
+        )
+      : null;
+
   const computeObjective = (pendingCount: number): HudObjective | null => {
+    const tutorialObjective = tutorial?.getObjective();
+    if (tutorialObjective) return tutorialObjective;
     if (waypoint) return { id: waypoint.id, label: shortName(waypoint.name), x: waypoint.x, z: waypoint.z };
     const hqPoi = mapData.pois.find((p) => p.kind === 'hq');
     if (pendingCount >= 3 && hqPoi) {
@@ -1747,6 +1800,7 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'Escape') hud.handleEscape();
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
     if (e.code === 'KeyU') toggleSoundPanel();
+    if (e.code === 'KeyJ') fieldGuide.toggle();
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
@@ -1772,6 +1826,7 @@ async function bootstrap(): Promise<void> {
     streetNames.setSuppressed(viewfinderOn);
     streetNames.update(deltaSec, player.position);
     hud.update(deltaSec);
+    tutorial?.update();
     hudSyncAccum += deltaSec;
     if (hudSyncAccum > 0.75) {
       hudSyncAccum = 0;
@@ -1789,11 +1844,12 @@ async function bootstrap(): Promise<void> {
   });
 
   syncUi();
+  tutorial?.startIfNeeded();
   engine.start();
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, soundscape, soundPanel, shop };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, soundscape, soundPanel, shop, tutorial, fieldGuide };
   }
 }
 

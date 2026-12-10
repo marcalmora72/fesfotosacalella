@@ -156,6 +156,8 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | :--- | :--- |
 | `W A S D` / Fletxes | Caminar (`Shift` córrer, `C` ajupir-se, `Espai` saltar) |
 | `X` / Menú → Desplaçament | Canviar de mode: **a peu → corrent → patinet → bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
+| `J` / Menú → Quadern del fotògraf | Una pàgina per localització de `locations.json` amb **una via proposada** per arribar-hi des de la seu (a peu, bici o Carrilet, parada més propera, desnivell) i per fer la foto (consell, objectiu, llum i clima). És una proposta, no l'única manera. «◆ Marcar al mapa» la fixa com a objectiu |
+| Tutorial inicial | En una partida nova, una nota pas a pas: sortir cap al lloc més proper, triar desplaçament, arribar-hi amb el mapa, fer la foto i entregar-la a l'Oficina. «Saltar tutorial» el tanca per sempre (es desa al perfil); es pot repetir des del quadern |
 | `V` | Canviar entre vista en **3a persona** i **1a persona** (sense HUD de càmera) |
 | `F` | Entrar / sortir del **Modo Foto** (activa visor, guies i dials d'exposició) |
 | `P` | Pausar / reprendre l'escena en Modo Foto |
