@@ -137,6 +137,19 @@ npm run build:character         # genera i comprimeix public/models/photographer
 * **Materials amb nom fix** (`M_Jacket`, `M_Pants`, `M_Skin`, `M_Hair`, `M_Backpack`...) que `src/PhotographerModel.ts` recoloreix segons el Full del personatge.
 * La càmera equipable (cos, objectiu, filtre, para-sol, flaix) continua generada per codi (`buildCameraMesh`) i s'enganxa a l'os `Camera` (o a la mà dreta si és el mòbil). Mentre el GLB carrega es mostra l'avatar procedural d'`AvatarBuilder.ts`.
 
+### 3.2. Fanals i llums de nit (`street_lamps.json`)
+
+```bash
+npm run build:lamps             # blender/build_street_lamps.py → public/data/street_lamps.json
+```
+
+* **Fanals reals**: els 50 nodes `highway=street_lamp` d'OpenStreetMap es col·loquen a la seva coordenada exacta.
+* **Resta de carrers**: `src/world/StreetLamps.ts` reparteix fanals al llarg dels traçats OSM. Si la façana és a menys de 5,5 m de l'eix, el fanal va penjat a la paret amb un braç (nucli antic); si no, de peu a la vorera. La graella de col·lisions del nivell garanteix que cap fanal quedi dins d'un edifici.
+* **Model**: «Fanal del nucli antic» del full `docs/referencies/full_mobiliari_i_accessoris_urba.png` (peu de fosa, fust negre, llanterna de quatre vidres).
+* **Encesa**: lligada a la transició de l'`EnvironmentController` (65 % al capvespre, 100 % de nit), per barris i en onades. Rendiment: InstancedMesh per sectors de 250 m, taca de llum additiva a terra i només 8 PointLights reals que segueixen el jugador.
+* Limitació: on l'extracte d'OSM no té el carrer, no hi ha fanals (no s'inventen).
+* Captures: `docs/captures-fanals/`.
+
 ## 4. Controls i dreceres del joc
 
 | Tecla / Botó | Funció |
