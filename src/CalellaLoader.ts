@@ -147,7 +147,9 @@ export class CalellaLoader {
       return new THREE.Vector3(0, 1.7, 0);
     }
     const local = this.latLonToLocal(hq.lat, hq.lon, hq.elevationM);
-    return new THREE.Vector3(local.x, local.y + 1.7, local.z + 6);
+    // A 18 m de la façana: fora del volum provisional de 16 m de la seu, perquè
+    // la càmera en 3a persona no quedi atrapada dins l'edifici en començar.
+    return new THREE.Vector3(local.x, local.y + 1.7, local.z + 18);
   }
 
   /**
