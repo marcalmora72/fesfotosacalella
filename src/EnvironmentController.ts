@@ -860,6 +860,11 @@ export class EnvironmentController {
     this.r1TrainGroup = trainGroup;
   }
 
+  /** Comboi de l'R1 (per lligar-hi el so posicional). */
+  getR1Train(): THREE.Object3D | null {
+    return this.r1TrainGroup;
+  }
+
   private updateR1Train(deltaSec: number): void {
     if (!this.r1TrainGroup) return;
 
