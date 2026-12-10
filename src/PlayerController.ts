@@ -13,6 +13,22 @@ import {
   DEFAULT_GEAR_CUSTOMIZATION,
 } from './CustomizationManager';
 import { PhotographerAvatar, type AvatarMotion } from './PhotographerModel';
+import {
+  MOBILITY_MODES,
+  nextMobilityMode,
+  type MobilityConfig,
+  type MobilityMode,
+} from './mobility/MobilityModes';
+import { buildVehicle, BIKE_GEOMETRY, type VehicleKind, type VehicleRig } from './mobility/VehicleModels';
+
+/** Motiu d'un canvi de mode de desplaçament (per als avisos del HUD). */
+export type MobilityChangeReason = 'player' | 'photo_dismount' | 'remount' | 'parked';
+export type MobilityListener = (mode: MobilityMode, reason: MobilityChangeReason) => void;
+
+/** Distància màxima (m) per tornar a pujar automàticament al vehicle aparcat. */
+const REMOUNT_DISTANCE = 6;
+/** Pas màxim (m) per comprovar col·lisions a velocitat de bici (la graella és de 2 m). */
+const COLLISION_STEP = 0.45;
 
 export interface MovementInput {
   forward: number; // -1..1
@@ -22,14 +38,12 @@ export interface MovementInput {
   jump: boolean;
 }
 
-const STAND_EYE_HEIGHT = 1.68;
+const STAND_EYE_HEIGHT = MOBILITY_MODES.a_peu.eyeHeight;
 const CROUCH_EYE_HEIGHT = 0.92;
-const WALK_SPEED = 4.5; // m/s
-const RUN_SPEED = 8.5; // m/s
+const WALK_SPEED = MOBILITY_MODES.a_peu.speed; // m/s
 const CROUCH_SPEED = 2.4; // m/s
 const JUMP_VELOCITY = 5.4; // m/s
 const GRAVITY = 15.0; // m/s²
-const THIRD_PERSON_DISTANCE = 3.6;
 const THIRD_PERSON_HEIGHT_OFFSET = 0.55;
 
 export class PlayerController {
@@ -70,6 +84,23 @@ export class PlayerController {
   private queuedJump = false;
   private onViewModeChange?: (mode: CameraViewMode) => void;
 
+  // --- Desplaçament: a peu, corrent, patinet i bici ---
+  private mobility: MobilityMode = 'a_peu';
+  /** Velocitat del vehicle al llarg del rumb (m/s, negativa = enrere). */
+  private vehicleSpeed = 0;
+  private vehicleSteer = 0;
+  private vehicleLean = 0;
+  private crankAngle = 0;
+  private kickPhase = 0;
+  private kicking = false;
+  private thirdPersonDistance = MOBILITY_MODES.a_peu.thirdPersonDistance;
+  private readonly vehicleHolder = new THREE.Group();
+  private readonly vehicleRigs = new Map<VehicleKind, VehicleRig>();
+  private activeRig: VehicleRig | null = null;
+  /** Vehicle deixat aparcat en entrar al Modo Foto. */
+  private parked: { mode: MobilityMode; x: number; y: number; z: number; yaw: number } | null = null;
+  private readonly mobilityListeners = new Set<MobilityListener>();
+
   constructor(
     scene: THREE.Scene,
     camera: THREE.PerspectiveCamera,
@@ -92,6 +123,8 @@ export class PlayerController {
 
     this.rebuildAvatarMesh();
     this.scene.add(this.avatarGroup);
+    this.vehicleHolder.name = 'Player_Vehicle';
+    this.scene.add(this.vehicleHolder);
     this.updateAvatarVisibility();
     this.bindDesktopInputs();
   }
@@ -160,12 +193,15 @@ export class PlayerController {
     if (mounted === this.isCameraMounted) return;
     this.isCameraMounted = mounted;
     if (mounted) {
+      // No es pot fotografiar muntat: el vehicle queda aparcat al costat
+      if (this.mobilityConfig().isVehicle) this.parkVehicle();
       this.viewModeBeforeMount = this.viewMode;
       this.viewMode = 'first_person';
     } else {
       this.viewMode = this.viewModeBeforeMount;
       // En tornar a tercera persona es veu com abaixa la càmera
       this.photoHoldSec = 0.6;
+      this.tryRemountParked();
     }
     this.updateAvatarVisibility();
     this.onViewModeChange?.(this.viewMode);
@@ -196,9 +232,148 @@ export class PlayerController {
   teleportTo(target: THREE.Vector3, yawRad = 0): void {
     this.position.copy(target);
     this.velocity.set(0, 0, 0);
+    this.vehicleSpeed = 0;
+    // El Carrilet porta el jugador (i la bici o el patinet, si hi va muntat);
+    // un vehicle aparcat lluny no es pot recuperar
+    this.clearParked();
     this.yaw = yawRad;
     this.pitch = 0;
     this.isGrounded = true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Desplaçament
+  // ---------------------------------------------------------------------------
+
+  getMobilityMode(): MobilityMode {
+    return this.mobility;
+  }
+
+  /** Vehicle aparcat (si n'hi ha) mentre es fan fotos. */
+  getParkedMobility(): MobilityMode | null {
+    return this.parked?.mode ?? null;
+  }
+
+  addMobilityListener(cb: MobilityListener): () => void {
+    this.mobilityListeners.add(cb);
+    return () => this.mobilityListeners.delete(cb);
+  }
+
+  /**
+   * Canvia el mode de desplaçament. Dins el Modo Foto no es pot pujar a cap vehicle
+   * (retorna false). Triar el vehicle aparcat hi torna a pujar.
+   */
+  setMobilityMode(mode: MobilityMode, reason: MobilityChangeReason = 'player'): boolean {
+    const cfg = MOBILITY_MODES[mode];
+    if (cfg.isVehicle && this.isCameraMounted) return false;
+    if (mode === this.mobility && reason === 'player') return true;
+    if (cfg.isVehicle) {
+      // Si hi havia un vehicle aparcat, el jugador el recull i hi puja allà on és
+      this.clearParked();
+    }
+    const wasVehicle = this.mobilityConfig().isVehicle;
+    this.mobility = mode;
+    this.vehicleSpeed = wasVehicle && cfg.isVehicle ? this.vehicleSpeed : 0;
+    if (cfg.isVehicle) {
+      this.isCrouching = false;
+      this.mountRig(mode as VehicleKind);
+    } else if (!this.parked) {
+      this.mountRig(null);
+    }
+    this.avatar.setRidePose(null);
+    this.mobilityListeners.forEach((cb) => cb(mode, reason));
+    return true;
+  }
+
+  cycleMobilityMode(): MobilityMode {
+    // Dins el Modo Foto només s'alterna entre caminar i córrer
+    const next = this.isCameraMounted
+      ? this.mobility === 'a_peu' ? 'corrent' : 'a_peu'
+      : nextMobilityMode(this.mobility);
+    this.setMobilityMode(next);
+    return this.mobility;
+  }
+
+  private mobilityConfig(): MobilityConfig {
+    return MOBILITY_MODES[this.mobility];
+  }
+
+  private rigFor(kind: VehicleKind): VehicleRig {
+    let rig = this.vehicleRigs.get(kind);
+    if (!rig) {
+      rig = buildVehicle(kind);
+      this.vehicleRigs.set(kind, rig);
+    }
+    return rig;
+  }
+
+  private mountRig(kind: VehicleKind | null): void {
+    this.vehicleHolder.clear();
+    this.activeRig = kind ? this.rigFor(kind) : null;
+    if (this.activeRig) this.vehicleHolder.add(this.activeRig.group);
+    this.vehicleHolder.visible = this.activeRig !== null;
+  }
+
+  private parkVehicle(): void {
+    const mode = this.mobility;
+    const feetY = this.position.y - this.currentEyeHeight;
+    // Aparcat a la dreta del jugador, perquè no tapi el visor
+    const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    let px = this.position.x + side.x * 0.9;
+    let pz = this.position.z + side.z * 0.9;
+    if (this.worldQuery?.isBlocked(px, pz)) {
+      px = this.position.x;
+      pz = this.position.z;
+    }
+    this.parked = { mode, x: px, y: feetY, z: pz, yaw: this.yaw };
+    this.vehicleSpeed = 0;
+    this.mobility = 'a_peu';
+    this.avatar.setRidePose(null);
+    this.mobilityListeners.forEach((cb) => cb('a_peu', 'photo_dismount'));
+  }
+
+  private tryRemountParked(): void {
+    if (!this.parked) return;
+    const d = Math.hypot(this.parked.x - this.position.x, this.parked.z - this.position.z);
+    if (d <= REMOUNT_DISTANCE) {
+      this.setMobilityMode(this.parked.mode, 'remount');
+    } else {
+      this.mobilityListeners.forEach((cb) => cb(this.mobility, 'parked'));
+    }
+  }
+
+  private clearParked(): void {
+    if (!this.parked) return;
+    this.parked = null;
+    if (!this.mobilityConfig().isVehicle) this.mountRig(null);
+  }
+
+  /** Mou el jugador amb subpassos curts perquè la bici no travessi parets. Retorna si ha xocat. */
+  private moveWithCollisions(dx: number, dz: number): boolean {
+    const dist = Math.hypot(dx, dz);
+    const steps = Math.max(1, Math.ceil(dist / COLLISION_STEP));
+    let hit = false;
+    for (let i = 0; i < steps; i++) {
+      const prevX = this.position.x;
+      const prevZ = this.position.z;
+      this.position.x = THREE.MathUtils.clamp(prevX + dx / steps, this.bounds.minX, this.bounds.maxX);
+      this.position.z = THREE.MathUtils.clamp(prevZ + dz / steps, this.bounds.minZ, this.bounds.maxZ);
+      const q = this.worldQuery;
+      // Només bloqueja si veníem d'una zona lliure (si l'aparició cau dins un edifici, deixa sortir)
+      if (q && !q.isBlocked(prevX, prevZ) && q.isBlocked(this.position.x, this.position.z)) {
+        hit = true;
+        if (!q.isBlocked(this.position.x, prevZ)) {
+          this.position.z = prevZ;
+        } else if (!q.isBlocked(prevX, this.position.z)) {
+          this.position.x = prevX;
+        } else {
+          this.position.x = prevX;
+          this.position.z = prevZ;
+          break;
+        }
+      }
+    }
+    return hit;
   }
 
   /** Gest de fer una foto en tercera persona (alça la càmera uns instants). */
@@ -213,61 +388,97 @@ export class PlayerController {
     }
 
     const input = this.readInput();
-    this.isCrouching = input.crouch;
+    const cfg = this.mobilityConfig();
+    const riding = cfg.isVehicle;
+    this.isCrouching = input.crouch && !riding;
 
-    const targetEye = this.isCrouching ? CROUCH_EYE_HEIGHT : STAND_EYE_HEIGHT;
+    const targetEye = this.isCrouching ? CROUCH_EYE_HEIGHT : cfg.eyeHeight;
     this.currentEyeHeight = THREE.MathUtils.lerp(
       this.currentEyeHeight,
       targetEye,
       Math.min(1, deltaSec * 12)
     );
-
-    const speed = this.isCrouching
-      ? CROUCH_SPEED
-      : input.run
-        ? RUN_SPEED
-        : WALK_SPEED;
+    this.thirdPersonDistance = THREE.MathUtils.lerp(
+      this.thirdPersonDistance,
+      cfg.thirdPersonDistance,
+      Math.min(1, deltaSec * 3)
+    );
 
     const forwardVec = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const rightVec = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-
-    const moveDir = new THREE.Vector3()
-      .addScaledVector(forwardVec, input.forward)
-      .addScaledVector(rightVec, input.strafe);
-
-    if (moveDir.lengthSq() > 1) {
-      moveDir.normalize();
-    }
-
     const prevX = this.position.x;
     const prevZ = this.position.z;
-    this.position.x += moveDir.x * speed * deltaSec;
-    this.position.z += moveDir.z * speed * deltaSec;
-    this.horizontalSpeed = moveDir.length() * speed;
 
-    this.position.x = THREE.MathUtils.clamp(this.position.x, this.bounds.minX, this.bounds.maxX);
-    this.position.z = THREE.MathUtils.clamp(this.position.z, this.bounds.minZ, this.bounds.maxZ);
+    if (riding) {
+      // Vehicle: W accelera, S frena / enrere, A/D giren el manillar
+      const max = input.run ? cfg.sprintSpeed : cfg.speed;
+      const target =
+        input.forward > 0.05 ? max * input.forward : input.forward < -0.05 ? -cfg.reverseSpeed : 0;
+      const braking = target < this.vehicleSpeed - 0.01 && this.vehicleSpeed > 0.2;
+      const rate = braking ? (input.forward < -0.05 ? cfg.brake : cfg.brake * 0.35) : cfg.accel;
+      this.vehicleSpeed += THREE.MathUtils.clamp(target - this.vehicleSpeed, -rate * deltaSec, rate * deltaSec);
+      if (Math.abs(this.vehicleSpeed) < 0.02 && target === 0) this.vehicleSpeed = 0;
 
-    if (this.worldQuery) {
-      const q = this.worldQuery;
-      // Només bloqueja si veníem d'una zona lliure (si l'aparició cau dins un edifici, deixa sortir)
-      if (!q.isBlocked(prevX, prevZ) && q.isBlocked(this.position.x, this.position.z)) {
-        if (!q.isBlocked(this.position.x, prevZ)) {
-          this.position.z = prevZ;
-        } else if (!q.isBlocked(prevX, this.position.z)) {
-          this.position.x = prevX;
+      this.vehicleSteer = THREE.MathUtils.lerp(this.vehicleSteer, input.strafe, Math.min(1, deltaSec * 6));
+      const turnGrip = THREE.MathUtils.clamp(Math.abs(this.vehicleSpeed) / 2.5, 0.25, 1);
+      this.yaw -= this.vehicleSteer * cfg.turnRate * turnGrip * deltaSec * Math.sign(this.vehicleSpeed || 1);
+
+      const hit = this.moveWithCollisions(
+        forwardVec.x * this.vehicleSpeed * deltaSec,
+        forwardVec.z * this.vehicleSpeed * deltaSec
+      );
+      if (hit) this.vehicleSpeed *= 0.35; // xoc suau: perd la velocitat
+      this.horizontalSpeed = Math.hypot(this.position.x - prevX, this.position.z - prevZ) / Math.max(deltaSec, 1e-4);
+
+      // Inclinació a les corbes i animació (bieles i impuls del patinet)
+      const leanTarget = -this.vehicleSteer * THREE.MathUtils.clamp(Math.abs(this.vehicleSpeed) / cfg.speed, 0, 1) * 0.2;
+      this.vehicleLean = THREE.MathUtils.lerp(this.vehicleLean, leanTarget, Math.min(1, deltaSec * 5));
+      if (this.mobility === 'bici') {
+        const pedalling = input.forward > 0.05 || this.vehicleSpeed > cfg.speed * 0.98;
+        const gear = 2 * Math.PI * BIKE_GEOMETRY.wheelRadius * 2.6; // metres per volta de biela
+        const cadence = pedalling ? Math.max(this.vehicleSpeed, 2) / gear : 0;
+        this.crankAngle = (this.crankAngle + cadence * 2 * Math.PI * deltaSec) % (2 * Math.PI);
+      } else {
+        const wantsKick = input.forward > 0.05 && this.vehicleSpeed < max * 0.97;
+        if (wantsKick || (this.kicking && this.kickPhase > 0.02)) {
+          this.kicking = true;
+          this.kickPhase += deltaSec * 1.15;
+          if (this.kickPhase >= 1) {
+            this.kickPhase = 0;
+            this.kicking = wantsKick;
+          }
         } else {
-          this.position.x = prevX;
-          this.position.z = prevZ;
+          this.kicking = false;
+          this.kickPhase = 0;
         }
       }
+      this.queuedJump = false; // no se salta amb la bici
+    } else {
+      this.vehicleSpeed = 0;
+      this.vehicleLean = 0;
+      const speed = this.isCrouching
+        ? CROUCH_SPEED
+        : input.run || this.mobility === 'corrent'
+          ? this.mobility === 'corrent' && input.run
+            ? cfg.sprintSpeed
+            : MOBILITY_MODES.a_peu.sprintSpeed
+          : WALK_SPEED;
+
+      const moveDir = new THREE.Vector3()
+        .addScaledVector(forwardVec, input.forward)
+        .addScaledVector(rightVec, input.strafe);
+      if (moveDir.lengthSq() > 1) {
+        moveDir.normalize();
+      }
+      this.moveWithCollisions(moveDir.x * speed * deltaSec, moveDir.z * speed * deltaSec);
+      this.horizontalSpeed = moveDir.length() * speed;
     }
 
     if (this.groundSampler) {
       this.groundY = this.groundSampler(this.position.x, this.position.z);
     }
 
-    if ((input.jump || this.queuedJump) && this.isGrounded) {
+    if ((input.jump || this.queuedJump) && this.isGrounded && !riding) {
       this.velocity.y = JUMP_VELOCITY;
       this.isGrounded = false;
       this.queuedJump = false;
@@ -286,6 +497,12 @@ export class PlayerController {
       this.position.y = this.groundY + this.currentEyeHeight;
     }
 
+    // Tornar caminant al vehicle aparcat hi fa pujar
+    if (this.parked && !this.isCameraMounted) {
+      const d = Math.hypot(this.parked.x - this.position.x, this.parked.z - this.position.z);
+      if (d < 1.8) this.setMobilityMode(this.parked.mode, 'remount');
+    }
+
     this.updateAvatarAnimation(deltaSec);
     this.syncCameraAndAvatar();
   }
@@ -293,6 +510,20 @@ export class PlayerController {
   private updateAvatarAnimation(deltaSec: number): void {
     this.photoHoldSec = Math.max(0, this.photoHoldSec - deltaSec);
     const moving = this.horizontalSpeed > 0.3;
+    const cfg = this.mobilityConfig();
+    if (cfg.isVehicle) {
+      // Damunt del vehicle: repòs (respiració) + postura de ciclista o patinador
+      this.avatar.setMotion('idle');
+      this.avatar.setRidePose({
+        kind: this.mobility === 'bici' ? 'bici' : 'patinet',
+        crank: this.crankAngle,
+        kickPhase: this.kickPhase,
+        kicking: this.kicking,
+      });
+      this.avatar.update(deltaSec);
+      this.activeRig?.update(deltaSec, this.vehicleSpeed, this.vehicleSteer, this.crankAngle, false);
+      return;
+    }
     let motion: AvatarMotion;
     if (this.isCameraMounted || (this.photoHoldSec > 0 && !moving)) motion = 'photo';
     else if (!this.isGrounded) motion = 'jump';
@@ -308,8 +539,21 @@ export class PlayerController {
     this.camera.quaternion.setFromEuler(euler);
 
     const feetY = this.position.y - this.currentEyeHeight;
-    this.avatarGroup.position.set(this.position.x, feetY, this.position.z);
-    this.avatarGroup.rotation.y = this.yaw;
+    const cfg = this.mobilityConfig();
+    this.avatarGroup.position.set(this.position.x, feetY + cfg.feetOffset, this.position.z);
+    this.avatarGroup.rotation.set(0, this.yaw, this.vehicleLean);
+
+    // Vehicle: sota el jugador o aparcat on l'hem deixat (lleugerament recolzat)
+    if (this.activeRig) {
+      if (this.parked) {
+        this.vehicleHolder.position.set(this.parked.x, this.parked.y, this.parked.z);
+        this.vehicleHolder.rotation.set(0, this.parked.yaw, this.parked.mode === 'bici' ? 0.13 : 0.08);
+        this.activeRig.update(0, 0, 0, this.crankAngle, true);
+      } else {
+        this.vehicleHolder.position.set(this.position.x, feetY, this.position.z);
+        this.vehicleHolder.rotation.set(0, this.yaw, this.vehicleLean);
+      }
+    }
     // El model de Blender té animació d'ajupir-se; el procedural (mentre carrega) s'aixafa
     this.avatarGroup.scale.y = this.isCrouching && !this.avatar.isRigged ? 0.65 : 1.0;
 
@@ -319,7 +563,7 @@ export class PlayerController {
       const backDir = new THREE.Vector3(0, 0, 1).applyEuler(euler);
       const camPos = this.position
         .clone()
-        .addScaledVector(backDir, THIRD_PERSON_DISTANCE);
+        .addScaledVector(backDir, this.thirdPersonDistance);
       camPos.y += THIRD_PERSON_HEIGHT_OFFSET;
       this.camera.position.copy(camPos);
     }
@@ -363,6 +607,12 @@ export class PlayerController {
       this.keys.add(e.code);
       if (e.code === 'KeyV' && !e.repeat) {
         this.toggleViewMode();
+      }
+      // X: a peu → corrent → patinet → bici
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+      if (e.code === 'KeyX' && !e.repeat && !typing) {
+        this.cycleMobilityMode();
       }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));

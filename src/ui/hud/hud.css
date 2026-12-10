@@ -70,6 +70,13 @@
 .hud-hint:hover { border-color: var(--hud-border-strong); }
 .hud-hint.is-primary { background: linear-gradient(160deg, rgba(251,146,60,0.92), rgba(184,90,58,0.92)); border-color: rgba(255,237,213,0.5); }
 
+/* Accions contextuals (botiga, portes...): substitueixen les pistes mentre hi són */
+.hud-actions { position: absolute; right: var(--hud-safe-r); bottom: 18px; display: none; flex-direction: column; align-items: flex-end; gap: 6px; }
+#ffc-hud.has-actions .hud-actions { display: flex; }
+#ffc-hud.has-actions .hud-hints { display: none; }
+.hud-actions .hud-hint { font-size: 14px; padding: 7px 14px 7px 8px; }
+body.is-touch .hud-actions { bottom: 250px; }
+
 /* Avisos */
 .hud-toasts { position: absolute; top: 112px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .hud-toast { padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; animation: hud-toast 4.2s ease forwards; white-space: nowrap; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; }

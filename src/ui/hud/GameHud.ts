@@ -27,6 +27,12 @@ export interface HudMenuItem {
   isActive?: () => boolean;
 }
 
+export interface HudContextAction {
+  key: string;
+  label: string;
+  onClick: () => void;
+}
+
 export interface HudObjective {
   id: string;
   label: string;
@@ -114,6 +120,8 @@ export class GameHud {
   private readonly mmStreet: HTMLElement;
   private readonly mmScale: HTMLElement;
   private readonly toasts: HTMLElement;
+  private readonly actionsEl: HTMLElement;
+  private contextKey = '';
 
   private readonly mapOverlay: HTMLDivElement;
   private readonly mapCanvas: HTMLCanvasElement;
@@ -154,6 +162,7 @@ export class GameHud {
         <button type="button" class="hud-hint glass" data-hint="view"><span class="hud-key">V</span>Vista</button>
         <button type="button" class="hud-hint glass is-primary" data-hint="photo"><span class="hud-key">F</span>Modo Foto</button>
       </div>
+      <div class="hud-actions" aria-live="polite"></div>
       <button type="button" class="hud-photo-exit glass"><span class="hud-key">F</span>Sortir del Modo Foto</button>
       <div class="hud-toasts" aria-live="polite"></div>
     `;
@@ -170,6 +179,7 @@ export class GameHud {
     this.mmStreet = q('.hud-mm-street');
     this.mmScale = q('.hud-mm-scale');
     this.toasts = q('.hud-toasts');
+    this.actionsEl = q('.hud-actions');
 
     q('.hud-menu-btn').addEventListener('click', () => this.toggleMenu());
     q('.hud-minimap').addEventListener('click', () => this.toggleMap(true));
@@ -276,6 +286,34 @@ export class GameHud {
   getObjective(): HudObjective | null {
     return this.objective;
   }
+
+  /**
+   * Accions contextuals a la cantonada inferior dreta (estil RDR2), p. ex. «E Inspeccionar vitrina».
+   * Substitueixen les pistes per defecte mentre hi són; amb `null` o una llista buida es treuen.
+   * Cada acció és també un botó (al mòbil no hi ha tecles).
+   */
+  setContextActions(actions: HudContextAction[] | null): void {
+    const list = actions ?? [];
+    const key = list.map((a) => `${a.key}|${a.label}`).join('#');
+    if (key === this.contextKey) {
+      this.contextHandlers = list;
+      return;
+    }
+    this.contextKey = key;
+    this.contextHandlers = list;
+    this.root.classList.toggle('has-actions', list.length > 0);
+    this.actionsEl.innerHTML = list
+      .map(
+        (a, i) =>
+          `<button type="button" class="hud-hint glass${i === 0 ? ' is-primary' : ''}" data-action="${i}"><span class="hud-key">${esc(a.key)}</span>${esc(a.label)}</button>`
+      )
+      .join('');
+    this.actionsEl.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => this.contextHandlers[Number(btn.dataset.action)]?.onClick());
+    });
+  }
+
+  private contextHandlers: HudContextAction[] = [];
 
   toast(text: string): void {
     const el = document.createElement('div');

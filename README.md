@@ -155,15 +155,18 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | Tecla / Botó | Funció |
 | :--- | :--- |
 | `W A S D` / Fletxes | Caminar (`Shift` córrer, `C` ajupir-se, `Espai` saltar) |
+| `X` / Menú → Desplaçament | Canviar de mode: **a peu → corrent → patinet → bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
 | `V` | Canviar entre vista en **3a persona** i **1a persona** (sense HUD de càmera) |
 | `F` | Entrar / sortir del **Modo Foto** (activa visor, guies i dials d'exposició) |
 | `P` | Pausar / reprendre l'escena en Modo Foto |
 | `Enter` / Clic | Disparar fotografia |
 | `T` | Marcar monument a distància amb teleobjectiu (`85 mm` / `200 mm`) |
-| `H` | **Oficina Foto-Film** (entregar fotos, Email amb 1 emblema, botiga, certàmens i galeria) |
+| `H` | **Oficina Foto-Film** (entregar fotos, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
 | `K` | **Personalització** (personatge, càmera, objectius i filtres òptics) |
 | `Q` | **Quadern de Tasques** (16 reptes amb premi i accés a les fotos dels altres) |
-| `E` | **Estacions i Esdeveniments** (clima estacional, fauna, esports, sardanes, focs, pesca) |
+| `E` (a la Llobet-Guri) | **Botiga Foto-Film**: entrar per la porta del rètol «Botiga», inspeccionar una peça de les vitrines, obrir el catàleg al taulell o sortir al carrer |
+| `L` (dins la botiga) | **Catàleg Imprès**: `←` `→` passar pàgina, `Z` zoom, `I` índex, `Enter` comprar, `Esc` tornar |
+| `E` (a la resta de llocs) | **Estacions i Esdeveniments** (clima estacional, fauna, esports, sardanes, focs, pesca) |
 | `M` | **Mòbil / Mapa OSM** (GPS real, OpenStreetMap, missatges de trobada grupal i galeria) |
 | `G` | **Grup / Multi** (bots fotògrafs, foto de grup i intercanvi temporal d'objectius) |
 | `B` | **Carrilet** (viatge ràpid: les parades s’activen en arribar-hi caminant; des de qualsevol parada vas a l’instant a una altra d’activada) |

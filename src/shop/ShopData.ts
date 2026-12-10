@@ -1,0 +1,206 @@
+import { APERTURE_STOPS, ISO_VALUES, SHUTTER_SPEEDS_SEC } from '../CameraSystem';
+import { CAMERA_ACCESSORIES, OPTICAL_FILTERS, type CosmeticOption } from '../CustomizationManager';
+import { COURSE_EXERCISES, SHOP_CATALOG, type ShopItem } from '../FotofilmHQ';
+import type { PlayerProfile } from '../types';
+
+/**
+ * Dades de presentació de la botiga de la Fàbrica Llobet-Guri (dossier-botiga-seu-rdr2.md §4.2).
+ * Lògica pura: no toca el DOM ni Three.js. La compra real la fan FotofilmHQ.buyItem i
+ * CustomizationManager.unlockOrEquipOption.
+ */
+
+/** Estat d'una peça respecte al perfil: segell «Ja el tens», «Disponible» o «Et falten X tiquets». */
+export type ShopItemStatus =
+  | { kind: 'owned' }
+  | { kind: 'available' }
+  | { kind: 'missing'; missingTickets: number };
+
+export type IllustrationId = 'compacta' | 'reflex' | 'lens85' | 'tele200' | 'filtre' | 'accessori';
+
+/** Fitxa d'equipament (càmera o objectiu) tal com surt al catàleg i a les vitrines. */
+export interface EquipmentSheet {
+  item: ShopItem;
+  typeLabel: string;
+  illustration: IllustrationId;
+  /** Text curt per al rètol de la vitrina. */
+  tagline: string;
+  /** Què desbloqueja, en termes de joc (evita l'opacitat de RDR2). */
+  unlocks: string[];
+  /** Comparativa amb l'equip que el jugador ja té. */
+  comparison: string;
+}
+
+function formatShutter(sec: number): string {
+  return sec >= 1 ? `${sec} s` : `1/${Math.round(1 / sec)}`;
+}
+
+const FASTEST = formatShutter(SHUTTER_SPEEDS_SEC[0]);
+const SLOWEST = formatShutter(SHUTTER_SPEEDS_SEC[SHUTTER_SPEEDS_SEC.length - 1]);
+const F_MIN = `f/${APERTURE_STOPS[0]}`;
+const F_MAX = `f/${APERTURE_STOPS[APERTURE_STOPS.length - 1]}`;
+const ISO_RANGE = `ISO ${ISO_VALUES[0]}–${ISO_VALUES[ISO_VALUES.length - 1]}`;
+
+const EXTRA: Record<string, Omit<EquipmentSheet, 'item'>> = {
+  cam_compacta: {
+    typeLabel: 'Càmera',
+    illustration: 'compacta',
+    tagline: 'Zoom òptic · Compensació d’exposició',
+    unlocks: [
+      'Zoom òptic moderat (sense pèrdua de nitidesa)',
+      'Compensació d’exposició i obturació esglaonada',
+      'Millor resposta al capvespre i en dies ennuvolats',
+    ],
+    comparison: 'Respecte al mòbil bàsic: menys soroll i control de l’exposició.',
+  },
+  cam_reflex: {
+    typeLabel: 'Càmera',
+    illustration: 'reflex',
+    tagline: 'Triangle d’exposició complet · Focus manual',
+    unlocks: [
+      `Obturació de ${FASTEST} a ${SLOWEST}`,
+      `Obertura ${F_MIN} – ${F_MAX} i ${ISO_RANGE}`,
+      'Enfocament manual i sensor net de nit',
+    ],
+    comparison: 'L’única càmera amb el triangle d’exposició sencer.',
+  },
+  lens_85: {
+    typeLabel: 'Objectiu',
+    illustration: 'lens85',
+    tagline: 'Retrat · Desenfocament de fons',
+    unlocks: [
+      'Desenfocament de fons (bokeh) en retrats',
+      'Màxima puntuació en retrats i models',
+      'Canvi directe amb la tecla 3 al visor',
+    ],
+    comparison: 'Més tancat que el 50 mm: aïlla el subjecte del fons.',
+  },
+  lens_200: {
+    typeLabel: 'Objectiu',
+    illustration: 'tele200',
+    tagline: 'Detalls llunyans · Marcatge des de miradors',
+    unlocks: [
+      'Detalls arquitectònics elevats (Portada dels Apòstols, torres d’aigua)',
+      'Marcatge de llocs amb T des de Les Torretes o el Far',
+      'Canvi directe amb la tecla 4 al visor',
+    ],
+    comparison: 'Quatre vegades més tancat que el 50 mm.',
+  },
+};
+
+export const EQUIPMENT_SHEETS: EquipmentSheet[] = SHOP_CATALOG.map((item) => ({
+  item,
+  ...(EXTRA[item.id] ?? {
+    typeLabel: item.kind === 'camera' ? 'Càmera' : 'Objectiu',
+    illustration: item.kind === 'camera' ? 'reflex' : 'lens85',
+    tagline: item.description,
+    unlocks: [item.description],
+    comparison: '',
+  }),
+}));
+
+export function getEquipmentSheet(itemId: string): EquipmentSheet | undefined {
+  return EQUIPMENT_SHEETS.find((s) => s.item.id === itemId);
+}
+
+export function isEquipmentOwned(item: ShopItem, profile: PlayerProfile): boolean {
+  return item.kind === 'camera'
+    ? profile.unlockedCameras.includes(item.targetId as PlayerProfile['unlockedCameras'][number])
+    : profile.unlockedLenses.includes(item.targetId as PlayerProfile['unlockedLenses'][number]);
+}
+
+/** Estat d'una peça amb cost: ja comprada, assequible o quants tiquets falten. */
+export function priceStatus(owned: boolean, costTickets: number, tickets: number): ShopItemStatus {
+  if (owned) return { kind: 'owned' };
+  if (tickets >= costTickets) return { kind: 'available' };
+  return { kind: 'missing', missingTickets: costTickets - tickets };
+}
+
+export function equipmentStatus(item: ShopItem, profile: PlayerProfile): ShopItemStatus {
+  return priceStatus(isEquipmentOwned(item, profile), item.costTickets, profile.tickets);
+}
+
+export function statusLabel(status: ShopItemStatus): string {
+  switch (status.kind) {
+    case 'owned':
+      return 'Ja el tens';
+    case 'available':
+      return 'Disponible';
+    case 'missing':
+      return `Et falten ${status.missingTickets} tiquets`;
+  }
+}
+
+// ----------------------------------------------------------------------------- Complements
+
+export type ComplementGroup = 'opticalFilter' | 'accessory';
+
+export interface ComplementEntry {
+  group: ComplementGroup;
+  option: CosmeticOption;
+}
+
+/** Complements de pagament (els gratuïts no surten al catàleg: ja els té tothom). */
+export const COMPLEMENT_GROUPS: { group: ComplementGroup; title: string; illustration: IllustrationId; options: CosmeticOption[] }[] = [
+  {
+    group: 'opticalFilter',
+    title: 'Filtres òptics',
+    illustration: 'filtre',
+    options: OPTICAL_FILTERS.filter((o) => o.costTickets > 0),
+  },
+  {
+    group: 'accessory',
+    title: 'Accessoris de càmera',
+    illustration: 'accessori',
+    options: CAMERA_ACCESSORIES.filter((o) => o.costTickets > 0),
+  },
+];
+
+export function complementStatus(option: CosmeticOption, profile: PlayerProfile): ShopItemStatus {
+  return priceStatus(profile.unlockedCosmetics.includes(option.id), option.costTickets, profile.tickets);
+}
+
+export function isComplementEquipped(group: ComplementGroup, optionId: string, profile: PlayerProfile): boolean {
+  return profile.gear[group] === optionId;
+}
+
+// ----------------------------------------------------------------------------- Curs gratuït
+
+/** Resum de la formació gratuïta (dossier §4.2: evitar la sensació de «grinding»). */
+export function courseSummary(profile: PlayerProfile): { done: number; total: number; minReward: number; maxReward: number; pendingTickets: number } {
+  const rewards = COURSE_EXERCISES.map((e) => e.rewardTickets);
+  const pendingTickets = COURSE_EXERCISES.filter((e) => !profile.completedCourseExercises.includes(e.id)).reduce(
+    (sum, e) => sum + e.rewardTickets,
+    0
+  );
+  return {
+    done: profile.completedCourseExercises.length,
+    total: COURSE_EXERCISES.length,
+    minReward: Math.min(...rewards),
+    maxReward: Math.max(...rewards),
+    pendingTickets,
+  };
+}
+
+// ----------------------------------------------------------------------------- Pàgines del catàleg
+
+export type CatalogPage =
+  | { kind: 'index' }
+  | { kind: 'equipment'; itemId: string }
+  | { kind: 'complements'; group: ComplementGroup };
+
+/** Ordre fix de les dobles pàgines del catàleg imprès. */
+export const CATALOG_PAGES: CatalogPage[] = [
+  { kind: 'index' },
+  ...EQUIPMENT_SHEETS.map((s): CatalogPage => ({ kind: 'equipment', itemId: s.item.id })),
+  ...COMPLEMENT_GROUPS.map((g): CatalogPage => ({ kind: 'complements', group: g.group })),
+];
+
+export function pageIndexForItem(itemId: string): number {
+  const i = CATALOG_PAGES.findIndex((p) => p.kind === 'equipment' && p.itemId === itemId);
+  return i < 0 ? 0 : i;
+}
+
+export function pageIndexForComplementGroup(group: ComplementGroup): number {
+  const i = CATALOG_PAGES.findIndex((p) => p.kind === 'complements' && p.group === group);
+  return i < 0 ? 0 : i;
+}
