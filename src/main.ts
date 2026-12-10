@@ -3,6 +3,7 @@ import { LowPolyWorld } from './style/LowPolyWorld';
 import * as THREE from 'three';
 import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
+import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
 import {
   APERTURE_STOPS,
@@ -172,6 +173,10 @@ async function bootstrap(): Promise<void> {
     playerProfile.gear
   );
 
+  // Noms reals dels carrers (OSM) pintats al terra; es mostren/amaguen amb la tecla N
+  const streetNames = new StreetNamesLayer(engine.scene, loader);
+  streetNames.load().catch((err) => console.warn('street_names.json no disponible:', err));
+
   if (loader.getLevelData()) {
     player.setWorldQuery(loader);
     player.teleportTo(spawnPos, loader.getOpenHeading(spawnPos.x, spawnPos.z));
@@ -307,6 +312,17 @@ async function bootstrap(): Promise<void> {
   const toggleCarriletBtn = document.createElement('button');
   toggleCarriletBtn.textContent = '🚌 Carrilet (B)';
   toolbar.appendChild(toggleCarriletBtn);
+
+  const toggleStreetNamesBtn = document.createElement('button');
+  toggleStreetNamesBtn.textContent = '🪧 Noms dels carrers (N)';
+  toggleStreetNamesBtn.title = 'Mostra o amaga els noms dels carrers pintats al terra';
+  toggleStreetNamesBtn.setAttribute('aria-pressed', 'false');
+  toggleStreetNamesBtn.addEventListener('click', () => {
+    const on = streetNames.toggle();
+    toggleStreetNamesBtn.setAttribute('aria-pressed', String(on));
+    toggleStreetNamesBtn.classList.toggle('is-active', on);
+  });
+  toolbar.appendChild(toggleStreetNamesBtn);
 
   // Panells flotants
   const characterSheet = new CharacterSheet({
@@ -1434,6 +1450,7 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'KeyG') toggleGroupBtn.click();
     if (e.code === 'KeyB') toggleCarriletBtn.click();
     if (e.code === 'KeyM') toggleMobileWebBtn.click();
+    if (e.code === 'KeyN') toggleStreetNamesBtn.click();
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
@@ -1452,6 +1469,8 @@ async function bootstrap(): Promise<void> {
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
     npcCrowd.update(deltaSec, paused);
     const viewfinderOn = cameraSystem.isViewfinderActive();
+    streetNames.setSuppressed(viewfinderOn);
+    streetNames.update(deltaSec, player.position);
     if (viewfinderOn !== document.body.classList.contains('viewfinder-on')) {
       document.body.classList.toggle('viewfinder-on', viewfinderOn);
       touchControls?.setViewfinderActive(viewfinderOn);
