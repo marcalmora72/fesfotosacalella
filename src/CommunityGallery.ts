@@ -15,6 +15,8 @@ export interface CommunityPhotoEntry {
   id: string;
   authorAlias: string;
   isOwnPhoto: boolean;
+  /** Només per a fotos pròpies: pendent d'entregar a la seu o ja entregada a l'arxiu. */
+  ownStatus?: 'pendent' | 'entregada';
   locationName: string;
   geoCoord: GeoCoord;
   osmUrl: string;
@@ -134,6 +136,7 @@ export class CommunityGallery {
     }
   }
 
+  /** Coordenades de les fotos de mostra: les mateixes que public/data/locations.json. */
   private seedOtherPlayersPhotos(): void {
     const seeds: Omit<CommunityPhotoEntry, 'dataUrl' | 'myVote' | 'osmUrl'>[] = [
       {
@@ -141,7 +144,7 @@ export class CommunityGallery {
         authorAlias: 'Fotògraf/a Anònim #104',
         isOwnPhoto: false,
         locationName: 'Far de Calella (Capaspre)',
-        geoCoord: { lat: 41.60806, lon: 2.64167 },
+        geoCoord: { lat: 41.60807, lon: 2.64642 },
         lens: '85mm',
         cameraTier: 'reflex_mirrorless',
         timeOfDay: 'capvespre',
@@ -175,7 +178,7 @@ export class CommunityGallery {
         authorAlias: 'Fotògraf/a Anònim #219',
         isOwnPhoto: false,
         locationName: 'Passeig Manuel Puigvert (La Fira)',
-        geoCoord: { lat: 41.61195, lon: 2.6589 },
+        geoCoord: { lat: 41.61319, lon: 2.66256 },
         lens: '50mm',
         cameraTier: 'compacta_bridge',
         timeOfDay: 'dia',
@@ -192,7 +195,7 @@ export class CommunityGallery {
         authorAlias: 'Fotògraf/a Anònim #042',
         isOwnPhoto: false,
         locationName: 'Fàbrica Llobet-Guri (Pati Interior)',
-        geoCoord: { lat: 41.61522, lon: 2.65432 },
+        geoCoord: { lat: 41.61761, lon: 2.66137 },
         lens: '24mm',
         cameraTier: 'mobil_basic',
         timeOfDay: 'capvespre',
@@ -209,7 +212,7 @@ export class CommunityGallery {
         authorAlias: 'Fotògraf/a Anònim #311',
         isOwnPhoto: false,
         locationName: 'Les Torretes de Calella',
-        geoCoord: { lat: 41.60972, lon: 2.63944 },
+        geoCoord: { lat: 41.60783, lon: 2.64181 },
         lens: '200mm',
         cameraTier: 'reflex_mirrorless',
         timeOfDay: 'capvespre',
@@ -248,18 +251,19 @@ export class CommunityGallery {
   }
 
   /**
-   * Publica una foto pròpia a l'arxiu anònim comunitari conservant la geolocalització real.
+   * Converteix una captura pròpia en una fitxa de galeria (conservant la geolocalització real).
    */
-  publishOwnPhoto(photo: PhotoMetadata): void {
+  ownEntryFromPhoto(photo: PhotoMetadata, ownStatus: 'pendent' | 'entregada'): CommunityPhotoEntry {
     const shutterLabel =
       photo.exposure.shutterSpeedSec >= 1
         ? `${photo.exposure.shutterSpeedSec.toFixed(0)}s`
         : `1/${Math.round(1 / photo.exposure.shutterSpeedSec)}`;
 
-    this.entries.unshift({
+    return {
       id: photo.id,
-      authorAlias: 'Tu (Anònim a l’Arxiu)',
+      authorAlias: ownStatus === 'pendent' ? 'Tu' : 'Tu (Anònim a l’Arxiu)',
       isOwnPhoto: true,
+      ownStatus,
       locationName: photo.locationName,
       geoCoord: photo.geoCoord,
       osmUrl: photo.osmUrl,
@@ -277,7 +281,15 @@ export class CommunityGallery {
       starsAvg: photo.communityStarsAvg ?? 0,
       votesCount: photo.communityVotesCount ?? 0,
       myVote: this.savedVotes[photo.id],
-    });
+    };
+  }
+
+  /**
+   * Publica una foto pròpia a l'arxiu anònim comunitari conservant la geolocalització real.
+   */
+  publishOwnPhoto(photo: PhotoMetadata): void {
+    if (this.entries.some((e) => e.id === photo.id)) return;
+    this.entries.unshift(this.ownEntryFromPhoto(photo, 'entregada'));
   }
 
   getAllEntries(): CommunityPhotoEntry[] {

@@ -1,3 +1,4 @@
+import { StreetLamps } from './world/StreetLamps';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import { LowPolyWorld } from './style/LowPolyWorld';
 import * as THREE from 'three';
@@ -33,6 +34,7 @@ import { GameHud, type HudObjective } from './ui/hud/GameHud';
 import { MapData, type MapPoi } from './ui/hud/MapData';
 import { shortName, worldToScreen } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
+import { loadPhotoList, savePhotoList } from './PhotoStore';
 import { TouchControls, isTouchDevice } from './TouchControls';
 import {
   CustomizationManager,
@@ -165,7 +167,8 @@ async function bootstrap(): Promise<void> {
   }
 
   const spawnPos = loader.getSpawnPosition();
-  loader.snapToFreeGround(spawnPos);
+  // Aparició al mig d'un carrer prop de la seu, mai dins o sota un edifici
+  loader.findStreetSpawn(spawnPos);
   const player = new PlayerController(
     engine.scene,
     engine.camera,
@@ -187,6 +190,14 @@ async function bootstrap(): Promise<void> {
 
   const environment = new EnvironmentController(engine, loader);
   environment.setLampSources(cityLampSources);
+
+  // Fanals al llarg dels carrers reals (OSM); s'encenen amb la transició cap a la nit
+  const streetLamps = new StreetLamps(loader);
+  engine.scene.add(streetLamps.group);
+  streetLamps
+    .load(cityLampSources)
+    .then(() => environment.attachStreetLamps(streetLamps))
+    .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
   if (lowPolyWorld) {
     const world = lowPolyWorld;
     player.setGroundSampler((x, z) => world.heightAt(x, z));
@@ -208,6 +219,28 @@ async function bootstrap(): Promise<void> {
   const office = new FotofilmOffice(loader);
   const communityGallery = new CommunityGallery();
   const album = new AlbumView();
+
+  // Fotos pròpies persistents: les pendents d'entregar i les ja entregades (àlbum).
+  const PENDING_STORAGE_KEY = 'fotofilm_calella_pending_v1';
+  const savePendingPhotos = () => {
+    void savePhotoList(PENDING_STORAGE_KEY, [...office.getPendingPhotos()]);
+  };
+  const ownPhotosReady = Promise.all([album.ready, loadPhotoList(PENDING_STORAGE_KEY)]).then(
+    ([, storedPending]) => {
+      // Les llistes es desen de la més nova a la més antiga i les dues fan unshift.
+      for (const p of [...album.getPhotos()].reverse()) communityGallery.publishOwnPhoto(p);
+      const known = new Set(office.getPendingPhotos().map((p) => p.id));
+      for (const p of [...storedPending].reverse()) {
+        if (!known.has(p.id)) office.addPendingPhoto(p);
+      }
+    }
+  );
+
+  /** Totes les fotos del jugador: primer les pendents d'entregar, després les entregades. */
+  const getOwnEntries = (): CommunityPhotoEntry[] => [
+    ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
+    ...communityGallery.getAllEntries().filter((e) => e.isOwnPhoto),
+  ];
 
   const archivedPhotos: PhotoMetadata[] = [];
   let activeCompetition: CompetitionType = 'arxiu_general';
@@ -771,7 +804,9 @@ async function bootstrap(): Promise<void> {
     return entries
       .map((entry) => {
         const starButtons = entry.isOwnPhoto
-          ? '<small style="color:#94a3b8;">La teva foto (pendent de vots d’altres)</small>'
+          ? entry.ownStatus === 'pendent'
+            ? '<small style="color:#fbbf24;">📥 Pendent d’entregar a Foto-Film Calella</small>'
+            : '<small style="color:#94a3b8;">✅ Entregada · pendent de vots d’altres</small>'
           : [1, 2, 3, 4, 5]
               .map((star) => {
                 const selected = entry.myVote === star;
@@ -843,7 +878,10 @@ async function bootstrap(): Promise<void> {
   const renderMobileMapTab = (): string => {
     const playerGeo = loader.localToLatLon(player.position.x, player.position.z);
     const playerOsmUrl = loader.buildOpenStreetMapUrl(playerGeo.lat, playerGeo.lon);
-    const allPhotos = communityGallery.getAllEntries();
+    const allPhotos = [
+      ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
+      ...communityGallery.getAllEntries(),
+    ];
     const bounds = loader.getPlayableBounds();
 
     const projectToPercent = (lat: number, lon: number) => {
@@ -1003,7 +1041,7 @@ async function bootstrap(): Promise<void> {
         if (hqPanel.style.display === 'block') renderHqPanel();
       });
     } else {
-      const own = communityGallery.getAllEntries().filter((e) => e.isOwnPhoto);
+      const own = getOwnEntries();
       mobileWebPanel.innerHTML = `
         ${tabs}
         ${renderCommunityCardsHtml('mobile_own', own)}
@@ -1245,6 +1283,7 @@ async function bootstrap(): Promise<void> {
           for (const p of deliveredBatch) {
             communityGallery.publishOwnPhoto(p);
           }
+          savePendingPhotos();
         }
         lastOfficeNotice = res.message;
         renderHqPanel();
@@ -1420,6 +1459,8 @@ async function bootstrap(): Promise<void> {
   };
 
   player.setOnViewModeChange(() => syncUi());
+  // Quan s'han recuperat les fotos desades, actualitza el comptador 📥 del HUD.
+  void ownPhotosReady.then(() => syncUi());
   cameraSystem.setOnStateChange(() => syncUi());
 
   cameraSystem.setOnPhotoCaptured(async (photo) => {
@@ -1434,8 +1475,9 @@ async function bootstrap(): Promise<void> {
     photo.dataUrl = (await photoLab.processPhoto(photo, labSettings)).dataUrl;
     photo.isEdited = false;
 
+    await ownPhotosReady;
     office.addPendingPhoto(photo);
-    if (photo.locationId) photographedLocationIds.add(photo.locationId);
+    savePendingPhotos();
 
     if (contactStrip) {
       const img = document.createElement('img');

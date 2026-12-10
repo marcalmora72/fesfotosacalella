@@ -197,6 +197,58 @@ export class CalellaLoader implements WorldQuery {
   }
 
   /**
+   * Distància lliure (m) des de (x, z) fins a la paret, el mar o la via més propers,
+   * mesurada en 16 direccions i limitada a `maxDist`.
+   */
+  getClearance(x: number, z: number, maxDist = 8): number {
+    let best = maxDist;
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      for (let d = 0; d < best; d += 0.5) {
+        if (this.isBlocked(x + dx * d, z + dz * d)) {
+          best = d;
+          break;
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Punt d'aparició al mig d'un carrer prop de `pos`: lliure, connectat amb la xarxa de carrers
+   * (no un pati tancat) i amb com a mínim `minClearance` metres fins a qualsevol façana.
+   * Entre els candidats amb prou espai, tria el més proper a `pos`. Retorna `pos` modificat.
+   */
+  findStreetSpawn(pos: THREE.Vector3, eyeHeight = 1.7, radius = 120, minClearance = 3.5): THREE.Vector3 {
+    if (!this.levelData) return pos;
+    type Candidate = { x: number; z: number; score: number };
+    const candidates: Candidate[] = [];
+    for (let dz = -radius; dz <= radius; dz += 2) {
+      for (let dx = -radius; dx <= radius; dx += 2) {
+        const dist = Math.hypot(dx, dz);
+        if (dist > radius) continue;
+        const x = pos.x + dx;
+        const z = pos.z + dz;
+        if (this.isBlocked(x, z)) continue;
+        const clearance = this.getClearance(x, z, 6);
+        if (clearance < minClearance) continue;
+        // Prou espai per a la càmera en 3a persona; a igualtat, el més a prop de la seu
+        candidates.push({ x, z, score: Math.min(clearance, 4.5) * 10 - dist * 0.5 });
+      }
+    }
+    candidates.sort((a, b) => b.score - a.score);
+    for (const c of candidates.slice(0, 40)) {
+      if (this.isOpenArea(c.x, c.z)) {
+        pos.set(c.x, this.getGroundHeight(c.x, c.z) + eyeHeight, c.z);
+        return pos;
+      }
+    }
+    return this.snapToFreeGround(pos, eyeHeight);
+  }
+
+  /**
    * Col·loca un punt (p. ex. l'aparició del jugador) al lloc lliure més proper i a l'alçada
    * del terreny. Retorna el mateix vector modificat. `eyeHeight` s'afegeix a la y.
    */
@@ -234,8 +286,12 @@ export class CalellaLoader implements WorldQuery {
       const dz = -Math.cos(yaw);
       let d = 0;
       while (d < maxDist && !this.isBlocked(x + dx * d, z + dz * d)) d += 2;
-      if (d > bestDist) {
-        bestDist = d;
+      // Espai darrere el jugador perquè la càmera en 3a persona no quedi dins una paret
+      let back = 0;
+      while (back < 10 && !this.isBlocked(x - dx * back, z - dz * back)) back += 1;
+      const score = d + Math.min(back, 6) * 8;
+      if (score > bestDist) {
+        bestDist = score;
         bestYaw = yaw;
       }
     }

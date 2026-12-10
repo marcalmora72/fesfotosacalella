@@ -12,7 +12,7 @@ import {
   DEFAULT_CHARACTER_CUSTOMIZATION,
   DEFAULT_GEAR_CUSTOMIZATION,
 } from './CustomizationManager';
-import { buildPhotographerAvatar } from './AvatarBuilder';
+import { PhotographerAvatar, type AvatarMotion } from './PhotographerModel';
 
 export interface MovementInput {
   forward: number; // -1..1
@@ -35,6 +35,10 @@ const THIRD_PERSON_HEIGHT_OFFSET = 0.55;
 export class PlayerController {
   public readonly position = new THREE.Vector3();
   public readonly avatarGroup = new THREE.Group();
+  private readonly avatar = new PhotographerAvatar(this.avatarGroup);
+  private horizontalSpeed = 0;
+  /** Temps (s) que el personatge manté la càmera alçada després de sortir del Modo Foto. */
+  private photoHoldSec = 0;
 
   private readonly velocity = new THREE.Vector3();
   private readonly camera: THREE.PerspectiveCamera;
@@ -160,6 +164,8 @@ export class PlayerController {
       this.viewMode = 'first_person';
     } else {
       this.viewMode = this.viewModeBeforeMount;
+      // En tornar a tercera persona es veu com abaixa la càmera
+      this.photoHoldSec = 0.6;
     }
     this.updateAvatarVisibility();
     this.onViewModeChange?.(this.viewMode);
@@ -193,6 +199,11 @@ export class PlayerController {
     this.yaw = yawRad;
     this.pitch = 0;
     this.isGrounded = true;
+  }
+
+  /** Gest de fer una foto en tercera persona (alça la càmera uns instants). */
+  playPhotoGesture(holdSec = 1.2): void {
+    this.photoHoldSec = Math.max(this.photoHoldSec, holdSec);
   }
 
   update(deltaSec: number, isScenePaused = false): void {
@@ -232,6 +243,7 @@ export class PlayerController {
     const prevZ = this.position.z;
     this.position.x += moveDir.x * speed * deltaSec;
     this.position.z += moveDir.z * speed * deltaSec;
+    this.horizontalSpeed = moveDir.length() * speed;
 
     this.position.x = THREE.MathUtils.clamp(this.position.x, this.bounds.minX, this.bounds.maxX);
     this.position.z = THREE.MathUtils.clamp(this.position.z, this.bounds.minZ, this.bounds.maxZ);
@@ -274,7 +286,21 @@ export class PlayerController {
       this.position.y = this.groundY + this.currentEyeHeight;
     }
 
+    this.updateAvatarAnimation(deltaSec);
     this.syncCameraAndAvatar();
+  }
+
+  private updateAvatarAnimation(deltaSec: number): void {
+    this.photoHoldSec = Math.max(0, this.photoHoldSec - deltaSec);
+    const moving = this.horizontalSpeed > 0.3;
+    let motion: AvatarMotion;
+    if (this.isCameraMounted || (this.photoHoldSec > 0 && !moving)) motion = 'photo';
+    else if (!this.isGrounded) motion = 'jump';
+    else if (this.isCrouching) motion = moving ? 'crouch_walk' : 'crouch';
+    else if (moving) motion = this.horizontalSpeed > WALK_SPEED + 0.5 ? 'run' : 'walk';
+    else motion = PhotographerAvatar.restingMotion(this.characterCustom.pose);
+    this.avatar.setMotion(motion, this.horizontalSpeed);
+    this.avatar.update(deltaSec);
   }
 
   private syncCameraAndAvatar(): void {
@@ -284,7 +310,8 @@ export class PlayerController {
     const feetY = this.position.y - this.currentEyeHeight;
     this.avatarGroup.position.set(this.position.x, feetY, this.position.z);
     this.avatarGroup.rotation.y = this.yaw;
-    this.avatarGroup.scale.y = this.isCrouching ? 0.65 : 1.0;
+    // El model de Blender té animació d'ajupir-se; el procedural (mentre carrega) s'aixafa
+    this.avatarGroup.scale.y = this.isCrouching && !this.avatar.isRigged ? 0.65 : 1.0;
 
     if (this.viewMode === 'first_person') {
       this.camera.position.copy(this.position);
@@ -303,12 +330,11 @@ export class PlayerController {
   }
 
   private rebuildAvatarMesh(): void {
-    buildPhotographerAvatar(
+    this.avatar.setLook(
       this.characterCustom,
       this.gearCustom,
       this.equippedCameraTier,
-      this.equippedLens,
-      this.avatarGroup
+      this.equippedLens
     );
   }
 

@@ -65,8 +65,13 @@ export function registerNightEmissive(
 }
 
 export function setNightEmissiveLevel(time: 'dia' | 'capvespre' | 'nit'): void {
+  setNightEmissiveBlend(time === 'dia' ? 1 : 0, time === 'capvespre' ? 1 : 0, time === 'nit' ? 1 : 0);
+}
+
+/** Barreja contínua de les tres franges (pesos que sumen 1) per a les transicions. */
+export function setNightEmissiveBlend(wDay: number, wDusk: number, wNight: number): void {
   for (const e of nightEmissives) {
-    e.material.emissiveIntensity = time === 'dia' ? e.day : time === 'capvespre' ? e.dusk : e.night;
+    e.material.emissiveIntensity = e.day * wDay + e.dusk * wDusk + e.night * wNight;
   }
 }
 

@@ -5,7 +5,8 @@ import type { PlayerProfile, SeasonType, TimeOfDay, WeatherType } from './types'
 import type { GradeSettings } from './style/PostFX';
 import type { SkyPalette } from './style/StylizedSky';
 import type { CoastFrame } from './style/LowPolyWorld';
-import { setNightEmissiveLevel, setWetness, registerNightEmissive } from './style/LowPolyStyle';
+import { setNightEmissiveBlend, setWetness, registerNightEmissive } from './style/LowPolyStyle';
+import type { StreetLamps } from './world/StreetLamps';
 
 export interface EnvironmentState {
   season: SeasonType;
@@ -161,6 +162,61 @@ const LAMP_LIGHT_POOL = 8;
 const TRAIN_CYCLE_PERIOD_SEC = 48;
 const TRAIN_VISIBLE_WINDOW_SEC = 14;
 
+/** Tots els paràmetres visuals que es fonen durant una transició. */
+interface EnvLook {
+  skyTop: THREE.Color;
+  skyHorizon: THREE.Color;
+  skyBottom: THREE.Color;
+  sunGlowColor: THREE.Color;
+  sunGlow: number;
+  fogDensity: number;
+  sunColor: THREE.Color;
+  sunDir: THREE.Vector3;
+  sunIntensity: number;
+  ambientSky: THREE.Color;
+  ambientGround: THREE.Color;
+  ambientIntensity: number;
+  envIntensity: number;
+  bloomStrength: number;
+  bloomThreshold: number;
+  saturation: number;
+  contrast: number;
+  shadowTint: THREE.Color;
+  highlightTint: THREE.Color;
+  splitStrength: number;
+  vignette: number;
+  wDay: number;
+  wDusk: number;
+  wNight: number;
+  lighthouse: number;
+}
+
+function cloneLook(l: EnvLook): EnvLook {
+  const out = { ...l } as EnvLook;
+  for (const k of Object.keys(l) as (keyof EnvLook)[]) {
+    const v = l[k];
+    if (v instanceof THREE.Color || v instanceof THREE.Vector3) (out as unknown as Record<string, unknown>)[k] = v.clone();
+  }
+  return out;
+}
+
+/** out = a + (b - a) * t, camp a camp (colors, vectors i nombres). */
+function lerpLook(out: EnvLook, a: EnvLook, b: EnvLook, t: number): void {
+  const o = out as unknown as Record<string, unknown>;
+  for (const k of Object.keys(a) as (keyof EnvLook)[]) {
+    const va = a[k];
+    const vb = b[k];
+    if (va instanceof THREE.Color) (o[k] as THREE.Color).copy(va).lerp(vb as THREE.Color, t);
+    else if (va instanceof THREE.Vector3) (o[k] as THREE.Vector3).copy(va).lerp(vb as THREE.Vector3, t).normalize();
+    else o[k] = (va as number) + ((vb as number) - (va as number)) * t;
+  }
+}
+
+const LAMP_LIGHT_INTENSITY = 55;
+/** Durada de les transicions: canvi manual (botons) i cicle automàtic. */
+const MANUAL_TRANSITION_SEC = 6;
+const AUTO_TRANSITION_SEC = 30;
+
 export class EnvironmentController {
   private readonly engine: Engine;
   private readonly loader: CalellaLoader;
@@ -187,6 +243,7 @@ export class EnvironmentController {
   private seaWavesGroup = new THREE.Group();
   private lighthouseBeamPivot: THREE.Group | null = null;
   private lighthouseSpot: THREE.SpotLight | null = null;
+  private lighthouseConeMat: THREE.MeshBasicMaterial | null = null;
   private r1TrainGroup: THREE.Group | null = null;
   private r1StartPos = new THREE.Vector3(-1200, 1.4, -62);
   private r1EndPos = new THREE.Vector3(1200, 1.4, -62);
@@ -195,6 +252,13 @@ export class EnvironmentController {
   private cloudPhase = 0;
   private currentCloudCoverage = 0;
   private coastAligned = false;
+  private currentLook: EnvLook | null = null;
+  private fromLook: EnvLook | null = null;
+  private targetLook: EnvLook | null = null;
+  private transitionT = 1;
+  private transitionDurationSec = MANUAL_TRANSITION_SEC;
+  private envMapTimerSec = 0;
+  private streetLamps: StreetLamps | null = null;
 
   private onChange?: (state: EnvironmentState) => void;
 
@@ -212,7 +276,7 @@ export class EnvironmentController {
     this.buildSeaWaves();
     this.buildLighthouseBeam();
     this.buildR1Train();
-    this.applyLightingAndWeather();
+    this.startTransition(0);
   }
 
   setOnChange(cb: (state: EnvironmentState) => void): void {
@@ -228,19 +292,19 @@ export class EnvironmentController {
     if (applySeasonalWeather) {
       this.weather = SEASON_PRESETS[season].defaultWeather;
     }
-    this.applyLightingAndWeather();
+    this.startTransition(MANUAL_TRANSITION_SEC);
     this.emitState();
   }
 
-  setTimeOfDay(time: TimeOfDay): void {
+  setTimeOfDay(time: TimeOfDay, transitionSec = MANUAL_TRANSITION_SEC): void {
     this.timeOfDay = time;
-    this.applyLightingAndWeather();
+    this.startTransition(transitionSec);
     this.emitState();
   }
 
   setWeather(weather: WeatherType): void {
     this.weather = weather;
-    this.applyLightingAndWeather();
+    this.startTransition(MANUAL_TRANSITION_SEC);
     this.emitState();
   }
 
@@ -260,7 +324,7 @@ export class EnvironmentController {
     this.timeOfDay = time;
     this.weather = weather;
     this.customFogMultiplier = THREE.MathUtils.clamp(fogMultiplier, 0.2, 3.0);
-    this.applyLightingAndWeather();
+    this.startTransition(MANUAL_TRANSITION_SEC);
     this.emitState();
     return true;
   }
@@ -302,7 +366,7 @@ export class EnvironmentController {
         this.cycleTimerSec = 0;
         const order: TimeOfDay[] = ['dia', 'capvespre', 'nit'];
         const nextIdx = (order.indexOf(this.timeOfDay) + 1) % order.length;
-        this.setTimeOfDay(order[nextIdx]);
+        this.setTimeOfDay(order[nextIdx], AUTO_TRANSITION_SEC);
       }
     }
 
@@ -319,9 +383,10 @@ export class EnvironmentController {
     const wave = (Math.sin(this.cloudPhase) * 0.5 + 0.5) * 0.35;
     this.currentCloudCoverage = THREE.MathUtils.clamp(baseCloud + wave - 0.15, 0, 1);
 
-    const preset = LIGHT_PRESETS[this.timeOfDay];
+    // 2b. Transició suau de cel, sol, boira, ambient, postprocessat i llums
+    this.advanceTransition(deltaSec);
     const cloudAttenuation = 1 - this.currentCloudCoverage * 0.48;
-    this.engine.sunLight.intensity = preset.sunIntensity * cloudAttenuation;
+    this.engine.sunLight.intensity = this.currentSunIntensity() * cloudAttenuation;
 
     // 3. Pluja en traços inclinats pel vent + paviment que es mulla i s'asseca
     const isRaining = this.weather === 'plujos' || this.weather === 'temporal_llevant';
@@ -390,9 +455,11 @@ export class EnvironmentController {
 
     // 5. Feix giratori del Far de Calella
     if (this.lighthouseBeamPivot && this.lighthouseSpot) {
-      const active = this.timeOfDay !== 'dia';
+      const level = this.currentLighthouseLevel();
+      const active = level > 0.02;
       this.lighthouseBeamPivot.visible = active;
-      this.lighthouseSpot.intensity = active ? (this.timeOfDay === 'nit' ? 18 : 9) : 0;
+      this.lighthouseSpot.intensity = 18 * level;
+      if (this.lighthouseConeMat) this.lighthouseConeMat.opacity = 0.09 * Math.min(1, level * 2);
       if (active) {
         this.lighthouseBeamPivot.rotation.y += deltaSec * 0.55;
       }
@@ -402,7 +469,12 @@ export class EnvironmentController {
     this.updateR1Train(deltaSec);
   }
 
-  private applyLightingAndWeather(): void {
+  // ---------------------------------------------------------------------------
+  // Aspecte ambiental interpolable (transicions suaus entre franges i climes)
+  // ---------------------------------------------------------------------------
+
+  /** Calcula l'aspecte objectiu per a la franja i el clima actuals. */
+  private computeLook(): EnvLook {
     const preset = LIGHT_PRESETS[this.timeOfDay];
     const seasonPreset = SEASON_PRESETS[this.season];
 
@@ -419,7 +491,6 @@ export class EnvironmentController {
     // De nit el cel ja és fosc: la pluja el canvia menys perquè es mantingui el blau profund
     const overcast = (1 - weatherTint) * (this.timeOfDay === 'nit' ? 0.4 : 1);
 
-    // Cel en degradat: el mal temps el dessatura i l'enfosqueix
     const season = new THREE.Color(seasonPreset.tempTintHex);
     const weatherize = (hex: THREE.ColorRepresentation): THREE.Color => {
       const c = new THREE.Color(hex).lerp(season, 0.08);
@@ -428,17 +499,6 @@ export class EnvironmentController {
         .lerp(new THREE.Color(grey, grey, grey * 1.08), Math.min(1, overcast * 1.5))
         .multiplyScalar(1 - overcast * 0.45);
     };
-    const horizon = weatherize(preset.sky.horizon);
-    const palette: SkyPalette = {
-      top: weatherize(preset.sky.top),
-      horizon,
-      bottom: weatherize(preset.sky.bottom),
-      sunGlow: new THREE.Color(preset.sky.sunGlow),
-    };
-    this.engine.sky.setPalette(palette, preset.sunGlow * Math.max(0, 1 - overcast * 1.7));
-
-    // Boira daurada (o grisa si plou) del mateix color que l'horitzó
-    this.engine.scene.background = horizon.clone();
 
     const weatherFogBoost =
       this.weather === 'boira_matinal'
@@ -451,37 +511,125 @@ export class EnvironmentController {
               ? 1.25
               : 1.0;
 
-    const fogDensity =
-      preset.baseFog * seasonPreset.baseFogScale * weatherFogBoost * this.customFogMultiplier;
-    this.engine.scene.fog = new THREE.FogExp2(horizon.getHex(), fogDensity);
-
-    this.engine.sunLight.color.setHex(preset.sunHex).lerp(season, 0.15);
-    this.sunDir
-      .set(preset.sunPos[0], preset.sunPos[1] * seasonPreset.sunElevationScale, preset.sunPos[2])
-      .normalize();
-    this.engine.sky.setSunDirection(this.sunDir);
-    this.engine.ambientLight.color.setHex(preset.ambientSkyHex);
-    this.engine.ambientLight.groundColor.setHex(preset.ambientGroundHex);
-    this.engine.ambientLight.intensity = preset.ambientIntensity * (0.75 + weatherTint * 0.25);
-
-    // Postprocessat segons la franja; amb pluja, més bloom als fanals reflectits
     const rainy = this.weather === 'plujos' || this.weather === 'temporal_llevant';
+    const g = preset.grade;
+    return {
+      skyTop: weatherize(preset.sky.top),
+      skyHorizon: weatherize(preset.sky.horizon),
+      skyBottom: weatherize(preset.sky.bottom),
+      sunGlowColor: new THREE.Color(preset.sky.sunGlow),
+      sunGlow: preset.sunGlow * Math.max(0, 1 - overcast * 1.7),
+      fogDensity: preset.baseFog * seasonPreset.baseFogScale * weatherFogBoost * this.customFogMultiplier,
+      sunColor: new THREE.Color(preset.sunHex).lerp(season, 0.15),
+      sunDir: new THREE.Vector3(
+        preset.sunPos[0],
+        preset.sunPos[1] * seasonPreset.sunElevationScale,
+        preset.sunPos[2]
+      ).normalize(),
+      sunIntensity: preset.sunIntensity,
+      ambientSky: new THREE.Color(preset.ambientSkyHex),
+      ambientGround: new THREE.Color(preset.ambientGroundHex),
+      ambientIntensity: preset.ambientIntensity * (0.75 + weatherTint * 0.25),
+      envIntensity: preset.envIntensity,
+      bloomStrength: g.bloomStrength * (rainy && this.timeOfDay !== 'dia' ? 1.25 : 1),
+      bloomThreshold: g.bloomThreshold,
+      saturation: g.saturation * (1 - overcast * 0.35),
+      contrast: g.contrast,
+      shadowTint: new THREE.Color(g.shadowTint),
+      highlightTint: new THREE.Color(g.highlightTint),
+      splitStrength: g.splitStrength * (1 - overcast * 0.5),
+      vignette: g.vignette,
+      wDay: this.timeOfDay === 'dia' ? 1 : 0,
+      wDusk: this.timeOfDay === 'capvespre' ? 1 : 0,
+      wNight: this.timeOfDay === 'nit' ? 1 : 0,
+      lighthouse: this.timeOfDay === 'nit' ? 1 : this.timeOfDay === 'capvespre' ? 0.5 : 0,
+    };
+  }
+
+  /** Inicia una transició cap a l'aspecte de l'estat actual (0 = immediata). */
+  private startTransition(durationSec: number): void {
+    const target = this.computeLook();
+    this.puddlesGroup.visible = this.weather === 'plujos' || this.weather === 'temporal_llevant';
+    if (!this.currentLook || durationSec <= 0) {
+      this.currentLook = target;
+      this.fromLook = cloneLook(target);
+      this.targetLook = target;
+      this.transitionT = 1;
+      this.applyLook(this.currentLook, true);
+      return;
+    }
+    this.fromLook = cloneLook(this.currentLook);
+    this.targetLook = target;
+    this.transitionDurationSec = durationSec;
+    this.transitionT = 0;
+  }
+
+  private advanceTransition(deltaSec: number): void {
+    if (!this.currentLook || !this.fromLook || !this.targetLook || this.transitionT >= 1) return;
+    this.transitionT = Math.min(1, this.transitionT + deltaSec / this.transitionDurationSec);
+    const t = this.transitionT;
+    const e = t * t * (3 - 2 * t); // smoothstep: comença i acaba suau
+    lerpLook(this.currentLook, this.fromLook, this.targetLook, e);
+    // El mapa d'entorn (reflexos) és car de regenerar: 2 cops per segon n'hi ha prou
+    this.envMapTimerSec -= deltaSec;
+    const refreshEnv = this.envMapTimerSec <= 0 || t >= 1;
+    if (refreshEnv) this.envMapTimerSec = 0.5;
+    this.applyLook(this.currentLook, refreshEnv);
+  }
+
+  private applyLook(look: EnvLook, refreshEnvMap: boolean): void {
+    this.engine.sky.setPalette(
+      { top: look.skyTop, horizon: look.skyHorizon, bottom: look.skyBottom, sunGlow: look.sunGlowColor },
+      look.sunGlow
+    );
+
+    // Boira daurada (o grisa si plou) del mateix color que l'horitzó
+    const scene = this.engine.scene;
+    if (scene.background instanceof THREE.Color) scene.background.copy(look.skyHorizon);
+    else scene.background = look.skyHorizon.clone();
+    if (scene.fog instanceof THREE.FogExp2) {
+      scene.fog.color.copy(look.skyHorizon);
+      scene.fog.density = look.fogDensity;
+    } else {
+      scene.fog = new THREE.FogExp2(look.skyHorizon.getHex(), look.fogDensity);
+    }
+
+    this.engine.sunLight.color.copy(look.sunColor);
+    this.sunDir.copy(look.sunDir);
+    this.engine.sky.setSunDirection(this.sunDir);
+    this.engine.ambientLight.color.copy(look.ambientSky);
+    this.engine.ambientLight.groundColor.copy(look.ambientGround);
+    this.engine.ambientLight.intensity = look.ambientIntensity;
+
     this.engine.postFx.setGrade({
-      ...preset.grade,
-      bloomStrength: preset.grade.bloomStrength * (rainy && this.timeOfDay !== 'dia' ? 1.25 : 1),
-      saturation: preset.grade.saturation * (1 - overcast * 0.35),
-      splitStrength: preset.grade.splitStrength * (1 - overcast * 0.5),
+      bloomStrength: look.bloomStrength,
+      bloomThreshold: look.bloomThreshold,
+      saturation: look.saturation,
+      contrast: look.contrast,
+      shadowTint: look.shadowTint,
+      highlightTint: look.highlightTint,
+      splitStrength: look.splitStrength,
+      vignette: look.vignette,
     });
 
-    // Finestres, fanals i llanterna del far
-    setNightEmissiveLevel(this.timeOfDay);
-    const lampsOn = this.timeOfDay !== 'dia';
-    for (const l of this.lampLights) l.visible = lampsOn;
+    // Finestres, fanals i llanterna del far s'encenen de mica en mica
+    setNightEmissiveBlend(look.wDay, look.wDusk, look.wNight);
+    const lampLevel = look.wDusk * 0.65 + look.wNight;
+    for (const l of this.lampLights) l.intensity = LAMP_LIGHT_INTENSITY * lampLevel;
+    this.streetLamps?.setLevel(lampLevel);
 
-    // Mapa d'entorn generat des del cel: dona reflexos al terra mullat i als tolls
-    this.updateEnvironmentMap(preset.envIntensity);
+    if (refreshEnvMap) this.updateEnvironmentMap(look.envIntensity);
+    else scene.environmentIntensity = look.envIntensity;
+  }
 
-    this.puddlesGroup.visible = rainy;
+  /** Intensitat del sol abans de l'atenuació per núvols (interpolada). */
+  private currentSunIntensity(): number {
+    return this.currentLook?.sunIntensity ?? LIGHT_PRESETS[this.timeOfDay].sunIntensity;
+  }
+
+  /** Nivell del far (0 apagat, 0,5 capvespre, 1 nit), interpolat. */
+  private currentLighthouseLevel(): number {
+    return this.currentLook?.lighthouse ?? 0;
   }
 
   private updateEnvironmentMap(intensity: number): void {
@@ -558,8 +706,8 @@ export class EnvironmentController {
     group.add(this.lampMeshes);
 
     for (let i = 0; i < LAMP_LIGHT_POOL; i++) {
-      const light = new THREE.PointLight(0xffa857, 90, 30, 2);
-      light.visible = false;
+      // Sempre visibles (intensitat 0 de dia): així no es recompilen shaders en encendre'ls
+      const light = new THREE.PointLight(0xffa857, 0, 30, 2);
       group.add(light);
       this.lampLights.push(light);
     }
@@ -579,6 +727,14 @@ export class EnvironmentController {
       this.lampPositions.push(p.clone().setY(p.y - 0.4));
     }
     if (this.lampMeshes) this.lampMeshes.visible = false;
+    this.lampAssignTimer = 0;
+  }
+
+  /** Connecta els fanals dels carrers: s'encenen amb la transició i alimenten el pool de llums reals. */
+  attachStreetLamps(lamps: StreetLamps): void {
+    this.streetLamps = lamps;
+    for (const p of lamps.positions) this.lampPositions.push(new THREE.Vector3(p.x, p.y + 4.1, p.z));
+    if (this.currentLook) lamps.setLevel(this.currentLook.wDusk * 0.65 + this.currentLook.wNight);
     this.lampAssignTimer = 0;
   }
 
@@ -669,6 +825,7 @@ export class EnvironmentController {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
+    this.lighthouseConeMat = coneMat;
     const coneMesh = new THREE.Mesh(coneGeo, coneMat);
     pivot.add(coneMesh);
 
