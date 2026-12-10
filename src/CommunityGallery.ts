@@ -15,6 +15,8 @@ export interface CommunityPhotoEntry {
   id: string;
   authorAlias: string;
   isOwnPhoto: boolean;
+  /** Només per a fotos pròpies: pendent d'entregar a la seu o ja entregada a l'arxiu. */
+  ownStatus?: 'pendent' | 'entregada';
   locationName: string;
   geoCoord: GeoCoord;
   osmUrl: string;
@@ -249,18 +251,19 @@ export class CommunityGallery {
   }
 
   /**
-   * Publica una foto pròpia a l'arxiu anònim comunitari conservant la geolocalització real.
+   * Converteix una captura pròpia en una fitxa de galeria (conservant la geolocalització real).
    */
-  publishOwnPhoto(photo: PhotoMetadata): void {
+  ownEntryFromPhoto(photo: PhotoMetadata, ownStatus: 'pendent' | 'entregada'): CommunityPhotoEntry {
     const shutterLabel =
       photo.exposure.shutterSpeedSec >= 1
         ? `${photo.exposure.shutterSpeedSec.toFixed(0)}s`
         : `1/${Math.round(1 / photo.exposure.shutterSpeedSec)}`;
 
-    this.entries.unshift({
+    return {
       id: photo.id,
-      authorAlias: 'Tu (Anònim a l’Arxiu)',
+      authorAlias: ownStatus === 'pendent' ? 'Tu' : 'Tu (Anònim a l’Arxiu)',
       isOwnPhoto: true,
+      ownStatus,
       locationName: photo.locationName,
       geoCoord: photo.geoCoord,
       osmUrl: photo.osmUrl,
@@ -278,7 +281,15 @@ export class CommunityGallery {
       starsAvg: photo.communityStarsAvg ?? 0,
       votesCount: photo.communityVotesCount ?? 0,
       myVote: this.savedVotes[photo.id],
-    });
+    };
+  }
+
+  /**
+   * Publica una foto pròpia a l'arxiu anònim comunitari conservant la geolocalització real.
+   */
+  publishOwnPhoto(photo: PhotoMetadata): void {
+    if (this.entries.some((e) => e.id === photo.id)) return;
+    this.entries.unshift(this.ownEntryFromPhoto(photo, 'entregada'));
   }
 
   getAllEntries(): CommunityPhotoEntry[] {
