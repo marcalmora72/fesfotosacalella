@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="terracotta">
+  <title>Dossier Visual 3 · Mapa Esqueuomòrfic de Calella i Circuits — Foto-Film Calella 3D</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js" defer></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Base Terracotta + Mediterranean Golden-Hour Low-Poly Palette */
+      --background: #f8f2e7;               /* pedra calcària càlida */
+      --surface-container-low: #f2e8d8;    /* sorra de pati mediterrani */
+      --surface-container: #ebe0ce;        /* calcària profunda */
+      --surface-container-high: #e1d2bc;   /* ressaltat de taula i controls */
+
+      /* Tinta i contrast */
+      --on-surface: #1b2430;               /* tinta blau-carbó mediterrània */
+      --on-surface-variant: #4f463d;       /* pedra taupe càlida */
+
+      /* Línies i regles */
+      --outline: #9a8874;                  /* llautó envellit per a eixos i regles */
+      --outline-variant: #dcccb7;          /* regla de calcària fina */
+
+      /* Accents principals (terracota suau, daurat ambre, blau marí profund) */
+      --primary: #b84b24;                  /* terracota suau (contrast >= 4.9:1 sobre calcària) */
+      --on-primary: #ffffff;
+      --primary-container: #f6e7d8;
+      --on-primary-container: #7c2d12;
+      --secondary: #9c6b19;                /* daurat ambre cremat (contrast >= 4.7:1) */
+      --tertiary: #163b54;                 /* blau marí profund (contrast > 10:1) */
+      --tertiary-container: #e0eaf0;       /* escuma / aiguamarina suau */
+      --on-tertiary-container: #102b3e;
+      --error: #b82929;
+      --on-error: #ffffff;
+
+      /* 2. Tokens específics de l'estètica Hora Daurada Low-Poly i Visor */
+      --navy-deep: #10283a;
+      --navy-mid: #1d4663;
+      --sea-turquoise: #2e7d87;
+      --amber-gold: #e09f3e;
+      --amber-glow: #f4c465;
+      --terracotta-soft: #d26b44;
+      --limestone-paper: #fbf7ef;
+      --pine-green: #2b634b;
+      --pine-wash: #e2eee7;
+      --card-featured-border: #c98a6b;
+      --badge-emerald-border: #b5ced9;
+      --btn-secondary-border: #c4b29e;
+      --scrim-navy: rgb(16 40 58 / 0.88);
+      --scrim-navy-soft: rgb(16 40 58 / 0.12);
+      --scrim-amber: rgb(224 159 62 / 0.22);
+      --scrim-terracotta: rgb(184 75 36 / 0.14);
+      --paper-grid-line: rgb(154 136 116 / 0.14);
+      --focus-halo: rgb(22 59 84 / 0.25);
+
+      /* Sèries de dades */
+      --data-1: #b84b24;                   /* Nucli Antic (terracota) */
+      --data-2: #163b54;                   /* Modernisme i Cultura (blau marí profund) */
+      --data-3: #2b634b;                   /* Litoral i Natura (pi / mar turquesa) */
+      --data-4: #9c6b19;                   /* Daurat ambre (Supabase / marcadors) */
+      --data-context: #9a8874;
+
+      /* Tipografia */
+      --font-headline: 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Formes i ombres */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.75rem;
+      --rounded-arch: 28px 28px 6px 6px;
+      --rounded-full: 9999px;
+      --soft-shadow: 0 4px 18px rgb(27 36 48 / 0.05);
+      --soft-shadow-raised: 0 10px 30px rgb(27 36 48 / 0.09);
+      --warm-hairline: 1px solid var(--outline-variant);
+      --brass-gradient: linear-gradient(90deg, var(--outline-variant), var(--amber-gold), var(--outline-variant));
+
+      /* 3. Tokens compartits */
+      --positive: #2b634b;
+      --warning: #9c6b19;
+      --focus: #163b54;
+
+      /* Escala tipogràfica (Narrative) */
+      --display-size: clamp(2.5rem, 1.4rem + 3.8vw, 4.35rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 2vw, 2.55rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.55vw, 1.45rem);
+      --body-size: clamp(1rem, 0.96rem + 0.22vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Espaiat (base 4pt) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Moviment */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Reset base obligatori */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus accessible */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Contenidor principal */
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Tipografia editorial */
+    .kicker-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      line-height: 1.04;
+      letter-spacing: -0.01em;
+      color: var(--on-surface);
+      margin: var(--space-sm) 0 var(--space-md);
+    }
+    .title em, .section-title em {
+      font-style: italic;
+      color: var(--primary);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm);
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+
+    .standfirst {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+    }
+    .prose-muted {
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-md);
+    }
+
+    /* Divisor ornamental Terracotta */
+    .ornament-rule {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-block: var(--space-md);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .ornament-rule::before,
+    .ornament-rule::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--brass-gradient);
+    }
+
+    /* Marc de visor fotogràfic (Hero) */
+    .viewfinder-shell {
+      position: relative;
+      background: var(--limestone-paper);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow-raised);
+    }
+
+    .vf-corner {
+      position: absolute;
+      width: var(--space-lg);
+      height: var(--space-lg);
+      pointer-events: none;
+    }
+    .vf-tl { top: var(--space-sm); left: var(--space-sm); border-top: 2px solid var(--tertiary); border-left: 2px solid var(--tertiary); }
+    .vf-tr { top: var(--space-sm); right: var(--space-sm); border-top: 2px solid var(--tertiary); border-right: 2px solid var(--tertiary); }
+    .vf-bl { bottom: var(--space-sm); left: var(--space-sm); border-bottom: 2px solid var(--tertiary); border-left: 2px solid var(--tertiary); }
+    .vf-br { bottom: var(--space-sm); right: var(--space-sm); border-bottom: 2px solid var(--tertiary); border-right: 2px solid var(--tertiary); }
+
+    .vf-hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--navy-deep);
+      color: var(--amber-glow);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      margin-bottom: var(--space-md);
+    }
+
+    .vf-hud-group {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .vf-rec-dot {
+      display: inline-block;
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: var(--rounded-full);
+      background: var(--terracotta-soft);
+    }
+
+    .hero-canvas-wrap {
+      position: relative;
+      border-radius: var(--rounded);
+      overflow: hidden;
+      border: 1px solid var(--outline-variant);
+      background: var(--navy-deep);
+      margin-top: var(--space-lg);
+    }
+
+    .hero-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 240px;
+    }
+
+    .thirds-grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--dur-short) var(--ease-out);
+      background-image:
+        linear-gradient(to right, transparent 33.2%, var(--amber-glow) 33.3%, transparent 33.5%, transparent 66.5%, var(--amber-glow) 66.6%, transparent 66.8%),
+        linear-gradient(to bottom, transparent 33.2%, var(--amber-glow) 33.3%, transparent 33.5%, transparent 66.5%, var(--amber-glow) 66.6%, transparent 66.8%);
+    }
+    .thirds-grid-overlay.is-visible { opacity: 0.45; }
+
+    .hero-caption-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--navy-deep);
+      color: var(--limestone-paper);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    /* Targetes d'arc Riad (xifres clau) */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .arch-card {
+      background: var(--surface-container-low);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-arch);
+      padding: var(--space-lg) var(--space-md) var(--space-md);
+      text-align: center;
+      box-shadow: var(--soft-shadow);
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .arch-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--soft-shadow-raised);
+    }
+    .arch-card.is-featured {
+      background: var(--primary-container);
+      border-color: var(--card-featured-border);
+    }
+    .arch-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .arch-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(2.1rem, 1.7rem + 1.4vw, 2.85rem);
+      line-height: 1.05;
+      color: var(--on-surface);
+      font-variant-numeric: lining-nums tabular-nums;
+      margin-bottom: var(--space-xs);
+    }
+    .arch-note {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--tertiary);
+    }
+
+    /* Badges i botons */
+    .badge-navy {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--badge-emerald-border);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .badge-amber {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--card-featured-border);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded-full);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover { background: var(--on-primary-container); }
+
+    .btn-secondary {
+      background: var(--limestone-paper);
+      color: var(--on-surface);
+      border-color: var(--btn-secondary-border);
+    }
+    .btn-secondary:hover { background: var(--surface-container-low); }
+
+    .btn-navy {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-navy:hover { background: var(--navy-deep); }
+
+    .btn-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-chip:hover { background: var(--surface-container-high); }
+    .btn-chip.is-active {
+      background: var(--tertiary);
+      color: var(--on-primary);
+      border-color: var(--tertiary);
+    }
+    .btn-chip.is-terracotta.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-chip.is-pine.is-active {
+      background: var(--positive);
+      border-color: var(--positive);
+    }
+
+    /* Seccions i bandes tonals */
+    .band-plaster {
+      background: var(--surface-container);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+    }
+
+    .panel-paper {
+      background: var(--limestone-paper);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow);
+    }
+
+    /* RDR2 5 pilars */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-xl);
+    }
+    .pillar-card {
+      background: var(--limestone-paper);
+      border: var(--warm-hairline);
+      border-top: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .pillar-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--secondary);
+      margin-bottom: var(--space-xs);
+    }
+    .pillar-title {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .pillar-desc {
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Laboratori del Mapa Esqueuomòrfic Interactiu */
+    .map-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      margin-bottom: var(--space-md);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .skeuo-map-frame {
+      position: relative;
+      background-color: var(--surface-container-low);
+      background-image:
+        linear-gradient(var(--paper-grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--paper-grid-line) 1px, transparent 1px);
+      background-size: 36px 36px;
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      box-shadow: var(--soft-shadow-raised);
+      min-height: 460px;
+    }
+
+    .skeuo-map-svg {
+      display: block;
+      width: 100%;
+      height: 480px;
+      min-height: 460px;
+      cursor: grab;
+      user-select: none;
+    }
+    .skeuo-map-svg.is-pinning { cursor: crosshair; }
+
+    .map-overlay-hud-top {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+
+    .map-pill-badge {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--scrim-navy);
+      color: var(--limestone-paper);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    .map-overlay-hud-bottom {
+      position: absolute;
+      bottom: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+
+    .map-legend-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      background: var(--scrim-navy);
+      color: var(--limestone-paper);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: var(--rounded-full);
+      margin-right: var(--space-xs);
+      vertical-align: middle;
+    }
+
+    /* Fitxa lateral diegètica (Contigüitat espacial) */
+    .inspector-card {
+      background: var(--limestone-paper);
+      border: 1px solid var(--outline-variant);
+      border-top: 4px solid var(--tertiary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .inspector-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin: var(--space-md) 0;
+      padding: var(--space-sm);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+    }
+    .meta-cell-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+    .meta-cell-val {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Previsualització de retall fotogràfic (1:1, 3:2, 16:9) */
+    .framing-preview-box {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      background: var(--navy-deep);
+      color: var(--limestone-paper);
+      border-radius: var(--rounded);
+    }
+    .aspect-stage {
+      margin-top: var(--space-sm);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 112px;
+      background: var(--navy-mid);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+    }
+    .aspect-frame {
+      border: 2px solid var(--amber-gold);
+      background: var(--scrim-amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--amber-glow);
+      transition: width var(--dur-short) var(--ease-out), height var(--dur-short) var(--ease-out);
+      position: relative;
+    }
+
+    /* Marcador personalitzat formulari inline */
+    .custom-pin-box {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      background: var(--primary-container);
+      border: 1px solid var(--card-featured-border);
+      border-radius: var(--rounded);
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--limestone-paper);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+    }
+
+    /* Secció 2: Laboratori de Friccions RDR2 + Minimapa 4 Estats */
+    .hud-lab-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .game-viewport-sim {
+      position: relative;
+      background: var(--navy-deep);
+      border: 2px solid var(--tertiary);
+      border-radius: var(--rounded-lg);
+      min-height: 360px;
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      color: var(--limestone-paper);
+    }
+
+    .sim-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: start;
+      gap: var(--space-sm);
+      z-index: 2;
+    }
+
+    .on-demand-drawer {
+      background: var(--scrim-navy);
+      border: 1px solid var(--amber-gold);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .on-demand-drawer.is-hidden {
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+    }
+
+    .sim-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      z-index: 2;
+      margin-top: var(--space-lg);
+    }
+
+    .minimap-widget {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 3px solid var(--amber-gold);
+      border-radius: var(--rounded-full);
+      width: 128px;
+      height: 128px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: width var(--dur-short) var(--ease-out), height var(--dur-short) var(--ease-out), border-radius var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+      box-shadow: var(--soft-shadow-raised);
+      flex-shrink: 0;
+    }
+    .minimap-widget.state-expanded {
+      width: 178px;
+      height: 178px;
+      border-radius: var(--rounded-lg);
+    }
+    .minimap-widget.state-compass {
+      width: 112px;
+      height: 112px;
+      border-radius: var(--rounded-full);
+      background: var(--navy-mid);
+      color: var(--amber-glow);
+    }
+    .minimap-widget.state-off {
+      width: 52px;
+      height: 52px;
+      opacity: 0.45;
+      border-style: dashed;
+      background: transparent;
+      color: var(--amber-glow);
+    }
+
+    .sim-subtitle-strip {
+      flex: 1;
+      background: var(--scrim-navy);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--amber-gold);
+      transition: font-size var(--dur-short) var(--ease-out);
+    }
+    .sim-subtitle-strip.is-tiny {
+      font-size: 0.72rem;
+      opacity: 0.72;
+      border-left-color: var(--outline);
+    }
+
+    .friction-cards {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .friction-item {
+      background: var(--limestone-paper);
+      border: var(--warm-hairline);
+      border-left: 4px solid var(--error);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .friction-item.is-solved {
+      border-left-color: var(--positive);
+    }
+    .friction-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--error);
+      margin-bottom: var(--space-xs);
+    }
+    .friction-fix {
+      margin-top: var(--space-xs);
+      padding-top: var(--space-xs);
+      border-top: 1px dashed var(--outline-variant);
+      color: var(--positive);
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+
+    /* Secció 3: Gràfic de distribució + Catàleg de 34 localitzacions */
+    .chart-panel {
+      background: var(--limestone-paper);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+    }
+
+    .locations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .loc-card {
+      background: var(--limestone-paper);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .loc-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--soft-shadow);
+    }
+    .loc-card.is-selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--scrim-terracotta);
+    }
+
+    /* Secció 4: Taula tècnica i atribució legal */
+    .data-table-wrap {
+      overflow-x: auto;
+      background: var(--limestone-paper);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: 2px solid var(--outline);
+    }
+    td {
+      padding: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .kbd-key {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border: 1px solid var(--outline);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--limestone-paper);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+
+    .status-toast {
+      margin-top: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--positive);
+      min-height: 1.25rem;
+    }
+
+    /* Animacions segures d'entrada */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.is-in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Adaptacions responsive */
+    @container (max-width: 440px) {
+      .inspector-meta-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 920px) {
+      .map-workspace,
+      .hud-lab-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-xl);
+      }
+      .band-plaster,
+      .viewfinder-shell {
+        padding: var(--space-md);
+      }
+      .skeuo-map-svg {
+        height: 360px;
+        min-height: 340px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal-section {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- PORTADA EN MARC DE VISOR FOTOGRÀFIC -->
+    <header class="viewfinder-shell">
+      <span class="vf-corner vf-tl" aria-hidden="true"></span>
+      <span class="vf-corner vf-tr" aria-hidden="true"></span>
+      <span class="vf-corner vf-bl" aria-hidden="true"></span>
+      <span class="vf-corner vf-br" aria-hidden="true"></span>
+
+      <div class="vf-hud-bar">
+        <span class="vf-hud-group">
+          <span class="vf-rec-dot" aria-hidden="true"></span>
+          <span>DOSSIER VISUAL 03 · FOTO-FILM CALELLA 3D</span>
+        </span>
+        <span class="vf-hud-group">
+          <span>35MM · F/2.8 · 1/250S · HORA DAURADA</span>
+        </span>
+      </div>
+
+      <div class="kicker-row">
+        <span>Cartografia Esqueuomòrfica · Disseny UX/UI</span>
+        <span>Calella (El Maresme) · 34 Fites Reals</span>
+      </div>
+
+      <h1 class="title">Mapa Esqueuomòrfic de <em>Calella</em> i Circuits</h1>
+      <p class="standfirst">
+        Com traslladar l'elegància tàctil del mapa de paper de <em>Red Dead Redemption 2</em> a l'univers low-poly d'hora daurada de Foto-Film Calella 3D — eliminant les friccions d'usabilitat, integrant 3 circuits reals i respectant l'atribució legal de les dades obertes.
+      </p>
+
+      <div class="ornament-rule" aria-hidden="true">&#9670; Visor Cartogràfic d'Hora Daurada &#9670;</div>
+
+      <div class="button-row">
+        <button type="button" class="btn btn-primary" onclick="scrollToSection('seccio-mapa')">
+          <i data-lucide="map" aria-hidden="true"></i>
+          Explorar el mapa interactiu
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="toggleHeroThirds()">
+          <i data-lucide="grid-3x3" aria-hidden="true"></i>
+          <span id="hero-thirds-btn-label">Activar reticle de terços (3:2)</span>
+        </button>
+        <span class="badge-navy">Drecera al joc: <span class="kbd-key">M</span> Mapa directe</span>
+      </div>
+
+      <!-- Il·lustració Low-Poly 3D Càlida amb Llum d'Hora Daurada -->
+      <div class="hero-canvas-wrap">
+        <svg class="hero-svg" viewBox="0 0 1120 380" role="img" aria-label="Panorama low-poly 3D de Calella a l'hora daurada amb el Far del Capaspre, l'església de Santa Maria, la xemeneia de la Fàbrica Llobet-Guri i la costa mediterrània">
+          <defs>
+            <linearGradient id="skyGolden" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--navy-deep)" />
+              <stop offset="48%" stop-color="var(--navy-mid)" />
+              <stop offset="78%" stop-color="var(--terracotta-soft)" />
+              <stop offset="100%" stop-color="var(--amber-glow)" />
+            </linearGradient>
+            <linearGradient id="seaFacet" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="var(--sea-turquoise)" />
+              <stop offset="55%" stop-color="var(--navy-mid)" />
+              <stop offset="100%" stop-color="var(--navy-deep)" />
+            </linearGradient>
+            <linearGradient id="sunReflect" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--amber-glow)" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="var(--amber-gold)" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+
+          <!-- Cel facetat -->
+          <rect width="1120" height="275" fill="url(#skyGolden)" />
+          <polygon points="0,0 340,0 210,120 0,95" fill="var(--navy-deep)" opacity="0.45" />
+          <polygon points="340,0 760,0 590,110 210,120" fill="var(--navy-mid)" opacity="0.35" />
+          <polygon points="760,0 1120,0 1120,130 590,110" fill="var(--navy-deep)" opacity="0.5" />
+          <polygon points="0,165 280,145 450,245 0,275" fill="var(--terracotta-soft)" opacity="0.3" />
+          <polygon points="620,170 1120,150 1120,275 450,245" fill="var(--amber-gold)" opacity="0.24" />
+
+          <!-- Sol d'hora daurada -->
+          <circle cx="240" cy="188" r="46" fill="var(--amber-glow)" opacity="0.92" />
+          <circle cx="240" cy="188" r="72" fill="var(--amber-gold)" opacity="0.22" />
+
+          <!-- Muntanyes del Montnegre i Capaspre (low-poly) -->
+          <polygon points="0,255 110,175 235,235 340,190 480,255" fill="var(--navy-mid)" />
+          <polygon points="110,175 235,235 160,255 0,255" fill="var(--navy-deep)" opacity="0.7" />
+          <polygon points="340,190 480,255 640,210 780,255" fill="var(--pine-green)" opacity="0.85" />
+          <polygon points="640,210 780,255 980,220 1120,255 1120,275 480,275" fill="var(--navy-mid)" opacity="0.85" />
+
+          <!-- Penya-segat del Capaspre i Far de Calella + Les Torretes -->
+          <polygon points="40,275 95,212 195,205 265,245 290,275" fill="var(--secondary)" />
+          <polygon points="95,212 195,205 165,275 40,275" fill="var(--primary)" opacity="0.85" />
+
+          <!-- Les Torretes (2 torres òptiques) -->
+          <rect x="108" y="182" width="12" height="30" fill="var(--limestone-paper)" />
+          <polygon points="106,182 114,174 122,182" fill="var(--primary)" />
+          <rect x="128" y="188" width="11" height="24" fill="var(--surface-container-high)" />
+
+          <!-- Far de Calella (1859) -->
+          <rect x="176" y="160" width="22" height="46" fill="var(--limestone-paper)" />
+          <rect x="180" y="148" width="14" height="12" fill="var(--amber-glow)" />
+          <polygon points="178,148 187,138 196,148" fill="var(--tertiary)" />
+          <polygon points="194,154 430,110 430,198" fill="var(--amber-glow)" opacity="0.16" />
+
+          <!-- Teixit urbà low-poly (Nucli Antic + Llobet-Guri + Santa Maria) -->
+          <g>
+            <!-- Blocs calcaris i terracota -->
+            <polygon points="390,265 390,235 440,235 440,265" fill="var(--surface-container-low)" />
+            <polygon points="388,235 415,222 442,235" fill="var(--primary)" />
+            <polygon points="455,265 455,228 515,228 515,265" fill="var(--limestone-paper)" />
+            <polygon points="453,228 485,216 517,228" fill="var(--terracotta-soft)" />
+
+            <!-- Campanar octogonal de Santa Maria i Sant Nicolau -->
+            <rect x="536" y="196" width="38" height="69" fill="var(--surface-container-low)" />
+            <rect x="546" y="166" width="18" height="32" fill="var(--limestone-paper)" />
+            <polygon points="544,166 555,146 566,166" fill="var(--primary)" />
+
+            <!-- Mercat i cases modernistes -->
+            <rect x="605" y="226" width="58" height="39" fill="var(--surface-container-low)" />
+            <polygon points="603,226 634,212 665,226" fill="var(--amber-gold)" />
+            <rect x="680" y="232" width="46" height="33" fill="var(--limestone-paper)" />
+            <polygon points="678,232 703,220 728,232" fill="var(--primary)" />
+
+            <!-- Fàbrica Llobet-Guri i Xemeneia industrial -->
+            <rect x="755" y="218" width="96" height="47" fill="var(--surface-container-low)" />
+            <polygon points="755,218 780,204 805,218 830,204 851,218" fill="var(--terracotta-soft)" />
+            <polygon points="866,265 871,158 881,158 886,265" fill="var(--primary)" />
+            <rect x="869" y="154" width="14" height="5" fill="var(--amber-gold)" />
+
+            <!-- Passeig Manuel Puigvert + arbres plàtans -->
+            <rect x="330" y="265" width="760" height="8" fill="var(--limestone-paper)" />
+            <polygon points="420,265 432,240 444,265" fill="var(--pine-green)" />
+            <polygon points="502,265 514,242 526,265" fill="var(--pine-green)" />
+            <polygon points="668,265 680,240 692,265" fill="var(--pine-green)" />
+            <polygon points="905,265 920,235 935,265" fill="var(--pine-green)" />
+            <polygon points="948,265 962,238 976,265" fill="var(--pine-green)" />
+          </g>
+
+          <!-- Platja daurada i Mar Mediterrani facetat -->
+          <polygon points="0,275 1120,273 1120,295 0,295" fill="var(--amber-gold)" opacity="0.65" />
+          <rect x="0" y="295" width="1120" height="85" fill="url(#seaFacet)" />
+          <polygon points="0,295 280,295 190,345 0,335" fill="var(--sea-turquoise)" opacity="0.55" />
+          <polygon points="280,295 620,295 480,352 190,345" fill="var(--navy-mid)" opacity="0.5" />
+          <polygon points="620,295 1120,295 920,355 480,352" fill="var(--sea-turquoise)" opacity="0.4" />
+          <polygon points="195,295 285,295 330,380 155,380" fill="url(#sunReflect)" />
+          <line x1="0" y1="295" x2="1120" y2="295" stroke="var(--limestone-paper)" stroke-width="2" opacity="0.7" />
+        </svg>
+
+        <div id="hero-thirds-grid" class="thirds-grid-overlay" aria-hidden="true"></div>
+
+        <div class="hero-caption-strip">
+          <span>ESTÈTICA: Calella_Llum_Calida · Low-Poly 3D (Blender + Draco 1,3 MB)</span>
+          <span>ENQUADRAMENT RECOMANAT: Regla dels terços · Far del Capaspre al terç esquerre</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- XIFRES CLAU (Riad Arch Metric Cards) -->
+    <section class="reveal-section" aria-label="Indicadors principals del dossier">
+      <div class="arch-grid">
+        <article class="arch-card is-featured">
+          <div class="arch-label">Patrimoni i Litoral</div>
+          <div class="arch-value">34</div>
+          <div class="arch-note">Localitzacions reals geoetiquetades</div>
+        </article>
+
+        <article class="arch-card">
+          <div class="arch-label">Disseny de Rutes</div>
+          <div class="arch-value">3</div>
+          <div class="arch-note">Circuits temàtics connectats</div>
+        </article>
+
+        <article class="arch-card">
+          <div class="arch-label">Interfície Adaptativa</div>
+          <div class="arch-value">4</div>
+          <div class="arch-note">Estats de minimapa + HUD instantani</div>
+        </article>
+
+        <article class="arch-card">
+          <div class="arch-label">Malla 3D Calella</div>
+          <div class="arch-value">2.900</div>
+          <div class="arch-note">Edificis low-poly · 1,3 MB GLB</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECCIÓ 1: ANÀLISI RDR2 + MAPA ESQUEUOMÒRFIC INTERACTIU -->
+    <section id="seccio-mapa" class="band-plaster reveal-section">
+      <div class="kicker-row">
+        <span>01 · Arquitectura Cartogràfica Esqueuomòrfica</span>
+        <span>Referència UX/UI: Red Dead Redemption 2 → Calella 3D</span>
+      </div>
+      <h2 class="section-title">El mapa de paper revela carrers, vitrines i reptes <em>només en apropar-s'hi</em></h2>
+      <p class="prose">
+        L'anàlisi de <em>Red Dead Redemption 2</em> (UOC, 2020; Life's Hectic, 2020; Prototypr, 2018) demostra que un mapa esqueuomòrfic de paper envellit redueix la fatiga visual quan aplica <strong>divulgació progressiva per zoom</strong>: a vista general només mostra l'orografia i les grans fites, mentre que la trama de carrers i les icones de botigues apareixen únicament en fer zoom. A Foto-Film Calella 3D apliquem aquests cinc mecanismes sobre les 34 fites reals del municipi.
+      </p>
+
+      <div class="pillars-grid">
+        <article class="pillar-card">
+          <div class="pillar-num">MECÀNICA 01</div>
+          <h3 class="pillar-title">Zoom progressiu jeràrquic</h3>
+          <p class="pillar-desc">Nivell general net amb relleu del Capaspre i costa; el zoom intermedi activa circuits i el detall revela carrers, codis IPA i botigues.</p>
+        </article>
+        <article class="pillar-card">
+          <div class="pillar-num">MECÀNICA 02</div>
+          <h3 class="pillar-title">Filtres per circuits i capes</h3>
+          <p class="pillar-desc">Commutadors directes per aïllar Nucli Antic, Modernisme i Litoral, o bé separar patrimoni oficial de les aportacions de Supabase.</p>
+        </article>
+        <article class="pillar-card">
+          <div class="pillar-num">MECÀNICA 03</div>
+          <h3 class="pillar-title">Marcadors personalitzats</h3>
+          <p class="pillar-desc">El jugador fixa punts propis d'hora daurada sobre el plànol durant l'exploració per tornar-hi amb un altre objectiu o llum.</p>
+        </article>
+        <article class="pillar-card">
+          <div class="pillar-num">MECÀNICA 04</div>
+          <h3 class="pillar-title">Drecera directa [M]</h3>
+          <p class="pillar-desc">Accés immediat amb una sola tecla sense travessar el menú de pausa ni submenús confusos com passa al menú <em>Story</em> de RDR2.</p>
+        </article>
+        <article class="pillar-card">
+          <div class="pillar-num">MECÀNICA 05</div>
+          <h3 class="pillar-title">Controls visibles (Wheeler &amp; Rawson)</h3>
+          <p class="pillar-desc">Principi de reconeixement abans que record: la fitxa lateral exposa sempre l'adreça, les coordenades, l'enquadrament i la tecla d'acció.</p>
+        </article>
+      </div>
+
+      <!-- Barra de control del Mapa Esqueuomòrfic -->
+      <div class="map-toolbar" role="region" aria-label="Controls del mapa esqueuomòrfic de Calella">
+        <div class="control-group">
+          <span class="control-label">Nivell de Zoom Progressiu</span>
+          <div class="button-row">
+            <button type="button" class="btn-chip is-active" id="zoom-btn-1" onclick="setMapZoom(1)">1 · Vista General</button>
+            <button type="button" class="btn-chip" id="zoom-btn-2" onclick="setMapZoom(2)">2 · Circuits i Fites</button>
+            <button type="button" class="btn-chip" id="zoom-btn-3" onclick="setMapZoom(3)">3 · Detall de Carrer</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Filtre de Circuit</span>
+          <div class="button-row">
+            <button type="button" class="btn-chip is-active" id="circuit-btn-all" onclick="setCircuitFilter('all')">Tots (34)</button>
+            <button type="button" class="btn-chip is-terracotta" id="circuit-btn-nucli" onclick="setCircuitFilter('nucli')">Nucli Antic (12)</button>
+            <button type="button" class="btn-chip" id="circuit-btn-modernisme" onclick="setCircuitFilter('modernisme')">Modernisme (13)</button>
+            <button type="button" class="btn-chip is-pine" id="circuit-btn-litoral" onclick="setCircuitFilter('litoral')">Litoral i Natura (9)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Capes i Marcadors</span>
+          <div class="button-row">
+            <button type="button" class="btn-chip is-active" id="layer-btn-supabase" onclick="toggleLayer('supabase')">Aportacions Supabase</button>
+            <button type="button" class="btn-chip" id="pin-mode-btn" onclick="togglePinMode()">+ Afegir marcador propi</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Espai del Mapa + Fitxa Diegètica Adjacent -->
+      <div class="map-workspace">
+        <div>
+          <div class="skeuo-map-frame">
+            <div class="map-overlay-hud-top">
+              <span class="map-pill-badge" id="map-zoom-readout">ZOOM 1 · VISTA ARTÍSTICA GENERAL (4 fites principals)</span>
+              <span class="map-pill-badge">ESC: 41.604°–41.627° N / 2.639°–2.670° E</span>
+            </div>
+
+            <!-- Mapa Esquemàtic Vectorial Fidel a Coordenades Reals de Calella -->
+            <svg id="calella-skeuo-map" class="skeuo-map-svg" viewBox="0 0 800 520" role="img" aria-label="Mapa esqueuomòrfic interactiu de Calella amb les 34 localitzacions reals i els 3 circuits" onclick="handleMapCanvasClick(event)">
+              <defs>
+                <linearGradient id="seaPaper" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="var(--tertiary-container)" />
+                  <stop offset="100%" stop-color="var(--navy-mid)" stop-opacity="0.35" />
+                </linearGradient>
+              </defs>
+
+              <g id="map-viewport-group">
+                <!-- Fons de paper càlid i relleu del Montnegre / Capaspre -->
+                <rect x="0" y="0" width="800" height="520" fill="var(--surface-container-low)" />
+
+                <!-- Corbes de nivell orogràfiques (Capaspre i Turons) -->
+                <path d="M 35,435 Q 115,355 245,385 T 310,450 L 35,470 Z" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1" stroke-dasharray="4 3" />
+                <path d="M 65,415 Q 130,375 215,395 T 240,435 Z" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="1" opacity="0.8" />
+                <path d="M 60,150 Q 170,55 315,95 T 435,165 Q 320,210 180,215 Z" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1" stroke-dasharray="5 4" />
+
+                <!-- Bosc del Parc Dalmau (18 ha, 1925) -->
+                <polygon points="445,195 540,188 552,248 455,252" fill="var(--pine-wash)" stroke="var(--positive)" stroke-width="1.2" />
+
+                <!-- Mar Mediterrani i Línia de Costa real aproximada (Platja de les Roques -> Garbí -> Platja Gran) -->
+                <path d="M 0,490 L 145,455 Q 205,432 250,412 Q 355,375 475,342 Q 615,305 800,262 L 800,520 L 0,520 Z" fill="url(#seaPaper)" />
+                <path d="M 0,484 L 145,449 Q 205,426 250,406 Q 355,369 475,336 Q 615,299 800,256" fill="none" stroke="var(--amber-gold)" stroke-width="6" opacity="0.55" />
+                <path d="M 0,490 L 145,455 Q 205,432 250,412 Q 355,375 475,342 Q 615,305 800,262" fill="none" stroke="var(--tertiary)" stroke-width="2" />
+
+                <!-- Etiquetes geogràfiques generals (visibles sempre) -->
+                <text x="115" y="425" font-family="var(--font-headline)" font-style="italic" font-size="16" fill="var(--on-surface-variant)">Capaspre</text>
+                <text x="480" y="218" font-family="var(--font-label)" font-size="10" fill="var(--positive)" font-weight="600">PARC DALMAU (18 ha)</text>
+                <text x="530" y="430" font-family="var(--font-headline)" font-style="italic" font-size="22" fill="var(--tertiary)" opacity="0.75">Mar Mediterrània</text>
+
+                <!-- Capa de carrers i via R1 (només visible a Zoom 2 i Zoom 3) -->
+                <g id="map-streets-layer" opacity="0">
+                  <!-- Via fèrria R1 paral·lela al litoral -->
+                  <path d="M 180,415 Q 355,358 495,322 Q 645,284 795,244" fill="none" stroke="var(--on-surface-variant)" stroke-width="2.5" stroke-dasharray="6 4" />
+                  <text x="645" y="276" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">VIA R1 · RAILPATH</text>
+
+                  <!-- Eixos principals del Nucli i Eixample (c. Sant Jaume, c. Església, c. Jovara, Pg. Puigvert) -->
+                  <line x1="255" y1="355" x2="720" y2="205" stroke="var(--outline)" stroke-width="2" opacity="0.7" />
+                  <line x1="395" y1="322" x2="700" y2="232" stroke="var(--outline)" stroke-width="1.6" opacity="0.65" />
+                  <line x1="415" y1="335" x2="665" y2="262" stroke="var(--outline)" stroke-width="1.4" opacity="0.6" />
+                  <line x1="510" y1="318" x2="660" y2="280" stroke="var(--amber-gold)" stroke-width="3" opacity="0.7" />
+
+                  <g id="map-street-names" opacity="0">
+                    <text x="455" y="272" transform="rotate(-17 455 272)" font-family="var(--font-label)" font-size="8.5" fill="var(--on-surface-variant)">C. DE SANT JAUME</text>
+                    <text x="505" y="294" transform="rotate(-17 505 294)" font-family="var(--font-label)" font-size="8.5" fill="var(--on-surface-variant)">C. DE L'ESGLÉSIA</text>
+                    <text x="540" y="314" transform="rotate(-16 540 314)" font-family="var(--font-label)" font-size="8.5" fill="var(--secondary)">PG. MANUEL PUIGVERT</text>
+                    <text x="405" y="346" font-family="var(--font-label)" font-size="8" fill="var(--on-surface-variant)">C. FRANCESC BARTRINA</text>
+                  </g>
+                </g>
+
+                <!-- Rutes dels 3 Circuits -->
+                <g id="map-circuits-layer">
+                  <!-- Circuit 1: Nucli Antic -->
+                  <path id="path-nucli" d="M 452,301 L 467,298 L 489,292 L 501,286 L 488,295 L 483,309 L 478,313 L 467,310 L 459,303 L 478,264 Z" fill="none" stroke="var(--data-1)" stroke-width="2.6" stroke-dasharray="6 3" opacity="0.85" />
+                  <!-- Circuit 2: Modernisme i Cultura -->
+                  <path id="path-modernisme" d="M 237,363 L 485,279 L 533,250 L 559,221 L 580,219 L 680,171 L 657,252 L 598,285 L 575,300 L 552,297 L 545,300 L 558,294 L 574,275" fill="none" stroke="var(--data-2)" stroke-width="2.6" stroke-dasharray="6 3" opacity="0.85" />
+                  <!-- Circuit 3: Litoral i Natura -->
+                  <path id="path-litoral" d="M 151,79 L 500,224 L 516,229 L 613,302 L 587,302 L 377,357 L 202,430 L 212,396 L 105,400" fill="none" stroke="var(--data-3)" stroke-width="2.6" stroke-dasharray="6 3" opacity="0.85" />
+                </g>
+
+                <!-- Capa de punts reals (renderitzats per JS) -->
+                <g id="map-markers-layer"></g>
+
+                <!-- Capa de punts comunitaris Supabase -->
+                <g id="map-supabase-layer"></g>
+
+                <!-- Capa de marcadors personalitzats de l'usuari -->
+                <g id="map-custom-pins-layer"></g>
+
+                <!-- Rosa dels vents esqueuomòrfica -->
+                <g transform="translate(738, 72)" aria-hidden="true">
+                  <circle cx="0" cy="0" r="24" fill="var(--limestone-paper)" stroke="var(--outline)" stroke-width="1.2" opacity="0.92" />
+                  <polygon points="0,-20 5,-4 0,-8 -5,-4" fill="var(--primary)" />
+                  <polygon points="0,20 5,4 0,8 -5,4" fill="var(--tertiary)" />
+                  <polygon points="-20,0 -4,-5 -8,0 -4,5" fill="var(--outline)" />
+                  <polygon points="20,0 4,-5 8,0 4,5" fill="var(--outline)" />
+                  <text x="0" y="-27" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--primary)">N</text>
+                </g>
+              </g>
+            </svg>
+
+            <div class="map-overlay-hud-bottom">
+              <div class="map-legend-chip">
+                <span><span class="legend-dot" style="background: var(--data-1);"></span>Nucli Antic (12)</span>
+                <span><span class="legend-dot" style="background: var(--data-2);"></span>Modernisme (13)</span>
+                <span><span class="legend-dot" style="background: var(--data-3);"></span>Litoral i Natura (9)</span>
+                <span><span class="legend-dot" style="background: var(--amber-glow);"></span>Supabase / Propis</span>
+              </div>
+              <div class="map-pill-badge">Esquema coordinat sense tessel·les ràster</div>
+            </div>
+          </div>
+
+          <div id="map-status-toast" class="status-toast" aria-live="polite"></div>
+        </div>
+
+        <!-- Fitxa Lateral Diegètica (Contigüitat espacial) -->
+        <aside class="inspector-card" aria-label="Fitxa del punt seleccionat">
+          <div class="kicker-row">
+            <span id="insp-circuit-badge">FITXA DIEGÈTICA · CIRCUIT</span>
+            <span id="insp-ipa-code">IPA-8425</span>
+          </div>
+          <h3 id="insp-title" class="subhead" style="margin-top: var(--space-xs); color: var(--on-surface);">Fàbrica Llobet-Guri (Seu Foto-Film)</h3>
+          <p id="insp-desc" class="prose-muted" style="font-size: 0.9375rem;">
+            Façana neoclàssica i xemeneia industrial al c. Sant Jaume. Acull les vitrines físiques de càmeres i objectius i el catàleg imprès inspirat en Wheeler, Rawson &amp; Co.
+          </p>
+
+          <div class="inspector-meta-grid">
+            <div>
+              <div class="meta-cell-label">Adreça / Zona</div>
+              <div id="insp-address" class="meta-cell-val">C. Sant Jaume, 139</div>
+            </div>
+            <div>
+              <div class="meta-cell-label">Estil / Època</div>
+              <div id="insp-style" class="meta-cell-val">Monumentalisme · s. XX</div>
+            </div>
+            <div>
+              <div class="meta-cell-label">Coordenades</div>
+              <div id="insp-coords" class="meta-cell-val">41.61761° N, 2.66137° E</div>
+            </div>
+            <div>
+              <div class="meta-cell-label">Llum recomanada</div>
+              <div id="insp-light" class="meta-cell-val">Hora daurada lateral (18:30)</div>
+            </div>
+          </div>
+
+          <!-- Simulador d'enquadrament fotogràfic (1:1, 3:2, 16:9) -->
+          <div class="framing-preview-box">
+            <div class="kicker-row" style="color: var(--amber-glow);">
+              <span>RECOMANACIÓ DE VISOR</span>
+              <span id="framing-ratio-label">RELACIÓ 3:2</span>
+            </div>
+            <div class="button-row" style="margin-top: var(--space-xs);">
+              <button type="button" class="btn-chip is-active" id="ratio-btn-32" onclick="setAspectRatio('3:2')">3:2 Clàssic</button>
+              <button type="button" class="btn-chip" id="ratio-btn-11" onclick="setAspectRatio('1:1')">1:1 Quadrat</button>
+              <button type="button" class="btn-chip" id="ratio-btn-169" onclick="setAspectRatio('16:9')">16:9 Panoràmic</button>
+            </div>
+            <div class="aspect-stage">
+              <div id="aspect-frame-preview" class="aspect-frame" style="width: 135px; height: 90px;">
+                <span id="aspect-frame-text">3:2 · Terços</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gestió de marcadors personalitzats -->
+          <div class="custom-pin-box">
+            <label for="custom-pin-name" class="control-label" style="display: block; margin-bottom: var(--space-xs); color: var(--on-primary-container);">
+              Nom del teu marcador personalitzat (desa en sessió)
+            </label>
+            <input id="custom-pin-name" type="text" class="text-input" maxlength="42" value="Contra-llum a les barques" />
+            <div class="button-row" style="margin-top: var(--space-sm);">
+              <button type="button" class="btn btn-primary" onclick="togglePinMode()">
+                <i data-lucide="map-pin" aria-hidden="true"></i>
+                <span id="pin-cta-text">Clica al mapa per fixar</span>
+              </button>
+              <button type="button" class="btn btn-secondary" onclick="clearCustomPins(this)">Netejar propis (<span id="custom-pin-count">0</span>)</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECCIÓ 2: FRICCIONS D'USABILITAT A EVITAR I MINIMAPA DE 4 ESTATS -->
+    <section class="reveal-section">
+      <div class="kicker-row">
+        <span>02 · Heurística d'Usabilitat (UOC 2020 &amp; UX Collective)</span>
+        <span>Laboratori de Minimapa i HUD sota Demanda</span>
+      </div>
+      <h2 class="section-title">Quatre friccions de <em>Red Dead Redemption 2</em> que Calella 3D elimina</h2>
+      <p class="prose">
+        L'avaluació heurística sobre RDR2 documenta com l'excés d'immersió mal resolta penalitza el jugador: retards al HUD expandit (#20), mode brúixola sense indicadors direccionals (#19), subtítols minúsculs (#21) i rutes de menú incoherents (#7–#12). Prova-ho comparant tots dos comportaments en directe.
+      </p>
+
+      <div class="hud-lab-grid">
+        <!-- Simulador de Visor + 4 estats de minimapa -->
+        <div class="panel-paper">
+          <div class="control-group" style="margin-bottom: var(--space-md);">
+            <span class="control-label">Mode de comportament a comparar</span>
+            <div class="button-row">
+              <button type="button" class="btn-chip is-active" id="hud-mode-calella" onclick="setHudProfile('calella')">Foto-Film Calella 3D (Optimitzat)</button>
+              <button type="button" class="btn-chip is-terracotta" id="hud-mode-rdr2" onclick="setHudProfile('rdr2')">RDR2 Original (Amb friccions)</button>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-bottom: var(--space-md);">
+            <span class="control-label">Els 4 estats del minimapa</span>
+            <div class="button-row">
+              <button type="button" class="btn-chip is-active" id="mm-btn-normal" onclick="setMinimapState('normal')">1 · Normal</button>
+              <button type="button" class="btn-chip" id="mm-btn-expanded" onclick="setMinimapState('expanded')">2 · Ampliat</button>
+              <button type="button" class="btn-chip" id="mm-btn-compass" onclick="setMinimapState('compass')">3 · Brúixola</button>
+              <button type="button" class="btn-chip" id="mm-btn-off" onclick="setMinimapState('off')">4 · Ocult</button>
+            </div>
+          </div>
+
+          <div class="button-row" style="margin-bottom: var(--space-md);">
+            <button type="button" class="btn btn-navy" onclick="triggerOnDemandHud()">
+              <i data-lucide="eye" aria-hidden="true"></i>
+              Sol·licitar HUD sota demanda (Fletxa Amunt)
+            </button>
+            <span id="hud-latency-badge" class="badge-amber">Latència HUD: 0 ms (instantani)</span>
+          </div>
+
+          <!-- Finestra simulada del joc -->
+          <div class="game-viewport-sim" aria-live="polite">
+            <div class="sim-top-row">
+              <div class="badge-amber" style="background: var(--scrim-navy); color: var(--amber-glow); border-color: var(--amber-gold);">
+                CAM · HORA DAURADA · PLATJA GRAN
+              </div>
+              <div id="on-demand-drawer" class="on-demand-drawer is-hidden">
+                <div id="drawer-primary-line">18:45 · Hora daurada (21 °C) · Circuit Litoral 4/9</div>
+                <div id="drawer-secondary-line" style="color: var(--amber-glow); margin-top: 2px;">Rellotge i llum disponibles a l'instant</div>
+              </div>
+            </div>
+
+            <div style="text-align: center; padding: var(--space-md) 0; opacity: 0.85;">
+              <div style="font-family: var(--font-label); font-size: var(--label-size); letter-spacing: 0.14em; color: var(--amber-glow);">
+                [ + ] PUNT D'ENFOCAMENT · CASETA DE TREURE BARQUES (1918)
+              </div>
+            </div>
+
+            <div class="sim-bottom-row">
+              <div id="minimap-widget" class="minimap-widget" role="status" aria-label="Minimapa simulat">
+                <span id="minimap-content" style="font-family: var(--font-label); font-size: var(--label-size); text-align: center; padding: 6px;">
+                  MAPA<br>NORMAL
+                </span>
+              </div>
+              <div id="sim-subtitle-strip" class="sim-subtitle-strip">
+                <strong>Guia de camp:</strong> Apropa't a la maquinària de 1918 i prova l'enquadrament 3:2 cap al Far del Capaspre.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Llista de les 4 friccions i solucions -->
+        <div class="friction-cards">
+          <article class="friction-item is-solved">
+            <div class="friction-tag">Fricció 01 · Retard al HUD expandit (UOC #20)</div>
+            <strong>Problema RDR2:</strong> Si tens una recompensa activa, el HUD sota demanda mostra primer la ubicació i obliga a esperar segons per veure l'hora o temperatura.
+            <div class="friction-fix">Solució Calella 3D: Lectura paral·lela instantània (0 ms) d'hora solar, progrés del circuit i fita activa sense cues seqüencials.</div>
+          </article>
+
+          <article class="friction-item is-solved">
+            <div class="friction-tag">Fricció 02 · Mode brúixola sense guies (UOC #19)</div>
+            <strong>Problema RDR2:</strong> En mode Brúixola o Ocult, el jugador queda cec davant esdeveniments o amenaces perquè no hi ha senyals direccionals.
+            <div class="friction-fix">Solució Calella 3D: L'anell de brúixola manté marques perifèriques subtils en daurat ambre cap a la següent fita fotogràfica.</div>
+          </article>
+
+          <article class="friction-item is-solved">
+            <div class="friction-tag">Fricció 03 · Textos i subtítols petits (UOC #21)</div>
+            <strong>Problema RDR2:</strong> Subtítols massa menuts per llegir des del sofà malgrat la banda semitransparent.
+            <div class="friction-fix">Solució Calella 3D: Cos mínim de 15–17 px, etiquetes mono ≥ 12 px i contrast WCAG AA ≥ 4.5:1 sobre fons blau marí profund.</div>
+          </article>
+
+          <article class="friction-item is-solved">
+            <div class="friction-tag">Fricció 04 · Saturació visual i menús niuats (UOC #7–12)</div>
+            <strong>Problema RDR2:</strong> Opcions essencials amagades (Desar/Carregar dins <em>Story</em>), animacions lentes i icones simultànies.
+            <div class="friction-fix">Solució Calella 3D: Tecla directa [M] al mapa, divulgació per zoom i transicions ràpides (≤ 220 ms) que respecten el ritme del fotògraf.</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓ 3: ELS 3 CIRCUITS I LES 34 LOCALITZACIONS REALS -->
+    <section class="band-plaster reveal-section">
+      <div class="kicker-row">
+        <span>03 · Inventari Patrimonial i Paisatgístic</span>
+        <span>34 Fites Reals · IPA Patrimoni + Coordenades Geogràfiques</span>
+      </div>
+      <h2 class="section-title">Tres circuits complementaris estructuren les <em>34 localitzacions</em> de Calella</h2>
+      <p class="prose">
+        En lloc de dispersar les 34 fites reals en una llista plana, el mapa esqueuomòrfic les agrupa en tres recorreguts fotogràfics amb identitat lumínica pròpia: pedra gòtica al Nucli Antic, façanes noucentistes i fàbriques al circuit de Modernisme, i penya-segats i pinedes al Litoral.
+      </p>
+
+      <!-- Gràfic visual de distribució per circuits i èpoques (SVG net amb etiquetes directes) -->
+      <div class="chart-panel">
+        <div class="kicker-row" style="margin-bottom: var(--space-md);">
+          <span>DISTRIBUCIÓ DE LES 34 LOCALITZACIONS PER CIRCUIT I ÈPOCA PRINCIPAL</span>
+          <span>TOTAL VERIFICAT: 34 PUNTUARIS</span>
+        </div>
+        <svg viewBox="0 0 820 175" style="width: 100%; height: auto; display: block;" role="img" aria-label="Gràfic de barres horitzontals amb les 34 localitzacions repartides en 12 del Nucli Antic, 13 de Modernisme i Cultura i 9 de Litoral i Natura">
+          <!-- Fila 1 -->
+          <text x="0" y="34" font-family="var(--font-body)" font-weight="600" font-size="14" fill="var(--on-surface)">Circuit 1 · Nucli Antic</text>
+          <text x="0" y="50" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Gòtic, Barroc i Obra Popular (s. XIV–XIX)</text>
+          <rect x="275" y="18" width="320" height="28" rx="4" fill="var(--data-1)" />
+          <text x="607" y="37" font-family="var(--font-label)" font-weight="600" font-size="14" fill="var(--data-1)">12 fites (35,3%)</text>
+
+          <!-- Fila 2 -->
+          <text x="0" y="88" font-family="var(--font-body)" font-weight="600" font-size="14" fill="var(--on-surface)">Circuit 2 · Modernisme i Cultura</text>
+          <text x="0" y="104" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Modernisme, Noucentisme i Industrial (s. XIX–XX)</text>
+          <rect x="275" y="72" width="347" height="28" rx="4" fill="var(--data-2)" />
+          <text x="634" y="91" font-family="var(--font-label)" font-weight="600" font-size="14" fill="var(--data-2)">13 fites (38,2%)</text>
+
+          <!-- Fila 3 -->
+          <text x="0" y="142" font-family="var(--font-body)" font-weight="600" font-size="14" fill="var(--on-surface)">Circuit 3 · Litoral i Natura</text>
+          <text x="0" y="158" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Capaspre, Platges, Passeig i Parc Dalmau</text>
+          <rect x="275" y="126" width="240" height="28" rx="4" fill="var(--data-3)" />
+          <text x="527" y="145" font-family="var(--font-label)" font-weight="600" font-size="14" fill="var(--data-3)">9 fites (26,5%)</text>
+        </svg>
+      </div>
+
+      <!-- Cerca i filtre del catàleg -->
+      <div class="map-toolbar">
+        <div class="control-group" style="flex: 1; min-width: 220px;">
+          <label for="catalog-search" class="control-label">Cercar monument, carrer o codi IPA</label>
+          <input id="catalog-search" type="search" class="text-input" placeholder="Ex: Far, IPA-8425, Bartrina…" oninput="filterCatalog()" />
+        </div>
+        <div class="control-group">
+          <span class="control-label">Circuit del catàleg</span>
+          <div class="button-row">
+            <button type="button" class="btn-chip is-active" id="cat-btn-all" onclick="setCatalogCircuit('all')">Tots (34)</button>
+            <button type="button" class="btn-chip is-terracotta" id="cat-btn-nucli" onclick="setCatalogCircuit('nucli')">Nucli Antic</button>
+            <button type="button" class="btn-chip" id="cat-btn-modernisme" onclick="setCatalogCircuit('modernisme')">Modernisme</button>
+            <button type="button" class="btn-chip is-pine" id="cat-btn-litoral" onclick="setCatalogCircuit('litoral')">Litoral i Natura</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="catalog-grid" class="locations-grid"></div>
+    </section>
+
+    <!-- SECCIÓ 4: ARQUITECTURA 3D, SUPABASE I ATRIBUCIÓ LEGAL -->
+    <section class="reveal-section">
+      <div class="kicker-row">
+        <span>04 · Infraestructura Tècnica i Drets Cartogràfics</span>
+        <span>Blender Headless · Supabase · ODbL / INSPIRE / CC BY 4.0</span>
+      </div>
+      <h2 class="section-title">Comunitat <em>Supabase</em>, malla 3D i compliment estricte d'atribució legal</h2>
+      <p class="prose">
+        El nivell 3D generat a la branca tècnica (<code>calella_base.glb</code>, 1,3 MB comprimit amb Draco i ~290.000 triangles en blocs d'1.250 m per al <em>frustum culling</em>) combina geometria d'edificis i línia de costa reals amb una capa comunitària de Supabase per compartir punts fotogràfics. Cada font cartogràfica exigeix una fórmula d'atribució explícita dins la pantalla de crèdits i al peu del mapa.
+      </p>
+
+      <div class="data-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Font / Capa de Dades</th>
+              <th>Funció a Foto-Film Calella 3D</th>
+              <th>Especificació Tècnica</th>
+              <th>Llicència i Atribució Obligatòria</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>OpenStreetMap (OSM)</strong></td>
+              <td>Traçat de carrers, vores de platja, via R1 (<code>railPath</code>) i empremtes d'edificis base.</td>
+              <td>Extracció <code>calella_osm.osm</code> + farciment procedural fins a ~2.900 edificis.</td>
+              <td><strong>ODbL</strong> · Menció visible obligatòria: <em>Data © OpenStreetMap contributors</em>. Share-Alike per a bases derivades.</td>
+            </tr>
+            <tr>
+              <td><strong>Catastro (INSPIRE)</strong></td>
+              <td>Parcel·lari urbà, adreces exactes i altures volumètriques per a l'escena 3D.</td>
+              <td>Conjunts <code>CP</code> (Parcel·la), <code>AD</code> (Adreces) i <code>BU</code> (Edificis) via WMS/WFS <code>spadgcwms.aspx</code>.</td>
+              <td><strong>Directiva INSPIRE / DG Catastro</strong> · Reutilització subjecta a la llicència d'accés i ús oficial del Catastro.</td>
+            </tr>
+            <tr>
+              <td><strong>ICGC (Catalunya)</strong></td>
+              <td>Substitució futura del relleu procedural pel model digital real del Capaspre i ortofoto.</td>
+              <td>LiDAR Territorial v3.1 (2021–2023) en fulls 1×1 km, densitat ≥ 8 punts/m² (65% &gt; 10 punts/m²).</td>
+              <td><strong>CC BY 4.0</strong> · Atribució obligatòria a l'Institut Cartogràfic i Geològic de Catalunya i Mapes de Patrimoni (DIBA).</td>
+            </tr>
+            <tr>
+              <td><strong>IGN / CNIG (PNOA)</strong></td>
+              <td>Ortoimatge aèria de contrast (25 cm/px) i MDT de suport comarcal.</td>
+              <td>Cobertures PNOA i MDT02/MDT05 (Orden FOM/2807/2015).</td>
+              <td><strong>CC BY 4.0</strong> · Menció: <em>© Instituto Geográfico Nacional</em> i <em>PNOA cedido por © IGN</em>.</td>
+            </tr>
+            <tr>
+              <td><strong>Supabase (Comunitat)</strong></td>
+              <td>Aportacions de jugadors: nous racons d'hora daurada, puntuacions i marcadors compartits.</td>
+              <td>Sincronització JSON lleugera sense emmagatzematge de binaris pesants al client.</td>
+              <td>Dades comunitàries obertes amb moderació de coordenades dins el terme de Calella.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ornament-rule" aria-hidden="true">&#9670; Fonts i Crèdits del Dossier &#9670;</div>
+      <p class="prose-muted" style="font-size: 0.875rem; max-width: 85ch;">
+        <strong>Fonts integrades:</strong> Anàlisi heurística i proves d'usabilitat de <em>Red Dead Redemption 2</em> (Treball de Fi de Grau UOC, 2020; Prototypr, 2018; UX Collective, 2021 i 2024; Life's Hectic, 2020; Interface In Game, 2022; Wheeler, Rawson &amp; Co.); Inventari de 34 localitzacions de Calella (Viquipèdia IPA Patrimoni, Mapes de Patrimoni Cultural Diputació de Barcelona / ICGC, Wikimedia Commons); Especificacions tècniques de nivell low-poly <code>calella_base.glb</code> (PR #4 fesfotosacalella); OpenStreetMap ODbL; Catastro INSPIRE; ICGC LiDAR Territorial v3.1 i IGN Orden FOM/2807/2015; Regles de composició fotogràfica (regla dels terços i relacions 1:1, 3:2, 16:9).
+      </p>
+    </section>
+
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    // Dataset complet de les 34 localitzacions reals de Calella (coordenades i codis IPA reals de les fonts)
+    const LOCATIONS = [
+      // CIRCUIT 1: NUCLI ANTIC (12)
+      { id: 'loc-01', circuit: 'nucli', name: `Església de Santa Maria i Sant Nicolau`, address: `Pl. de l'Església, 25`, style: `Neoclàssic-barroc · s. XVI–XVIII`, ipa: `IPA-8434`, lat: 41.61375, lng: 2.65833, anchor: true, ratio: `3:2`, light: `Sol ras sobre el campanar octogonal (18:20)`, desc: `Portada renaixentista dels Apòstols i campanar octogonal visible com a gran fita vertical en vista general.` },
+      { id: 'loc-02', circuit: 'nucli', name: `Can Salvador de la Plaça (Biblioteca)`, address: `Pl. de l'Ajuntament, 30`, style: `Gòtic tardà · s. XVI`, ipa: `IPA-8437`, lat: 41.61335, lng: 2.65762, anchor: false, ratio: `3:2`, light: `Llum càlida reflectida a la plaça (17:45)`, desc: `Antiga casa senyorial (Can Sivilla) amb finestrals gòtics al cor de la Plaça de l'Ajuntament.` },
+      { id: 'loc-03', circuit: 'nucli', name: `Can Galceran (Can Giol)`, address: `Pl. de l'Ajuntament, 16`, style: `Gòtic tardà · s. XVI–XVII`, ipa: `IPA-8448`, lat: 41.61328, lng: 2.65675, anchor: false, ratio: `1:1`, light: `Ombres suaus sota el ràfec (18:10)`, desc: `Edifici històric tancant el flanc oest de la plaça major, ideal per a simetries en format 1:1.` },
+      { id: 'loc-04', circuit: 'nucli', name: `Can Basart`, address: `Pl. de l'Ajuntament, 5-6`, style: `Obra popular · s. XIX`, ipa: `IPA-8438`, lat: 41.61320, lng: 2.65728, anchor: false, ratio: `3:2`, light: `Tarda daurada frontal (18:00)`, desc: `Façana popular decimonònica que dialoga amb l'arquitectura gòtica de la plaça.` },
+      { id: 'loc-05', circuit: 'nucli', name: `Hostal Vell (Can Saleta / Ajuntament Vell)`, address: `C. Sant Jaume, 225`, style: `Obra popular · s. XVIII`, ipa: `IPA-32988`, lat: 41.61532, lng: 2.65785, anchor: false, ratio: `3:2`, light: `Lateral des de c. Sant Jaume (18:30)`, desc: `Antic hostal de camí ral amb pedra vista i portal adovellat.` },
+      { id: 'loc-06', circuit: 'nucli', name: `Can Bartrina`, address: `C. Francesc Bartrina, 18-20`, style: `Gòtic · s. XIV`, ipa: `IPA-8442`, lat: 41.61266, lng: 2.65807, anchor: false, ratio: `1:1`, light: `Llum filtrada en carrer estret (17:30)`, desc: `Casal medieval amb obertures gòtiques conservades al traçat més antic de Calella.` },
+      { id: 'loc-07', circuit: 'nucli', name: `Capella de Sant Elm (Sant Quirze i Santa Julita)`, address: `C. Francesc Bartrina, 18`, style: `Gòtic-Renaixement · s. XV`, ipa: `IPA-8441`, lat: 41.61258, lng: 2.65813, anchor: false, ratio: `1:1`, light: `Detall d'espadanya en hora daurada (18:15)`, desc: `Petita capella marinera annexa a Can Bartrina, ideal per a primers plans de detall.` },
+      { id: 'loc-08', circuit: 'nucli', name: `Can Rodona`, address: `C. Francesc Bartrina, 44`, style: `Gòtic tardà · s. XVI`, ipa: `IPA-8439`, lat: 41.61318, lng: 2.65775, anchor: false, ratio: `3:2`, light: `Rasant des de la cantonada (18:05)`, desc: `Habitatge històric amb llindes treballades i volumetria compacta low-poly.` },
+      { id: 'loc-09', circuit: 'nucli', name: `Finestral gòtic de Can Llort`, address: `C. Francesc Bartrina, 21`, style: `Gòtic tardà · s. XIV`, ipa: `IPA-8440`, lat: 41.61263, lng: 2.65798, anchor: false, ratio: `1:1`, light: `Textura de pedra amb sol baix (17:50)`, desc: `Element singular esculpit sobre la façana enfront de la Capella de Sant Elm.` },
+      { id: 'loc-10', circuit: 'nucli', name: `Museu-Arxiu Municipal Josep M. Codina i Bagué`, address: `C. de les Escoles Pies, 36`, style: `Obra popular · s. XVII`, ipa: `IPA-8444`, lat: 41.61281, lng: 2.65732, anchor: false, ratio: `3:2`, light: `Hora daurada suau al pati (18:25)`, desc: `Antic casal Can Liró que custodia també la històrica Farmàcia Barri modernista (1919).` },
+      { id: 'loc-11', circuit: 'nucli', name: `Can Mainegre (Can Garriga)`, address: `C. Bruguera, 2 / c. Raval, 8`, style: `Obra popular · s. XVI–XVII`, ipa: `IPA-36195`, lat: 41.61408, lng: 2.65887, anchor: false, ratio: `3:2`, light: `Cantonada il·luminada de tarda (18:15)`, desc: `Fita de transició entre el nucli medieval i els primers eixamples comercials.` },
+      { id: 'loc-12', circuit: 'nucli', name: `Capelleta neogòtica de Can Quadras`, address: `C. Romaní, 26 / c. Església, 20`, style: `Modernisme / Neogòtic · s. XIX`, ipa: `IPA-8427`, lat: 41.61339, lng: 2.65825, anchor: false, ratio: `1:1`, light: `Detall en alçada (18:00)`, desc: `Fornícula ornamental de cantonada que convida a jugar amb la regla dels terços vertical.` },
+
+      // CIRCUIT 2: MODERNISME I CULTURA (13)
+      { id: 'loc-13', circuit: 'modernisme', name: `Fàbrica Llobet-Guri (Seu Foto-Film)`, address: `C. Sant Jaume, 139`, style: `Monumentalisme · Eusebi Bona (s. XX)`, ipa: `IPA-8425`, lat: 41.61761, lng: 2.66137, anchor: true, ratio: `16:9`, light: `Façana daurada i xemeneia a contrallum (18:35)`, desc: `Gran complex tèxtil reconvertit en espai cultural. Alberga les vitrines de càmeres i el catàleg Foto-Film.` },
+      { id: 'loc-14', circuit: 'modernisme', name: `Mercat Municipal de Sant Jaume`, address: `Plaça del Rei`, style: `Noucentisme · s. XX`, ipa: `IPA-8421`, lat: 41.61610, lng: 2.66021, anchor: false, ratio: `3:2`, light: `Torre d'aigua retallada sobre cel ambre (18:40)`, desc: `Arquitectura noucentista amb la característica torre d'aigua adjacent, fita visible a mitja distància.` },
+      { id: 'loc-15', circuit: 'modernisme', name: `Antiga Biblioteca Costa i Fornaguera`, address: `C. Sant Jaume, 151`, style: `Noucentisme · s. XX`, ipa: `IPA-8445`, lat: 41.61771, lng: 2.66225, anchor: false, ratio: `3:2`, light: `Porxo amb ombres allargades (18:20)`, desc: `Antic grup escolar i biblioteca pública al costat de la Llobet-Guri.` },
+      { id: 'loc-16', circuit: 'modernisme', name: `Escorxador Municipal i Torre de l'Aigua`, address: `Rierany d'en Valldenguli`, style: `Noucentisme · Jeroni Martorell (1927)`, ipa: `IPA-8447`, lat: 41.60985, lng: 2.64750, anchor: false, ratio: `16:9`, light: `Llum lateral càlida de ponent (18:45)`, desc: `Conjunt noucentista de Jeroni Martorell al sector sud-oest cap al Capaspre.` },
+      { id: 'loc-17', circuit: 'modernisme', name: `Teatre de l'Orfeó Calellenc`, address: `C. Església, 249 / c. Indústria`, style: `Eclecticisme · s. XIX–XX`, ipa: `IPA-8431`, lat: 41.61593, lng: 2.66560, anchor: false, ratio: `3:2`, light: `Façana de tarda a llevant (17:55)`, desc: `Equipament escènic històric que marca l'extrem est del circuit cultural.` },
+      { id: 'loc-18', circuit: 'modernisme', name: `Convent i Escola Companyia de Maria`, address: `C. Sant Pere, 12`, style: `Historicisme · s. XIX`, ipa: `IPA-8423`, lat: 41.61678, lng: 2.66194, anchor: false, ratio: `3:2`, light: `Rasant sobre totxo i pedra (18:10)`, desc: `Gran conjunt escolar historicista amb ritme regular d'obertures.` },
+      { id: 'loc-19', circuit: 'modernisme', name: `Convent de Sant Agustí`, address: `C. Balmes, 152`, style: `Barroc · s. XVIII`, ipa: `IPA-8426`, lat: 41.62036, lng: 2.66657, anchor: false, ratio: `3:2`, light: `Últims raigs al sector nord-est (18:50)`, desc: `Conjunt barroc a la zona alta de llevant que tanca l'eix urbà interior.` },
+      { id: 'loc-20', circuit: 'modernisme', name: `Can Lluís Macaya (La Torre)`, address: `C. Anselm Clavé, 93-96`, style: `Modernisme · s. XX`, ipa: `IPA-8428`, lat: 41.61333, lng: 2.66205, anchor: false, ratio: `1:1`, light: `Torreó il·luminat des del passeig (18:30)`, desc: `Torre modernista emblemàtica a tocar de la façana marítima.` },
+      { id: 'loc-21', circuit: 'modernisme', name: `Els Filipinos`, address: `C. Jovara, 166 / Anselm Clavé, 86`, style: `Modernisme · s. XX`, ipa: `IPA-8433`, lat: 41.61351, lng: 2.66103, anchor: false, ratio: `3:2`, light: `Balcons i ceràmica en hora daurada (18:20)`, desc: `Edifici modernista ric en detalls ornamentals per a captures de mig pla.` },
+      { id: 'loc-22', circuit: 'modernisme', name: `Cal Menuts`, address: `C. Jovara, 156 / Anselm Clavé, 81`, style: `Modernisme · finals s. XIX`, ipa: `IPA-38463`, lat: 41.61334, lng: 2.66073, anchor: false, ratio: `1:1`, light: `Contrast blau-terracota a la cantonada (18:15)`, desc: `Xamfrà modernista en diàleg directe amb Els Filipinos.` },
+      { id: 'loc-23', circuit: 'modernisme', name: `Habitatge c. Sant Josep, 16 (Jovara, 175)`, address: `C. Sant Josep, 16`, style: `Modernisme · 1900`, ipa: `IPA-8432`, lat: 41.61364, lng: 2.66129, anchor: false, ratio: `1:1`, light: `Reflex daurat en persianes (18:10)`, desc: `Façana de 1900 representativa de les textures de finestres i persianes del model 3D.` },
+      { id: 'loc-24', circuit: 'modernisme', name: `Ca l'Aleix Serra`, address: `C. Església, 139`, style: `Modernisme · finals s. XIX`, ipa: `IPA-38464`, lat: 41.61470, lng: 2.66208, anchor: false, ratio: `3:2`, light: `Carrer comercial amb llum calenta (18:25)`, desc: `Casa modernista al tram central del carrer de l'Església.` },
+      { id: 'loc-25', circuit: 'modernisme', name: `Casa Marré i Can Dalmau`, address: `C. Raval, 19 / c. Sant Pere, 1-15`, style: `Noucentisme · 1920–1942`, ipa: `IPA-52651`, lat: 41.61451, lng: 2.65825, anchor: false, ratio: `3:2`, light: `Hora daurada suau sobre estuc (18:05)`, desc: `Mostres destacades de l'arquitectura noucentista residencial calellenca.` },
+
+      // CIRCUIT 3: LITORAL I NATURA (9)
+      { id: 'loc-26', circuit: 'litoral', name: `Far de Calella (Far del Capaspre)`, address: `Cim del Capaspre (~50 m)`, style: `Obra popular · 1859`, ipa: `IPA-8420`, lat: 41.60807, lng: 2.64642, anchor: true, ratio: `16:9`, light: `Posta i feix ambre sobre el penya-segat (18:55)`, desc: `Símbol de 1859 amb lent Fresnel de tercer ordre i la millor panoràmica de l'hora daurada sobre el mar.` },
+      { id: 'loc-27', circuit: 'litoral', name: `Les Torretes (Torres de la Patona)`, address: `Cim del Capaspre`, style: `Telegrafia òptica · s. XIX`, ipa: `IPA-8446`, lat: 41.60783, lng: 2.64181, anchor: false, ratio: `16:9`, light: `Silueta retallada contra el sol ponent (19:00)`, desc: `Dues torres històriques de telegrafia òptica de les Guerres Carlines sobre el turó.` },
+      { id: 'loc-28', circuit: 'litoral', name: `Platja de les Roques (Cales del Far)`, address: `Sud de Calella (sota el Far)`, style: `Entorn litoral rocós`, ipa: `NAT-ROQ`, lat: 41.60620, lng: 2.64600, anchor: false, ratio: `16:9`, light: `Reflex daurat en cales turqueses (18:45)`, desc: `Successió de cales (Rocapins, la Vinyeta, Cala d'en Pere, Roca Grossa) sota el penya-segat.` },
+      { id: 'loc-29', circuit: 'litoral', name: `Platja de Garbí i Passeig de les Roques`, address: `Façana marítima sud`, style: `Platja urbana i passeig`, ipa: `NAT-GAR`, lat: 41.61020, lng: 2.65350, anchor: false, ratio: `16:9`, light: `Horitzó net amb línia R1 (18:40)`, desc: `Ampla franja sorrenca amb llum oberta de tarda i vista directa cap al Capaspre.` },
+      { id: 'loc-30', circuit: 'litoral', name: `Platja Gran i Caseta de treure barques`, address: `Pg. Manuel Puigvert (Centre litoral)`, style: `Patrimoni mariner · 1918`, ipa: `IPA-53798`, lat: 41.61320, lng: 2.66366, anchor: false, ratio: `3:2`, light: `Reflex càlid sobre la sorra i l'edifici (18:35)`, desc: `Quasi 1,5 km de platja i la històrica caseta amb maquinària de 1918 per avarar barques.` },
+      { id: 'loc-31', circuit: 'litoral', name: `Passeig de Mar Manuel Puigvert i Balaustrada`, address: `Pg. de Mar`, style: `Noucentisme · Jeroni Martorell`, ipa: `IPA-8430`, lat: 41.61319, lng: 2.66256, anchor: false, ratio: `16:9`, light: `Llum filtrada entre plàtans centenaris (18:30)`, desc: `Passeig noucentista amb balaustrada, fanals càlids i plàtans paral·lels a la via R1.` },
+      { id: 'loc-32', circuit: 'litoral', name: `Parc Dalmau`, address: `C. Sant Jaume, 269 / Av. del Parc`, style: `Noucentisme · 1925 (18 ha)`, ipa: `IPA-52652`, lat: 41.61746, lng: 2.65880, anchor: true, ratio: `3:2`, light: `Raigs oblics entre pins mediterranis (18:20)`, desc: `Pulmó verd de 18 hectàrees que connecta la ciutat amb els turons del Montnegre.` },
+      { id: 'loc-33', circuit: 'litoral', name: `Refugi antiaeri del Parc Dalmau`, address: `Parc Dalmau`, style: `Patrimoni Guerra Civil`, ipa: `IPA-40519`, lat: 41.61718, lng: 2.65948, anchor: false, ratio: `1:1`, light: `Contrast ombra-llum a la bocana (17:45)`, desc: `Galeria soterrada històrica integrada dins el recorregut boscós del parc.` },
+      { id: 'loc-34', circuit: 'litoral', name: `Mas Salvador de Capaspre`, address: `Ctra. d'Hortsavinyà`, style: `Masia gòtica · s. XVI`, ipa: `IPA-8443`, lat: 41.62540, lng: 2.64378, anchor: false, ratio: `3:2`, light: `Silueta rural cap al Montnegre (18:50)`, desc: `Masia històrica al nord-oest, porta natural cap als senders interiors del terme.` }
+    ];
+
+    // Aportacions comunitàries de Supabase (exemples realistes de capa comunitària)
+    const SUPABASE_SPOTS = [
+      { id: 'sup-1', name: `Enquadrament 16:9 del tren R1 per Puigvert`, author: `@marta_maresme`, lat: 41.6126, lng: 2.6608, likes: 42, note: `Pas del tren de les 18:42 entre els plàtans i la balaustrada.` },
+      { id: 'sup-2', name: `Contrallum del Far des de Cala d'en Pere`, author: `@jordi_35mm`, lat: 41.6068, lng: 2.6476, likes: 67, note: `Disparar a ras d'aigua amb lent 35mm per capturar el penya-segat.` },
+      { id: 'sup-3', name: `Simetria de la xemeneia Llobet-Guri`, author: `@foto_calella`, lat: 41.6172, lng: 2.6620, likes: 29, note: `Format 1:1 des del pati interior amb sol baix sobre el totxo.` }
+    ];
+
+    // Estat de l'aplicació (persistit via notebookAppApi)
+    let appState = {
+      zoomLevel: 1,
+      circuitFilter: 'all',
+      showSupabase: true,
+      selectedLocId: 'loc-13',
+      aspectRatio: '3:2',
+      customPins: [],
+      hudProfile: 'calella',
+      minimapState: 'normal',
+      heroThirds: false
+    };
+
+    let pinPlacementMode = false;
+    let hudDelayTimer = null;
+    let hudHideTimer = null;
+
+    // Projecció lineal fidel de lat/lng de Calella a SVG 800x520
+    function projectCoord(lat, lng) {
+      const lngMin = 2.639;
+      const lngMax = 2.670;
+      const latMin = 41.604;
+      const latMax = 41.627;
+      const x = 40 + ((lng - lngMin) / (lngMax - lngMin)) * 720;
+      const y = 470 - ((lat - latMin) / (latMax - latMin)) * 420;
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+    }
+
+    function circuitColorVar(circuit) {
+      if (circuit === 'nucli') return 'var(--data-1)';
+      if (circuit === 'modernisme') return 'var(--data-2)';
+      return 'var(--data-3)';
+    }
+
+    function circuitLabel(circuit) {
+      if (circuit === 'nucli') return 'Nucli Antic';
+      if (circuit === 'modernisme') return 'Modernisme i Cultura';
+      return 'Litoral i Natura';
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Falla silenciosa segura fora del host
+        }
+      }
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleHeroThirds() {
+      appState.heroThirds = !appState.heroThirds;
+      applyHeroThirds();
+      persistState();
+    }
+
+    function applyHeroThirds() {
+      const overlay = document.getElementById('hero-thirds-grid');
+      const label = document.getElementById('hero-thirds-btn-label');
+      if (overlay) overlay.classList.toggle('is-visible', appState.heroThirds);
+      if (label) label.textContent = appState.heroThirds ? 'Ocultar reticle de terços' : 'Activar reticle de terços (3:2)';
+    }
+
+    function setMapZoom(level) {
+      appState.zoomLevel = level;
+      applyMapZoomUI();
+      renderMapMarkers();
+      persistState();
+    }
+
+    function applyMapZoomUI() {
+      [1, 2, 3].forEach(z => {
+        const btn = document.getElementById(`zoom-btn-${z}`);
+        if (btn) btn.classList.toggle('is-active', appState.zoomLevel === z);
+      });
+
+      const streets = document.getElementById('map-streets-layer');
+      const streetNames = document.getElementById('map-street-names');
+      const readout = document.getElementById('map-zoom-readout');
+      const svg = document.getElementById('calella-skeuo-map');
+
+      if (streets) streets.setAttribute('opacity', appState.zoomLevel >= 2 ? '1' : '0');
+      if (streetNames) streetNames.setAttribute('opacity', appState.zoomLevel === 3 ? '1' : '0');
+
+      if (svg) {
+        if (appState.zoomLevel === 1) {
+          svg.setAttribute('viewBox', '0 0 800 520');
+        } else if (appState.zoomLevel === 2) {
+          svg.setAttribute('viewBox', '65 55 675 435');
+        } else {
+          // Centra lleugerament sobre la fita seleccionada o el nucli
+          const loc = LOCATIONS.find(l => l.id === appState.selectedLocId);
+          if (loc) {
+            const pt = projectCoord(loc.lat, loc.lng);
+            const vx = Math.max(0, Math.min(410, pt.x - 195));
+            const vy = Math.max(0, Math.min(265, pt.y - 127));
+            svg.setAttribute('viewBox', `${vx.toFixed(0)} ${vy.toFixed(0)} 390 255`);
+          } else {
+            svg.setAttribute('viewBox', '290 165 390 255');
+          }
+        }
+      }
+
+      if (readout) {
+        if (appState.zoomLevel === 1) {
+          readout.textContent = `ZOOM 1 · VISTA ARTÍSTICA GENERAL (4 fites principals)`;
+        } else if (appState.zoomLevel === 2) {
+          readout.textContent = `ZOOM 2 · CIRCUITS, CARRERS PRINCIPALS I 34 FITES`;
+        } else {
+          readout.textContent = `ZOOM 3 · DETALL DE CARRER, CODIS IPA I ENQUADRAMENTS`;
+        }
+      }
+    }
+
+    function setCircuitFilter(circuit) {
+      appState.circuitFilter = circuit;
+      ['all', 'nucli', 'modernisme', 'litoral'].forEach(c => {
+        const btn = document.getElementById(`circuit-btn-${c}`);
+        if (btn) btn.classList.toggle('is-active', circuit === c);
+      });
+
+      // Ressaltar traçat de circuit
+      const paths = {
+        nucli: document.getElementById('path-nucli'),
+        modernisme: document.getElementById('path-modernisme'),
+        litoral: document.getElementById('path-litoral')
+      };
+      Object.keys(paths).forEach(k => {
+        if (!paths[k]) return;
+        const visible = circuit === 'all' || circuit === k;
+        paths[k].setAttribute('opacity', visible ? '0.9' : '0.15');
+        paths[k].setAttribute('stroke-width', circuit === k ? '3.5' : '2.4');
+      });
+
+      renderMapMarkers();
+      persistState();
+    }
+
+    function toggleLayer(layerName) {
+      if (layerName === 'supabase') {
+        appState.showSupabase = !appState.showSupabase;
+        const btn = document.getElementById('layer-btn-supabase');
+        if (btn) btn.classList.toggle('is-active', appState.showSupabase);
+        renderMapMarkers();
+        persistState();
+      }
+    }
+
+    function renderMapMarkers() {
+      const layer = document.getElementById('map-markers-layer');
+      const supLayer = document.getElementById('map-supabase-layer');
+      const customLayer = document.getElementById('map-custom-pins-layer');
+      if (!layer || !supLayer || !customLayer) return;
+
+      layer.innerHTML = '';
+      supLayer.innerHTML = '';
+      customLayer.innerHTML = '';
+
+      const ns = 'http://www.w3.org/2000/svg';
+
+      // 1. Punts reals de Calella segons el nivell de zoom progressiu
+      const visibleLocs = LOCATIONS.filter(loc => {
+        const matchCircuit = appState.circuitFilter === 'all' || loc.circuit === appState.circuitFilter;
+        if (!matchCircuit) return false;
+        if (appState.zoomLevel === 1) return loc.anchor || loc.id === appState.selectedLocId;
+        return true;
+      });
+
+      visibleLocs.forEach(loc => {
+        const pt = projectCoord(loc.lat, loc.lng);
+        const isSel = loc.id === appState.selectedLocId;
+        const g = document.createElementNS(ns, 'g');
+        g.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+        g.setAttribute('style', 'cursor: pointer;');
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('role', 'button');
+        g.setAttribute('aria-label', `${loc.name} (${circuitLabel(loc.circuit)})`);
+
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectLocation(loc.id, false);
+        });
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectLocation(loc.id, false);
+          }
+        });
+
+        if (isSel) {
+          const halo = document.createElementNS(ns, 'circle');
+          halo.setAttribute('r', appState.zoomLevel === 3 ? '9' : '13');
+          halo.setAttribute('fill', 'var(--amber-glow)');
+          halo.setAttribute('opacity', '0.45');
+          g.appendChild(halo);
+        }
+
+        const dot = document.createElementNS(ns, 'circle');
+        const r = loc.anchor ? (appState.zoomLevel === 3 ? '5.5' : '8') : (appState.zoomLevel === 3 ? '4' : '5.5');
+        dot.setAttribute('r', r);
+        dot.setAttribute('fill', isSel ? 'var(--amber-gold)' : circuitColorVar(loc.circuit));
+        dot.setAttribute('stroke', 'var(--limestone-paper)');
+        dot.setAttribute('stroke-width', appState.zoomLevel === 3 ? '1.3' : '1.8');
+        g.appendChild(dot);
+
+        // Etiquetes visibles només quan correspon al zoom progressiu (sense saturació!)
+        if (appState.zoomLevel === 1 || isSel || (appState.zoomLevel === 3 && (appState.circuitFilter !== 'all' || loc.anchor))) {
+          const txt = document.createElementNS(ns, 'text');
+          txt.setAttribute('x', appState.zoomLevel === 3 ? '7' : '10');
+          txt.setAttribute('y', '3');
+          txt.setAttribute('font-family', 'var(--font-body)');
+          txt.setAttribute('font-weight', isSel ? '700' : '600');
+          txt.setAttribute('font-size', appState.zoomLevel === 3 ? '7.2' : '11');
+          txt.setAttribute('fill', 'var(--on-surface)');
+          txt.textContent = appState.zoomLevel === 3 ? `${loc.name} [${loc.ratio}]` : loc.name.split('(')[0].trim();
+          g.appendChild(txt);
+        }
+
+        layer.appendChild(g);
+      });
+
+      // 2. Aportacions comunitàries de Supabase (només a Zoom 2 i 3 per evitar saturació inicial)
+      if (appState.showSupabase && appState.zoomLevel >= 2) {
+        SUPABASE_SPOTS.forEach(spot => {
+          const pt = projectCoord(spot.lat, spot.lng);
+          const g = document.createElementNS(ns, 'g');
+          g.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+          g.setAttribute('style', 'cursor: pointer;');
+          g.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showSupabaseInspector(spot);
+          });
+
+          const diamond = document.createElementNS(ns, 'polygon');
+          const s = appState.zoomLevel === 3 ? 4.5 : 6.5;
+          diamond.setAttribute('points', `0,-${s} ${s},0 0,${s} -${s},0`);
+          diamond.setAttribute('fill', 'var(--amber-glow)');
+          diamond.setAttribute('stroke', 'var(--navy-deep)');
+          diamond.setAttribute('stroke-width', '1.4');
+          g.appendChild(diamond);
+
+          if (appState.zoomLevel === 3) {
+            const lbl = document.createElementNS(ns, 'text');
+            lbl.setAttribute('x', '7');
+            lbl.setAttribute('y', '2');
+            lbl.setAttribute('font-family', 'var(--font-label)');
+            lbl.setAttribute('font-size', '6.5');
+            lbl.setAttribute('fill', 'var(--secondary)');
+            lbl.textContent = `${spot.author} (${spot.likes})`;
+            g.appendChild(lbl);
+          }
+
+          supLayer.appendChild(g);
+        });
+      }
+
+      // 3. Marcadors personalitzats de l'usuari
+      appState.customPins.forEach((pin, idx) => {
+        const g = document.createElementNS(ns, 'g');
+        g.setAttribute('transform', `translate(${pin.x}, ${pin.y})`);
+
+        const pinHead = document.createElementNS(ns, 'circle');
+        pinHead.setAttribute('r', appState.zoomLevel === 3 ? '4.5' : '6.5');
+        pinHead.setAttribute('fill', 'var(--primary)');
+        pinHead.setAttribute('stroke', 'var(--amber-glow)');
+        pinHead.setAttribute('stroke-width', '2');
+        g.appendChild(pinHead);
+
+        const lbl = document.createElementNS(ns, 'text');
+        lbl.setAttribute('x', '8');
+        lbl.setAttribute('y', '3');
+        lbl.setAttribute('font-family', 'var(--font-label)');
+        lbl.setAttribute('font-size', appState.zoomLevel === 3 ? '6.8' : '9.5');
+        lbl.setAttribute('font-weight', '600');
+        lbl.setAttribute('fill', 'var(--on-primary-container)');
+        lbl.textContent = `${idx + 1}. ${pin.label}`;
+        g.appendChild(lbl);
+
+        customLayer.appendChild(g);
+      });
+
+      const countEl = document.getElementById('custom-pin-count');
+      if (countEl) countEl.textContent = String(appState.customPins.length);
+    }
+
+    function selectLocation(locId, autoScroll) {
+      const loc = LOCATIONS.find(l => l.id === locId);
+      if (!loc) return;
+      appState.selectedLocId = locId;
+
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setText('insp-circuit-badge', `FITXA DIEGÈTICA · ${circuitLabel(loc.circuit).toUpperCase()}`);
+      setText('insp-ipa-code', loc.ipa);
+      setText('insp-title', loc.name);
+      setText('insp-desc', loc.desc);
+      setText('insp-address', loc.address);
+      setText('insp-style', loc.style);
+      setText('insp-coords', `${loc.lat.toFixed(5)}° N, ${loc.lng.toFixed(5)}° E`);
+      setText('insp-light', loc.light);
+
+      setAspectRatio(loc.ratio);
+      if (appState.zoomLevel === 3) applyMapZoomUI();
+      renderMapMarkers();
+      renderCatalog();
+      persistState();
+
+      if (autoScroll) {
+        scrollToSection('seccio-mapa');
+      }
+    }
+
+    function showSupabaseInspector(spot) {
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setText('insp-circuit-badge', `APORTACIÓ COMUNITÀRIA · SUPABASE`);
+      setText('insp-ipa-code', `${spot.likes} VOTS`);
+      setText('insp-title', spot.name);
+      setText('insp-desc', `${spot.note} (Compartit per ${spot.author} a la capa comunitària de Foto-Film Calella 3D).`);
+      setText('insp-address', `Punt de la comunitat`);
+      setText('insp-style', `Pin col·laboratiu Supabase`);
+      setText('insp-coords', `${spot.lat.toFixed(4)}° N, ${spot.lng.toFixed(4)}° E`);
+      setText('insp-light', `Hora daurada verificada`);
+    }
+
+    function setAspectRatio(ratio) {
+      appState.aspectRatio = ratio;
+      const frame = document.getElementById('aspect-frame-preview');
+      const txt = document.getElementById('aspect-frame-text');
+      const lbl = document.getElementById('framing-ratio-label');
+
+      const mapBtn = { '3:2': 'ratio-btn-32', '1:1': 'ratio-btn-11', '16:9': 'ratio-btn-169' };
+      Object.keys(mapBtn).forEach(r => {
+        const b = document.getElementById(mapBtn[r]);
+        if (b) b.classList.toggle('is-active', r === ratio);
+      });
+
+      if (lbl) lbl.textContent = `RELACIÓ ${ratio}`;
+      if (frame && txt) {
+        if (ratio === '1:1') {
+          frame.style.width = '90px';
+          frame.style.height = '90px';
+          txt.textContent = `1:1 · Simetria`;
+        } else if (ratio === '16:9') {
+          frame.style.width = '160px';
+          frame.style.height = '90px';
+          txt.textContent = `16:9 · Horitzó`;
+        } else {
+          frame.style.width = '135px';
+          frame.style.height = '90px';
+          txt.textContent = `3:2 · Terços`;
+        }
+      }
+    }
+
+    function togglePinMode() {
+      pinPlacementMode = !pinPlacementMode;
+      const svg = document.getElementById('calella-skeuo-map');
+      const btn = document.getElementById('pin-mode-btn');
+      const cta = document.getElementById('pin-cta-text');
+      const toast = document.getElementById('map-status-toast');
+
+      if (svg) svg.classList.toggle('is-pinning', pinPlacementMode);
+      if (btn) btn.classList.toggle('is-active', pinPlacementMode);
+      if (cta) cta.textContent = pinPlacementMode ? 'Mode actiu: toca el plànol' : 'Clica al mapa per fixar';
+      if (toast) {
+        toast.textContent = pinPlacementMode
+          ? `Mode marcador actiu: fes clic a qualsevol punt del mapa de Calella per desar-lo.`
+          : '';
+      }
+    }
+
+    function handleMapCanvasClick(event) {
+      if (!pinPlacementMode) return;
+      const svg = document.getElementById('calella-skeuo-map');
+      const input = document.getElementById('custom-pin-name');
+      const toast = document.getElementById('map-status-toast');
+      if (!svg) return;
+
+      const rect = svg.getBoundingClientRect();
+      const vbParts = (svg.getAttribute('viewBox') || '0 0 800 520').split(' ').map(Number);
+      const [vx, vy, vw, vh] = vbParts;
+
+      const relX = (event.clientX - rect.left) / rect.width;
+      const relY = (event.clientY - rect.top) / rect.height;
+      const svgX = Number((vx + relX * vw).toFixed(1));
+      const svgY = Number((vy + relY * vh).toFixed(1));
+
+      const labelText = (input && input.value.trim()) ? input.value.trim() : `Punt propi`;
+      appState.customPins.push({ x: svgX, y: svgY, label: labelText });
+
+      pinPlacementMode = false;
+      svg.classList.remove('is-pinning');
+      const btn = document.getElementById('pin-mode-btn');
+      const cta = document.getElementById('pin-cta-text');
+      if (btn) btn.classList.remove('is-active');
+      if (cta) cta.textContent = 'Clica al mapa per fixar';
+
+      renderMapMarkers();
+      persistState();
+
+      if (toast) {
+        toast.textContent = `Marcador "${labelText}" fixat i desat al mapa de la sessió.`;
+      }
+    }
+
+    function clearCustomPins(btn) {
+      if (appState.customPins.length === 0) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Confirma netejar (${appState.customPins.length})`;
+        return;
+      }
+      btn.dataset.armed = 'false';
+      appState.customPins = [];
+      btn.innerHTML = `Netejar propis (<span id="custom-pin-count">0</span>)`;
+      renderMapMarkers();
+      persistState();
+      const toast = document.getElementById('map-status-toast');
+      if (toast) toast.textContent = `Marcadors personalitzats esborrats.`;
+    }
+
+    // Laboratori de Minimapa de 4 Estats i HUD sota demanda
+    function setHudProfile(profile) {
+      appState.hudProfile = profile;
+      const calBtn = document.getElementById('hud-mode-calella');
+      const rdrBtn = document.getElementById('hud-mode-rdr2');
+      const badge = document.getElementById('hud-latency-badge');
+      const strip = document.getElementById('sim-subtitle-strip');
+
+      if (calBtn) calBtn.classList.toggle('is-active', profile === 'calella');
+      if (rdrBtn) rdrBtn.classList.toggle('is-active', profile === 'rdr2');
+
+      if (badge) {
+        badge.textContent = profile === 'calella'
+          ? `Latència HUD: 0 ms (instantani)`
+          : `Latència HUD RDR2: ~2.400 ms (cua de recompensa)`;
+      }
+      if (strip) {
+        strip.classList.toggle('is-tiny', profile === 'rdr2');
+      }
+      applyMinimapState();
+      persistState();
+    }
+
+    function setMinimapState(state) {
+      appState.minimapState = state;
+      ['normal', 'expanded', 'compass', 'off'].forEach(s => {
+        const b = document.getElementById(`mm-btn-${s}`);
+        if (b) b.classList.toggle('is-active', s === state);
+      });
+      applyMinimapState();
+      persistState();
+    }
+
+    function applyMinimapState() {
+      const widget = document.getElementById('minimap-widget');
+      const content = document.getElementById('minimap-content');
+      if (!widget || !content) return;
+
+      widget.className = 'minimap-widget';
+      if (appState.minimapState === 'expanded') {
+        widget.classList.add('state-expanded');
+        content.innerHTML = `MAPA AMPLIAT<br>Carrers + Fites + R1`;
+      } else if (appState.minimapState === 'compass') {
+        widget.classList.add('state-compass');
+        if (appState.hudProfile === 'calella') {
+          content.innerHTML = `BRÚIXOLA N<br><span style="color: var(--amber-glow);">&#9670; Fita a 85 m NE</span>`;
+        } else {
+          content.innerHTML = `BRÚIXOLA N<br><span style="opacity: 0.55;">(Sense guia d'avís)</span>`;
+        }
+      } else if (appState.minimapState === 'off') {
+        widget.classList.add('state-off');
+        content.innerHTML = appState.hudProfile === 'calella' ? `MINIMAPA<br>OCULT · [M]` : `OFF`;
+      } else {
+        content.innerHTML = `MAPA<br>NORMAL`;
+      }
+    }
+
+    function triggerOnDemandHud() {
+      const drawer = document.getElementById('on-demand-drawer');
+      const line1 = document.getElementById('drawer-primary-line');
+      const line2 = document.getElementById('drawer-secondary-line');
+      if (!drawer || !line1 || !line2) return;
+
+      clearTimeout(hudDelayTimer);
+      clearTimeout(hudHideTimer);
+
+      drawer.classList.remove('is-hidden');
+
+      if (appState.hudProfile === 'calella') {
+        line1.textContent = `18:45 · Hora daurada (21 °C) · Circuit Litoral 4/9`;
+        line2.textContent = `Visualització paral·lela instantània (0 ms)`;
+      } else {
+        line1.textContent = `ZONA: CALELLA · AVÍS DE SISTEMA PRIORITARI`;
+        line2.textContent = `Esperant 2,4 s per mostrar hora i llum…`;
+        hudDelayTimer = setTimeout(() => {
+          line2.textContent = `18:45 · 21 °C (mostrat després de retard)`;
+        }, 2400);
+      }
+
+      hudHideTimer = setTimeout(() => {
+        drawer.classList.add('is-hidden');
+      }, 4800);
+    }
+
+    // Catàleg filtrable de les 34 localitzacions
+    let catalogCircuit = 'all';
+
+    function setCatalogCircuit(circuit) {
+      catalogCircuit = circuit;
+      ['all', 'nucli', 'modernisme', 'litoral'].forEach(c => {
+        const b = document.getElementById(`cat-btn-${c}`);
+        if (b) b.classList.toggle('is-active', c === circuit);
+      });
+      renderCatalog();
+    }
+
+    function filterCatalog() {
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('catalog-grid');
+      const searchEl = document.getElementById('catalog-search');
+      if (!grid) return;
+
+      const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      const filtered = LOCATIONS.filter(loc => {
+        const matchCircuit = catalogCircuit === 'all' || loc.circuit === catalogCircuit;
+        const matchText = !query ||
+          loc.name.toLowerCase().includes(query) ||
+          loc.address.toLowerCase().includes(query) ||
+          loc.ipa.toLowerCase().includes(query) ||
+          loc.style.toLowerCase().includes(query);
+        return matchCircuit && matchText;
+      });
+
+      if (filtered.length === 0) {
+        const safeQuery = query.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        grid.innerHTML = `<div class="panel-paper" style="grid-column: 1 / -1;"><strong>Cap localització coincideix amb "${safeQuery}".</strong> Prova de cercar per nom de monument, carrer o codi IPA.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(loc => {
+        const isSel = loc.id === appState.selectedLocId;
+        const badgeColor = circuitColorVar(loc.circuit);
+        return `
+          <article class="loc-card ${isSel ? 'is-selected' : ''}">
+            <div>
+              <div class="kicker-row" style="color: ${badgeColor}; margin-bottom: var(--space-xs);">
+                <span>${circuitLabel(loc.circuit)}</span>
+                <span>${loc.ipa}</span>
+              </div>
+              <h3 style="font-family: var(--font-headline); font-size: 1.25rem; font-weight: 600; margin: 0 0 var(--space-xs); line-height: 1.2;">${loc.name}</h3>
+              <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0 0 var(--space-xs);">${loc.address} · ${loc.style}</p>
+              <p style="font-size: 0.875rem; margin: 0;">${loc.desc}</p>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); padding-top: var(--space-xs); border-top: 1px solid var(--outline-variant);">
+              <span style="font-family: var(--font-label); font-size: var(--label-size); color: var(--on-surface-variant);">${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}</span>
+              <button type="button" class="btn-chip ${isSel ? 'is-active' : ''}" onclick="selectLocation('${loc.id}', true)">Veure al mapa</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Drecera real de teclat [M] al mapa
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'm' || e.key === 'M') {
+        scrollToSection('seccio-mapa');
+        const toast = document.getElementById('map-status-toast');
+        if (toast) toast.textContent = `Drecera [M] activada: accés directe al Mapa Esqueuomòrfic.`;
+      }
+    });
+
+    // Observador d'aparició suau
+    function initRevealObserver() {
+      const sections = document.querySelectorAll('.reveal-section');
+      if (!('IntersectionObserver' in window)) {
+        sections.forEach(s => s.classList.add('is-in-view'));
+        return;
+      }
+      const obs = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in-view');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      sections.forEach(s => obs.observe(s));
+    }
+
+    // Inicialització completa i restauració de l'estat
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            appState = { ...appState, ...saved };
+          }
+        } catch (err) {
+          // Segueix amb estat per defecte
+        }
+      }
+
+      applyHeroThirds();
+      setMapZoom(appState.zoomLevel || 1);
+      setCircuitFilter(appState.circuitFilter || 'all');
+      const supBtn = document.getElementById('layer-btn-supabase');
+      if (supBtn) supBtn.classList.toggle('is-active', appState.showSupabase);
+      selectLocation(appState.selectedLocId || 'loc-13', false);
+      setHudProfile(appState.hudProfile || 'calella');
+      setMinimapState(appState.minimapState || 'normal');
+      renderCatalog();
+      initRevealObserver();
+
+      if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+  </script>
+</body>
+</html>
