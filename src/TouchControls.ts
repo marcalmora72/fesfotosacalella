@@ -1,9 +1,11 @@
 import type { PlayerController } from './PlayerController';
+import { MOBILITY_MODES } from './mobility/MobilityModes';
 
 /**
  * Controls tàctils per a mòbil i tauleta (en horitzontal):
  *  - Joystick virtual a baix a l'esquerra per caminar.
  *  - Arrossegar el dit per la resta de la pantalla per girar la vista.
+ *  - Botó de desplaçament al costat del joystick (a peu → corrent → patinet → bici).
  *  - Botons grans a la dreta: saltar, córrer, ajupir-se, vista, Modo Foto i disparar.
  */
 export interface TouchControlsCallbacks {
@@ -29,6 +31,7 @@ export class TouchControls {
   private readonly runBtn: HTMLButtonElement;
   private readonly crouchBtn: HTMLButtonElement;
   private readonly shutterBtn: HTMLButtonElement;
+  private readonly mobilityBtn: HTMLButtonElement;
 
   private stickPointer: number | null = null;
   private stickCenter = { x: 0, y: 0 };
@@ -53,6 +56,8 @@ export class TouchControls {
         <button type="button" class="tc-btn" data-act="jump" aria-label="Saltar">⤴️<small>Saltar</small></button>
         <button type="button" class="tc-btn tc-photo" data-act="photo" aria-label="Modo Foto">📷<small>Foto</small></button>
       </div>
+      <button type="button" class="tc-btn tc-mobility" data-act="mobility" aria-label="Canviar de desplaçament"
+        style="position:absolute; left:calc(max(18px, env(safe-area-inset-left)) + 146px); bottom:18px; pointer-events:auto;"></button>
       <button type="button" class="tc-shutter" data-act="shutter" aria-label="Disparar"></button>
     `;
     document.body.appendChild(this.root);
@@ -62,6 +67,9 @@ export class TouchControls {
     this.runBtn = this.root.querySelector('[data-act="run"]') as HTMLButtonElement;
     this.crouchBtn = this.root.querySelector('[data-act="crouch"]') as HTMLButtonElement;
     this.shutterBtn = this.root.querySelector('[data-act="shutter"]') as HTMLButtonElement;
+    this.mobilityBtn = this.root.querySelector('[data-act="mobility"]') as HTMLButtonElement;
+    this.syncMobility();
+    this.player.addMobilityListener(() => this.syncMobility());
 
     this.bindStick();
     this.bindLook();
@@ -85,6 +93,7 @@ export class TouchControls {
       if (this.crouching) this.running = false;
       this.syncModifiers();
     });
+    on('mobility', () => this.player.cycleMobilityMode());
     on('view', callbacks.onToggleView);
     on('photo', callbacks.onToggleCamera);
     on('shutter', callbacks.onShutter);
@@ -93,6 +102,17 @@ export class TouchControls {
   /** Mostra el disparador gran quan el visor està obert. */
   setViewfinderActive(active: boolean): void {
     this.root.classList.toggle('viewfinder-on', active);
+    // Dins el visor no es pot pujar a cap vehicle
+    this.mobilityBtn.style.display = active ? 'none' : '';
+  }
+
+  private syncMobility(): void {
+    const m = MOBILITY_MODES[this.player.getMobilityMode()];
+    this.mobilityBtn.innerHTML = `${m.icon}<small>${m.label}</small>`;
+    // A la bici i al patinet no s'ajup ni se salta
+    this.crouchBtn.disabled = m.isVehicle;
+    this.crouchBtn.style.opacity = m.isVehicle ? '0.4' : '';
+    this.root.classList.toggle('is-riding', m.isVehicle);
   }
 
   private syncModifiers(): void {

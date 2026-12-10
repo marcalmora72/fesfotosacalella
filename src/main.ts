@@ -40,6 +40,8 @@ import { ShopController } from './shop/ShopController';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
 import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
+import { MobilityPicker } from './mobility/MobilityPicker';
+import { MOBILITY_MODES } from './mobility/MobilityModes';
 import { AudioSettingsStore } from './audio/AudioSettings';
 import { CitySoundscape } from './audio/CitySoundscape';
 import { SoundPanel } from './audio/SoundPanel';
@@ -490,10 +492,29 @@ async function bootstrap(): Promise<void> {
       { id: 'group', icon: '👥', label: 'Grup', desc: 'Sortides amb altres fotògrafs', key: 'G', action: () => toggleGroupBtn.click(), isActive: () => groupPanel.style.display === 'block' },
       { id: 'events', icon: '🌦️', label: 'Estacions', desc: 'Clima, hora i esdeveniments', key: 'E', action: () => toggleEventsBtn.click(), isActive: () => eventsPanel.style.display === 'block' },
       { id: 'streets', icon: '🪧', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', action: () => toggleStreetNamesBtn.click(), isActive: () => toggleStreetNamesBtn.getAttribute('aria-pressed') === 'true' },
+      {
+        id: 'mobility',
+        icon: '🚲',
+        label: 'Desplaçament',
+        get desc() {
+          const m = MOBILITY_MODES[player.getMobilityMode()];
+          return `${m.icon} ${m.label} · a peu, corrent, patinet o bici`;
+        },
+        key: 'X',
+        action: () => mobilityPicker.toggle(true),
+      },
       { id: 'view', icon: '👁️', label: 'Vista 1a / 3a', desc: 'Canvia el punt de vista', key: 'V', action: () => player.toggleViewMode() },
       { id: 'sound', icon: '🔊', label: 'So i música', desc: 'Ambient de la ciutat i Spotify', key: 'U', action: () => toggleSoundPanel(), isActive: () => soundPanel.isOpen() },
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
+  });
+  // Desplaçament (X o menú): avisos en pujar i baixar de la bici o el patinet
+  const mobilityPicker = new MobilityPicker(player);
+  player.addMobilityListener((mode, reason) => {
+    const m = MOBILITY_MODES[mode];
+    if (reason === 'photo_dismount') hud.toast('📷 Baixes i deixes el vehicle aparcat per fer fotos');
+    else if (reason === 'parked') hud.toast('🅿️ El vehicle ha quedat aparcat · torna-hi caminant per pujar-hi');
+    else hud.toast(`${m.icon} ${m.label}`);
   });
   // ---------------------------------------------------------------- Botiga de la Llobet-Guri
   // Vitrines 3D i Catàleg Imprès (dossier-botiga-seu-rdr2.md). Les compres passen per

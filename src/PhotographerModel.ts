@@ -9,6 +9,7 @@ import type {
   LensId,
 } from './types';
 import { buildCameraMesh, buildPhotographerAvatar, disposeObject } from './AvatarBuilder';
+import { BIKE_GEOMETRY, SCOOTER_GEOMETRY } from './mobility/VehicleModels';
 
 /**
  * Protagonista modelat a Blender (blender/build_photographer.py → public/models/photographer.glb).
@@ -53,6 +54,50 @@ const NATURAL_SPEED: Partial<Record<AvatarMotion, number>> = {
   run: 6.5,
   crouch_walk: 1.8,
 };
+
+/**
+ * Postura sobre un vehicle. S'aplica damunt de l'animació de repòs (respiració):
+ * cames per cinemàtica inversa als pedals (bici) o a la plataforma (patinet) i mans al manillar.
+ */
+export interface RidePose {
+  kind: 'bici' | 'patinet';
+  /** Angle de les bieles (rad); 0 = pedal dret amunt. */
+  crank: number;
+  /** Fase de l'impuls amb el peu (patinet), 0..1. */
+  kickPhase: number;
+  /** Cert mentre el patinet s'impulsa. */
+  kicking: boolean;
+}
+
+const RIDE_BONES = [
+  'Spine', 'Chest', 'Neck', 'Head',
+  'UpperArmR', 'UpperArmL', 'LowerArmR', 'LowerArmL', 'HandR', 'HandL',
+  'UpperLegR', 'UpperLegL', 'LowerLegR', 'LowerLegL', 'FootR', 'FootL',
+] as const;
+type RideBone = (typeof RIDE_BONES)[number];
+
+/** Llargades de l'esquelet (blender/build_photographer.py). */
+const THIGH = 0.92 - 0.51;
+const SHIN = 0.51 - 0.09;
+const HIP_Y = 0.92;
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+
+/**
+ * Cinemàtica inversa de dos segments en el pla sagital. Retorna els angles (rad) del
+ * segment superior (endavant positiu des de la vertical cap avall) i del doblec.
+ */
+function twoBoneIk(
+  forward: number,
+  down: number,
+  l1: number,
+  l2: number
+): { upper: number; bend: number } {
+  const d = THREE.MathUtils.clamp(Math.hypot(forward, down), Math.abs(l1 - l2) + 0.01, l1 + l2 - 0.002);
+  const aim = Math.atan2(forward, down);
+  const a = Math.acos(THREE.MathUtils.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+  const inner = Math.acos(THREE.MathUtils.clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+  return { upper: aim + a, bend: Math.PI - inner };
+}
 
 interface PhotographerTemplate {
   scene: THREE.Group;
@@ -152,6 +197,8 @@ export class PhotographerAvatar {
   private readonly gearHolder = new THREE.Group();
   private motion: AvatarMotion = 'idle';
   private currentAction: THREE.AnimationAction | null = null;
+  private ridePose: RidePose | null = null;
+  private readonly rideBones = new Map<RideBone, { bone: THREE.Object3D; rest: THREE.Quaternion }>();
 
   constructor(group: THREE.Group = new THREE.Group()) {
     this.group = group;
@@ -202,13 +249,132 @@ export class PhotographerAvatar {
 
   update(deltaSec: number): void {
     this.mixer?.update(deltaSec);
+    if (this.ridePose && this.rideBones.size > 0) this.applyRidePose(this.ridePose);
   }
 
-  dispose(): void {
-    readyListeners.delete(this.onTemplateReady);
-    this.mixer?.stopAllAction();
-    disposeObject(this.group);
-    this.group.clear();
+  /** Posa el personatge damunt la bici o el patinet (null per baixar). */
+  setRidePose(pose: RidePose | null): void {
+    this.ridePose = pose ? { ...pose } : null;
+    if (!pose && this.rig) this.rig.position.y = 0;
+  }
+
+  private applyRidePose(p: RidePose): void {
+    const deg = THREE.MathUtils.radToDeg;
+    const e = new THREE.Euler();
+    const q = new THREE.Quaternion();
+    const set = (name: RideBone, rx: number, ry = 0, rz = 0) => {
+      const b = this.rideBones.get(name);
+      if (!b) return;
+      e.set(THREE.MathUtils.degToRad(rx), THREE.MathUtils.degToRad(ry), THREE.MathUtils.degToRad(rz), 'XYZ');
+      b.bone.quaternion.copy(b.rest).multiply(q.setFromEuler(e));
+    };
+    const leg = (side: 'R' | 'L', forward: number, down: number, toe = 0) => {
+      const ik = twoBoneIk(forward, down, THIGH, SHIN);
+      set(`UpperLeg${side}`, deg(ik.upper));
+      set(`LowerLeg${side}`, -deg(ik.bend));
+      set(`Foot${side}`, -deg(ik.upper - ik.bend) + toe);
+    };
+
+    let lean: number; // inclinació del tronc endavant (graus)
+    let grip: { x: number; y: number; z: number };
+    if (p.kind === 'bici') {
+      const G = BIKE_GEOMETRY;
+      lean = 24;
+      grip = G.grip;
+      if (this.rig) this.rig.position.y = 0;
+      for (const [side, off] of [['R', 0], ['L', Math.PI]] as const) {
+        const a = p.crank + off;
+        const fwd = G.crankForward + Math.sin(a) * G.crankLength;
+        const down = G.crankDown - Math.cos(a) * G.crankLength - 0.08; // turmell sobre el pedal
+        leg(side, fwd, down, 8 * Math.sin(a));
+      }
+    } else {
+      const G = SCOOTER_GEOMETRY;
+      lean = 8;
+      // Els peus són a sobre de la plataforma: el manillar queda més baix respecte a l'avatar
+      grip = { x: G.grip.x, y: G.grip.y - G.deckHeight, z: G.grip.z };
+      const stand = HIP_Y - 0.09;
+      // En empènyer, el genoll de suport es doblega i el cos baixa perquè el peu arribi a terra
+      const t = p.kicking ? p.kickPhase : 0;
+      const dip = p.kicking && t < 0.45 ? 0.11 * Math.sin((Math.PI * t) / 0.45) : 0;
+      if (this.rig) this.rig.position.y = -dip;
+      leg('L', 0.04, stand - 0.03 - dip);
+      if (p.kicking) {
+        // Impuls: el peu dret baixa a terra, empeny enrere i torna enlaire
+        let fwd: number;
+        let down: number;
+        if (t < 0.45) {
+          const k = t / 0.45;
+          fwd = THREE.MathUtils.lerp(0.12, -0.42, k);
+          down = stand + G.deckHeight - dip;
+        } else {
+          const k = (t - 0.45) / 0.55;
+          fwd = THREE.MathUtils.lerp(-0.42, 0.12, k);
+          down = stand + G.deckHeight - 0.2 * Math.sin(Math.PI * k);
+        }
+        leg('R', fwd, down, t < 0.45 ? 15 : 0);
+      } else {
+        leg('R', -0.06, stand - 0.03);
+      }
+    }
+
+    set('Spine', -lean * 0.6);
+    set('Chest', -lean * 0.4);
+    set('Neck', lean * 0.55);
+    set('Head', lean * 0.3);
+
+    // Braços: postura inicial (colze doblegat) i CCD fins que el canell arriba al puny
+    for (const [side, sx, sz] of [['R', 1, -1], ['L', -1, 1]] as const) {
+      set(`UpperArm${side}`, 35, 0, sz * 4);
+      set(`LowerArm${side}`, 55);
+      set(`Hand${side}`, -12);
+      // El canell queda una mica per darrere i per sobre del centre del puny
+      this.reachTarget.set(sx * grip.x, grip.y + 0.02, grip.z + 0.05);
+      this.solveArmCcd(side, this.reachTarget);
+    }
+  }
+
+  private readonly reachTarget = new THREE.Vector3();
+  private readonly ccd = {
+    joint: new THREE.Vector3(),
+    end: new THREE.Vector3(),
+    goal: new THREE.Vector3(),
+    axis: new THREE.Vector3(),
+    a: new THREE.Vector3(),
+    b: new THREE.Vector3(),
+    q: new THREE.Quaternion(),
+    m: new THREE.Matrix4(),
+  };
+
+  /**
+   * CCD de dues articulacions (espatlla i colze) que només giren al voltant del seu
+   * eix X local, com les animacions de Blender. `targetLocal` és a l'espai de l'avatar.
+   */
+  private solveArmCcd(side: 'R' | 'L', targetLocal: THREE.Vector3): void {
+    const upper = this.rideBones.get(`UpperArm${side}`)?.bone;
+    const lower = this.rideBones.get(`LowerArm${side}`)?.bone;
+    const hand = this.rideBones.get(`Hand${side}`)?.bone;
+    if (!upper || !lower || !hand) return;
+    const c = this.ccd;
+    this.group.updateMatrixWorld(true);
+    c.goal.copy(targetLocal);
+    this.group.localToWorld(c.goal);
+    for (let iter = 0; iter < 6; iter++) {
+      for (const joint of [lower, upper]) {
+        joint.getWorldPosition(c.joint);
+        hand.getWorldPosition(c.end);
+        c.axis.setFromMatrixColumn(joint.matrixWorld, 0).normalize();
+        c.a.subVectors(c.end, c.joint).projectOnPlane(c.axis);
+        c.b.subVectors(c.goal, c.joint).projectOnPlane(c.axis);
+        if (c.a.lengthSq() < 1e-6 || c.b.lengthSq() < 1e-6) continue;
+        let angle = c.a.angleTo(c.b);
+        if (c.a.clone().cross(c.b).dot(c.axis) < 0) angle = -angle;
+        joint.quaternion.multiply(c.q.setFromAxisAngle(X_AXIS, angle));
+        joint.updateMatrixWorld(true);
+      }
+      hand.getWorldPosition(c.end);
+      if (c.end.distanceToSquared(c.goal) < 1e-4) break;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -281,6 +447,11 @@ export class PhotographerAvatar {
     };
     this.cameraSocket = makeSocket('Camera', null);
     this.handSocket = makeSocket('HandR', new THREE.Vector3(0.235, 0.82, -0.075));
+
+    for (const name of RIDE_BONES) {
+      const bone = rig.getObjectByName(name);
+      if (bone) this.rideBones.set(name, { bone, rest: bone.quaternion.clone() });
+    }
 
     this.mixer = new THREE.AnimationMixer(rig);
     for (const [motion, clipName] of Object.entries(CLIP_BY_MOTION) as [AvatarMotion, string][]) {

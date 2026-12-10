@@ -155,6 +155,7 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | Tecla / Botó | Funció |
 | :--- | :--- |
 | `W A S D` / Fletxes | Caminar (`Shift` córrer, `C` ajupir-se, `Espai` saltar) |
+| `X` / Menú → Desplaçament | Canviar de mode: **a peu → corrent → patinet → bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
 | `V` | Canviar entre vista en **3a persona** i **1a persona** (sense HUD de càmera) |
 | `F` | Entrar / sortir del **Modo Foto** (activa visor, guies i dials d'exposició) |
 | `P` | Pausar / reprendre l'escena en Modo Foto |

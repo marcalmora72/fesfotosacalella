@@ -199,6 +199,8 @@ export class ShopController {
     fade.setLabel('Botiga Foto-Film Calella · Fàbrica Llobet-Guri');
     await fade.fadeOut();
     this.interior.setVisible(true);
+    // A la botiga s'hi entra a peu (la bici o el patinet es queden a fora)
+    if (player.getMobilityMode() !== 'a_peu') player.setMobilityMode('a_peu');
     const entry = this.interior.getEntryPosition(EYE_HEIGHT);
     player.teleportTo(entry.pos, entry.yaw);
     player.setWorldQuery(this.interior.query);
