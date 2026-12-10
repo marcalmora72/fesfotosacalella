@@ -28,6 +28,7 @@ import { FotofilmOffice } from './FotofilmOffice';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
 import { CharacterSheet } from './ui/CharacterSheet';
 import { AlbumView } from './AlbumView';
+import { TouchControls, isTouchDevice } from './TouchControls';
 import {
   CustomizationManager,
   DEFAULT_CHARACTER_CUSTOMIZATION,

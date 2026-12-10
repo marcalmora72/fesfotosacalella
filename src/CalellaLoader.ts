@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
 import type {
   CalellaLocation,
   GeoCoord,
@@ -94,12 +95,7 @@ export class CalellaLoader implements WorldQuery {
         (gltf) => {
           const city = gltf.scene;
           city.name = 'Calella_Base_City';
-          city.traverse((child) => {
-            if (child instanceof THREE.Mesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-            }
-          });
+          this.styleCityMaterials(city);
           this.scene.add(city);
           this.cityMesh = city;
           resolve(city);
@@ -108,6 +104,33 @@ export class CalellaLoader implements WorldQuery {
         (error) => reject(error)
       );
     });
+  }
+
+  /**
+   * Connecta els materials del GLB (noms `Calella_<Nom>`, vegeu docs/guia_estil_blender_claude.md)
+   * amb el sistema d'estil: finestres i fanals que s'encenen de nit, paviment que es mulla i
+   * ombres només als volums (les superfícies planes no projecten ombra).
+   */
+  private styleCityMaterials(city: THREE.Object3D): void {
+    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Cami_Terra|Balast|Terra_Urbana)$/;
+    const seen = new Set<THREE.Material>();
+    city.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mat = child.material as THREE.MeshStandardMaterial;
+      child.castShadow = !FLAT_NO_SHADOW.test(mat.name);
+      child.receiveShadow = !/Calella_(Mar|Escuma)$/.test(mat.name);
+      if (seen.has(mat) || !mat.isMeshStandardMaterial) return;
+      seen.add(mat);
+      if (mat.name.startsWith('Calella_Facana_') && mat.emissiveMap) {
+        registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.2 });
+        mat.emissiveIntensity = 0;
+      } else if (mat.name === 'Calella_Llum_Calida') {
+        registerNightEmissive(mat, { day: 0.3, dusk: 2.0, night: 2.5 });
+      } else if (/Calella_(Asfalt|Paviment)$/.test(mat.name)) {
+        registerWetSurface(mat);
+      }
+    });
+    applyLowPolyStyle(city);
   }
 
   /**

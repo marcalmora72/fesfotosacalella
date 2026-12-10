@@ -89,35 +89,35 @@ def smoothstep(e0, e1, x):
 # ---------------------------------------------------------------------------
 # Paleta (sRGB) — estil low-poly càlid de les imatges de referència
 # ---------------------------------------------------------------------------
-PALETTE = {
-    "Facana_Crema": ((0.95, 0.88, 0.74), 0.9, True),
-    "Facana_Ocre": ((0.93, 0.76, 0.55), 0.9, True),
-    "Facana_Rosa": ((0.94, 0.80, 0.70), 0.9, True),
-    "Facana_Blanc": ((0.97, 0.95, 0.90), 0.9, True),
-    "Pedra_Esglesia": ((0.86, 0.76, 0.60), 0.9, False),
-    "Teula": ((0.80, 0.42, 0.25), 0.85, False),
-    "Terrat": ((0.84, 0.79, 0.70), 0.95, False),
-    "Asfalt": ((0.40, 0.38, 0.38), 0.95, False),
-    "Paviment": ((0.78, 0.72, 0.66), 0.9, False),
-    "Cami_Terra": ((0.76, 0.63, 0.46), 1.0, False),
-    "Sorra": ((0.97, 0.85, 0.58), 1.0, False),
-    "Terra_Urbana": ((0.72, 0.66, 0.55), 1.0, False),
-    "Gespa": ((0.52, 0.62, 0.33), 1.0, False),
-    "Herba_Seca": ((0.66, 0.66, 0.40), 1.0, False),
-    "Roca": ((0.60, 0.46, 0.36), 1.0, False),
-    "Balast": ((0.44, 0.39, 0.36), 1.0, False),
-    "Rail": ((0.36, 0.33, 0.32), 0.5, False),
-    "Mar": ((0.20, 0.63, 0.68), 0.15, False),
-    "Escuma": ((0.96, 0.98, 0.98), 0.6, False),
-    "Tronc": ((0.50, 0.38, 0.27), 1.0, False),
-    "Fulla_Platan": ((0.50, 0.60, 0.28), 1.0, False),
-    "Fulla_Pi": ((0.30, 0.45, 0.25), 1.0, False),
-    "Far_Blanc": ((0.97, 0.96, 0.93), 0.7, False),
-    "Metall_Fosc": ((0.24, 0.24, 0.26), 0.5, False),
-    "Maó": ((0.70, 0.38, 0.27), 0.95, False),
-    "Llum_Calida": ((1.00, 0.86, 0.55), 0.3, False),
+PALETTE = {  # colors i rugositat de docs/guia_estil_blender_claude.md (secció 2.2)
+    "Facana_Crema": ((0.937, 0.898, 0.82), 0.82, True, 0),  # #EFE5D1
+    "Facana_Ocre": ((0.91, 0.824, 0.675), 0.82, True, 0),  # #E8D2AC
+    "Facana_Rosa": ((0.925, 0.839, 0.776), 0.82, True, 0),  # #ECD6C6
+    "Facana_Blanc": ((0.957, 0.945, 0.918), 0.75, True, 0),  # #F4F1EA
+    "Pedra_Esglesia": ((0.788, 0.643, 0.447), 0.85, False, 0),  # #C9A472
+    "Teula": ((0.722, 0.353, 0.227), 0.78, False, 0),  # #B85A3A
+    "Terrat": ((0.851, 0.804, 0.722), 0.9, False, 0),  # #D9CDB8
+    "Asfalt": ((0.231, 0.259, 0.322), 0.65, False, 0),  # #3B4252
+    "Paviment": ((0.784, 0.722, 0.635), 0.8, False, 0),  # #C8B8A2
+    "Cami_Terra": ((0.761, 0.635, 0.478), 1.0, False, 0),  # #C2A27A
+    "Sorra": ((0.949, 0.851, 0.651), 1.0, False, 0),  # #F2D9A6
+    "Terra_Urbana": ((0.749, 0.682, 0.573), 1.0, False, 0),  # #BFAE92
+    "Gespa": ((0.431, 0.561, 0.306), 1.0, False, 0),  # #6E8F4E
+    "Herba_Seca": ((0.659, 0.643, 0.396), 1.0, False, 0),  # #A8A465
+    "Roca": ((0.604, 0.455, 0.345), 0.95, False, 0),  # #9A7458
+    "Balast": ((0.431, 0.388, 0.349), 1.0, False, 0),  # #6E6359
+    "Rail": ((0.361, 0.353, 0.345), 0.45, False, 0.6),  # #5C5A58
+    "Mar": ((0.055, 0.455, 0.565), 0.15, False, 0.18),  # #0E7490
+    "Escuma": ((0.957, 0.945, 0.918), 0.6, False, 0),  # #F4F1EA
+    "Tronc": ((0.42, 0.31, 0.227), 0.95, False, 0),  # #6B4F3A
+    "Fulla_Platan": ((0.29, 0.486, 0.267), 0.9, False, 0),  # #4A7C44
+    "Fulla_Pi": ((0.176, 0.353, 0.212), 0.9, False, 0),  # #2D5A36
+    "Far_Blanc": ((0.957, 0.945, 0.918), 0.75, False, 0),  # #F4F1EA
+    "Metall_Fosc": ((0.184, 0.204, 0.251), 0.5, False, 0.3),  # #2F3440
+    "Maó": ((0.659, 0.345, 0.243), 0.9, False, 0),  # #A8583E
+    "Llum_Calida": ((0.992, 0.729, 0.455), 0.2, False, 0),  # #FDBA74
 }
-EMISSIVE = {"Llum_Calida": 2.0}
+EMISSIVE = {"Llum_Calida": 2.0}  # guia: Emission Strength 1.5 - 2.5
 FACADE_MATS = ["Facana_Crema", "Facana_Ocre", "Facana_Rosa", "Facana_Blanc"]
 
 
@@ -1017,6 +1017,19 @@ for bay in range(2):
     tex[94:100, x0 - 20:x0 + 56, :3] = (0.78, 0.74, 0.70)
 # cornisa entre plantes
 tex[124:128, :, :3] = 0.86
+# Màscara emissiva de nit: una finestra encesa (#FDBA74) i l'altra més tènue
+glow = np.zeros((TH, TW, 4), dtype=np.float32)
+glow[..., 3] = 1.0
+for bay, k in ((0, 1.0), (1, 0.35)):
+    x0 = bay * 128 + 46
+    glow[24:96, x0:x0 + 36, :3] = np.array((0.992, 0.729, 0.455)) * k
+    glow[58:61, x0:x0 + 36, :3] = 0
+    glow[24:96, x0 + 16:x0 + 19, :3] = 0
+gimg = bpy.data.images.new("facana_finestres_nit", TW, TH, alpha=False)
+gimg.pixels = glow[::-1].ravel()
+gimg.filepath_raw = str(EXPORT_DIR / "facana_finestres_nit.png")
+gimg.file_format = "PNG"
+gimg.save()
 img = bpy.data.images.new("facana_finestres", TW, TH, alpha=False)
 img.pixels = tex[::-1].ravel()  # Blender: fila 0 = baix
 img.filepath_raw = str(EXPORT_DIR / "facana_finestres.png")
@@ -1028,14 +1041,16 @@ img.save()
 # ---------------------------------------------------------------------------
 bpy.ops.wm.read_factory_settings(use_empty=True)
 img = bpy.data.images.load(str(EXPORT_DIR / "facana_finestres.png"))
+gimg = bpy.data.images.load(str(EXPORT_DIR / "facana_finestres_nit.png"))
 MATS = {}
-for name, (rgb, rough, textured) in PALETTE.items():
+for name, (rgb, rough, textured, metal) in PALETTE.items():
     m = bpy.data.materials.new("Calella_" + name)
     m.use_nodes = True
+    m.use_backface_culling = True
     bsdf = m.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*[srgb2lin(c) for c in rgb], 1.0)
     bsdf.inputs["Roughness"].default_value = rough
-    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Metallic"].default_value = metal
     if name in EMISSIVE:
         bsdf.inputs["Emission Color"].default_value = (*[srgb2lin(c) for c in rgb], 1.0)
         bsdf.inputs["Emission Strength"].default_value = EMISSIVE[name]
@@ -1049,6 +1064,11 @@ for name, (rgb, rough, textured) in PALETTE.items():
         mix.inputs[6].default_value = (*[srgb2lin(c) for c in rgb], 1.0)
         m.node_tree.links.new(tnode.outputs["Color"], mix.inputs[7])
         m.node_tree.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        # Finestres que s'encenen de nit (el joc en controla la intensitat per franja horària)
+        gnode = m.node_tree.nodes.new("ShaderNodeTexImage")
+        gnode.image = gimg
+        m.node_tree.links.new(gnode.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 1.0
     MATS[name] = m
 
 col = bpy.context.scene.collection
