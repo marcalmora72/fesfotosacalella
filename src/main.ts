@@ -196,8 +196,16 @@ async function bootstrap(): Promise<void> {
     console.warn('calella_base.glb no trobat; carregant entorn provisional de proves.');
     createPlaceholderWorld(engine.scene, loader);
   }
+  if (loader.hasCityMesh()) {
+    try {
+      await loader.loadLevelData(import.meta.env.BASE_URL + 'models/');
+    } catch (err) {
+      console.warn('calella_level.json no trobat; el terreny es tractarà com a pla.', err);
+    }
+  }
 
   const spawnPos = loader.getSpawnPosition();
+  loader.snapToFreeGround(spawnPos);
   const player = new PlayerController(
     engine.scene,
     engine.camera,
@@ -207,6 +215,11 @@ async function bootstrap(): Promise<void> {
     playerProfile.character,
     playerProfile.gear
   );
+
+  if (loader.getLevelData()) {
+    player.setWorldQuery(loader);
+    player.teleportTo(spawnPos, loader.getOpenHeading(spawnPos.x, spawnPos.z));
+  }
 
   const environment = new EnvironmentController(engine, loader);
   const livingEvents = new LivingWorldEvents(engine.scene, loader);
