@@ -42,6 +42,7 @@ import { ProfileStore } from './ProfileStore';
 import { AudioSettingsStore } from './audio/AudioSettings';
 import { CitySoundscape } from './audio/CitySoundscape';
 import { SoundPanel } from './audio/SoundPanel';
+import { MusicPlayer } from './audio/MusicPlayer';
 import {
   CustomizationManager,
   DEFAULT_CHARACTER_CUSTOMIZATION,
@@ -244,7 +245,7 @@ async function bootstrap(): Promise<void> {
   let lastOfficeNotice = '';
   let lastCommunityNotice = '';
   let activeHqTab: 'office' | 'community' = 'office';
-  let activeMobileTab: 'map' | 'messages' | 'gallery' | 'mine' = 'map';
+  let activeMobileTab: 'map' | 'messages' | 'gallery' | 'mine' | 'music' = 'map';
   let lastCarriletNotice = '';
   let selectedMapPhotoId: string | null = null;
   let lastGroupNotice = '';
@@ -410,7 +411,23 @@ async function bootstrap(): Promise<void> {
     getEnvironment: () => environment.getState(),
     getTrain: () => environment.getR1Train(),
   });
-  const soundPanel = new SoundPanel({ store: new AudioSettingsStore(), soundscape, toast: (msg) => hud.toast(msg) });
+  const audioSettings = new AudioSettingsStore();
+  const soundPanel = new SoundPanel({ store: audioSettings, soundscape, openMusicApp: () => openMusicApp() });
+  // App «Música» del mòbil del joc (Spotify); el reproductor sobreviu als redibuixos del mòbil
+  const musicPlayer = new MusicPlayer({
+    store: audioSettings,
+    soundscape,
+    toast: (msg) => hud.toast(msg),
+    onStateChange: () => {
+      if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
+    },
+  });
+  const openMusicApp = (): void => {
+    closePanels();
+    activeMobileTab = 'music';
+    mobileWebPanel.style.display = 'block';
+    renderMobileWebPanel();
+  };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
   const sidePanels = [notebookPanel, eventsPanel, carriletPanel, groupPanel, mobileWebPanel, hqPanel, soundPanel.el];
@@ -481,7 +498,7 @@ async function bootstrap(): Promise<void> {
       { id: 'character', icon: '🧑‍🎨', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'K', action: () => toggleCustomBtn.click() },
       { id: 'notebook', icon: '📔', label: 'Quadern', desc: 'Tasques i curs d\'enquadrament', key: 'Q', action: () => toggleNotebookBtn.click(), isActive: () => notebookPanel.style.display === 'block' },
       { id: 'hq', icon: '🏛️', label: 'Oficina', desc: 'Entregues, botiga i comunitat', key: 'H', action: () => toggleHqBtn.click(), isActive: () => hqPanel.style.display === 'block' },
-      { id: 'phone', icon: '📱', label: 'Mòbil', desc: 'Missatges, galeria i fotos', key: 'O', action: () => toggleMobileWebBtn.click(), isActive: () => mobileWebPanel.style.display === 'block' },
+      { id: 'phone', icon: '📱', label: 'Mòbil', desc: 'Missatges, galeria, fotos i música', key: 'O', action: () => toggleMobileWebBtn.click(), isActive: () => mobileWebPanel.style.display === 'block' },
       { id: 'carrilet', icon: '🚌', label: 'Carrilet', desc: 'Viatja entre parades', key: 'B', action: () => toggleCarriletBtn.click(), isActive: () => carriletPanel.style.display === 'block' },
       { id: 'group', icon: '👥', label: 'Grup', desc: 'Sortides amb altres fotògrafs', key: 'G', action: () => toggleGroupBtn.click(), isActive: () => groupPanel.style.display === 'block' },
       { id: 'events', icon: '🌦️', label: 'Estacions', desc: 'Clima, hora i esdeveniments', key: 'E', action: () => toggleEventsBtn.click(), isActive: () => eventsPanel.style.display === 'block' },
@@ -1012,6 +1029,7 @@ async function bootstrap(): Promise<void> {
         <button id="mob-tab-messages" style="flex:1;padding:5px;${activeMobileTab === 'messages' ? 'border:1px solid #f59e0b;' : ''}">💬 Missatges</button>
         <button id="mob-tab-gallery" style="flex:1;padding:5px;${activeMobileTab === 'gallery' ? 'border:1px solid #38bdf8;' : ''}">🖼️ Galeria</button>
         <button id="mob-tab-mine" style="flex:1;padding:5px;${activeMobileTab === 'mine' ? 'border:1px solid #38bdf8;' : ''}">📷 Meves</button>
+        <button id="mob-tab-music" title="Música (Spotify)" style="flex:0 0 auto;padding:5px 8px;${activeMobileTab === 'music' ? 'border:1px solid #1ed760;' : ''}${musicPlayer.isPlaying() ? 'color:#1ed760;' : ''}">🎵${musicPlayer.isPlaying() ? '•' : ''}</button>
       </div>
     `;
 
@@ -1098,6 +1116,9 @@ async function bootstrap(): Promise<void> {
         renderMobileWebPanel();
         if (hqPanel.style.display === 'block') renderHqPanel();
       });
+    } else if (activeMobileTab === 'music') {
+      mobileWebPanel.innerHTML = tabs;
+      musicPlayer.renderInto(mobileWebPanel);
     } else {
       const own = getOwnEntries();
       mobileWebPanel.innerHTML = `
@@ -1121,6 +1142,10 @@ async function bootstrap(): Promise<void> {
     });
     mobileWebPanel.querySelector('#mob-tab-mine')?.addEventListener('click', () => {
       activeMobileTab = 'mine';
+      renderMobileWebPanel();
+    });
+    mobileWebPanel.querySelector('#mob-tab-music')?.addEventListener('click', () => {
+      activeMobileTab = 'music';
       renderMobileWebPanel();
     });
   };
@@ -1722,7 +1747,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, soundscape, soundPanel };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, soundscape, soundPanel, musicPlayer };
   }
 }
 
