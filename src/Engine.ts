@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import type { QualityPreset } from './types';
+import { PostFX } from './style/PostFX';
+import { StylizedSky } from './style/StylizedSky';
+import { applyLowPolyStyle } from './style/LowPolyStyle';
 
 export type FrameCallback = (deltaSec: number, elapsedSec: number) => void;
 
@@ -9,11 +12,14 @@ export class Engine {
   public readonly camera: THREE.PerspectiveCamera;
   public readonly sunLight: THREE.DirectionalLight;
   public readonly ambientLight: THREE.HemisphereLight;
+  public readonly sky: StylizedSky;
+  public readonly postFx: PostFX;
 
   private readonly clock = new THREE.Clock();
   private readonly callbacks = new Set<FrameCallback>();
   private animationFrameId: number | null = null;
   private quality: QualityPreset = 'normal';
+  private styleTimerSec = 0;
 
   constructor(container: HTMLElement, initialQuality: QualityPreset = 'normal') {
     this.quality = initialQuality;
@@ -34,8 +40,12 @@ export class Engine {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x9ec5e8);
-    this.scene.fog = new THREE.FogExp2(0x9ec5e8, 0.00045);
+    this.scene.background = new THREE.Color(0xf4b27a);
+    this.scene.fog = new THREE.FogExp2(0xf4b27a, 0.00045);
+
+    // Cel amb degradat estil il·lustració low-poly
+    this.sky = new StylizedSky();
+    this.scene.add(this.sky.mesh);
 
     this.camera = new THREE.PerspectiveCamera(
       50,
@@ -59,6 +69,10 @@ export class Engine {
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
     this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
+
+    // Postprocessat: bloom, gradació de color i vinyeta (MSAA al render target)
+    this.postFx = new PostFX(this.renderer, this.scene, this.camera, initialQuality === 'normal' ? 4 : 0);
 
     this.applyQualityPreset(initialQuality);
 
@@ -71,6 +85,12 @@ export class Engine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
     this.renderer.shadowMap.enabled = preset === 'normal';
     this.sunLight.castShadow = preset === 'normal';
+    this.postFx?.setBloomAllowed(preset === 'normal');
+    this.postFx?.setSize(
+      this.renderer.domElement.clientWidth || window.innerWidth,
+      this.renderer.domElement.clientHeight || window.innerHeight,
+      this.renderer.getPixelRatio()
+    );
   }
 
   getQualityPreset(): QualityPreset {
@@ -94,7 +114,14 @@ export class Engine {
       for (const cb of this.callbacks) {
         cb(delta, elapsed);
       }
-      this.renderer.render(this.scene, this.camera);
+      // Estilitza (flat shading) els objectes nous que s'hagin afegit a l'escena
+      this.styleTimerSec -= delta;
+      if (this.styleTimerSec <= 0) {
+        this.styleTimerSec = 1.0;
+        applyLowPolyStyle(this.scene);
+      }
+      this.sky.followCamera(this.camera);
+      this.postFx.render(delta, elapsed);
     };
     tick();
   }
@@ -110,7 +137,8 @@ export class Engine {
    * Captura la imatge exacta renderitzada al llenç WebGL per a l'àlbum i el full de contactes.
    */
   captureCanvasDataUrl(mimeType: 'image/png' | 'image/jpeg' = 'image/png', quality = 0.92): string {
-    this.renderer.render(this.scene, this.camera);
+    this.sky.followCamera(this.camera);
+    this.postFx.render(0, this.clock.elapsedTime);
     return this.renderer.domElement.toDataURL(mimeType, quality);
   }
 
@@ -120,10 +148,12 @@ export class Engine {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
+    this.postFx.setSize(width, height, this.renderer.getPixelRatio());
   }
 
   dispose(): void {
     this.stop();
+    this.postFx.dispose();
     this.renderer.dispose();
   }
 }

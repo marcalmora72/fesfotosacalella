@@ -67,6 +67,7 @@ export class PlayerController {
   private yaw = 0;
   private pitch = 0;
   private groundY = 0;
+  private groundSampler: ((x: number, z: number) => number) | null = null;
   private isGrounded = true;
   private isCrouching = false;
   private currentEyeHeight = STAND_EYE_HEIGHT;
@@ -107,6 +108,14 @@ export class PlayerController {
     this.scene.add(this.avatarGroup);
     this.updateAvatarVisibility();
     this.bindDesktopInputs();
+  }
+
+  /** Permet caminar sobre el relleu (p. ex. el turó del Capaspre). */
+  setGroundSampler(sampler: (x: number, z: number) => number): void {
+    this.groundSampler = sampler;
+    this.groundY = sampler(this.position.x, this.position.z);
+    this.position.y = this.groundY + this.currentEyeHeight;
+    this.syncCameraAndAvatar();
   }
 
   setPlayableBounds(bounds: PlayableBounds): void {
@@ -228,6 +237,10 @@ export class PlayerController {
 
     this.position.x = THREE.MathUtils.clamp(this.position.x, this.bounds.minX, this.bounds.maxX);
     this.position.z = THREE.MathUtils.clamp(this.position.z, this.bounds.minZ, this.bounds.maxZ);
+
+    if (this.groundSampler) {
+      this.groundY = this.groundSampler(this.position.x, this.position.z);
+    }
 
     if ((input.jump || this.queuedJump) && this.isGrounded) {
       this.velocity.y = JUMP_VELOCITY;
