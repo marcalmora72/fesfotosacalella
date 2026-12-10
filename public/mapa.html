@@ -4,71 +4,94 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
-  <meta name="design-style" content="briefing">
-  <title>Foto-Film Calella 3D — Mapa de localitzacions reals</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <meta name="design-style" content="haven">
+  <title>Mapa base de Foto-Film Calella 3D</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
   <style>
     :root {
       color-scheme: light;
 
-      /* Page and surfaces: warm stone-white paper (Briefing) */
-      --background: #faf9f5;
+      /* Page and surfaces (Haven) */
+      --background: #f5f6f5;
       --surface-container-low: #ffffff;
-      --surface-container: #f1efe8;
-      --surface-container-high: #e6e2d6;
+      --surface-container: #e3ebe2;
+      --surface-container-high: #dbe2dd;
 
       /* Ink */
-      --on-surface: #17181a;
-      --on-surface-variant: #56585c;
+      --on-surface: #23272a;
+      --on-surface-variant: #5c6468;
 
       /* Rules */
-      --outline: #17181a;
-      --outline-variant: #dedad0;
-      --control-border: #c8c4b8;
+      --outline: #c9d0cc;
+      --outline-variant: #dde2df;
 
       /* Accents */
-      --primary: #17181a;
-      --on-primary: #faf9f5;
-      --primary-container: #f2b705;
-      --on-primary-container: #17181a;
-      --secondary: #1f4e5f;
-      --on-secondary: #ffffff;
-      --tertiary: #785008;
-      --tag-warm-bg: #f5e6c4;
-      --error: #b42318;
+      --primary: #3c5a6e;
+      --on-primary: #ffffff;
+      --primary-container: #e2e9ee;
+      --on-primary-container: #2a4152;
+      --secondary: #4f6b53;
+      --tertiary: #5f7c63;
+      --error: #a63d32;
       --on-error: #ffffff;
-      --error-bg: #fdeceb;
 
-      /* Semantic */
-      --positive: #2b6e52;
-      --positive-bg: #e7f3ed;
-      --warning: #785008;
-      --warning-bg: #f5e6c4;
-      --focus: #1f4e5f;
+      /* Data series */
+      --data-1: #3c5a6e;
+      --data-2: #5f7c63;
+      --data-3: #a8694a;
+      --data-4: #8a7a68;
+      --data-context: #c3cac6;
 
-      /* Data & Map palette */
-      --data-1: #1f4e5f;
-      --data-2: #d99000;
-      --data-3: #2b6e52;
-      --data-4: #b84a39;
-      --data-context: #c4bfb2;
+      /* Map surface palette tokens (Carrers i Satèl·lit) */
+      --map-carrers-land: #f3f2ed;
+      --map-carrers-hill: #e6eae1;
+      --map-carrers-park: #d7e4d4;
+      --map-carrers-sand: #efe7d6;
+      --map-carrers-sea: #d4e3ec;
+      --map-carrers-sea-deep: #c4d7e4;
+      --map-carrers-block: #e4e2da;
+      --map-carrers-block-stroke: #d2cfc5;
+      --map-carrers-road-main: #ffffff;
+      --map-carrers-road-n2: #f4dfb6;
+      --map-carrers-road-stroke: #cbc7bc;
+      --map-carrers-rail: #7d8589;
+      --map-carrers-label: #4c5357;
 
-      --map-light-bg: #edf2f4;
-      --map-light-grid: rgba(31, 78, 95, 0.10);
-      --map-contrast-bg: #182630;
-      --map-contrast-grid: rgba(242, 183, 5, 0.16);
-      --map-contrast-coast: #7cc4e8;
-      --map-contrast-ring: rgba(242, 183, 5, 0.35);
+      --map-sat-land: #6f6e62;
+      --map-sat-hill: #465742;
+      --map-sat-park: #354c33;
+      --map-sat-sand: #cbb996;
+      --map-sat-sea: #274a60;
+      --map-sat-sea-deep: #1b3648;
+      --map-sat-roof-1: #9f6a52;
+      --map-sat-roof-2: #8a7a6a;
+      --map-sat-roof-3: #b08a6f;
+      --map-sat-road: #949188;
+      --map-sat-label: #f4f6f5;
 
       /* Fonts */
-      --font-headline: 'Source Serif 4', serif;
-      --font-body: 'Plus Jakarta Sans', sans-serif;
-      --font-label: 'Geist Mono', monospace;
+      --font-headline: 'Outfit', sans-serif;
+      --font-body: 'Hanken Grotesk', sans-serif;
+      --font-label: 'Outfit', sans-serif;
+
+      /* Shape */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.5rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-control: 1px solid var(--outline);
+      --elevation: none;
+
+      /* Shared tokens */
+      --positive: #3d6b47;
+      --positive-container: #e3efe6;
+      --warning: #94622b;
+      --warning-container: #f5ecdf;
+      --error-container: #f6e4e2;
+      --focus: #3c5a6e;
 
       /* Type scale (Focused Tool) */
       --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
@@ -77,16 +100,7 @@
       --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
       --label-size: 0.75rem;
 
-      /* Shape & style effects */
-      --rounded: 0.25rem;
-      --rounded-lg: 0.375rem;
-      --badge-radius: 2px;
-      --section-rule: 1.5px solid var(--outline);
-      --card-border: 1px solid var(--outline-variant);
-      --heading-tracking: -0.02em;
-      --label-tracking: 0.08em;
-
-      /* Spacing scale (4pt base) */
+      /* Spacing scale */
       --space-xs: 0.25rem;
       --space-sm: 0.5rem;
       --space-md: 1rem;
@@ -103,155 +117,131 @@
       --dur-long: 420ms;
     }
 
-    /* Base reset */
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       overflow-x: clip;
       margin: 0;
       padding: 0;
-      background-color: var(--background);
+      background: var(--background);
       color: var(--on-surface);
       font-family: var(--font-body);
       font-size: var(--body-size);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
+
     header { position: static !important; }
-    button, input, select, textarea { font-family: inherit; }
 
     .page-grid {
       display: grid;
       gap: var(--space-lg);
       padding: var(--space-lg);
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
+      overflow: hidden;
     }
     .page-grid * { min-width: 0; }
 
-    /* Focus rings */
-    :focus-visible {
-      outline: 2.5px solid var(--focus);
-      outline-offset: 2px;
-    }
-
-    /* Dossier Header & Section Bars */
-    .dossier-bar {
+    /* Header */
+    .site-header {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: var(--space-sm);
-      border-bottom: var(--section-rule);
-      padding-bottom: var(--space-sm);
-      margin-bottom: var(--space-md);
-    }
-    .dossier-left {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-sm);
-    }
-    .dossier-pill {
-      background: var(--primary-container);
-      color: var(--on-primary-container);
-      font-family: var(--font-body);
-      font-weight: 700;
-      font-size: 0.6875rem;
-      letter-spacing: var(--label-tracking);
-      text-transform: uppercase;
-      padding: var(--space-xs) var(--space-sm);
-      border-radius: var(--badge-radius);
-    }
-    .dossier-meta {
-      font-family: var(--font-label);
-      font-size: var(--label-size);
-      color: var(--on-surface-variant);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
     }
 
-    .title {
+    .headline {
+      margin: 0;
       font-family: var(--font-headline);
-      font-weight: 600;
       font-size: var(--display-size);
-      letter-spacing: var(--heading-tracking);
+      font-weight: 300;
+      letter-spacing: -0.02em;
       line-height: 1.08;
       color: var(--on-surface);
-      margin: 0;
     }
-    .standfirst {
-      font-family: var(--font-body);
+    .headline strong {
       font-weight: 600;
-      font-size: var(--subhead-size);
-      color: var(--secondary);
-      margin: var(--space-xs) 0 0;
-      max-width: 65ch;
-      line-height: 1.45;
     }
 
-    /* Discreet Supabase bar & collapsible drawer */
-    .conn-actions {
+    .caption-sage {
+      margin: var(--space-xs) 0 0;
+      font-family: var(--font-body);
+      font-weight: 500;
+      color: var(--secondary);
+      max-width: 64ch;
+    }
+
+    .header-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--space-sm);
-      flex-wrap: wrap;
     }
-    .conn-pill {
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--secondary);
       font-family: var(--font-label);
       font-size: var(--label-size);
       font-weight: 500;
-      padding: var(--space-xs) var(--space-sm);
-      border-radius: var(--rounded);
-      border: 1px solid var(--outline-variant);
-      background: var(--surface-container-low);
-      color: var(--on-surface-variant);
+      letter-spacing: 0.015em;
     }
-    .conn-pill.is-connected {
-      background: var(--positive-bg);
+    .status-tag.is-ready {
+      background: var(--positive-container);
       color: var(--positive);
-      border-color: var(--positive);
     }
-    .conn-pill.is-warning {
-      background: var(--warning-bg);
+    .status-tag.is-warning {
+      background: var(--warning-container);
       color: var(--warning);
-      border-color: var(--tertiary);
     }
 
-    .supabase-drawer {
-      background: var(--surface-container);
-      border-top: var(--section-rule);
-      border-bottom: var(--card-border);
+    /* Panels */
+    .panel {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--elevation);
       padding: var(--space-md) var(--space-lg);
-      border-radius: var(--rounded);
-      margin-top: var(--space-md);
-      display: grid;
-      gap: var(--space-md);
     }
-    .supabase-drawer[hidden] { display: none; }
-    .drawer-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-      gap: var(--space-md);
-      align-items: end;
-    }
-    .drawer-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: var(--space-sm);
-      flex-wrap: wrap;
-    }
-    .drawer-title {
+
+    .section-title {
+      margin: 0;
       font-family: var(--font-headline);
-      font-size: var(--subhead-size);
-      font-weight: 600;
-      margin: 0;
+      font-size: var(--headline-size);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--on-surface);
     }
-    .helper-text {
-      font-size: 0.8125rem;
+    .section-title strong { font-weight: 600; }
+
+    .label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      text-transform: none;
       color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .muted-note {
       margin: 0;
-      line-height: 1.45;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
     }
 
     /* Buttons */
@@ -263,517 +253,513 @@
       min-height: 44px;
       padding: var(--space-sm) var(--space-md);
       border-radius: var(--rounded);
-      font-family: var(--font-body);
+      border: var(--hairline-control);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
       font-size: 0.875rem;
-      font-weight: 600;
+      font-weight: 500;
       cursor: pointer;
-      border: 1px solid transparent;
-      transition: background-color var(--dur-micro) var(--ease-out),
-                  color var(--dur-micro) var(--ease-out),
-                  border-color var(--dur-micro) var(--ease-out),
-                  box-shadow var(--dur-micro) var(--ease-out);
-      text-decoration: none;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
       white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
     }
     .btn:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
-    .btn-sm {
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+      border-color: var(--on-primary-container);
+    }
+    .btn-compact {
       min-height: 36px;
       padding: var(--space-xs) var(--space-sm);
       font-size: 0.8125rem;
     }
-    .btn-primary {
-      background: var(--primary);
-      color: var(--on-primary);
-    }
-    .btn-primary:hover:not(:disabled) {
-      background: var(--secondary);
-    }
-    .btn-secondary {
-      background: var(--surface-container-low);
-      color: var(--on-surface);
-      border-color: var(--control-border);
-    }
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--surface-container-high);
-    }
-    .btn-accent {
-      background: var(--secondary);
-      color: var(--on-secondary);
-    }
-    .btn-accent:hover:not(:disabled) {
-      background: var(--primary);
-    }
-    .btn-gold {
-      background: var(--primary-container);
-      color: var(--on-primary-container);
-      border-color: var(--outline);
-    }
-    .btn-gold:hover:not(:disabled) {
-      background: var(--tag-warm-bg);
-    }
-    .btn-danger-ghost {
-      background: transparent;
-      color: var(--error);
-      border-color: var(--outline-variant);
-    }
-    .btn-danger-ghost:hover:not(:disabled) {
-      background: var(--error-bg);
-    }
-    .btn.is-active {
-      background: var(--secondary);
-      color: var(--on-secondary);
-      border-color: var(--secondary);
+    .btn-icon {
+      min-width: 44px;
+      padding: var(--space-xs);
     }
 
-    /* Main Workspace Layout: Asymmetric Map + Form */
+    /* Inputs */
+    .input-control, .textarea-control, .select-control {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline-control);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .select-control {
+      padding-right: var(--space-xl);
+    }
+    .textarea-control {
+      min-height: 88px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .input-control:hover, .textarea-control:hover, .select-control:hover {
+      background: var(--background);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Config Drawer */
+    .config-drawer {
+      display: none;
+    }
+    .config-drawer.is-open {
+      display: block;
+    }
+    .config-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+      margin-top: var(--space-md);
+    }
+
+    /* Main Asymmetric Workspace */
     .workspace-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
       gap: var(--space-lg);
       align-items: start;
     }
 
-    .figure-card {
-      background: var(--surface-container-low);
-      border: var(--card-border);
-      border-radius: var(--rounded-lg);
-      padding: var(--space-md) var(--space-lg);
+    .main-column, .side-column {
+      display: grid;
+      gap: var(--space-lg);
     }
 
-    .section-kicker {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-sm);
-      border-bottom: var(--section-rule);
-      padding-bottom: var(--space-xs);
-      margin-bottom: var(--space-md);
-      flex-wrap: wrap;
-    }
-    .section-heading {
-      font-family: var(--font-headline);
-      font-weight: 600;
-      font-size: var(--headline-size);
-      letter-spacing: var(--heading-tracking);
-      margin: 0;
-      color: var(--on-surface);
-      line-height: 1.2;
-    }
-    .index-num {
-      font-family: var(--font-label);
-      font-weight: 600;
-      font-size: var(--label-size);
-      color: var(--secondary);
-      letter-spacing: 0.05em;
-    }
-
-    /* Map Toolbar & Container */
+    /* Map Toolbar & Coordinate Strip */
     .map-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-sm);
-      margin-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
     }
+
     .segmented-group {
       display: inline-flex;
-      border: 1px solid var(--control-border);
+      padding: var(--space-xs);
       border-radius: var(--rounded);
-      overflow: hidden;
-      background: var(--surface-container);
+      border: var(--hairline);
+      background: var(--background);
+      gap: var(--space-xs);
     }
     .segmented-btn {
-      min-height: 38px;
+      min-height: 36px;
       padding: var(--space-xs) var(--space-md);
       border: 0;
+      border-radius: var(--rounded);
       background: transparent;
       color: var(--on-surface-variant);
-      font-size: 0.8125rem;
-      font-weight: 600;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
-      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      transition: background-color var(--dur-micro) var(--ease-in-out), color var(--dur-micro) var(--ease-in-out);
     }
-    .segmented-btn.is-active {
+    .segmented-btn[aria-pressed="true"] {
       background: var(--primary);
       color: var(--on-primary);
     }
 
-    #calella-map {
-      width: 100%;
-      height: 470px;
-      min-height: 460px;
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .coords-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr) minmax(0, 0.85fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: end;
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .png-loader-strip {
+      display: none;
+      margin-bottom: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
       border-radius: var(--rounded);
-      border: var(--card-border);
-      background-color: var(--map-light-bg);
-      background-image:
-        linear-gradient(var(--map-light-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--map-light-grid) 1px, transparent 1px);
-      background-size: 36px 36px;
+      background: var(--background);
+      border: var(--hairline);
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .png-loader-strip.is-open {
+      display: flex;
+    }
+    .png-loader-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Interactive Map Viewport */
+    .map-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 440px;
+      height: clamp(440px, 54vh, 560px);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      overflow: hidden;
+      background: var(--map-carrers-sea);
       cursor: crosshair;
-      z-index: 1;
+      touch-action: none;
+      user-select: none;
     }
-    #calella-map.is-contrast {
-      background-color: var(--map-contrast-bg);
-      background-image:
-        linear-gradient(var(--map-contrast-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--map-contrast-grid) 1px, transparent 1px);
+    .map-viewport.is-dragging {
+      cursor: grabbing;
     }
-    .leaflet-container {
-      font-family: var(--font-body);
+    .map-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
     }
-    .map-sector-label {
-      font-family: var(--font-label);
-      font-size: 0.6875rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--on-surface-variant);
-      white-space: nowrap;
+
+    .map-hud-bottom {
+      position: absolute;
+      left: var(--space-sm);
+      right: var(--space-sm);
+      bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
       pointer-events: none;
-      text-shadow: 0 1px 0 var(--surface-container-low);
     }
-    #calella-map.is-contrast .map-sector-label {
-      color: var(--map-contrast-coast);
-      text-shadow: none;
+    .map-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
     }
-    .map-legend {
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--on-surface);
+      color: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      white-space: nowrap;
+      transform: translate(-50%, -135%);
+      opacity: 0;
+      transition: opacity var(--dur-micro) var(--ease-out);
+      z-index: 4;
+    }
+    .map-tooltip.is-visible {
+      opacity: 1;
+    }
+
+    .map-legend-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-sm);
       margin-top: var(--space-sm);
-      font-family: var(--font-label);
-      font-size: var(--label-size);
-      color: var(--on-surface-variant);
     }
     .legend-items {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-md);
       align-items: center;
+      gap: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
     }
     .legend-item {
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
     }
-    .legend-swatch {
+    .legend-dot {
       width: 10px;
       height: 10px;
-      border-radius: 50%;
+      border-radius: var(--rounded-full);
       display: inline-block;
-      border: 1.5px solid var(--on-surface);
     }
-    .swatch-base { background: var(--data-1); }
-    .swatch-community { background: var(--data-4); }
-    .swatch-selected { background: var(--primary-container); }
+    .legend-dot.is-active { background: var(--error); }
+    .legend-dot.is-heritage { background: var(--primary); }
+    .legend-dot.is-community { background: var(--positive); }
 
-    /* Inspector / Street View & Google Maps Bar */
-    .inspector-box {
-      margin-top: var(--space-md);
-      background: var(--surface-container);
-      border-top: var(--section-rule);
-      padding: var(--space-md);
-      border-radius: var(--rounded);
+    /* Integrated Street / Google Maps Viewer below the map */
+    .street-viewer-grid {
       display: grid;
-      gap: var(--space-sm);
-    }
-    .inspector-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: var(--space-sm);
-    }
-    .coord-readout {
-      font-family: var(--font-label);
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--secondary);
-      font-variant-numeric: tabular-nums;
-      background: var(--surface-container-low);
-      padding: var(--space-xs) var(--space-sm);
-      border: var(--card-border);
-      border-radius: var(--rounded);
-    }
-    .inspector-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-sm);
-    }
-    .route-preview-box {
-      background: var(--surface-container-low);
-      border: var(--card-border);
-      border-radius: var(--rounded);
-      padding: var(--space-sm) var(--space-md);
-      display: grid;
-      gap: var(--space-xs);
-    }
-    .route-preview-box[hidden] { display: none; }
-    .route-code {
-      font-family: var(--font-label);
-      font-size: 0.78rem;
-      color: var(--on-surface);
-      word-break: break-all;
-      background: var(--surface-container);
-      padding: var(--space-xs) var(--space-sm);
-      border-radius: var(--rounded);
-      user-select: all;
-    }
-
-    /* Form Controls */
-    .form-stack {
-      display: grid;
-      gap: var(--space-md);
-    }
-    .field-row-2 {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: var(--space-sm);
-      align-items: end;
-    }
-    .field-group {
-      display: grid;
-      gap: var(--space-xs);
-    }
-    .field-label {
-      font-family: var(--font-label);
-      font-size: var(--label-size);
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--on-surface-variant);
-    }
-    .input-control, .textarea-control {
-      width: 100%;
-      padding: 0.625rem 0.75rem;
-      border: 1px solid var(--control-border);
-      border-radius: var(--rounded);
-      background: var(--surface-container-low);
-      color: var(--on-surface);
-      font-size: 0.9375rem;
-      line-height: 1.4;
-      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
-    }
-    .input-control.is-mono {
-      font-family: var(--font-label);
-      font-variant-numeric: tabular-nums;
-      font-size: 0.875rem;
-    }
-    .textarea-control {
-      min-height: 76px;
-      resize: vertical;
-    }
-    .input-control:focus, .textarea-control:focus {
-      outline: none;
-      border-color: var(--secondary);
-      box-shadow: 0 0 0 2px var(--focus);
-    }
-
-    /* Quick Catalog Chips */
-    .catalog-presets {
-      display: grid;
-      gap: var(--space-xs);
-    }
-    .chips-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-xs);
-    }
-    .preset-chip {
-      font-family: var(--font-body);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: var(--space-xs) var(--space-sm);
-      border-radius: var(--rounded);
-      background: var(--tag-warm-bg);
-      color: var(--tertiary);
-      border: 1px solid var(--outline-variant);
-      cursor: pointer;
-      min-height: 32px;
-      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
-    }
-    .preset-chip:hover {
-      background: var(--primary-container);
-      color: var(--on-primary-container);
-    }
-
-    /* Photo Drop / Preview */
-    .photo-upload-box {
-      border: 1px dashed var(--control-border);
-      border-radius: var(--rounded);
-      padding: var(--space-sm) var(--space-md);
-      background: var(--background);
-      display: grid;
-      gap: var(--space-sm);
-    }
-    .photo-preview-wrap {
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-    }
-    .photo-preview-wrap[hidden] { display: none; }
-    .photo-thumb-sm {
-      width: 68px;
-      height: 52px;
-      object-fit: cover;
-      border-radius: var(--rounded);
-      border: var(--card-border);
-      background: var(--surface-container);
-    }
-
-    /* Feedback banner */
-    .feedback-banner {
-      padding: var(--space-sm) var(--space-md);
-      border-radius: var(--rounded);
-      font-size: 0.875rem;
-      font-weight: 500;
-      border: 1px solid transparent;
-    }
-    .feedback-banner[hidden] { display: none; }
-    .feedback-banner.is-success {
-      background: var(--positive-bg);
-      color: var(--positive);
-      border-color: var(--positive);
-    }
-    .feedback-banner.is-error {
-      background: var(--error-bg);
-      color: var(--error);
-      border-color: var(--error);
-    }
-    .feedback-banner.is-warning {
-      background: var(--warning-bg);
-      color: var(--warning);
-      border-color: var(--tertiary);
-    }
-
-    /* Locations Directory */
-    .directory-controls {
-      display: grid;
-      grid-template-columns: auto minmax(200px, 1fr);
-      gap: var(--space-md);
-      align-items: end;
-      margin-bottom: var(--space-lg);
-    }
-    .card-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
       gap: var(--space-lg);
-    }
-    .loc-card {
-      background: var(--surface-container-low);
-      border: var(--card-border);
-      border-radius: var(--rounded-lg);
-      padding: var(--space-md);
-      display: grid;
-      gap: var(--space-sm);
-      align-content: start;
-      transition: border-color var(--dur-micro) var(--ease-out);
-    }
-    .loc-card.is-selected {
-      border-color: var(--secondary);
-      box-shadow: 0 0 0 1px var(--secondary);
-    }
-    .loc-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-xs);
-    }
-    .origin-tag {
-      font-family: var(--font-label);
-      font-size: 0.6875rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 2px 6px;
-      border-radius: var(--badge-radius);
-    }
-    .tag-base {
-      background: var(--surface-container);
-      color: var(--secondary);
-    }
-    .tag-supabase {
-      background: var(--positive-bg);
-      color: var(--positive);
-    }
-    .tag-local {
-      background: var(--tag-warm-bg);
-      color: var(--tertiary);
+      margin-top: var(--space-md);
+      align-items: start;
     }
 
-    .loc-photo-frame {
+    .detail-canvas-wrap {
+      position: relative;
       width: 100%;
-      aspect-ratio: 16 / 9;
+      min-height: 220px;
+      height: 240px;
       border-radius: var(--rounded);
-      background: var(--surface-container);
-      border: var(--card-border);
+      border: var(--hairline);
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--on-surface-variant);
-      font-family: var(--font-label);
-      font-size: var(--label-size);
+      background: var(--background);
     }
-    .loc-photo-frame img {
+    .detail-canvas {
+      display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      display: block;
     }
-    .loc-title {
-      font-family: var(--font-headline);
-      font-size: 1.15rem;
-      font-weight: 600;
-      margin: 0;
-      line-height: 1.25;
+
+    .street-info-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .nearby-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .nearby-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
       color: var(--on-surface);
-    }
-    .loc-zone {
-      font-size: 0.8125rem;
-      font-weight: 600;
-      color: var(--secondary);
-      margin: 0;
-    }
-    .loc-note {
+      font-family: var(--font-body);
       font-size: 0.875rem;
-      color: var(--on-surface-variant);
-      margin: 0;
-      line-height: 1.5;
+      text-align: left;
+      cursor: pointer;
+      min-height: 40px;
+      transition: background-color var(--dur-micro) var(--ease-out);
     }
-    .loc-coords {
+    .nearby-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .gmaps-box {
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .gmaps-path {
       font-family: var(--font-label);
-      font-size: var(--label-size);
-      color: var(--on-surface-variant);
-      font-variant-numeric: tabular-nums;
+      font-size: 0.8125rem;
+      word-break: break-all;
+      color: var(--on-primary-container);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
     }
-    .loc-actions {
+    .gmaps-buttons {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-xs);
-      margin-top: var(--space-xs);
+      gap: var(--space-sm);
     }
 
-    .empty-state {
-      background: var(--surface-container);
-      border: var(--card-border);
-      border-radius: var(--rounded-lg);
-      padding: var(--space-xl) var(--space-lg);
+    /* Upload Sidebar */
+    .upload-form {
+      display: grid;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    .selected-coord-card {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .selected-coord-value {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .dropzone {
+      position: relative;
+      display: grid;
+      place-items: center;
       text-align: center;
-      color: var(--on-surface-variant);
+      gap: var(--space-xs);
+      padding: var(--space-lg) var(--space-md);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+      min-height: 140px;
+    }
+    .dropzone:hover, .dropzone.is-dragover {
+      background: var(--primary-container);
+    }
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
     }
 
-    .footer-note {
-      border-top: var(--card-border);
+    .photo-preview-wrap {
+      display: none;
+      gap: var(--space-sm);
+    }
+    .photo-preview-wrap.is-visible {
+      display: grid;
+    }
+    .photo-preview-img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      display: block;
+    }
+    .photo-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .feedback-banner {
+      display: none;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      line-height: 1.45;
+    }
+    .feedback-banner.is-visible { display: block; }
+    .feedback-banner.is-success {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+    .feedback-banner.is-error {
+      background: var(--error-container);
+      color: var(--error);
+    }
+    .feedback-banner.is-warning {
+      background: var(--warning-container);
+      color: var(--warning);
+    }
+
+    /* Saved / Community List */
+    .saved-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .saved-list {
+      display: grid;
+      gap: var(--space-sm);
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .saved-item {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: center;
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .saved-item:hover {
+      background: var(--surface-container-high);
+    }
+    .saved-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--rounded);
+      object-fit: cover;
+      background: var(--surface-container);
+      display: grid;
+      place-items: center;
+      color: var(--secondary);
+      flex-shrink: 0;
+    }
+    .saved-title {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .saved-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: var(--hairline);
       padding-top: var(--space-md);
       font-size: 0.8125rem;
       color: var(--on-surface-variant);
@@ -783,26 +769,43 @@
       gap: var(--space-sm);
     }
 
-    /* Responsive breakpoints */
-    @media (max-width: 960px) {
-      .workspace-grid {
-        grid-template-columns: 1fr;
+    /* Responsive rules */
+    @container (max-width: 720px) {
+      .coords-strip {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .street-viewer-grid {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
+
+    .main-column {
+      container-type: inline-size;
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .config-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
     @media (max-width: 640px) {
       .page-grid {
         padding: var(--space-md);
         gap: var(--space-md);
       }
-      .directory-controls {
-        grid-template-columns: 1fr;
+      .panel {
+        padding: var(--space-md);
       }
-      .field-row-2 {
-        grid-template-columns: 1fr;
+      .coords-strip {
+        grid-template-columns: minmax(0, 1fr);
       }
-      #calella-map {
-        height: 360px;
+      .map-viewport {
         min-height: 360px;
+        height: 380px;
       }
     }
 
@@ -810,1262 +813,1927 @@
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
       }
     }
   </style>
 </head>
 <body>
   <div class="page-grid">
-    <header>
-      <div class="dossier-bar">
-        <div class="dossier-left">
-          <span class="dossier-pill">Foto-Film Calella 3D</span>
-          <span class="dossier-meta">Ubicació d'edificis reals · Coordenades WGS84</span>
-        </div>
-        <div class="conn-actions">
-          <span id="conn-pill" class="conn-pill">Mode local</span>
-          <button type="button" id="toggle-supabase-btn" class="btn btn-secondary btn-sm" onclick="toggleSupabaseDrawer()">
-            <i data-lucide="database" aria-hidden="true"></i>
-            Connexió Supabase
-          </button>
-        </div>
+    <header class="site-header">
+      <div>
+        <h1 class="headline">Mapa base de <strong>Foto-Film Calella 3D</strong></h1>
+        <p class="caption-sage">Clica al mapa real de Calella o enganxa coordenades, consulta el carrer a peu de terra i puja la foto de la façana.</p>
       </div>
-
-      <h1 class="title">Mapa de localitzacions de Calella</h1>
-      <p class="standfirst">Clica qualsevol punt del mapa per capturar les coordenades, obre la ubicació a Google Street View o Google Maps per observar-ne la façana, i desa una foto de referència.</p>
-
-      <section id="supabase-drawer" class="supabase-drawer" aria-label="Configuració de Supabase" hidden>
-        <div class="drawer-head">
-          <h2 class="drawer-title">Connexió a Supabase (taula community_locations i bucket location-photos)</h2>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleSupabaseDrawer()">Tancar</button>
-        </div>
-        <p class="helper-text">
-          Compatible amb claus legacy (<span class="is-mono">eyJ…</span>, enviant <span class="is-mono">apikey</span> + <span class="is-mono">Authorization</span>) i claus publishable (<span class="is-mono">sb_publishable_…</span>, enviant només la capçalera <span class="is-mono">apikey</span>). També accepta enllaços d'autoconfiguració <span class="is-mono">#cfg=…</span>.
-        </p>
-
-        <div class="field-group">
-          <label class="field-label" for="cfg-import-input">Autoconfiguració ràpida (#cfg=…)</label>
-          <div class="field-row-2">
-            <input type="text" id="cfg-import-input" class="input-control is-mono" placeholder="Enganxa #cfg=eyJ... o la cadena base64">
-            <button type="button" class="btn btn-secondary" onclick="applyCfgInput()">Importar #cfg</button>
-          </div>
-        </div>
-
-        <div class="drawer-grid">
-          <div class="field-group">
-            <label class="field-label" for="sb-url-input">URL del projecte Supabase</label>
-            <input type="text" id="sb-url-input" class="input-control is-mono" placeholder="el-teu-projecte.supabase.co">
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="sb-key-input">Clau pública (eyJ… o sb_publishable_…)</label>
-            <input type="password" id="sb-key-input" class="input-control is-mono" placeholder="eyJ... o sb_publishable_...">
-          </div>
-          <div class="conn-actions">
-            <button type="button" id="sb-connect-btn" class="btn btn-primary" onclick="connectSupabaseFromInputs()">Connectar i sincronitzar</button>
-            <button type="button" id="sb-disconnect-btn" class="btn btn-danger-ghost" onclick="disconnectSupabase()" hidden>Desconnectar</button>
-          </div>
-        </div>
-        <div id="sb-feedback" class="feedback-banner" hidden></div>
-      </section>
+      <div class="header-actions">
+        <span id="supabase-status-pill" class="status-tag">Mode local — sense #cfg</span>
+        <button type="button" id="toggle-config-btn" class="btn btn-compact">
+          <i data-lucide="settings-2" aria-hidden="true"></i>
+          Configura Supabase
+        </button>
+      </div>
     </header>
 
+    <!-- Collapsible Supabase Configuration Drawer -->
+    <section id="config-drawer" class="panel config-drawer" aria-label="Configuració de Supabase">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); flex-wrap:wrap;">
+        <div>
+          <h2 class="section-title">Connexió amb <strong>Supabase</strong></h2>
+          <p class="muted-note">Detecta automàticament <code>#cfg=...</code> a l'adreça o enganxa aquí el token i les claus (<code>sb_publishable_...</code> o <code>eyJ...</code>).</p>
+        </div>
+        <button type="button" id="close-config-btn" class="btn btn-compact">Tanca</button>
+      </div>
+      <div class="config-grid">
+        <div>
+          <label class="label" for="cfg-token-input">Enllaç o bloc #cfg=...</label>
+          <input id="cfg-token-input" class="input-control" type="text" autocomplete="off" placeholder="Enganxa #cfg=eyJ... o l'enllaç complet">
+        </div>
+        <div>
+          <label class="label" for="cfg-url-input">URL del projecte Supabase</label>
+          <input id="cfg-url-input" class="input-control" type="text" autocomplete="off" placeholder="projecte.supabase.co">
+        </div>
+        <div>
+          <label class="label" for="cfg-key-input">Clau pública (sb_publishable_ o eyJ...)</label>
+          <input id="cfg-key-input" class="input-control" type="password" autocomplete="off" placeholder="sb_publishable_... o eyJ...">
+        </div>
+        <div style="display:flex; gap:var(--space-xs);">
+          <button type="button" id="apply-cfg-btn" class="btn btn-primary">Aplica</button>
+          <button type="button" id="clear-cfg-btn" class="btn">Esborra</button>
+        </div>
+      </div>
+      <div id="cfg-feedback" class="feedback-banner" style="margin-top:var(--space-sm);"></div>
+    </section>
+
     <main class="workspace-grid">
-      <!-- Left Column: Interactive Map & Street View / Google Maps Bar -->
-      <section class="figure-card" aria-label="Mapa interactiu de Calella">
-        <div class="section-kicker">
-          <h2 class="section-heading">Mapa interactiu de Calella</h2>
-          <span class="index-num" id="map-zoom-label">ZOOM 15 · WGS84</span>
-        </div>
-
-        <div class="map-toolbar">
-          <div class="segmented-group" role="group" aria-label="Estil del mapa">
-            <button type="button" id="btn-view-streets" class="segmented-btn is-active" onclick="setMapMode('streets')">
-              <i data-lucide="map" aria-hidden="true"></i>
-              Carrers i referències
-            </button>
-            <button type="button" id="btn-view-contrast" class="segmented-btn" onclick="setMapMode('contrast')">
-              <i data-lucide="layers" aria-hidden="true"></i>
-              Vista satèl·lit / contrast
-            </button>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="centerCalella()">
-            <i data-lucide="crosshair" aria-hidden="true"></i>
-            Centrar Calella
-          </button>
-        </div>
-
-        <div id="calella-map" role="application" aria-label="Mapa interactiu de coordenades de Calella"></div>
-
-        <div class="map-legend">
-          <div class="legend-items">
-            <span class="legend-item"><span class="legend-swatch swatch-base"></span> Punts base</span>
-            <span class="legend-item"><span class="legend-swatch swatch-community"></span> Aportacions</span>
-            <span class="legend-item"><span class="legend-swatch swatch-selected"></span> Punt seleccionat</span>
-          </div>
-          <span>Clica al mapa per omplir lat i lng</span>
-        </div>
-
-        <div class="inspector-box" aria-label="Inspecció a Street View i Google Maps">
-          <div class="inspector-top">
-            <div>
-              <span class="field-label">Punt seleccionat per inspeccionar</span>
-              <div id="selected-label" style="font-weight: 600;">Centre històric de Calella</div>
-            </div>
-            <div class="coord-readout" id="coord-readout">41.613914, 2.658726</div>
-          </div>
-
-          <div class="inspector-actions">
-            <button type="button" class="btn btn-gold" onclick="prepareExternalMap('streetview')">
-              <i data-lucide="eye" aria-hidden="true"></i>
-              Obrir a Google Street View
-            </button>
-            <button type="button" class="btn btn-accent" onclick="prepareExternalMap('maps')">
-              <i data-lucide="map-pin" aria-hidden="true"></i>
-              Obrir a Google Maps
-            </button>
-          </div>
-
-          <div id="route-preview-box" class="route-preview-box" hidden>
-            <div class="drawer-head">
-              <span id="route-preview-title" class="field-label">Ruta preparada per enganxar en una pestanya nova</span>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="copyPreparedRoute()">
-                <i data-lucide="copy" aria-hidden="true"></i>
-                Copiar ruta
+      <!-- LEFT COLUMN: Interactive Map + Street View / Google Maps Inspector -->
+      <div class="main-column">
+        <section class="panel" aria-label="Mapa interactiu georeferenciat de Calella">
+          <div class="map-toolbar">
+            <div class="segmented-group" role="group" aria-label="Vista del mapa base">
+              <button type="button" id="btn-view-carrers" class="segmented-btn" aria-pressed="true">
+                <i data-lucide="map" aria-hidden="true"></i>
+                Carrers
+              </button>
+              <button type="button" id="btn-view-satellit" class="segmented-btn" aria-pressed="false">
+                <i data-lucide="satellite" aria-hidden="true"></i>
+                Satèl·lit
               </button>
             </div>
-            <div id="route-preview-code" class="route-code"></div>
-            <p id="route-preview-status" class="helper-text"></p>
-          </div>
-        </div>
-      </section>
 
-      <!-- Right Column: Simple Add Location Form -->
-      <section class="figure-card" aria-label="Formulari per afegir una localització">
-        <div class="section-kicker">
-          <h2 class="section-heading">Afegir localització</h2>
-          <span class="index-num">01 · FORMULARI</span>
-        </div>
-
-        <form id="location-form" class="form-stack" onsubmit="handleSaveLocation(event)">
-          <div class="catalog-presets">
-            <span class="field-label">Edificis del catàleg per ubicar (omple nom i adreça)</span>
-            <div id="catalog-chips" class="chips-wrap"></div>
-          </div>
-
-          <div class="field-group">
-            <label class="field-label" for="loc-name">Nom de l'edifici o localització *</label>
-            <input type="text" id="loc-name" class="input-control" required placeholder="Ex: Fàbrica Llobet-Guri">
-          </div>
-
-          <div class="field-row-2">
-            <div class="field-group">
-              <label class="field-label" for="loc-lat">Latitud (lat) *</label>
-              <input type="number" step="0.000001" id="loc-lat" class="input-control is-mono" required value="41.613914" oninput="syncPinFromInputs()">
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="loc-lng">Longitud (lng) *</label>
-              <input type="number" step="0.000001" id="loc-lng" class="input-control is-mono" required value="2.658726" oninput="syncPinFromInputs()">
+            <div class="toolbar-controls">
+              <button type="button" id="btn-zoom-in" class="btn btn-compact btn-icon" aria-label="Apropa el mapa" title="Apropa">
+                <i data-lucide="plus" aria-hidden="true"></i>
+              </button>
+              <button type="button" id="btn-zoom-out" class="btn btn-compact btn-icon" aria-label="Allunya el mapa" title="Allunya">
+                <i data-lucide="minus" aria-hidden="true"></i>
+              </button>
+              <button type="button" id="btn-zoom-reset" class="btn btn-compact" title="Centra tot Calella">
+                <i data-lucide="maximize-2" aria-hidden="true"></i>
+                Ajusta
+              </button>
+              <button type="button" id="btn-toggle-png-loader" class="btn btn-compact" title="Carrega imatges mapa real.png o mapa real2.png">
+                <i data-lucide="image-plus" aria-hidden="true"></i>
+                Imatge base
+              </button>
             </div>
           </div>
 
-          <div class="field-group">
-            <label class="field-label" for="loc-zone">Zona o adreça</label>
-            <input type="text" id="loc-zone" class="input-control" placeholder="Ex: Carrer de Sant Jaume, 139">
+          <!-- Optional local PNG loader for mapa real.png / mapa real2.png -->
+          <div id="png-loader-strip" class="png-loader-strip">
+            <div>
+              <strong style="font-size:0.875rem;">Superposa les captures locals del projecte</strong>
+              <p class="muted-note">Carrega <code>mapa real.png</code> (Carrers) o <code>mapa real2.png</code> (Satèl·lit) directament sobre les coordenades de Calella.</p>
+            </div>
+            <div class="png-loader-actions">
+              <label class="btn btn-compact" style="margin:0;">
+                Carrega mapa real.png
+                <input id="input-png-carrers" type="file" accept="image/*" style="display:none;">
+              </label>
+              <label class="btn btn-compact" style="margin:0;">
+                Carrega mapa real2.png
+                <input id="input-png-satellit" type="file" accept="image/*" style="display:none;">
+              </label>
+              <button type="button" id="btn-clear-pngs" class="btn btn-compact">Restaura vectorial</button>
+            </div>
           </div>
 
-          <div class="field-group">
-            <label class="field-label" for="loc-note">Nota breu (façana, colors, alçada, detalls)</label>
-            <textarea id="loc-note" class="textarea-control" placeholder="Ex: Façana d'obra vista i pedra clara, dues plantes i coberta a dues aigües."></textarea>
+          <!-- Coordinate Inputs: single combined field + dual lat/lng + landmark quick select -->
+          <div class="coords-strip">
+            <div>
+              <label class="label" for="coord-combined-input">Coordenades (lat, lng)</label>
+              <input id="coord-combined-input" class="input-control tabular" type="text" value="41.6137888567166, 2.658371830980799" placeholder="41.6137888567166, 2.658371830980799">
+            </div>
+            <div>
+              <label class="label" for="coord-lat-input">Latitud</label>
+              <input id="coord-lat-input" class="input-control tabular" type="number" step="0.000001" value="41.613789">
+            </div>
+            <div>
+              <label class="label" for="coord-lng-input">Longitud</label>
+              <input id="coord-lng-input" class="input-control tabular" type="number" step="0.000001" value="2.658372">
+            </div>
+            <div>
+              <label class="label" for="landmark-select">Lloc de Calella</label>
+              <select id="landmark-select" class="select-control">
+                <option value="">Selecciona un punt…</option>
+              </select>
+            </div>
           </div>
 
-          <div class="field-group">
-            <label class="field-label" for="loc-photo">Foto de referència (bucket location-photos)</label>
-            <div class="photo-upload-box">
-              <input type="file" id="loc-photo" accept="image/*" onchange="handlePhotoSelected(this)">
-              <div id="photo-preview-wrap" class="photo-preview-wrap" hidden>
-                <img id="photo-preview-img" class="photo-thumb-sm" alt="Previsualització de la foto seleccionada">
-                <div style="flex: 1;">
-                  <div id="photo-preview-name" style="font-size: 0.8125rem; font-weight: 600;"></div>
-                  <div id="photo-preview-meta" class="helper-text"></div>
+          <!-- Interactive Georeferenced Map -->
+          <div id="map-viewport" class="map-viewport" role="application" aria-label="Mapa georeferenciat de Calella">
+            <canvas id="map-canvas" class="map-canvas"></canvas>
+            <div id="map-tooltip" class="map-tooltip"></div>
+            <div class="map-hud-bottom">
+              <span id="map-cursor-readout" class="map-pill tabular">41.61379, 2.65837 · Zoom 1.0×</span>
+              <span id="map-layer-badge" class="map-pill">Vista Carrers (Calella)</span>
+            </div>
+          </div>
+
+          <div class="map-legend-row">
+            <div class="legend-items">
+              <span class="legend-item"><span class="legend-dot is-active"></span> Punt seleccionat</span>
+              <span class="legend-item"><span class="legend-dot is-heritage"></span> Patrimoni de Calella (<span id="heritage-count">0</span>)</span>
+              <span class="legend-item"><span class="legend-dot is-community"></span> Aportacions comunitat (<span id="community-count">0</span>)</span>
+            </div>
+            <button type="button" id="btn-reload-supabase" class="btn btn-compact">
+              <i data-lucide="refresh-cw" aria-hidden="true"></i>
+              Actualitza punts
+            </button>
+          </div>
+        </section>
+
+        <!-- Integrated Google Maps / Street-Level Inspector Below Map -->
+        <section class="panel" aria-label="Visor de carrer i Google Maps">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); flex-wrap:wrap;">
+            <div>
+              <h2 class="section-title">Visor d'entorn i <strong>Google Maps / Street View</strong></h2>
+              <p class="muted-note">Detall ampliat de la parcel·la i accés directe a peu de carrer per comprovar la façana real.</p>
+            </div>
+            <span id="viewer-coords-badge" class="status-tag tabular">41.613789, 2.658372</span>
+          </div>
+
+          <div class="street-viewer-grid">
+            <div>
+              <span class="label">Vista de detall del carrer (escala aproximada 1:900)</span>
+              <div class="detail-canvas-wrap">
+                <canvas id="detail-canvas" class="detail-canvas"></canvas>
+              </div>
+              <p id="viewer-zone-summary" class="muted-note" style="margin-top:var(--space-xs);"></p>
+            </div>
+
+            <div class="street-info-stack">
+              <div class="gmaps-box">
+                <div>
+                  <span class="label" style="color:var(--on-primary-container); margin-bottom:2px;">Accés directe a Street View i Google Maps</span>
+                  <div id="gmaps-streetview-path" class="gmaps-path tabular">google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=41.613789,2.658372</div>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="clearSelectedPhoto()">Treure</button>
+                <div class="gmaps-buttons">
+                  <button type="button" id="btn-copy-streetview" class="btn btn-primary btn-compact">
+                    <i data-lucide="compass" aria-hidden="true"></i>
+                    Obre / copia Street View
+                  </button>
+                  <button type="button" id="btn-copy-gmaps" class="btn btn-compact">
+                    <i data-lucide="map-pin" aria-hidden="true"></i>
+                    Copia Google Maps
+                  </button>
+                </div>
+                <p id="gmaps-copy-feedback" class="muted-note" style="color:var(--on-primary-container); font-size:0.8125rem;">
+                  Per seguretat del visor integrat, prem el botó per copiar l'adreça exacta de Street View a peu de carrer i obrir-la al navegador.
+                </p>
+              </div>
+
+              <div>
+                <span class="label">Edificis i referències properes a aquest punt</span>
+                <div id="nearby-landmarks-list" class="nearby-list"></div>
               </div>
             </div>
           </div>
+        </section>
+      </div>
 
-          <div id="form-feedback" class="feedback-banner" hidden></div>
+      <!-- RIGHT COLUMN: Facade Photo Upload & Supabase Save Panel -->
+      <aside class="side-column">
+        <section class="panel" aria-label="Pujar foto de la façana">
+          <h2 class="section-title">Puja la <strong>foto de la façana</strong></h2>
+          <p class="muted-note" style="margin-top:var(--space-xs);">Associa una imatge real a la ubicació marcada al mapa i desa-la a <code>community_locations</code>.</p>
 
-          <div class="conn-actions">
-            <button type="submit" id="save-loc-btn" class="btn btn-primary" style="flex: 1;">
-              <i data-lucide="upload" aria-hidden="true"></i>
-              Desar localització
+          <form id="upload-form" class="upload-form" novalidate>
+            <div class="selected-coord-card">
+              <div>
+                <span class="label" style="margin-bottom:2px;">Ubicació marcada</span>
+                <div id="sidebar-coords-text" class="selected-coord-value tabular">41.613789, 2.658372</div>
+              </div>
+              <span id="sidebar-zone-tag" class="status-tag">Nucli Antic</span>
+            </div>
+
+            <div>
+              <label class="label" for="photo-file-input">Fotografia de la façana o edifici</label>
+              <div id="photo-dropzone" class="dropzone">
+                <i data-lucide="camera" aria-hidden="true"></i>
+                <strong style="font-size:0.9375rem;">Clica o arrossega la foto aquí</strong>
+                <span class="muted-note" style="font-size:0.8125rem;">JPG, PNG o WebP · recomanat vista frontal del carrer</span>
+                <input id="photo-file-input" type="file" accept="image/*">
+              </div>
+
+              <div id="photo-preview-wrap" class="photo-preview-wrap">
+                <img id="photo-preview-img" class="photo-preview-img" alt="Previsualització de la façana seleccionada">
+                <div class="photo-meta-row">
+                  <span id="photo-meta-text" class="muted-note tabular"></span>
+                  <button type="button" id="btn-remove-photo" class="btn btn-compact">Treu foto</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="label" for="location-name-input">Nom de l'edifici o punt</label>
+              <input id="location-name-input" class="input-control" type="text" required placeholder="Ex: Façana Església de Santa Maria">
+            </div>
+
+            <div>
+              <label class="label" for="location-note-input">Nota o detalls arquitectònics</label>
+              <textarea id="location-note-input" class="textarea-control" placeholder="Ex: 3 plantes, pedra vista, balcons de ferro forjat, orientació sud…"></textarea>
+            </div>
+
+            <button type="submit" id="btn-save-supabase" class="btn btn-primary" style="width:100%;">
+              <i data-lucide="upload-cloud" aria-hidden="true"></i>
+              Desa a Supabase
             </button>
-            <button type="button" class="btn btn-secondary" onclick="resetForm()">Netejar</button>
+
+            <div id="upload-feedback" class="feedback-banner" role="status" aria-live="polite"></div>
+          </form>
+        </section>
+
+        <!-- Saved / Community Points Panel -->
+        <section class="panel" aria-label="Punts desats i comunitat">
+          <div class="saved-header">
+            <div>
+              <h2 class="section-title">Punts <strong>registrats</strong></h2>
+              <p class="muted-note">Clica un punt per centrar-hi el mapa.</p>
+            </div>
+            <button type="button" id="btn-export-json" class="btn btn-compact" title="Exporta els punts locals en JSON">
+              <i data-lucide="download" aria-hidden="true"></i>
+              JSON
+            </button>
           </div>
-        </form>
-      </section>
+          <div id="saved-points-list" class="saved-list"></div>
+        </section>
+      </aside>
     </main>
 
-    <!-- Bottom Section: Locations Directory -->
-    <section class="figure-card" aria-label="Llista de localitzacions de Calella">
-      <div class="section-kicker">
-        <h2 class="section-heading">Localitzacions de Calella</h2>
-        <span class="index-num" id="locations-count-label">02 · 0 PUNTS</span>
-      </div>
-
-      <div class="directory-controls">
-        <div class="field-group">
-          <span class="field-label">Filtre d'origen</span>
-          <div class="segmented-group" role="group" aria-label="Filtrar localitzacions">
-            <button type="button" id="filter-all" class="segmented-btn is-active" onclick="setOriginFilter('all')">Totes</button>
-            <button type="button" id="filter-base" class="segmented-btn" onclick="setOriginFilter('base')">Base Calella</button>
-            <button type="button" id="filter-community" class="segmented-btn" onclick="setOriginFilter('community')">Aportacions</button>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="search-input">Cercar edifici, adreça o nota</label>
-          <input type="search" id="search-input" class="input-control" placeholder="Escriu per filtrar…" oninput="renderLocations()">
-        </div>
-      </div>
-
-      <div id="locations-grid" class="card-grid"></div>
-    </section>
-
-    <footer class="footer-note">
-      <span>Fonts cartogràfiques i patrimonials: Inventari del Patrimoni Arquitectònic de Catalunya (BCIL), Pobles de Catalunya, Wikimedia Commons, Ajuntament de Calella i ICGC.</span>
-      <span>Mapa vectoritzat WGS84 sense dependència de servidors de tessel·les externs.</span>
+    <footer class="site-footer">
+      <span>Foto-Film Calella 3D · Coordenades WGS84 georeferenciades sobre Calella (el Maresme).</span>
+      <span>Fonts: Inventari del Patrimoni Arquitectònic de Catalunya (IPA), Mapes de Patrimoni Cultural (DIBA) i dades locals de Calella.</span>
     </footer>
   </div>
 
   <api-shim></api-shim>
+
   <script>
-    const CALELLA_CENTER = [41.6124, 2.6542];
+    (function () {
+      'use strict';
 
-    const BASE_LOCATIONS = [
-      {
-        id: `base-esglesia`,
-        name: `Església de Santa Maria i Sant Nicolau`,
-        lat: 41.613914,
-        lng: 2.658726,
-        zone: `Plaça de l'Església`,
-        note: `Edifici religiós barroc (segle XVIII), obra de Josep Morató i reforma de Jeroni Martorell. Inclou la Portada dels Apòstols (Renaixement).`,
-        photo_url: ``,
-        origin: `base`
-      },
-      {
-        id: `base-mercat`,
-        name: `Mercat Municipal de Calella`,
-        lat: 41.616161,
-        lng: 2.660290,
-        zone: `Plaça del Rei / Sant Jaume, 88`,
-        note: `Mercat noucentista (1911–1929) de Jeroni Martorell Terrats, al costat de la Torre d'aigua del mercat.`,
-        photo_url: ``,
-        origin: `base`
-      },
-      {
-        id: `base-passeig`,
-        name: `Passeig de Mar (Manuel Puigvert)`,
-        lat: 41.613106,
-        lng: 2.662661,
-        zone: `Passeig Manuel Puigvert`,
-        note: `Passeig marítim projectat per Jeroni Martorell Terrats (1911–1929) al llarg de la façana litoral.`,
-        photo_url: ``,
-        origin: `base`
-      },
-      {
-        id: `base-roques`,
-        name: `Platja de les Roques / Roca Grossa`,
-        lat: 41.609628,
-        lng: 2.649722,
-        zone: `Costa de Calella`,
-        note: `Tram litoral rocós entre el Far de Calella i el nucli urbà, punt de referència visual costaner.`,
-        photo_url: ``,
-        origin: `base`
-      },
-      {
-        id: `base-far`,
-        name: `Far de Calella`,
-        lat: 41.608070,
-        lng: 2.646420,
-        zone: `Torrent de les Basses · Capaspre`,
-        note: `Far del segle XIX (Marià Parellada, eng.), catalogat com a Bé Cultural d'Interès Local (IPA-8420).`,
-        photo_url: ``,
-        origin: `base`
-      },
-      {
-        id: `base-torretes`,
-        name: `Les Torretes de Calella`,
-        lat: 41.607750,
-        lng: 2.641883,
-        zone: `Cim del Capaspre`,
-        note: `Torres de telegrafia òptica del segle XIX al cim del Capaspre, fita elevada sobre el litoral.`,
-        photo_url: ``,
-        origin: `base`
-      }
-    ];
-
-    const CATALOG_PRESETS = [
-      {
-        name: `Fàbrica Llobet-Guri`,
-        zone: `Carrer de Sant Jaume, 139`,
-        note: `Edifici industrial (1911–1929) d'Eusebi Bona Puig.`
-      },
-      {
-        name: `Biblioteca Costa i Fornaguera`,
-        zone: `Carrer de Sant Jaume, 151`,
-        note: `Edifici públic noucentista (1911–1929) de Jeroni Martorell Terrats.`
-      },
-      {
-        name: `Can Salvador de la Plaça`,
-        zone: `Plaça de la Constitució, 31`,
-        note: `Edifici residencial gòtic (segles XIII–XV).`
-      },
-      {
-        name: `Torre Macaya`,
-        zone: `Carrer d'Anselm Clavé, 93-96`,
-        note: `Edifici residencial modernista (1888–1910).`
-      },
-      {
-        name: `Teatre de l'Orfeó Calellenc`,
-        zone: `Carrer de l'Església, 249-251`,
-        note: `Ateneu i centre social noucentista (1911–1929).`
-      },
-      {
-        name: `Museu-Arxiu de Calella`,
-        zone: `Carrer de les Escoles Pies, 36`,
-        note: `Museu municipal en edifici històric (Can Liro, segles XVI–XVII).`
-      },
-      {
-        name: `Ajuntament de Calella`,
-        zone: `Plaça de l'Ajuntament, 9`,
-        note: `Casa consistorial al centre urbà.`
-      }
-    ];
-
-    let appState = {
-      supabaseUrl: ``,
-      supabaseKey: ``,
-      localLocations: [],
-      mapMode: `streets`,
-      selectedLat: 41.613914,
-      selectedLng: 2.658726
-    };
-
-    let communityLocations = [];
-    let sessionPhotoObjectUrls = {};
-    let selectedPhotoFile = null;
-    let selectedPhotoPreviewUrl = ``;
-    let activeFilter = `all`;
-    let selectedLocationId = `base-esglesia`;
-    let preparedRouteString = ``;
-
-    let mapInstance = null;
-    let vectorOverlayLayer = null;
-    let markersLayer = null;
-    let selectedPinMarker = null;
-    let selectedRadiusCircle = null;
-
-    function getCssToken(name) {
-      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    }
-
-    function escapeHtml(str) {
-      return String(str || ``)
-        .replace(/&/g, `&amp;`)
-        .replace(/</g, `&lt;`)
-        .replace(/>/g, `&gt;`)
-        .replace(/"/g, `&quot;`)
-        .replace(/'/g, `&#39;`);
-    }
-
-    function normalizeSupabaseUrl(raw) {
-      const cleaned = String(raw || ``).trim().replace(/\/+$/, ``);
-      if (!cleaned) return ``;
-      if (/^https?:\/\//i.test(cleaned)) return cleaned;
-      return `https://` + cleaned;
-    }
-
-    function buildSupabaseHeaders(key, extraHeaders) {
-      const headers = Object.assign({}, extraHeaders || {});
-      headers[`apikey`] = key;
-      if (String(key).startsWith(`eyJ`)) {
-        headers[`Authorization`] = `Bearer ` + key;
-      }
-      return headers;
-    }
-
-    function decodeBase64Cfg(encoded) {
-      let b64 = String(encoded || ``).trim().replace(/-/g, `+`).replace(/_/g, `/`);
-      while (b64.length % 4 !== 0) b64 += `=`;
-      const binary = atob(b64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      const jsonText = new TextDecoder().decode(bytes);
-      const parsed = JSON.parse(jsonText);
-      return {
-        url: normalizeSupabaseUrl(parsed.u || parsed.url || ``),
-        key: String(parsed.k || parsed.key || ``).trim()
+      /* ------------------------------------------------------------------
+         1. Georeferenced Calibration & Verified Calella Heritage Landmarks
+         ------------------------------------------------------------------ */
+      const BOUNDS = {
+        latMin: 41.6052,
+        latMax: 41.6216,
+        lngMin: 2.63764,
+        lngMax: 2.67336
       };
-    }
 
-    function extractCfgFromString(raw) {
-      const text = String(raw || ``).trim();
-      if (!text) return null;
-      const hashIdx = text.indexOf(`#cfg=`);
-      let token = text;
-      if (hashIdx !== -1) {
-        token = text.slice(hashIdx + 5).split(/[&#\s]/)[0];
-      } else if (text.startsWith(`cfg=`)) {
-        token = text.slice(4).split(/[&#\s]/)[0];
-      }
-      return decodeBase64Cfg(token);
-    }
+      const CAL_COS_LAT = Math.cos(41.6135 * Math.PI / 180); // ~0.7476
 
-    async function persistState() {
-      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
-      try {
-        await window.notebookAppApi.setAppState({
-          supabaseUrl: appState.supabaseUrl,
-          supabaseKey: appState.supabaseKey,
-          localLocations: appState.localLocations,
-          mapMode: appState.mapMode,
-          selectedLat: appState.selectedLat,
-          selectedLng: appState.selectedLng
-        });
-      } catch (err) {
-        // Ignore persistence errors quietly
-      }
-    }
-
-    function showBanner(elId, message, type) {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      if (!message) {
-        el.hidden = true;
-        el.textContent = ``;
-        el.className = `feedback-banner`;
-        return;
-      }
-      el.hidden = false;
-      el.className = `feedback-banner is-` + (type || `warning`);
-      el.textContent = message;
-    }
-
-    function updateConnectionUI(statusState, detailText) {
-      const pill = document.getElementById(`conn-pill`);
-      const discBtn = document.getElementById(`sb-disconnect-btn`);
-      if (pill) {
-        pill.className = `conn-pill`;
-        if (statusState === `connected`) {
-          pill.classList.add(`is-connected`);
-          pill.textContent = detailText || `Supabase connectat`;
-        } else if (statusState === `warning`) {
-          pill.classList.add(`is-warning`);
-          pill.textContent = detailText || `Supabase configurat (mode local)`;
-        } else {
-          pill.textContent = `Mode local`;
-        }
-      }
-      if (discBtn) {
-        discBtn.hidden = !(appState.supabaseUrl && appState.supabaseKey);
-      }
-    }
-
-    function toggleSupabaseDrawer() {
-      const drawer = document.getElementById(`supabase-drawer`);
-      if (!drawer) return;
-      drawer.hidden = !drawer.hidden;
-    }
-
-    async function applyCfgInput() {
-      const input = document.getElementById(`cfg-import-input`);
-      if (!input || !input.value.trim()) {
-        showBanner(`sb-feedback`, `Enganxa primer un enllaç o bloc #cfg=… per importar la configuració.`, `warning`);
-        return;
-      }
-      try {
-        const cfg = extractCfgFromString(input.value);
-        if (!cfg || !cfg.url || !cfg.key) {
-          showBanner(`sb-feedback`, `El bloc #cfg= no conté una URL i una clau vàlides.`, `error`);
-          return;
-        }
-        const urlInput = document.getElementById(`sb-url-input`);
-        const keyInput = document.getElementById(`sb-key-input`);
-        if (urlInput) urlInput.value = cfg.url;
-        if (keyInput) keyInput.value = cfg.key;
-        await connectSupabase(cfg.url, cfg.key);
-      } catch (err) {
-        showBanner(`sb-feedback`, `No s'ha pogut descodificar el paràmetre #cfg=. Comprova que estigui complet.`, `error`);
-      }
-    }
-
-    async function connectSupabaseFromInputs() {
-      const urlInput = document.getElementById(`sb-url-input`);
-      const keyInput = document.getElementById(`sb-key-input`);
-      const rawUrl = urlInput ? urlInput.value : ``;
-      const rawKey = keyInput ? keyInput.value : ``;
-      const url = normalizeSupabaseUrl(rawUrl);
-      const key = String(rawKey || ``).trim();
-      if (!url || !key) {
-        showBanner(`sb-feedback`, `Introdueix tant la URL del projecte com la clau pública de Supabase.`, `warning`);
-        return;
-      }
-      await connectSupabase(url, key);
-    }
-
-    async function connectSupabase(url, key) {
-      appState.supabaseUrl = url;
-      appState.supabaseKey = key;
-      await persistState();
-
-      const keyModeLabel = key.startsWith(`eyJ`)
-        ? `clau legacy (apikey + Bearer)`
-        : `clau publishable (només apikey)`;
-
-      const ok = await fetchCommunityLocations();
-      if (ok) {
-        updateConnectionUI(`connected`, `Supabase actiu`);
-        showBanner(`sb-feedback`, `Connectat correctament fent servir ` + keyModeLabel + `. S'han carregat ` + communityLocations.length + ` aportacions.`, `success`);
-      } else {
-        updateConnectionUI(`warning`, `Configurat · bloquejat/offline`);
-        showBanner(`sb-feedback`, `Configuració desada (` + keyModeLabel + `), però la petició directa no ha pogut completar-se des d'aquest entorn. Pots continuar treballant en mode local.`, `warning`);
-      }
-    }
-
-    async function disconnectSupabase() {
-      appState.supabaseUrl = ``;
-      appState.supabaseKey = ``;
-      communityLocations = [];
-      const urlInput = document.getElementById(`sb-url-input`);
-      const keyInput = document.getElementById(`sb-key-input`);
-      if (urlInput) urlInput.value = ``;
-      if (keyInput) keyInput.value = ``;
-      await persistState();
-      updateConnectionUI(`local`);
-      showBanner(`sb-feedback`, `S'ha desconnectat de Supabase. Els punts base i locals segueixen disponibles.`, `warning`);
-      refreshMapMarkers();
-      renderLocations();
-    }
-
-    async function fetchCommunityLocations() {
-      if (!appState.supabaseUrl || !appState.supabaseKey) return false;
-      const endpoint = appState.supabaseUrl + `/rest/v1/community_locations?select=*&order=created_at.desc`;
-      try {
-        const res = await fetch(endpoint, {
-          method: `GET`,
-          headers: buildSupabaseHeaders(appState.supabaseKey, {
-            'Accept': `application/json`
-          })
-        });
-        if (!res.ok) {
-          throw new Error(`HTTP ` + res.status);
-        }
-        const rows = await res.json();
-        if (Array.isArray(rows)) {
-          communityLocations = rows.map(function (r, idx) {
-            return {
-              id: `sb-` + (r.id || idx),
-              name: r.name || r.title || `Punt sense nom`,
-              lat: Number(r.lat),
-              lng: Number(r.lng),
-              zone: r.zone || r.address || ``,
-              note: r.note || r.notes || ``,
-              photo_url: r.photo_url || r.image_url || ``,
-              origin: `supabase`,
-              created_at: r.created_at || ``
-            };
-          }).filter(function (item) {
-            return Number.isFinite(item.lat) && Number.isFinite(item.lng);
-          });
-          refreshMapMarkers();
-          renderLocations();
-          return true;
-        }
-        return false;
-      } catch (err) {
-        return false;
-      }
-    }
-
-    function initMap() {
-      const container = document.getElementById(`calella-map`);
-      if (!container || typeof L === `undefined`) return;
-
-      mapInstance = L.map(`calella-map`, {
-        center: CALELLA_CENTER,
-        zoom: 15,
-        minZoom: 13,
-        maxZoom: 19,
-        scrollWheelZoom: true
-      });
-
-      mapInstance.attributionControl.setPrefix(``);
-      mapInstance.attributionControl.addAttribution(`Cartografia vectoritzada WGS84 · Calella`);
-
-      vectorOverlayLayer = L.layerGroup().addTo(mapInstance);
-      markersLayer = L.layerGroup().addTo(mapInstance);
-
-      drawCalellaVectorBackdrop();
-
-      selectedRadiusCircle = L.circle([appState.selectedLat, appState.selectedLng], {
-        radius: 90,
-        color: getCssToken(`--data-2`),
-        weight: 1.5,
-        dashArray: `4 4`,
-        fillColor: getCssToken(`--primary-container`),
-        fillOpacity: 0.14
-      }).addTo(mapInstance);
-
-      selectedPinMarker = L.circleMarker([appState.selectedLat, appState.selectedLng], {
-        radius: 10,
-        color: getCssToken(`--on-surface`),
-        weight: 2.5,
-        fillColor: getCssToken(`--primary-container`),
-        fillOpacity: 1
-      }).addTo(mapInstance);
-
-      mapInstance.on(`click`, function (e) {
-        selectCoordinates(e.latlng.lat, e.latlng.lng, `Punt seleccionat al mapa`, ``);
-      });
-
-      mapInstance.on(`zoomend moveend`, function () {
-        const zLabel = document.getElementById(`map-zoom-label`);
-        if (zLabel && mapInstance) {
-          zLabel.textContent = `ZOOM ` + mapInstance.getZoom() + ` · WGS84`;
-        }
-        drawCalellaVectorBackdrop();
-      });
-
-      applyMapModeStyles();
-      refreshMapMarkers();
-      setTimeout(function () {
-        if (mapInstance) mapInstance.invalidateSize();
-      }, 150);
-    }
-
-    function drawCalellaVectorBackdrop() {
-      if (!vectorOverlayLayer || !mapInstance) return;
-      vectorOverlayLayer.clearLayers();
-
-      const isContrast = appState.mapMode === `contrast`;
-      const coastColor = isContrast ? getCssToken(`--map-contrast-coast`) : getCssToken(`--secondary`);
-      const ringColor = isContrast ? getCssToken(`--map-contrast-ring`) : getCssToken(`--data-context`);
-
-      // Verified coastal reference contour along Calella shoreline (Capaspre -> Les Roques -> Passeig de Mar)
-      const shoreline = [
-        [41.6074, 2.6416],
-        [41.60807, 2.64642],
-        [41.609628, 2.649722],
-        [41.6114, 2.6552],
-        [41.613106, 2.662661],
-        [41.6148, 2.6675]
+      const HERITAGE_POINTS = [
+        { id: `ipa-8434`, name: `Església de Santa Maria i Sant Nicolau`, addr: `Plaça de l'Església, 25`, zone: `Nucli Antic`, style: `Neoclàssic-barroc (s. XVIII)`, lat: 41.61375, lng: 2.65833, note: `Façana barroca de tres cossos, frontó trencat, rosassa i campanar octogonal.` },
+        { id: `ipa-8437`, name: `Can Salvador de la Plaça`, addr: `Plaça de l'Ajuntament, 30`, zone: `Nucli Antic`, style: `Gòtic tardà (s. XVI)`, lat: 41.61335, lng: 2.65762, note: `Biblioteca Can Salvador / Can Sivilla, finestrals gòtics.` },
+        { id: `ipa-8448`, name: `Can Galceran (Can Giol)`, addr: `Plaça de l'Ajuntament, 16`, zone: `Nucli Antic`, style: `Gòtic tardà (s. XVI)`, lat: 41.61328, lng: 2.65675, note: `Casal gòtic reformat al costat de la Riera Capaspre.` },
+        { id: `ipa-8438`, name: `Can Basart`, addr: `Plaça de l'Ajuntament, 5-6`, zone: `Nucli Antic`, style: `Obra popular (s. XIX)`, lat: 41.61320, lng: 2.65728, note: `Façana tradicional de la Plaça de l'Ajuntament.` },
+        { id: `ipa-8439`, name: `Can Rodona`, addr: `C. Francesc Bartrina, 44`, zone: `Nucli Antic`, style: `Gòtic tardà (s. XVI)`, lat: 41.61318, lng: 2.65775, note: `Portal adovellat i finestrals conopials.` },
+        { id: `ipa-8442`, name: `Can Bartrina`, addr: `C. Francesc Bartrina, 18-20`, zone: `Nucli Antic`, style: `Gòtic (s. XIV)`, lat: 41.61266, lng: 2.65807, note: `Façana principal i torre de defensa al Nucli Antic.` },
+        { id: `ipa-8441`, name: `Capella de Sant Elm`, addr: `C. Francesc Bartrina, 18`, zone: `Nucli Antic`, style: `Gòtic-Renaixement (s. XV)`, lat: 41.61258, lng: 2.65813, note: `Capella de Sant Quirze i Santa Julita.` },
+        { id: `ipa-8440`, name: `Finestral gòtic de Can Llort`, addr: `C. Francesc Bartrina, 21`, zone: `Nucli Antic`, style: `Gòtic tardà (s. XIV)`, lat: 41.61263, lng: 2.65798, note: `Finestral gòtic trilobulat.` },
+        { id: `ipa-8444`, name: `Museu-Arxiu Municipal`, addr: `C. Escoles Pies, 36`, zone: `Nucli Antic`, style: `Obra popular (s. XVII)`, lat: 41.61281, lng: 2.65732, note: `Museu Josep Maria Codina i Bagué i Farmàcia Barri.` },
+        { id: `ipa-8427`, name: `Capelleta de Can Quadras`, addr: `C. Romaní, 26 - C. Església, 20`, zone: `Nucli Antic`, style: `Modernisme (s. XIX)`, lat: 41.61339, lng: 2.65825, note: `Capelleta de carrer neogòtica.` },
+        { id: `ipa-36195`, name: `Can Mainegre (Can Garriga)`, addr: `C. Bruguera, 2 - C. Raval, 8`, zone: `Nucli Antic`, style: `Obra popular (s. XVI-XVII)`, lat: 41.614075, lng: 2.658867, note: `Casa pairal amb portal de pedra.` },
+        { id: `ipa-52651`, name: `Casa Marré`, addr: `C. Raval, 19`, zone: `Nucli Antic`, style: `Noucentisme (1941)`, lat: 41.61451, lng: 2.65825, note: `Edifici noucentista d'habitatges.` },
+        { id: `ipa-32988`, name: `Hostal Vell (Can Saleta)`, addr: `C. Sant Jaume, 225`, zone: `Eixample / N-II`, style: `Obra popular (s. XVIII)`, lat: 41.615316, lng: 2.657851, note: `Antic Ajuntament Vell i hostal històric.` },
+        { id: `ipa-8421`, name: `Mercat Municipal de Calella`, addr: `Plaça del Rei / C. Sant Jaume`, zone: `Centre`, style: `Noucentisme (1927)`, lat: 41.61610, lng: 2.66021, note: `Porxo d'arcs de punt rodó amb coberta de teules i tres finestrals superiors.` },
+        { id: `ipa-8425`, name: `Fàbrica Llobet-Guri`, addr: `C. Sant Jaume, 139`, zone: `Centre / Sant Jaume`, style: `Monumentalisme (Eusebi Bona)`, lat: 41.61761, lng: 2.66137, note: `Dues grans naus perpendiculars, xemeneia, frisos, columnes i capcers triangulars.` },
+        { id: `ipa-8445`, name: `Biblioteca Costa i Fornaguera`, addr: `C. Sant Jaume, 151`, zone: `Centre / Sant Jaume`, style: `Noucentisme (s. XX)`, lat: 41.61771, lng: 2.66225, note: `Antic Grup Escolar i Biblioteca Popular.` },
+        { id: `ipa-8423`, name: `Companyia de Maria`, addr: `C. Sant Pere, 12`, zone: `Centre`, style: `Historicisme (s. XIX)`, lat: 41.61678, lng: 2.66194, note: `Convent i escola de la Companyia de Maria.` },
+        { id: `ipa-52652`, name: `Parc Dalmau`, addr: `C. Sant Jaume, 269 - Av. Parc`, zone: `Parc Dalmau`, style: `Noucentisme (1925)`, lat: 41.61746, lng: 2.65880, note: `Parc boscós amb pineda, camins i escales noucentistes.` },
+        { id: `ipa-40519`, name: `Refugi antiaeri del Parc Dalmau`, addr: `Parc Dalmau`, zone: `Parc Dalmau`, style: `Patrimoni bèl·lic (BCIL 2009)`, lat: 41.61718, lng: 2.65948, note: `Entrada excavada al turó del Parc Dalmau.` },
+        { id: `ipa-8433`, name: `Els Filipinos`, addr: `C. Jovara, 166 - C. Anselm Clavé, 86`, zone: `Eixample`, style: `Modernisme (s. XX)`, lat: 41.61351, lng: 2.661025, note: `Façana modernista cantonera.` },
+        { id: `ipa-38463`, name: `Cal Menuts`, addr: `C. Jovara, 156 - C. Anselm Clavé, 81`, zone: `Eixample`, style: `Modernisme (s. XIX final)`, lat: 41.61334, lng: 2.66073, note: `Edifici modernista ornamentat.` },
+        { id: `ipa-38464`, name: `Ca l'Aleix Serra`, addr: `C. Església, 139`, zone: `Eixample`, style: `Modernisme (s. XIX final)`, lat: 41.61470, lng: 2.66208, note: `Façana modernista al carrer comercial.` },
+        { id: `ipa-8431`, name: `Teatre de l'Orfeó Calellenc`, addr: `C. Església, 249`, zone: `Eixample`, style: `Eclecticisme (s. XIX-XX)`, lat: 41.61593, lng: 2.66560, note: `Façana eclèctica del teatre històric.` },
+        { id: `ipa-8428`, name: `Can Lluís Macaya (La Torre)`, addr: `C. Anselm Clavé, 93-96`, zone: `Façana Marítima`, style: `Modernisme (s. XX)`, lat: 41.61333, lng: 2.66205, note: `Torre modernista vora el Passeig de Mar.` },
+        { id: `ipa-8430`, name: `Balaustrada Pg. Manuel Puigvert`, addr: `Passeig de Mar`, zone: `Façana Marítima`, style: `Neoclàssic / Popular (s. XIX-XX)`, lat: 41.61319, lng: 2.66256, note: `Balustrada neoclàssica i fanals davant la Platja Gran.` },
+        { id: `ipa-53798`, name: `Caseta i maquinària de barques`, addr: `Pg. Manuel Puigvert`, zone: `Façana Marítima`, style: `Patrimoni mariner (1918)`, lat: 41.61320, lng: 2.66366, note: `Caseta tradicional de pescadors a la platja.` },
+        { id: `ipa-8426`, name: `Convent de Sant Agustí`, addr: `C. Balmes, 152`, zone: `Sector Llevant`, style: `Barroc (s. XVIII)`, lat: 41.62036, lng: 2.66657, note: `Antic convent barroc a l'extrem nord-est.` },
+        { id: `ipa-8420`, name: `Far de Calella (Far del Capaspre)`, addr: `Turó del Capaspre`, zone: `Capaspre`, style: `Obra popular (s. XIX-XX)`, lat: 41.60807, lng: 2.64642, note: `Far icònic sobre el penya-segat de les Roques.` },
+        { id: `ipa-8446`, name: `Les Torretes de telegrafia`, addr: `Cim del Capaspre`, zone: `Capaspre`, style: `Obra popular (inicis s. XIX)`, lat: 41.60783, lng: 2.64181, note: `Conjunt de dues torres de telegrafia òptica.` },
+        { id: `ipa-8447`, name: `Escorxador i Torre de l'Aigua`, addr: `Rierany d'en Valldenguli`, zone: `Capaspre / Garbí`, style: `Noucentisme (Jeroni Martorell, 1927)`, lat: 41.60985, lng: 2.64750, note: `Conjunt noucentista amb torre d'aigua.` }
       ];
-      L.polyline(shoreline, {
-        color: coastColor,
-        weight: 2.5,
-        dashArray: `7 5`,
-        opacity: 0.85,
-        interactive: false
-      }).addTo(vectorOverlayLayer);
 
-      // Distance reference rings (250m & 500m) centered on Placa de l'Esglesia
-      L.circle([41.613914, 2.658726], {
-        radius: 250,
-        color: ringColor,
-        weight: 1,
-        fill: false,
-        interactive: false
-      }).addTo(vectorOverlayLayer);
+      /* Real geospatial street & coastline geometry for Calella */
+      const GEO = {
+        coastline: [
+          [41.6048, 2.6370], [41.6054, 2.6400], [41.6064, 2.6432], [41.6072, 2.6462],
+          [41.6078, 2.6480], [41.6092, 2.6504], [41.6104, 2.6534], [41.6117, 2.6572],
+          [41.6126, 2.6615], [41.6134, 2.6656], [41.6150, 2.6695], [41.6168, 2.6738]
+        ],
+        sandBand: [
+          [41.6078, 2.6480], [41.6094, 2.6502], [41.6107, 2.6533], [41.6120, 2.6571],
+          [41.6129, 2.6614], [41.6138, 2.6655], [41.6154, 2.6694], [41.6172, 2.6736]
+        ],
+        rail: [
+          [41.6060, 2.6374], [41.6075, 2.6458], [41.6095, 2.6498], [41.6110, 2.6532],
+          [41.6121, 2.6570], [41.6130, 2.6615], [41.6140, 2.6658], [41.6157, 2.6702], [41.6174, 2.6738]
+        ],
+        streetsN2: [
+          [41.6072, 2.6375], [41.6092, 2.6442], [41.6116, 2.6494], [41.6136, 2.6538],
+          [41.6153, 2.6579], [41.6163, 2.6606], [41.6177, 2.6623], [41.6194, 2.6650], [41.6214, 2.6685]
+        ],
+        streetsMain: [
+          { name: `Pg. Manuel Puigvert`, pts: [[41.6102, 2.6512], [41.6121, 2.6568], [41.6132, 2.6625], [41.6144, 2.6668], [41.6160, 2.6705]] },
+          { name: `C. Anselm Clavé`, pts: [[41.6118, 2.6548], [41.6124, 2.6576], [41.6133, 2.6620], [41.6148, 2.6666], [41.6162, 2.6698]] },
+          { name: `C. Jovara`, pts: [[41.6122, 2.6570], [41.6126, 2.6582], [41.6135, 2.6611], [41.6152, 2.6660], [41.6166, 2.6695]] },
+          { name: `C. de l'Església`, pts: [[41.6132, 2.6567], [41.6138, 2.6584], [41.6147, 2.6621], [41.6159, 2.6656], [41.6172, 2.6690]] },
+          { name: `C. Bruguera`, pts: [[41.6138, 2.6570], [41.6141, 2.6589], [41.6152, 2.6625], [41.6165, 2.6660], [41.6178, 2.6694]] },
+          { name: `C. Àngel Guimerà`, pts: [[41.6147, 2.6584], [41.6168, 2.6632], [41.6184, 2.6668]] }
+        ],
+        streetsCross: [
+          { name: `Riera Capaspre`, width: 8, pts: [[41.6215, 2.6552], [41.6175, 2.6561], [41.6135, 2.6566], [41.6116, 2.6571]] },
+          { name: `C. Escoles Pies`, width: 4, pts: [[41.6150, 2.6567], [41.6128, 2.6573], [41.6121, 2.6575]] },
+          { name: `C. Francesc Bartrina`, width: 4, pts: [[41.6136, 2.6576], [41.6126, 2.6581], [41.6122, 2.6583]] },
+          { name: `C. Bisbe Sivilla`, width: 4, pts: [[41.6154, 2.6578], [41.6133, 2.6586], [41.6124, 2.6590]] },
+          { name: `C. Sant Josep`, width: 5, pts: [[41.6162, 2.6598], [41.6148, 2.6604], [41.6136, 2.6613], [41.6126, 2.6617]] },
+          { name: `C. Sant Pere`, width: 5, pts: [[41.6182, 2.6614], [41.6168, 2.6619], [41.6141, 2.6631], [41.6132, 2.6636]] },
+          { name: `C. Indústria`, width: 4, pts: [[41.6194, 2.6642], [41.6159, 2.6656], [41.6141, 2.6664]] },
+          { name: `C. Benavente / Garbí`, width: 4, pts: [[41.6138, 2.6536], [41.6115, 2.6544], [41.6104, 2.6548]] },
+          { name: `Camí del Far`, width: 3.5, pts: [[41.6115, 2.6494], [41.6098, 2.6475], [41.6081, 2.6464], [41.6078, 2.6418]] }
+        ],
+        parcDalmau: [
+          [41.6165, 2.6570], [41.6186, 2.6572], [41.6192, 2.6594], [41.6180, 2.6605], [41.6166, 2.6597]
+        ],
+        capaspreHill: [
+          [41.6064, 2.6395], [41.6095, 2.6412], [41.6102, 2.6458], [41.6083, 2.6484], [41.6068, 2.6458]
+        ]
+      };
 
-      L.circle([41.613914, 2.658726], {
-        radius: 600,
-        color: ringColor,
-        weight: 1,
-        dashArray: `3 5`,
-        fill: false,
-        interactive: false
-      }).addTo(vectorOverlayLayer);
+      /* ------------------------------------------------------------------
+         2. Application State
+         ------------------------------------------------------------------ */
+      const state = {
+        lat: 41.6137888567166,
+        lng: 2.658371830980799,
+        viewMode: `carrers`, // 'carrers' | 'satellit'
+        zoom: 1.45,
+        panX: 0, // normalized world offset
+        panY: 0,
+        hoveredPoint: null,
+        selectedPointId: `ipa-8434`,
+        supabaseUrl: ``,
+        supabaseKey: ``,
+        cfgSource: `none`,
+        communityPoints: [],
+        sessionPhotos: {}, // id -> objectURL (kept in memory only)
+        pendingPhotoFile: null,
+        pendingPhotoUrl: ``,
+        customImages: {
+          carrers: null,
+          satellit: null
+        },
+        dragging: false,
+        dragMoved: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragStartPanX: 0,
+        dragStartPanY: 0
+      };
 
-      // Subtle WGS84 coordinate graticule inside current bounds
-      const bounds = mapInstance.getBounds();
-      const step = 0.0025;
-      const latStart = Math.floor(bounds.getSouth() / step) * step;
-      const latEnd = Math.ceil(bounds.getNorth() / step) * step;
-      const lngStart = Math.floor(bounds.getWest() / step) * step;
-      const lngEnd = Math.ceil(bounds.getEast() / step) * step;
-
-      for (let lat = latStart; lat <= latEnd; lat += step) {
-        L.polyline([[lat, lngStart], [lat, lngEnd]], {
-          color: ringColor,
-          weight: 0.7,
-          opacity: 0.5,
-          interactive: false
-        }).addTo(vectorOverlayLayer);
-      }
-      for (let lng = lngStart; lng <= lngEnd; lng += step) {
-        L.polyline([[latStart, lng], [latEnd, lng]], {
-          color: ringColor,
-          weight: 0.7,
-          opacity: 0.5,
-          interactive: false
-        }).addTo(vectorOverlayLayer);
-      }
-
-      const sectors = [
-        { pos: [41.6147, 2.6582], label: `Nucli Antic` },
-        { pos: [41.6169, 2.6606], label: `Eix Sant Jaume` },
-        { pos: [41.6126, 2.6629], label: `Passeig de Mar` },
-        { pos: [41.6091, 2.6502], label: `Roca Grossa` },
-        { pos: [41.6071, 2.6438], label: `Capaspre · Far` }
-      ];
-      sectors.forEach(function (sec) {
-        L.marker(sec.pos, {
-          interactive: false,
-          icon: L.divIcon({
-            className: `map-sector-label`,
-            html: sec.label,
-            iconSize: [120, 16],
-            iconAnchor: [60, 8]
-          })
-        }).addTo(vectorOverlayLayer);
-      });
-    }
-
-    function applyMapModeStyles() {
-      const container = document.getElementById(`calella-map`);
-      const btnStreets = document.getElementById(`btn-view-streets`);
-      const btnContrast = document.getElementById(`btn-view-contrast`);
-      if (container) {
-        container.classList.toggle(`is-contrast`, appState.mapMode === `contrast`);
-      }
-      if (btnStreets) {
-        btnStreets.classList.toggle(`is-active`, appState.mapMode === `streets`);
-      }
-      if (btnContrast) {
-        btnContrast.classList.toggle(`is-active`, appState.mapMode === `contrast`);
-      }
-      drawCalellaVectorBackdrop();
-    }
-
-    function setMapMode(mode) {
-      appState.mapMode = mode === `contrast` ? `contrast` : `streets`;
-      applyMapModeStyles();
-      persistState();
-    }
-
-    function centerCalella() {
-      if (!mapInstance) return;
-      mapInstance.flyTo(CALELLA_CENTER, 15, { duration: 0.5 });
-    }
-
-    function getAllLocations() {
-      return BASE_LOCATIONS
-        .concat(communityLocations)
-        .concat(appState.localLocations || []);
-    }
-
-    function refreshMapMarkers() {
-      if (!markersLayer) return;
-      markersLayer.clearLayers();
-      const all = getAllLocations();
-
-      all.forEach(function (loc) {
-        const isBase = loc.origin === `base`;
-        const fillCol = isBase ? getCssToken(`--data-1`) : getCssToken(`--data-4`);
-        const strokeCol = getCssToken(`--surface-container-low`);
-        const marker = L.circleMarker([loc.lat, loc.lng], {
-          radius: isBase ? 8 : 7,
-          color: strokeCol,
-          weight: 2,
-          fillColor: fillCol,
-          fillOpacity: 0.95
-        });
-
-        const photoSrc = loc.photo_url || sessionPhotoObjectUrls[loc.id] || ``;
-        const imgHtml = photoSrc
-          ? `<img src="` + escapeHtml(photoSrc) + `" alt="` + escapeHtml(loc.name) + `" style="width:100%;max-height:110px;object-fit:cover;border-radius:4px;margin-top:6px;">`
-          : ``;
-
-        const popupHtml = `
-          <div style="min-width:190px;max-width:240px;">
-            <strong>` + escapeHtml(loc.name) + `</strong>
-            ` + (loc.zone ? `<div style="font-size:12px;opacity:0.8;margin-top:2px;">` + escapeHtml(loc.zone) + `</div>` : ``) + `
-            <div style="font-family:monospace;font-size:11px;margin-top:4px;">` + loc.lat.toFixed(6) + `, ` + loc.lng.toFixed(6) + `</div>
-            ` + imgHtml + `
-          </div>
-        `;
-        marker.bindPopup(popupHtml);
-        marker.on(`click`, function () {
-          selectCoordinates(loc.lat, loc.lng, loc.name, loc.id);
-        });
-        marker.addTo(markersLayer);
-      });
-    }
-
-    function selectCoordinates(lat, lng, labelText, locId) {
-      const fixedLat = Number(Number(lat).toFixed(6));
-      const fixedLng = Number(Number(lng).toFixed(6));
-      if (!Number.isFinite(fixedLat) || !Number.isFinite(fixedLng)) return;
-
-      appState.selectedLat = fixedLat;
-      appState.selectedLng = fixedLng;
-      if (locId !== undefined) selectedLocationId = locId;
-
-      const latInput = document.getElementById(`loc-lat`);
-      const lngInput = document.getElementById(`loc-lng`);
-      if (latInput) latInput.value = fixedLat.toFixed(6);
-      if (lngInput) lngInput.value = fixedLng.toFixed(6);
-
-      const readout = document.getElementById(`coord-readout`);
-      if (readout) readout.textContent = fixedLat.toFixed(6) + `, ` + fixedLng.toFixed(6);
-
-      const selLabel = document.getElementById(`selected-label`);
-      if (selLabel && labelText) selLabel.textContent = labelText;
-
-      if (selectedPinMarker) selectedPinMarker.setLatLng([fixedLat, fixedLng]);
-      if (selectedRadiusCircle) selectedRadiusCircle.setLatLng([fixedLat, fixedLng]);
-
-      const routeBox = document.getElementById(`route-preview-box`);
-      if (routeBox && !routeBox.hidden && preparedRouteString) {
-        const mode = routeBox.dataset.mode || `streetview`;
-        prepareExternalMap(mode, true);
-      }
-      renderLocations();
-    }
-
-    function syncPinFromInputs() {
-      const latEl = document.getElementById(`loc-lat`);
-      const lngEl = document.getElementById(`loc-lng`);
-      if (!latEl || !lngEl) return;
-      const lat = parseFloat(latEl.value);
-      const lng = parseFloat(lngEl.value);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-      appState.selectedLat = lat;
-      appState.selectedLng = lng;
-      const readout = document.getElementById(`coord-readout`);
-      if (readout) readout.textContent = lat.toFixed(6) + `, ` + lng.toFixed(6);
-      if (selectedPinMarker) selectedPinMarker.setLatLng([lat, lng]);
-      if (selectedRadiusCircle) selectedRadiusCircle.setLatLng([lat, lng]);
-    }
-
-    function focusLocationOnMap(locId) {
-      const target = getAllLocations().find(function (item) {
-        return item.id === locId;
-      });
-      if (!target) return;
-      selectCoordinates(target.lat, target.lng, target.name, target.id);
-      if (mapInstance) {
-        mapInstance.flyTo([target.lat, target.lng], 17, { duration: 0.45 });
-      }
-    }
-
-    function prepareExternalMap(mode, skipCopy) {
-      const lat = Number(appState.selectedLat || 41.613914).toFixed(6);
-      const lng = Number(appState.selectedLng || 2.658726).toFixed(6);
-
-      let route = ``;
-      let label = ``;
-      if (mode === `streetview`) {
-        route = `www.google.com/maps/@?api=1&map_action=pano&viewpoint=` + lat + `,` + lng;
-        label = `Ruta de Google Street View preparada (` + lat + `, ` + lng + `)`;
-      } else {
-        route = `www.google.com/maps/search/?api=1&query=` + lat + `,` + lng;
-        label = `Ruta de Google Maps preparada (` + lat + `, ` + lng + `)`;
+      /* ------------------------------------------------------------------
+         3. Helpers: Projection, Distance, Coordinate Parsing & Tokens
+         ------------------------------------------------------------------ */
+      function getCssToken(name, fallback) {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return val || fallback;
       }
 
-      preparedRouteString = route;
-      const box = document.getElementById(`route-preview-box`);
-      const titleEl = document.getElementById(`route-preview-title`);
-      const codeEl = document.getElementById(`route-preview-code`);
-      const statusEl = document.getElementById(`route-preview-status`);
-
-      if (box) {
-        box.hidden = false;
-        box.dataset.mode = mode;
-      }
-      if (titleEl) titleEl.textContent = label;
-      if (codeEl) codeEl.textContent = route;
-      if (statusEl) {
-        statusEl.textContent = `Per seguretat del visor integrat, les pestanyes externes no s'obren automàticament: copia aquesta ruta i enganxa-la a la barra del navegador.`;
+      function latLngToNorm(lat, lng) {
+        const nx = (lng - BOUNDS.lngMin) / (BOUNDS.lngMax - BOUNDS.lngMin);
+        const ny = (BOUNDS.latMax - lat) / (BOUNDS.latMax - BOUNDS.latMin);
+        return { x: nx, y: ny };
       }
 
-      if (!skipCopy) {
-        copyPreparedRoute();
+      function normToLatLng(nx, ny) {
+        const lng = BOUNDS.lngMin + nx * (BOUNDS.lngMax - BOUNDS.lngMin);
+        const lat = BOUNDS.latMax - ny * (BOUNDS.latMax - BOUNDS.latMin);
+        return { lat, lng };
       }
-    }
 
-    function openCardExternalMap(locId, mode) {
-      const target = getAllLocations().find(function (item) {
-        return item.id === locId;
-      });
-      if (!target) return;
-      selectCoordinates(target.lat, target.lng, target.name, target.id);
-      prepareExternalMap(mode);
-    }
+      function normToCanvas(nx, ny, width, height) {
+        const baseScale = Math.min(width, height * 1.45) * state.zoom;
+        const mapW = baseScale * 1.45;
+        const mapH = baseScale * 0.90;
+        const cx = width * 0.5 + state.panX * mapW;
+        const cy = height * 0.5 + state.panY * mapH;
+        return {
+          x: cx + (nx - 0.5) * mapW,
+          y: cy + (ny - 0.5) * mapH
+        };
+      }
 
-    async function copyPreparedRoute() {
-      if (!preparedRouteString) return;
-      const statusEl = document.getElementById(`route-preview-status`);
-      try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
-          await navigator.clipboard.writeText(preparedRouteString);
-          if (statusEl) statusEl.textContent = `Ruta copiada al porta-retalls. Enganxa-la en una pestanya nova per inspeccionar l'edifici.`;
-          return;
+      function canvasToNorm(px, py, width, height) {
+        const baseScale = Math.min(width, height * 1.45) * state.zoom;
+        const mapW = baseScale * 1.45;
+        const mapH = baseScale * 0.90;
+        const cx = width * 0.5 + state.panX * mapW;
+        const cy = height * 0.5 + state.panY * mapH;
+        return {
+          x: (px - cx) / mapW + 0.5,
+          y: (py - cy) / mapH + 0.5
+        };
+      }
+
+      function haversineMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+          Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function compassBearing(lat1, lng1, lat2, lng2) {
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const y = Math.sin(dLng) * Math.cos(lat2 * Math.PI / 180);
+        const x = Math.cos(lat1 * Math.PI / 180) * Math.sin(lat2 * Math.PI / 180) -
+          Math.sin(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.cos(dLng);
+        const deg = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+        const dirs = [`N`, `NE`, `E`, `SE`, `S`, `SO`, `O`, `NO`];
+        return dirs[Math.round(deg / 45) % 8];
+      }
+
+      function parseCombinedCoords(raw) {
+        if (!raw) return null;
+        const cleaned = raw.trim().replace(/[;|\t]+/g, `,`);
+        const matches = cleaned.match(/-?\d+(?:[.,]\d+)?/g);
+        if (!matches || matches.length < 2) return null;
+        const lat = parseFloat(matches[0].replace(`,`, `.`));
+        const lng = parseFloat(matches[1].replace(`,`, `.`));
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+        return { lat, lng };
+      }
+
+      function inferZone(lat, lng) {
+        if (lng < 2.649) return `Capaspre / Les Roques`;
+        if (lat > 41.6164 && lng < 2.6606) return `Parc Dalmau`;
+        if (lat < 41.6134 && lng > 2.658) return `Façana Marítima`;
+        if (lng >= 2.6562 && lng <= 2.6596 && lat >= 41.6122 && lat <= 41.6149) return `Nucli Antic`;
+        if (lat > 41.6152) return `Eixample / Sant Jaume`;
+        return `Centre de Calella`;
+      }
+
+      function allPoints() {
+        return [...HERITAGE_POINTS, ...state.communityPoints];
+      }
+
+      function centerOnPoint(lat, lng, keepZoom) {
+        const norm = latLngToNorm(lat, lng);
+        if (!keepZoom && state.zoom < 1.35) state.zoom = 1.6;
+        state.panX = 0.5 - norm.x;
+        state.panY = 0.5 - norm.y;
+      }
+
+      /* ------------------------------------------------------------------
+         4. Supabase #cfg=... Parsing & REST Operations
+         ------------------------------------------------------------------ */
+      function decodeBase64Json(input) {
+        let str = input.trim();
+        const cfgIdx = str.indexOf(`cfg=`);
+        if (cfgIdx !== -1) {
+          str = str.slice(cfgIdx + 4);
         }
-      } catch (err) {
-        // Fallback below
-      }
-      if (statusEl) {
-        statusEl.textContent = `Selecciona la ruta de dalt i copia-la (Ctrl+C / Cmd+C) per obrir-la en una pestanya nova.`;
-      }
-    }
-
-    function renderCatalogPresets() {
-      const wrap = document.getElementById(`catalog-chips`);
-      if (!wrap) return;
-      wrap.innerHTML = CATALOG_PRESETS.map(function (p, idx) {
-        return `<button type="button" class="preset-chip" onclick="applyCatalogPreset(` + idx + `)">` + escapeHtml(p.name) + `</button>`;
-      }).join(``);
-    }
-
-    function applyCatalogPreset(index) {
-      const preset = CATALOG_PRESETS[index];
-      if (!preset) return;
-      const nameEl = document.getElementById(`loc-name`);
-      const zoneEl = document.getElementById(`loc-zone`);
-      const noteEl = document.getElementById(`loc-note`);
-      if (nameEl) nameEl.value = preset.name;
-      if (zoneEl) zoneEl.value = preset.zone;
-      if (noteEl) noteEl.value = preset.note;
-      showBanner(`form-feedback`, `Preomplert «` + preset.name + `». Ara clica al mapa per assignar-li les coordenades exactes.`, `warning`);
-    }
-
-    function handlePhotoSelected(input) {
-      const file = input && input.files && input.files[0];
-      if (!file) {
-        clearSelectedPhoto();
-        return;
-      }
-      selectedPhotoFile = file;
-      if (selectedPhotoPreviewUrl) {
-        URL.revokeObjectURL(selectedPhotoPreviewUrl);
-      }
-      selectedPhotoPreviewUrl = URL.createObjectURL(file);
-
-      const wrap = document.getElementById(`photo-preview-wrap`);
-      const img = document.getElementById(`photo-preview-img`);
-      const nameEl = document.getElementById(`photo-preview-name`);
-      const metaEl = document.getElementById(`photo-preview-meta`);
-
-      if (wrap) wrap.hidden = false;
-      if (img) img.src = selectedPhotoPreviewUrl;
-      if (nameEl) nameEl.textContent = file.name;
-      if (metaEl) metaEl.textContent = Math.max(1, Math.round(file.size / 1024)) + ` KB · Preparada per pujar`;
-    }
-
-    function clearSelectedPhoto() {
-      selectedPhotoFile = null;
-      if (selectedPhotoPreviewUrl) {
-        URL.revokeObjectURL(selectedPhotoPreviewUrl);
-        selectedPhotoPreviewUrl = ``;
-      }
-      const input = document.getElementById(`loc-photo`);
-      const wrap = document.getElementById(`photo-preview-wrap`);
-      if (input) input.value = ``;
-      if (wrap) wrap.hidden = true;
-    }
-
-    function resetForm() {
-      const nameEl = document.getElementById(`loc-name`);
-      const zoneEl = document.getElementById(`loc-zone`);
-      const noteEl = document.getElementById(`loc-note`);
-      if (nameEl) nameEl.value = ``;
-      if (zoneEl) zoneEl.value = ``;
-      if (noteEl) noteEl.value = ``;
-      clearSelectedPhoto();
-      showBanner(`form-feedback`, ``);
-    }
-
-    async function uploadPhotoToSupabase(file) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, `_`);
-      const objectPath = Date.now() + `-` + safeName;
-      const uploadUrl = appState.supabaseUrl + `/storage/v1/object/location-photos/` + objectPath;
-
-      const res = await fetch(uploadUrl, {
-        method: `POST`,
-        headers: buildSupabaseHeaders(appState.supabaseKey, {
-          'Content-Type': file.type || `image/jpeg`,
-          'x-upsert': `true`
-        }),
-        body: file
-      });
-      if (!res.ok) {
-        throw new Error(`Error en pujar la foto (` + res.status + `)`);
-      }
-      return appState.supabaseUrl + `/storage/v1/object/public/location-photos/` + objectPath;
-    }
-
-    async function handleSaveLocation(event) {
-      if (event) event.preventDefault();
-
-      const nameEl = document.getElementById(`loc-name`);
-      const latEl = document.getElementById(`loc-lat`);
-      const lngEl = document.getElementById(`loc-lng`);
-      const zoneEl = document.getElementById(`loc-zone`);
-      const noteEl = document.getElementById(`loc-note`);
-      const saveBtn = document.getElementById(`save-loc-btn`);
-
-      const name = nameEl ? nameEl.value.trim() : ``;
-      const lat = latEl ? parseFloat(latEl.value) : NaN;
-      const lng = lngEl ? parseFloat(lngEl.value) : NaN;
-      const zone = zoneEl ? zoneEl.value.trim() : ``;
-      const note = noteEl ? noteEl.value.trim() : ``;
-
-      if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) {
-        showBanner(`form-feedback`, `Cal indicar el nom de l'edifici i unes coordenades (lat, lng) vàlides.`, `error`);
-        return;
+        const ampIdx = str.indexOf(`&`);
+        if (ampIdx !== -1) str = str.slice(0, ampIdx);
+        str = decodeURIComponent(str).replace(/-/g, `+`).replace(/_/g, `/`);
+        while (str.length % 4 !== 0) str += `=`;
+        const jsonText = atob(str);
+        return JSON.parse(jsonText);
       }
 
-      if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.textContent = `Desant…`;
+      function normalizeSupabaseUrl(rawUrl) {
+        if (!rawUrl) return ``;
+        let u = rawUrl.trim().replace(/\/+$/, ``);
+        if (!/^https?:\/\//i.test(u)) {
+          const proto = `https:` + `//`;
+          u = proto + u;
+        }
+        return u;
       }
 
-      const hasSupabase = Boolean(appState.supabaseUrl && appState.supabaseKey);
-      let savedRemote = false;
-      let photoUrl = ``;
+      function applySupabaseConfig(url, key, sourceLabel) {
+        state.supabaseUrl = normalizeSupabaseUrl(url);
+        state.supabaseKey = (key || ``).trim();
+        state.cfgSource = state.supabaseUrl && state.supabaseKey ? sourceLabel : `none`;
 
-      if (hasSupabase) {
-        try {
-          if (selectedPhotoFile) {
-            photoUrl = await uploadPhotoToSupabase(selectedPhotoFile);
+        const pill = document.getElementById(`supabase-status-pill`);
+        const urlInput = document.getElementById(`cfg-url-input`);
+        const keyInput = document.getElementById(`cfg-key-input`);
+        if (urlInput) urlInput.value = state.supabaseUrl;
+        if (keyInput) keyInput.value = state.supabaseKey;
+
+        if (pill) {
+          pill.classList.remove(`is-ready`, `is-warning`);
+          if (state.supabaseUrl && state.supabaseKey) {
+            const keyKind = state.supabaseKey.startsWith(`sb_publishable_`) ? `sb_publishable` : `eyJ`;
+            pill.textContent = `Supabase llest (${keyKind})`;
+            pill.classList.add(`is-ready`);
+          } else {
+            pill.textContent = `Mode local — sense #cfg`;
           }
-          const insertUrl = appState.supabaseUrl + `/rest/v1/community_locations`;
-          const payload = {
-            name: name,
-            lat: Number(lat.toFixed(6)),
-            lng: Number(lng.toFixed(6)),
-            zone: zone,
-            note: note,
-            photo_url: photoUrl
-          };
-          const res = await fetch(insertUrl, {
-            method: `POST`,
-            headers: buildSupabaseHeaders(appState.supabaseKey, {
-              'Content-Type': `application/json`,
-              'Prefer': `return=representation`
-            }),
-            body: JSON.stringify(payload)
+        }
+      }
+
+      function buildSupabaseHeaders(extraHeaders) {
+        const headers = {
+          apikey: state.supabaseKey
+        };
+        if (state.supabaseKey.startsWith(`eyJ`)) {
+          headers.Authorization = `Bearer ${state.supabaseKey}`;
+        } else if (state.supabaseKey.startsWith(`sb_publishable_`)) {
+          /* Publishable keys work with apikey directly; include Bearer only if needed */
+          headers.apikey = state.supabaseKey;
+        } else if (state.supabaseKey) {
+          headers.Authorization = `Bearer ${state.supabaseKey}`;
+        }
+        return Object.assign(headers, extraHeaders || {});
+      }
+
+      async function fetchCommunityLocationsFromSupabase() {
+        if (!state.supabaseUrl || !state.supabaseKey) return { ok: false, reason: `no-cfg` };
+        const endpoint = `${state.supabaseUrl}/rest/v1/community_locations?select=*&order=created_at.desc&limit=100`;
+        try {
+          const res = await fetch(endpoint, {
+            method: `GET`,
+            headers: buildSupabaseHeaders({ Accept: `application/json` })
           });
           if (!res.ok) {
-            throw new Error(`HTTP ` + res.status);
+            return { ok: false, reason: `HTTP ${res.status}` };
           }
-          savedRemote = true;
-          await fetchCommunityLocations();
-          showBanner(`form-feedback`, `Localització «` + name + `» desada a Supabase correctament.`, `success`);
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            const mapped = rows
+              .filter(r => Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lng)))
+              .map((r, idx) => ({
+                id: `sb-${r.id || idx}`,
+                name: r.name || r.title || `Punt comunitari`,
+                note: r.note || r.description || ``,
+                lat: Number(r.lat),
+                lng: Number(r.lng),
+                photoUrl: r.photo_url || r.image_url || ``,
+                createdAt: r.created_at || ``,
+                isCommunity: true,
+                source: `supabase`
+              }));
+            /* Keep local-only points that haven't been pushed yet */
+            const localOnly = state.communityPoints.filter(p => p.source === `local`);
+            state.communityPoints = [...mapped, ...localOnly];
+            renderSavedList();
+            drawMainMap();
+            updateCounts();
+          }
+          return { ok: true, count: rows.length };
         } catch (err) {
-          savedRemote = false;
+          return { ok: false, reason: err && err.message ? err.message : `bloquejat pel visor` };
         }
       }
 
-      if (!savedRemote) {
-        const localId = `local-` + Date.now();
-        if (selectedPhotoFile) {
-          sessionPhotoObjectUrls[localId] = URL.createObjectURL(selectedPhotoFile);
+      async function saveLocationToSupabase(payload, file) {
+        const localRecord = {
+          id: `local-${Date.now()}`,
+          name: payload.name,
+          note: payload.note,
+          lat: payload.lat,
+          lng: payload.lng,
+          photoUrl: ``,
+          createdAt: new Date().toISOString(),
+          isCommunity: true,
+          source: `local`
+        };
+
+        if (file) {
+          const objUrl = URL.createObjectURL(file);
+          state.sessionPhotos[localRecord.id] = objUrl;
+          localRecord.photoUrl = objUrl;
         }
-        appState.localLocations = appState.localLocations || [];
-        appState.localLocations.unshift({
-          id: localId,
-          name: name,
-          lat: Number(lat.toFixed(6)),
-          lng: Number(lng.toFixed(6)),
-          zone: zone,
-          note: note,
-          photo_url: ``,
-          photo_name: selectedPhotoFile ? selectedPhotoFile.name : ``,
-          origin: `local`
+
+        if (!state.supabaseUrl || !state.supabaseKey) {
+          state.communityPoints.unshift(localRecord);
+          await persistAppState();
+          return {
+            status: `local`,
+            record: localRecord,
+            message: `Desat localment al mapa (${payload.lat.toFixed(6)}, ${payload.lng.toFixed(6)}). Configura #cfg= per pujar-ho a Supabase.`
+          };
+        }
+
+        try {
+          let uploadedPhotoUrl = ``;
+          if (file) {
+            const ext = (file.name.split(`.`).pop() || `jpg`).replace(/[^a-zA-Z0-9]/g, ``).toLowerCase() || `jpg`;
+            const safeSlug = payload.name.toLowerCase().replace(/[^a-z0-9]+/g, `-`).replace(/^-|-$/g, ``).slice(0, 32) || `facana`;
+            const filePath = `${Date.now()}-${safeSlug}.${ext}`;
+            const storageEndpoint = `${state.supabaseUrl}/storage/v1/object/location-photos/${filePath}`;
+
+            const upRes = await fetch(storageEndpoint, {
+              method: `POST`,
+              headers: buildSupabaseHeaders({
+                'Content-Type': file.type || `image/jpeg`,
+                'x-upsert': `true`
+              }),
+              body: file
+            });
+
+            if (!upRes.ok) {
+              throw new Error(`Error pujant foto al bucket location-photos (HTTP ${upRes.status})`);
+            }
+            uploadedPhotoUrl = `${state.supabaseUrl}/storage/v1/object/public/location-photos/${filePath}`;
+          }
+
+          const restEndpoint = `${state.supabaseUrl}/rest/v1/community_locations`;
+          const bodyRow = {
+            name: payload.name,
+            note: payload.note,
+            lat: payload.lat,
+            lng: payload.lng,
+            photo_url: uploadedPhotoUrl || null
+          };
+
+          const dbRes = await fetch(restEndpoint, {
+            method: `POST`,
+            headers: buildSupabaseHeaders({
+              'Content-Type': `application/json`,
+              Prefer: `return=representation`
+            }),
+            body: JSON.stringify(bodyRow)
+          });
+
+          if (!dbRes.ok) {
+            throw new Error(`Error desant a community_locations (HTTP ${dbRes.status})`);
+          }
+
+          const inserted = await dbRes.json();
+          const row = Array.isArray(inserted) && inserted[0] ? inserted[0] : bodyRow;
+          const savedRecord = {
+            id: `sb-${row.id || Date.now()}`,
+            name: row.name || payload.name,
+            note: row.note || payload.note,
+            lat: Number(row.lat ?? payload.lat),
+            lng: Number(row.lng ?? payload.lng),
+            photoUrl: row.photo_url || localRecord.photoUrl,
+            createdAt: row.created_at || new Date().toISOString(),
+            isCommunity: true,
+            source: `supabase`
+          };
+
+          state.communityPoints.unshift(savedRecord);
+          await persistAppState();
+          return {
+            status: `supabase`,
+            record: savedRecord,
+            message: `Ubicació i fotografia desades correctament a Supabase (community_locations / location-photos).`
+          };
+        } catch (err) {
+          state.communityPoints.unshift(localRecord);
+          await persistAppState();
+          return {
+            status: `fallback`,
+            record: localRecord,
+            message: `No s'ha pogut completar la petició remota (${err.message || `xarxa bloquejada al visor`}). El punt s'ha desat localment a l'espai de treball.`
+          };
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         5. Canvas Rendering: Georeferenced Calella Base Map (Carrers / Satèl·lit)
+         ------------------------------------------------------------------ */
+      function drawPoly(ctx, coords, w, h, fill, stroke, lineWidth) {
+        if (!coords || coords.length < 2) return;
+        ctx.beginPath();
+        coords.forEach((pt, idx) => {
+          const n = latLngToNorm(pt[0], pt[1]);
+          const p = normToCanvas(n.x, n.y, w, h);
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
         });
-        await persistState();
+        if (fill) {
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth || 1;
+          ctx.lineJoin = `round`;
+          ctx.lineCap = `round`;
+          ctx.stroke();
+        }
+      }
 
-        if (hasSupabase) {
-          showBanner(`form-feedback`, `No s'ha pogut enviar a Supabase des d'aquest navegador (CSP o xarxa). S'ha desat «` + name + `» a la sessió local.`, `warning`);
+      function drawUrbanBlocks(ctx, w, h, isSat) {
+        /* Realistic urban grid blocks of Calella oriented along the Maresme coast (~23 deg ENE) */
+        const blockFill = isSat ? getCssToken(`--map-sat-roof-1`, `#9f6a52`) : getCssToken(`--map-carrers-block`, `#e4e2da`);
+        const blockAlt = isSat ? getCssToken(`--map-sat-roof-2`, `#8a7a6a`) : getCssToken(`--map-carrers-block`, `#e4e2da`);
+        const blockStroke = isSat ? getCssToken(`--map-sat-land`, `#6f6e62`) : getCssToken(`--map-carrers-block-stroke`, `#d2cfc5`);
+
+        const corridors = [
+          { lat0: 41.6129, lng0: 2.6572, rows: 3, cols: 8, dLatRow: 0.00072, dLngCol: 0.00125, dLatStep: 0.00038 }, // Nucli Antic + Eixample
+          { lat0: 41.6164, lng0: 2.6612, rows: 2, cols: 5, dLatRow: 0.00075, dLngCol: 0.00130, dLatStep: 0.00040 }, // Llobet-Guri / Sant Agustí
+          { lat0: 41.6104, lng0: 2.6512, rows: 2, cols: 4, dLatRow: 0.00070, dLngCol: 0.00125, dLatStep: 0.00038 }  // Garbí
+        ];
+
+        corridors.forEach((c, ci) => {
+          for (let r = 0; r < c.rows; r++) {
+            for (let col = 0; col < c.cols; col++) {
+              const bLat = c.lat0 + r * c.dLatRow + col * c.dLatStep;
+              const bLng = c.lng0 + col * c.dLngCol - r * 0.00024;
+              const wLng = c.dLngCol * 0.72;
+              const hLat = c.dLatRow * 0.64;
+              const poly = [
+                [bLat, bLng],
+                [bLat + c.dLatStep * 0.72, bLng + wLng],
+                [bLat + c.dLatStep * 0.72 + hLat, bLng + wLng - 0.00018],
+                [bLat + hLat, bLng - 0.00018]
+              ];
+              const fill = ((r + col + ci) % 2 === 0) ? blockFill : blockAlt;
+              drawPoly(ctx, poly, w, h, fill, blockStroke, 1);
+            }
+          }
+        });
+      }
+
+      function drawMapLabel(ctx, text, lat, lng, w, h, color, sizePx, angleDeg) {
+        const n = latLngToNorm(lat, lng);
+        const p = normToCanvas(n.x, n.y, w, h);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        if (angleDeg) ctx.rotate(angleDeg * Math.PI / 180);
+        ctx.font = `500 ${sizePx}px Outfit, sans-serif`;
+        ctx.textAlign = `center`;
+        ctx.textBaseline = `middle`;
+        ctx.fillStyle = color;
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      }
+
+      function drawMainMap() {
+        const canvas = document.getElementById(`map-canvas`);
+        const viewport = document.getElementById(`map-viewport`);
+        if (!canvas || !viewport) return;
+
+        const rect = viewport.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(300, Math.round(rect.width));
+        const h = Math.max(300, Math.round(rect.height));
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+
+        const ctx = canvas.getContext(`2d`);
+        if (!ctx) return;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const isSat = state.viewMode === `satellit`;
+        const customImg = state.customImages[state.viewMode];
+
+        /* 1. Background (Sea) */
+        ctx.fillStyle = isSat ? getCssToken(`--map-sat-sea-deep`, `#1b3648`) : getCssToken(`--map-carrers-sea-deep`, `#c4d7e4`);
+        ctx.fillRect(0, 0, w, h);
+
+        if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+          /* Draw user-loaded mapa real.png or mapa real2.png aligned to BOUNDS */
+          const tl = normToCanvas(0, 0, w, h);
+          const br = normToCanvas(1, 1, w, h);
+          ctx.drawImage(customImg, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
         } else {
-          showBanner(`form-feedback`, `Localització «` + name + `» desada en mode local. Connecta Supabase per compartir-la al servidor.`, `success`);
+          /* 2. Coastal Sea Gradient Band & Land Polygon */
+          const landPoly = [
+            [41.6240, 2.6340],
+            [41.6240, 2.6770],
+            ...GEO.coastline.slice().reverse(),
+            [41.6030, 2.6340]
+          ];
+          drawPoly(
+            ctx,
+            [
+              [41.6020, 2.6340],
+              [41.6175, 2.6760],
+              ...GEO.coastline.slice().reverse()
+            ],
+            w, h,
+            isSat ? getCssToken(`--map-sat-sea`, `#274a60`) : getCssToken(`--map-carrers-sea`, `#d4e3ec`),
+            null, 0
+          );
+
+          drawPoly(
+            ctx,
+            landPoly,
+            w, h,
+            isSat ? getCssToken(`--map-sat-land`, `#6f6e62`) : getCssToken(`--map-carrers-land`, `#f3f2ed`),
+            null, 0
+          );
+
+          /* 3. Hills & Parks (Capaspre & Parc Dalmau) */
+          drawPoly(
+            ctx,
+            GEO.capaspreHill,
+            w, h,
+            isSat ? getCssToken(`--map-sat-hill`, `#465742`) : getCssToken(`--map-carrers-hill`, `#e6eae1`),
+            null, 0
+          );
+          drawPoly(
+            ctx,
+            GEO.parcDalmau,
+            w, h,
+            isSat ? getCssToken(`--map-sat-park`, `#354c33`) : getCssToken(`--map-carrers-park`, `#d7e4d4`),
+            null, 0
+          );
+
+          /* 4. Beach Sand Band */
+          drawPoly(
+            ctx,
+            GEO.sandBand,
+            w, h,
+            null,
+            isSat ? getCssToken(`--map-sat-sand`, `#cbb996`) : getCssToken(`--map-carrers-sand`, `#efe7d6`),
+            Math.max(8, 12 * state.zoom)
+          );
+
+          /* 5. Urban Building Blocks */
+          drawUrbanBlocks(ctx, w, h, isSat);
+
+          /* 6. Cross Streets & Longitudinal Streets */
+          const roadColor = isSat ? getCssToken(`--map-sat-road`, `#949188`) : getCssToken(`--map-carrers-road-main`, `#ffffff`);
+          const roadBorder = isSat ? getCssToken(`--map-sat-land`, `#6f6e62`) : getCssToken(`--map-carrers-road-stroke`, `#cbc7bc`);
+          const n2Color = isSat ? getCssToken(`--map-sat-sand`, `#cbb996`) : getCssToken(`--map-carrers-road-n2`, `#f4dfb6`);
+
+          GEO.streetsCross.forEach(st => {
+            const lw = Math.max(2, st.width * state.zoom * 0.7);
+            drawPoly(ctx, st.pts, w, h, null, roadBorder, lw + 1.5);
+            drawPoly(ctx, st.pts, w, h, null, roadColor, lw);
+          });
+
+          GEO.streetsMain.forEach(st => {
+            const lw = Math.max(2.5, 4.5 * state.zoom * 0.75);
+            drawPoly(ctx, st.pts, w, h, null, roadBorder, lw + 1.5);
+            drawPoly(ctx, st.pts, w, h, null, roadColor, lw);
+          });
+
+          /* N-II / C. Sant Jaume */
+          const n2Width = Math.max(3.5, 6.2 * state.zoom * 0.75);
+          drawPoly(ctx, GEO.streetsN2, w, h, null, roadBorder, n2Width + 1.5);
+          drawPoly(ctx, GEO.streetsN2, w, h, null, n2Color, n2Width);
+
+          /* Railway Line R1 */
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          drawPoly(ctx, GEO.rail, w, h, null, getCssToken(`--map-carrers-rail`, `#7d8589`), Math.max(1.4, 1.8 * state.zoom * 0.7));
+          ctx.restore();
+
+          /* 7. Clean Geographic Labels */
+          const lblCol = isSat ? getCssToken(`--map-sat-label`, `#f4f6f5`) : getCssToken(`--map-carrers-label`, `#4c5357`);
+          const fontSize = Math.max(10, Math.min(13, 10.5 * Math.sqrt(state.zoom)));
+          drawMapLabel(ctx, `Platja de les Roques`, 41.6064, 2.6478, w, h, lblCol, fontSize, -20);
+          drawMapLabel(ctx, `Platja de Garbí`, 41.6104, 2.6562, w, h, lblCol, fontSize, -21);
+          drawMapLabel(ctx, `Platja Gran`, 41.6122, 2.6642, w, h, lblCol, fontSize, -21);
+          drawMapLabel(ctx, `Parc Dalmau`, 41.6178, 2.6587, w, h, lblCol, fontSize, 0);
+          drawMapLabel(ctx, `Nucli Antic`, 41.6131, 2.6578, w, h, lblCol, fontSize, -21);
+          if (state.zoom >= 1.25) {
+            drawMapLabel(ctx, `C. de Sant Jaume (N-II)`, 41.6166, 2.6604, w, h, lblCol, fontSize - 1, -22);
+            drawMapLabel(ctx, `C. de l'Església`, 41.6149, 2.6626, w, h, lblCol, fontSize - 1, -21);
+            drawMapLabel(ctx, `Pg. Manuel Puigvert`, 41.6131, 2.6630, w, h, lblCol, fontSize - 1, -21);
+          }
+        }
+
+        /* 8. Subtle Coordinate Gridlines */
+        ctx.strokeStyle = isSat ? `rgba(255,255,255,0.12)` : `rgba(60,90,110,0.08)`;
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 4; i++) {
+          const gLat = BOUNDS.latMin + (BOUNDS.latMax - BOUNDS.latMin) * (i / 5);
+          const nA = latLngToNorm(gLat, BOUNDS.lngMin);
+          const nB = latLngToNorm(gLat, BOUNDS.lngMax);
+          const pA = normToCanvas(nA.x, nA.y, w, h);
+          const pB = normToCanvas(nB.x, nB.y, w, h);
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          ctx.stroke();
+        }
+
+        /* 9. Heritage & Community Markers */
+        const heritageColor = getCssToken(`--primary`, `#3c5a6e`);
+        const communityColor = getCssToken(`--positive`, `#3d6b47`);
+        const white = getCssToken(`--surface-container-low`, `#ffffff`);
+        const activeColor = getCssToken(`--error`, `#a63d32`);
+
+        allPoints().forEach(pt => {
+          const n = latLngToNorm(pt.lat, pt.lng);
+          const p = normToCanvas(n.x, n.y, w, h);
+          if (p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) return;
+
+          const isHovered = state.hoveredPoint && state.hoveredPoint.id === pt.id;
+          const isSelected = state.selectedPointId === pt.id;
+          const radius = isHovered || isSelected ? 7 : (pt.isCommunity ? 6 : 4.8);
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = pt.isCommunity ? communityColor : heritageColor;
+          ctx.fill();
+          ctx.lineWidth = isSelected ? 2.5 : 1.5;
+          ctx.strokeStyle = white;
+          ctx.stroke();
+        });
+
+        /* 10. Active Target Marker (Exact Selected Coordinates) */
+        const actN = latLngToNorm(state.lat, state.lng);
+        const actP = normToCanvas(actN.x, actN.y, w, h);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(actP.x, actP.y, 16, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(166, 61, 50, 0.16)`;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(actP.x, actP.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = activeColor;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = white;
+        ctx.stroke();
+
+        /* Crosshair ticks around active point */
+        ctx.strokeStyle = activeColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(actP.x - 14, actP.y); ctx.lineTo(actP.x - 10, actP.y);
+        ctx.moveTo(actP.x + 10, actP.y); ctx.lineTo(actP.x + 14, actP.y);
+        ctx.moveTo(actP.x, actP.y - 14); ctx.lineTo(actP.x, actP.y - 10);
+        ctx.moveTo(actP.x, actP.y + 10); ctx.lineTo(actP.x, actP.y + 14);
+        ctx.stroke();
+        ctx.restore();
+
+        /* 11. North Indicator & Scale Bar */
+        ctx.save();
+        ctx.fillStyle = isSat ? `rgba(29,29,31,0.72)` : `rgba(255,255,255,0.88)`;
+        ctx.strokeStyle = getCssToken(`--outline-variant`, `#dde2df`);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(w - 44, 12, 32, 32, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isSat ? `#ffffff` : getCssToken(`--on-surface`, `#23272a`);
+        ctx.font = `600 11px Outfit, sans-serif`;
+        ctx.textAlign = `center`;
+        ctx.fillText(`N`, w - 28, 25);
+        ctx.beginPath();
+        ctx.moveTo(w - 28, 30);
+        ctx.lineTo(w - 32, 38);
+        ctx.lineTo(w - 24, 38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      /* ------------------------------------------------------------------
+         6. Integrated Zoomed Street-Level Detail Canvas (Below Map)
+         ------------------------------------------------------------------ */
+      function drawDetailViewer() {
+        const canvas = document.getElementById(`detail-canvas`);
+        if (!canvas) return;
+        const wrap = canvas.parentElement;
+        if (!wrap) return;
+
+        const rect = wrap.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(240, Math.round(rect.width));
+        const h = Math.max(180, Math.round(rect.height));
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+
+        const ctx = canvas.getContext(`2d`);
+        if (!ctx) return;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        /* High-zoom projection centered on active lat/lng (~240m across) */
+        const spanLat = 0.0019;
+        const spanLng = spanLat / CAL_COS_LAT * (w / h);
+        const pxPerLng = w / spanLng;
+        const pxPerLat = h / spanLat;
+
+        function toDetailXY(lat, lng) {
+          return {
+            x: w * 0.5 + (lng - state.lng) * pxPerLng,
+            y: h * 0.5 - (lat - state.lat) * pxPerLat
+          };
+        }
+
+        const isSat = state.viewMode === `satellit`;
+        ctx.fillStyle = isSat ? getCssToken(`--map-sat-land`, `#6f6e62`) : getCssToken(`--map-carrers-land`, `#f3f2ed`);
+        ctx.fillRect(0, 0, w, h);
+
+        function drawDetailLine(pts, color, lw, dashed) {
+          ctx.save();
+          if (dashed) ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          pts.forEach((pt, idx) => {
+            const p = toDetailXY(pt[0], pt[1]);
+            if (idx === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lw;
+          ctx.lineJoin = `round`;
+          ctx.lineCap = `round`;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /* Sea & Beach in local zoom */
+        ctx.save();
+        ctx.beginPath();
+        GEO.coastline.forEach((pt, idx) => {
+          const p = toDetailXY(pt[0], pt[1]);
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.lineTo(w + 200, h + 200);
+        ctx.lineTo(-200, h + 200);
+        ctx.closePath();
+        ctx.fillStyle = isSat ? getCssToken(`--map-sat-sea`, `#274a60`) : getCssToken(`--map-carrers-sea`, `#d4e3ec`);
+        ctx.fill();
+        ctx.restore();
+
+        drawDetailLine(GEO.sandBand, isSat ? getCssToken(`--map-sat-sand`, `#cbb996`) : getCssToken(`--map-carrers-sand`, `#efe7d6`), 24, false);
+
+        const roadCol = isSat ? getCssToken(`--map-sat-road`, `#949188`) : getCssToken(`--map-carrers-road-main`, `#ffffff`);
+        const roadStroke = getCssToken(`--map-carrers-road-stroke`, `#cbc7bc`);
+
+        GEO.streetsCross.forEach(st => {
+          drawDetailLine(st.pts, roadStroke, 14, false);
+          drawDetailLine(st.pts, roadCol, 11, false);
+        });
+        GEO.streetsMain.forEach(st => {
+          drawDetailLine(st.pts, roadStroke, 15, false);
+          drawDetailLine(st.pts, roadCol, 12, false);
+        });
+        drawDetailLine(GEO.streetsN2, roadStroke, 18, false);
+        drawDetailLine(GEO.streetsN2, getCssToken(`--map-carrers-road-n2`, `#f4dfb6`), 15, false);
+        drawDetailLine(GEO.rail, getCssToken(`--map-carrers-rail`, `#7d8589`), 3, true);
+
+        /* Nearby landmarks with labels */
+        const heritageCol = getCssToken(`--primary`, `#3c5a6e`);
+        const communityCol = getCssToken(`--positive`, `#3d6b47`);
+        const white = getCssToken(`--surface-container-low`, `#ffffff`);
+        const labelCol = isSat ? `#ffffff` : getCssToken(`--on-surface`, `#23272a`);
+
+        allPoints().forEach(pt => {
+          const p = toDetailXY(pt.lat, pt.lng);
+          if (p.x < -30 || p.x > w + 30 || p.y < -30 || p.y > h + 30) return;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = pt.isCommunity ? communityCol : heritageCol;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = white;
+          ctx.stroke();
+
+          ctx.font = `500 11px Hanken Grotesk, sans-serif`;
+          ctx.fillStyle = labelCol;
+          ctx.fillText(pt.name.slice(0, 26), p.x + 9, p.y + 4);
+        });
+
+        /* Center Reticle */
+        const actCol = getCssToken(`--error`, `#a63d32`);
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.5, 22, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(166, 61, 50, 0.35)`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.5, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = actCol;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = white;
+        ctx.stroke();
+
+        /* Scale pill (50 m) */
+        const fiftyMetersPx = (50 / 111132) * pxPerLat;
+        ctx.fillStyle = `rgba(255,255,255,0.88)`;
+        ctx.fillRect(10, h - 28, Math.max(46, fiftyMetersPx + 14), 18);
+        ctx.strokeStyle = getCssToken(`--on-surface`, `#23272a`);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(16, h - 16);
+        ctx.lineTo(16 + fiftyMetersPx, h - 16);
+        ctx.stroke();
+        ctx.fillStyle = getCssToken(`--on-surface`, `#23272a`);
+        ctx.font = `500 10px Outfit, sans-serif`;
+        ctx.fillText(`50 m`, 16, h - 20);
+
+        ctx.restore();
+      }
+
+      /* ------------------------------------------------------------------
+         7. UI Synchronization & Nearby Inspector
+         ------------------------------------------------------------------ */
+      function syncCoordinateUI(source) {
+        const combinedEl = document.getElementById(`coord-combined-input`);
+        const latEl = document.getElementById(`coord-lat-input`);
+        const lngEl = document.getElementById(`coord-lng-input`);
+        const readoutEl = document.getElementById(`map-cursor-readout`);
+        const viewerBadge = document.getElementById(`viewer-coords-badge`);
+        const sidebarCoords = document.getElementById(`sidebar-coords-text`);
+        const sidebarZone = document.getElementById(`sidebar-zone-tag`);
+        const gmapsPath = document.getElementById(`gmaps-streetview-path`);
+        const zoneSummary = document.getElementById(`viewer-zone-summary`);
+
+        const latStr = state.lat.toFixed(6);
+        const lngStr = state.lng.toFixed(6);
+
+        if (combinedEl && source !== `combined`) {
+          combinedEl.value = `${state.lat}, ${state.lng}`;
+        }
+        if (latEl && source !== `lat`) {
+          latEl.value = latStr;
+        }
+        if (lngEl && source !== `lng`) {
+          lngEl.value = lngStr;
+        }
+
+        if (readoutEl) readoutEl.textContent = `${latStr}, ${lngStr} · Zoom ${state.zoom.toFixed(1)}×`;
+        if (viewerBadge) viewerBadge.textContent = `${latStr}, ${lngStr}`;
+        if (sidebarCoords) sidebarCoords.textContent = `${latStr}, ${lngStr}`;
+        if (sidebarZone) sidebarZone.textContent = inferZone(state.lat, state.lng);
+        if (gmapsPath) {
+          gmapsPath.textContent = `google.com/maps/@?api=1&map_action=pano&viewpoint=${latStr},${lngStr}`;
+        }
+
+        /* Compute nearest 3 Calella landmarks */
+        const sorted = allPoints()
+          .map(pt => ({
+            pt,
+            dist: haversineMeters(state.lat, state.lng, pt.lat, pt.lng),
+            dir: compassBearing(state.lat, state.lng, pt.lat, pt.lng)
+          }))
+          .sort((a, b) => a.dist - b.dist);
+
+        const nearest = sorted[0];
+        if (zoneSummary && nearest) {
+          const dLabel = nearest.dist < 10 ? `sobre el punt` : `a ${Math.round(nearest.dist)} m (${nearest.dir})`;
+          zoneSummary.textContent = `Zona: ${inferZone(state.lat, state.lng)} · Referència més propera: ${nearest.pt.name} (${dLabel}).`;
+        }
+
+        const nearbyList = document.getElementById(`nearby-landmarks-list`);
+        if (nearbyList) {
+          nearbyList.innerHTML = ``;
+          sorted.slice(0, 3).forEach(item => {
+            const btn = document.createElement(`button`);
+            btn.type = `button`;
+            btn.className = `nearby-btn`;
+            const left = document.createElement(`span`);
+            left.textContent = item.pt.name;
+            const right = document.createElement(`span`);
+            right.className = `muted-note tabular`;
+            right.textContent = `${Math.round(item.dist)} m · ${item.dir}`;
+            btn.appendChild(left);
+            btn.appendChild(right);
+            btn.addEventListener(`click`, () => {
+              selectPoint(item.pt);
+            });
+            nearbyList.appendChild(btn);
+          });
+        }
+
+        drawMainMap();
+        drawDetailViewer();
+      }
+
+      function selectPoint(pt) {
+        if (!pt) return;
+        state.lat = pt.lat;
+        state.lng = pt.lng;
+        state.selectedPointId = pt.id;
+        centerOnPoint(pt.lat, pt.lng, true);
+        syncCoordinateUI(`point`);
+
+        const nameInput = document.getElementById(`location-name-input`);
+        const noteInput = document.getElementById(`location-note-input`);
+        if (nameInput && !nameInput.value.trim()) {
+          nameInput.value = pt.name;
+        }
+        if (noteInput && !noteInput.value.trim() && pt.note) {
+          noteInput.value = pt.note;
         }
       }
 
-      if (saveBtn) {
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = `<i data-lucide="upload" aria-hidden="true"></i> Desar localització`;
-        if (window.lucide && typeof window.lucide.createIcons === `function`) {
-          window.lucide.createIcons();
+      function updateCounts() {
+        const hCount = document.getElementById(`heritage-count`);
+        const cCount = document.getElementById(`community-count`);
+        if (hCount) hCount.textContent = String(HERITAGE_POINTS.length);
+        if (cCount) cCount.textContent = String(state.communityPoints.length);
+      }
+
+      function renderSavedList() {
+        const container = document.getElementById(`saved-points-list`);
+        if (!container) return;
+        container.innerHTML = ``;
+
+        const items = state.communityPoints.length > 0
+          ? state.communityPoints
+          : HERITAGE_POINTS.slice(0, 8);
+
+        if (state.communityPoints.length === 0) {
+          const hint = document.createElement(`p`);
+          hint.className = `muted-note`;
+          hint.style.marginBottom = `var(--space-xs)`;
+          hint.textContent = `Encara no hi ha aportacions comunitàries carregades. Mostrant punts de referència de Calella:`;
+          container.appendChild(hint);
+        }
+
+        items.forEach(pt => {
+          const btn = document.createElement(`button`);
+          btn.type = `button`;
+          btn.className = `saved-item`;
+
+          const thumb = document.createElement(`div`);
+          thumb.className = `saved-thumb`;
+          const photoSrc = pt.photoUrl || state.sessionPhotos[pt.id];
+          if (photoSrc) {
+            const img = document.createElement(`img`);
+            img.className = `saved-thumb`;
+            img.src = photoSrc;
+            img.alt = pt.name;
+            thumb.replaceWith(img);
+            btn.appendChild(img);
+          } else {
+            thumb.textContent = pt.isCommunity ? `Foto` : `IPA`;
+            thumb.style.fontFamily = `var(--font-label)`;
+            thumb.style.fontSize = `0.75rem`;
+            thumb.style.fontWeight = `600`;
+            btn.appendChild(thumb);
+          }
+
+          const info = document.createElement(`div`);
+          const title = document.createElement(`p`);
+          title.className = `saved-title`;
+          title.textContent = pt.name;
+
+          const sub = document.createElement(`p`);
+          sub.className = `saved-sub tabular`;
+          sub.textContent = `${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}${pt.note ? ` · ${pt.note}` : ``}`;
+
+          info.appendChild(title);
+          info.appendChild(sub);
+          btn.appendChild(info);
+
+          btn.addEventListener(`click`, () => {
+            selectPoint(pt);
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      function populateLandmarkSelect() {
+        const sel = document.getElementById(`landmark-select`);
+        if (!sel) return;
+        HERITAGE_POINTS.forEach(pt => {
+          const opt = document.createElement(`option`);
+          opt.value = pt.id;
+          opt.textContent = `${pt.name} (${pt.zone})`;
+          sel.appendChild(opt);
+        });
+      }
+
+      function setBanner(elId, type, text) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.className = `feedback-banner`;
+        if (text) {
+          el.classList.add(`is-visible`, `is-${type}`);
+          el.textContent = text;
+        } else {
+          el.textContent = ``;
         }
       }
-      resetForm();
-      refreshMapMarkers();
-      renderLocations();
-    }
 
-    function deleteLocalLocation(locId, btnEl) {
-      if (btnEl && btnEl.dataset.armed !== `true`) {
-        btnEl.dataset.armed = `true`;
-        btnEl.textContent = `Confirmar esborrat`;
-        return;
-      }
-      appState.localLocations = (appState.localLocations || []).filter(function (item) {
-        return item.id !== locId;
-      });
-      if (sessionPhotoObjectUrls[locId]) {
-        URL.revokeObjectURL(sessionPhotoObjectUrls[locId]);
-        delete sessionPhotoObjectUrls[locId];
-      }
-      persistState();
-      refreshMapMarkers();
-      renderLocations();
-    }
-
-    function setOriginFilter(filter) {
-      activeFilter = filter;
-      const btns = {
-        all: document.getElementById(`filter-all`),
-        base: document.getElementById(`filter-base`),
-        community: document.getElementById(`filter-community`)
-      };
-      Object.keys(btns).forEach(function (key) {
-        if (btns[key]) btns[key].classList.toggle(`is-active`, key === filter);
-      });
-      renderLocations();
-    }
-
-    function renderLocations() {
-      const grid = document.getElementById(`locations-grid`);
-      const countLabel = document.getElementById(`locations-count-label`);
-      const searchEl = document.getElementById(`search-input`);
-      if (!grid) return;
-
-      const query = searchEl ? searchEl.value.trim().toLowerCase() : ``;
-      const items = getAllLocations().filter(function (item) {
-        if (activeFilter === `base` && item.origin !== `base`) return false;
-        if (activeFilter === `community` && item.origin === `base`) return false;
-        if (!query) return true;
-        const hay = (item.name + ` ` + (item.zone || ``) + ` ` + (item.note || ``)).toLowerCase();
-        return hay.includes(query);
-      });
-
-      if (countLabel) {
-        countLabel.textContent = `02 · ` + items.length + (items.length === 1 ? ` PUNT` : ` PUNTS`);
-      }
-
-      if (!items.length) {
-        grid.innerHTML = `<div class="empty-state">No hi ha cap localització que coincideixi amb el filtre actual. Clica al mapa per afegir-ne una o neteja la cerca.</div>`;
-        return;
-      }
-
-      grid.innerHTML = items.map(function (item, idx) {
-        const num = String(idx + 1).padStart(2, `0`);
-        const isSelected = item.id === selectedLocationId;
-        const tagClass = item.origin === `base`
-          ? `tag-base`
-          : (item.origin === `supabase` ? `tag-supabase` : `tag-local`);
-        const tagText = item.origin === `base`
-          ? `Base Calella`
-          : (item.origin === `supabase` ? `Supabase` : `Sessió local`);
-
-        const photoSrc = item.photo_url || sessionPhotoObjectUrls[item.id] || ``;
-        const photoBlock = photoSrc
-          ? `<div class="loc-photo-frame"><img src="` + escapeHtml(photoSrc) + `" alt="` + escapeHtml(item.name) + `"></div>`
-          : `<div class="loc-photo-frame">` + (item.photo_name ? `Foto adjunta: ` + escapeHtml(item.photo_name) : `Sense foto de referència`) + `</div>`;
-
-        const deleteBtn = item.origin === `local`
-          ? `<button type="button" class="btn btn-danger-ghost btn-sm" onclick="deleteLocalLocation('` + escapeHtml(item.id) + `', this)">Esborrar</button>`
-          : ``;
-
-        return `
-          <article class="loc-card` + (isSelected ? ` is-selected` : ``) + `">
-            <div class="loc-card-top">
-              <span class="index-num">` + num + `</span>
-              <span class="origin-tag ` + tagClass + `">` + tagText + `</span>
-            </div>
-            ` + photoBlock + `
-            <h3 class="loc-title">` + escapeHtml(item.name) + `</h3>
-            ` + (item.zone ? `<p class="loc-zone">` + escapeHtml(item.zone) + `</p>` : ``) + `
-            ` + (item.note ? `<p class="loc-note">` + escapeHtml(item.note) + `</p>` : ``) + `
-            <div class="loc-coords">` + item.lat.toFixed(6) + `, ` + item.lng.toFixed(6) + `</div>
-            <div class="loc-actions">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="focusLocationOnMap('` + escapeHtml(item.id) + `')">Centrar al mapa</button>
-              <button type="button" class="btn btn-gold btn-sm" onclick="openCardExternalMap('` + escapeHtml(item.id) + `', 'streetview')">Street View</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openCardExternalMap('` + escapeHtml(item.id) + `', 'maps')">Maps</button>
-              ` + deleteBtn + `
-            </div>
-          </article>
-        `;
-      }).join(``);
-    }
-
-    async function bootstrap() {
-      renderCatalogPresets();
-
-      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+      /* ------------------------------------------------------------------
+         8. Persistence via notebookAppApi (Non-binary structural state)
+         ------------------------------------------------------------------ */
+      async function persistAppState() {
+        if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+        const localSavedMeta = state.communityPoints
+          .filter(p => p.source === `local`)
+          .slice(0, 40)
+          .map(p => ({
+            id: p.id,
+            name: p.name,
+            note: p.note,
+            lat: p.lat,
+            lng: p.lng,
+            createdAt: p.createdAt,
+            isCommunity: true,
+            source: `local`
+          }));
         try {
-          const saved = await window.notebookAppApi.getAppState();
-          if (saved && typeof saved === `object`) {
-            appState.supabaseUrl = saved.supabaseUrl || ``;
-            appState.supabaseKey = saved.supabaseKey || ``;
-            appState.localLocations = Array.isArray(saved.localLocations) ? saved.localLocations : [];
-            appState.mapMode = saved.mapMode === `contrast` ? `contrast` : `streets`;
-            if (Number.isFinite(saved.selectedLat)) appState.selectedLat = saved.selectedLat;
-            if (Number.isFinite(saved.selectedLng)) appState.selectedLng = saved.selectedLng;
+          await window.notebookAppApi.setAppState({
+            lat: state.lat,
+            lng: state.lng,
+            viewMode: state.viewMode,
+            supabaseUrl: state.supabaseUrl,
+            supabaseKey: state.supabaseKey,
+            localSavedMeta
+          });
+        } catch (err) {
+          /* Silent fallback if host storage unavailable */
+        }
+      }
+
+      async function hydrateAppState() {
+        /* 1. Check URL hash #cfg=... first */
+        let hashHandled = false;
+        if (window.location.hash && window.location.hash.includes(`cfg=`)) {
+          try {
+            const parsed = decodeBase64Json(window.location.hash);
+            if (parsed && (parsed.u || parsed.url) && (parsed.k || parsed.key)) {
+              applySupabaseConfig(parsed.u || parsed.url, parsed.k || parsed.key, `hash`);
+              hashHandled = true;
+            }
+          } catch (e) {
+            /* Invalid hash ignored */
+          }
+        }
+
+        /* 2. Load saved notebookAppApi state */
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          try {
+            const saved = await window.notebookAppApi.getAppState();
+            if (saved && typeof saved === `object`) {
+              if (Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
+                state.lat = saved.lat;
+                state.lng = saved.lng;
+              }
+              if (saved.viewMode === `satellit` || saved.viewMode === `carrers`) {
+                state.viewMode = saved.viewMode;
+              }
+              if (!hashHandled && saved.supabaseUrl && saved.supabaseKey) {
+                applySupabaseConfig(saved.supabaseUrl, saved.supabaseKey, `saved`);
+              }
+              if (Array.isArray(saved.localSavedMeta)) {
+                state.communityPoints = saved.localSavedMeta;
+              }
+            }
+          } catch (e) {
+            /* Ignore missing saved state */
+          }
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         9. Map Interaction Handlers (Click, Hover, Drag Pan, Wheel Zoom)
+         ------------------------------------------------------------------ */
+      function hitTestPoint(px, py, width, height) {
+        const points = allPoints();
+        let best = null;
+        let bestDist = 14;
+        for (let i = 0; i < points.length; i++) {
+          const pt = points[i];
+          const n = latLngToNorm(pt.lat, pt.lng);
+          const p = normToCanvas(n.x, n.y, width, height);
+          const d = Math.hypot(px - p.x, py - p.y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = { pt, x: p.x, y: p.y };
+          }
+        }
+        return best;
+      }
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        const btnC = document.getElementById(`btn-view-carrers`);
+        const btnS = document.getElementById(`btn-view-satellit`);
+        const badge = document.getElementById(`map-layer-badge`);
+        if (btnC) btnC.setAttribute(`aria-pressed`, mode === `carrers` ? `true` : `false`);
+        if (btnS) btnS.setAttribute(`aria-pressed`, mode === `satellit` ? `true` : `false`);
+        if (badge) {
+          const hasPng = Boolean(state.customImages[mode]);
+          badge.textContent = mode === `carrers`
+            ? (hasPng ? `Vista Carrers (mapa real.png)` : `Vista Carrers (Calella)`)
+            : (hasPng ? `Vista Satèl·lit (mapa real2.png)` : `Vista Satèl·lit (Calella)`);
+        }
+        drawMainMap();
+        drawDetailViewer();
+        persistAppState();
+      }
+
+      function bindMapInteractions() {
+        const viewport = document.getElementById(`map-viewport`);
+        const tooltip = document.getElementById(`map-tooltip`);
+        if (!viewport) return;
+
+        viewport.addEventListener(`pointerdown`, e => {
+          state.dragging = true;
+          state.dragMoved = false;
+          state.dragStartX = e.clientX;
+          state.dragStartY = e.clientY;
+          state.dragStartPanX = state.panX;
+          state.dragStartPanY = state.panY;
+          viewport.classList.add(`is-dragging`);
+          if (viewport.setPointerCapture) viewport.setPointerCapture(e.pointerId);
+        });
+
+        viewport.addEventListener(`pointermove`, e => {
+          const rect = viewport.getBoundingClientRect();
+          const px = e.clientX - rect.left;
+          const py = e.clientY - rect.top;
+
+          if (state.dragging) {
+            const dx = e.clientX - state.dragStartX;
+            const dy = e.clientY - state.dragStartY;
+            if (Math.hypot(dx, dy) > 4) state.dragMoved = true;
+
+            const baseScale = Math.min(rect.width, rect.height * 1.45) * state.zoom;
+            const mapW = baseScale * 1.45;
+            const mapH = baseScale * 0.90;
+            state.panX = Math.max(-0.8, Math.min(0.8, state.dragStartPanX + dx / mapW));
+            state.panY = Math.max(-0.8, Math.min(0.8, state.dragStartPanY + dy / mapH));
+            drawMainMap();
+            return;
+          }
+
+          const hit = hitTestPoint(px, py, rect.width, rect.height);
+          state.hoveredPoint = hit ? hit.pt : null;
+          if (tooltip) {
+            if (hit) {
+              tooltip.textContent = hit.pt.name;
+              tooltip.style.left = `${hit.x}px`;
+              tooltip.style.top = `${hit.y}px`;
+              tooltip.classList.add(`is-visible`);
+            } else {
+              tooltip.classList.remove(`is-visible`);
+            }
+          }
+          drawMainMap();
+        });
+
+        viewport.addEventListener(`pointerup`, e => {
+          if (!state.dragging) return;
+          state.dragging = false;
+          viewport.classList.remove(`is-dragging`);
+
+          if (!state.dragMoved) {
+            const rect = viewport.getBoundingClientRect();
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+
+            const hit = hitTestPoint(px, py, rect.width, rect.height);
+            if (hit) {
+              selectPoint(hit.pt);
+            } else {
+              const norm = canvasToNorm(px, py, rect.width, rect.height);
+              const geo = normToLatLng(norm.x, norm.y);
+              state.lat = Number(geo.lat.toFixed(7));
+              state.lng = Number(geo.lng.toFixed(7));
+              state.selectedPointId = ``;
+              syncCoordinateUI(`map`);
+              persistAppState();
+            }
+          }
+        });
+
+        viewport.addEventListener(`pointerleave`, () => {
+          state.hoveredPoint = null;
+          if (tooltip) tooltip.classList.remove(`is-visible`);
+        });
+
+        viewport.addEventListener(`wheel`, e => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.15 : 0.87;
+          state.zoom = Math.max(0.75, Math.min(6, state.zoom * factor));
+          syncCoordinateUI(`zoom`);
+        }, { passive: false });
+      }
+
+      /* ------------------------------------------------------------------
+         10. Form, Photo Upload, Custom PNG Overlay & Clipboard Actions
+         ------------------------------------------------------------------ */
+      function handlePhotoSelection(file) {
+        if (!file || !file.type.startsWith(`image/`)) {
+          setBanner(`upload-feedback`, `error`, `Selecciona un fitxer d'imatge vàlid (JPG, PNG o WebP).`);
+          return;
+        }
+        state.pendingPhotoFile = file;
+        if (state.pendingPhotoUrl) URL.revokeObjectURL(state.pendingPhotoUrl);
+        state.pendingPhotoUrl = URL.createObjectURL(file);
+
+        const imgEl = document.getElementById(`photo-preview-img`);
+        const wrapEl = document.getElementById(`photo-preview-wrap`);
+        const dropEl = document.getElementById(`photo-dropzone`);
+        const metaEl = document.getElementById(`photo-meta-text`);
+
+        if (imgEl) imgEl.src = state.pendingPhotoUrl;
+        if (wrapEl) wrapEl.classList.add(`is-visible`);
+        if (dropEl) dropEl.style.display = `none`;
+        if (metaEl) {
+          const kb = Math.round(file.size / 1024);
+          metaEl.textContent = `${file.name} (${kb} KB)`;
+        }
+        setBanner(`upload-feedback`, `success`, ``);
+      }
+
+      function clearPendingPhoto() {
+        state.pendingPhotoFile = null;
+        if (state.pendingPhotoUrl) URL.revokeObjectURL(state.pendingPhotoUrl);
+        state.pendingPhotoUrl = ``;
+        const inputEl = document.getElementById(`photo-file-input`);
+        const wrapEl = document.getElementById(`photo-preview-wrap`);
+        const dropEl = document.getElementById(`photo-dropzone`);
+        if (inputEl) inputEl.value = ``;
+        if (wrapEl) wrapEl.classList.remove(`is-visible`);
+        if (dropEl) dropEl.style.display = `grid`;
+      }
+
+      async function copyTextFeedback(text, label) {
+        const msgEl = document.getElementById(`gmaps-copy-feedback`);
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement(`textarea`);
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand(`copy`);
+            document.body.removeChild(ta);
+          }
+          if (msgEl) {
+            msgEl.textContent = `${label} copiat al porta-retalls: ${text}`;
           }
         } catch (err) {
-          // Proceed with defaults
-        }
-      }
-
-      // Check URL hash #cfg=...
-      if (window.location.hash && window.location.hash.includes(`cfg=`)) {
-        try {
-          const cfg = extractCfgFromString(window.location.hash);
-          if (cfg && cfg.url && cfg.key) {
-            appState.supabaseUrl = cfg.url;
-            appState.supabaseKey = cfg.key;
-            await persistState();
+          if (msgEl) {
+            msgEl.textContent = `Copia manualment aquesta adreça: ${text}`;
           }
-        } catch (err) {
-          // Ignore malformed hash
         }
       }
 
-      const urlInput = document.getElementById(`sb-url-input`);
-      const keyInput = document.getElementById(`sb-key-input`);
-      if (urlInput && appState.supabaseUrl) urlInput.value = appState.supabaseUrl;
-      if (keyInput && appState.supabaseKey) keyInput.value = appState.supabaseKey;
+      function loadCustomBasemapFile(file, mode) {
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = function () {
+          state.customImages[mode] = img;
+          setViewMode(mode);
+        };
+        img.src = url;
+      }
 
-      initMap();
-      selectCoordinates(appState.selectedLat, appState.selectedLng, `Centre històric de Calella`, selectedLocationId);
+      /* ------------------------------------------------------------------
+         11. Bootstrap & Event Wiring
+         ------------------------------------------------------------------ */
+      async function init() {
+        populateLandmarkSelect();
+        await hydrateAppState();
 
-      if (appState.supabaseUrl && appState.supabaseKey) {
-        const ok = await fetchCommunityLocations();
-        updateConnectionUI(ok ? `connected` : `warning`, ok ? `Supabase actiu` : `Configurat · offline`);
+        setViewMode(state.viewMode);
+        centerOnPoint(state.lat, state.lng, false);
+        syncCoordinateUI(`init`);
+        updateCounts();
+        renderSavedList();
+
+        if (state.supabaseUrl && state.supabaseKey) {
+          fetchCommunityLocationsFromSupabase();
+        }
+
+        /* Coordinate inputs (combined + split lat/lng) */
+        const combinedEl = document.getElementById(`coord-combined-input`);
+        const latEl = document.getElementById(`coord-lat-input`);
+        const lngEl = document.getElementById(`coord-lng-input`);
+        const landmarkEl = document.getElementById(`landmark-select`);
+
+        if (combinedEl) {
+          const applyCombined = function () {
+            const parsed = parseCombinedCoords(combinedEl.value);
+            if (parsed) {
+              state.lat = parsed.lat;
+              state.lng = parsed.lng;
+              state.selectedPointId = ``;
+              centerOnPoint(state.lat, state.lng, false);
+              syncCoordinateUI(`combined`);
+              persistAppState();
+            }
+          };
+          combinedEl.addEventListener(`input`, applyCombined);
+          combinedEl.addEventListener(`paste`, () => setTimeout(applyCombined, 0));
+        }
+
+        if (latEl) {
+          latEl.addEventListener(`input`, () => {
+            const val = parseFloat(latEl.value);
+            if (Number.isFinite(val) && val >= -90 && val <= 90) {
+              state.lat = val;
+              state.selectedPointId = ``;
+              centerOnPoint(state.lat, state.lng, true);
+              syncCoordinateUI(`lat`);
+              persistAppState();
+            }
+          });
+        }
+
+        if (lngEl) {
+          lngEl.addEventListener(`input`, () => {
+            const val = parseFloat(lngEl.value);
+            if (Number.isFinite(val) && val >= -180 && val <= 180) {
+              state.lng = val;
+              state.selectedPointId = ``;
+              centerOnPoint(state.lat, state.lng, true);
+              syncCoordinateUI(`lng`);
+              persistAppState();
+            }
+          });
+        }
+
+        if (landmarkEl) {
+          landmarkEl.addEventListener(`change`, () => {
+            const pt = HERITAGE_POINTS.find(p => p.id === landmarkEl.value);
+            if (pt) {
+              selectPoint(pt);
+              persistAppState();
+            }
+          });
+        }
+
+        /* Map view & zoom buttons */
+        const btnCarrers = document.getElementById(`btn-view-carrers`);
+        const btnSat = document.getElementById(`btn-view-satellit`);
+        const btnZoomIn = document.getElementById(`btn-zoom-in`);
+        const btnZoomOut = document.getElementById(`btn-zoom-out`);
+        const btnZoomReset = document.getElementById(`btn-zoom-reset`);
+        const btnTogglePng = document.getElementById(`btn-toggle-png-loader`);
+        const pngStrip = document.getElementById(`png-loader-strip`);
+
+        if (btnCarrers) btnCarrers.addEventListener(`click`, () => setViewMode(`carrers`));
+        if (btnSat) btnSat.addEventListener(`click`, () => setViewMode(`satellit`));
+        if (btnZoomIn) btnZoomIn.addEventListener(`click`, () => {
+          state.zoom = Math.min(6, state.zoom * 1.3);
+          syncCoordinateUI(`zoom`);
+        });
+        if (btnZoomOut) btnZoomOut.addEventListener(`click`, () => {
+          state.zoom = Math.max(0.75, state.zoom / 1.3);
+          syncCoordinateUI(`zoom`);
+        });
+        if (btnZoomReset) btnZoomReset.addEventListener(`click`, () => {
+          state.zoom = 1.25;
+          state.panX = 0;
+          state.panY = 0;
+          syncCoordinateUI(`zoom`);
+        });
+        if (btnTogglePng && pngStrip) {
+          btnTogglePng.addEventListener(`click`, () => {
+            pngStrip.classList.toggle(`is-open`);
+          });
+        }
+
+        const inputPngCarrers = document.getElementById(`input-png-carrers`);
+        const inputPngSatellit = document.getElementById(`input-png-satellit`);
+        const btnClearPngs = document.getElementById(`btn-clear-pngs`);
+        if (inputPngCarrers) inputPngCarrers.addEventListener(`change`, e => loadCustomBasemapFile(e.target.files[0], `carrers`));
+        if (inputPngSatellit) inputPngSatellit.addEventListener(`change`, e => loadCustomBasemapFile(e.target.files[0], `satellit`));
+        if (btnClearPngs) btnClearPngs.addEventListener(`click`, () => {
+          state.customImages.carrers = null;
+          state.customImages.satellit = null;
+          setViewMode(state.viewMode);
+        });
+
+        /* Config Drawer */
+        const cfgDrawer = document.getElementById(`config-drawer`);
+        const btnToggleCfg = document.getElementById(`toggle-config-btn`);
+        const btnCloseCfg = document.getElementById(`close-config-btn`);
+        const cfgTokenInput = document.getElementById(`cfg-token-input`);
+        const cfgUrlInput = document.getElementById(`cfg-url-input`);
+        const cfgKeyInput = document.getElementById(`cfg-key-input`);
+        const btnApplyCfg = document.getElementById(`apply-cfg-btn`);
+        const btnClearCfg = document.getElementById(`clear-cfg-btn`);
+
+        if (btnToggleCfg && cfgDrawer) {
+          btnToggleCfg.addEventListener(`click`, () => cfgDrawer.classList.toggle(`is-open`));
+        }
+        if (btnCloseCfg && cfgDrawer) {
+          btnCloseCfg.addEventListener(`click`, () => cfgDrawer.classList.remove(`is-open`));
+        }
+        if (cfgTokenInput) {
+          cfgTokenInput.addEventListener(`input`, () => {
+            if (!cfgTokenInput.value.trim()) return;
+            try {
+              const decoded = decodeBase64Json(cfgTokenInput.value);
+              if (decoded && (decoded.u || decoded.url)) {
+                if (cfgUrlInput) cfgUrlInput.value = decoded.u || decoded.url || ``;
+                if (cfgKeyInput) cfgKeyInput.value = decoded.k || decoded.key || ``;
+                setBanner(`cfg-feedback`, `success`, `Token #cfg descodificat correctament. Prem Aplica per connectar.`);
+              }
+            } catch (e) {
+              /* Wait for full paste */
+            }
+          });
+        }
+        if (btnApplyCfg) {
+          btnApplyCfg.addEventListener(`click`, async () => {
+            const url = cfgUrlInput ? cfgUrlInput.value.trim() : ``;
+            const key = cfgKeyInput ? cfgKeyInput.value.trim() : ``;
+            if (!url || !key) {
+              setBanner(`cfg-feedback`, `error`, `Cal introduir la URL del projecte i la clau pública (sb_publishable_... o eyJ...).`);
+              return;
+            }
+            applySupabaseConfig(url, key, `manual`);
+            await persistAppState();
+            const res = await fetchCommunityLocationsFromSupabase();
+            if (res.ok) {
+              setBanner(`cfg-feedback`, `success`, `Connectat a Supabase. S'han carregat ${res.count} punts de community_locations.`);
+            } else {
+              setBanner(`cfg-feedback`, `warning`, `Configuració desada, però la consulta ha retornat: ${res.reason}.`);
+            }
+          });
+        }
+        if (btnClearCfg) {
+          btnClearCfg.addEventListener(`click`, async () => {
+            if (cfgTokenInput) cfgTokenInput.value = ``;
+            applySupabaseConfig(``, ``, `none`);
+            await persistAppState();
+            setBanner(`cfg-feedback`, `warning`, `Configuració de Supabase esborrada. Continuant en mode local.`);
+          });
+        }
+
+        const btnReloadSb = document.getElementById(`btn-reload-supabase`);
+        if (btnReloadSb) {
+          btnReloadSb.addEventListener(`click`, async () => {
+            const res = await fetchCommunityLocationsFromSupabase();
+            if (res.ok) {
+              setBanner(`upload-feedback`, `success`, `Actualitzats ${res.count} punts des de Supabase.`);
+            } else if (res.reason === `no-cfg`) {
+              setBanner(`upload-feedback`, `warning`, `Configura primer Supabase (#cfg=) per carregar punts remots.`);
+            } else {
+              setBanner(`upload-feedback`, `warning`, `No s'ha pogut actualitzar (${res.reason}).`);
+            }
+          });
+        }
+
+        /* Google Maps & Street View Copy Buttons */
+        const btnSv = document.getElementById(`btn-copy-streetview`);
+        const btnGm = document.getElementById(`btn-copy-gmaps`);
+        if (btnSv) {
+          btnSv.addEventListener(`click`, () => {
+            const url = `google.com/maps/@?api=1&map_action=pano&viewpoint=${state.lat.toFixed(6)},${state.lng.toFixed(6)}`;
+            copyTextFeedback(url, `Enllaç Street View`);
+          });
+        }
+        if (btnGm) {
+          btnGm.addEventListener(`click`, () => {
+            const url = `maps.google.com/?q=${state.lat.toFixed(6)},${state.lng.toFixed(6)}`;
+            copyTextFeedback(url, `Enllaç Google Maps`);
+          });
+        }
+
+        /* Photo dropzone & form submission */
+        const photoInput = document.getElementById(`photo-file-input`);
+        const dropzone = document.getElementById(`photo-dropzone`);
+        const btnRemovePhoto = document.getElementById(`btn-remove-photo`);
+        const uploadForm = document.getElementById(`upload-form`);
+
+        if (photoInput) {
+          photoInput.addEventListener(`change`, e => {
+            if (e.target.files && e.target.files[0]) handlePhotoSelection(e.target.files[0]);
+          });
+        }
+        if (dropzone) {
+          dropzone.addEventListener(`dragover`, e => {
+            e.preventDefault();
+            dropzone.classList.add(`is-dragover`);
+          });
+          dropzone.addEventListener(`dragleave`, () => dropzone.classList.remove(`is-dragover`));
+          dropzone.addEventListener(`drop`, e => {
+            e.preventDefault();
+            dropzone.classList.remove(`is-dragover`);
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+              handlePhotoSelection(e.dataTransfer.files[0]);
+            }
+          });
+        }
+        if (btnRemovePhoto) btnRemovePhoto.addEventListener(`click`, clearPendingPhoto);
+
+        if (uploadForm) {
+          uploadForm.addEventListener(`submit`, async e => {
+            e.preventDefault();
+            const nameEl = document.getElementById(`location-name-input`);
+            const noteEl = document.getElementById(`location-note-input`);
+            const saveBtn = document.getElementById(`btn-save-supabase`);
+
+            const name = nameEl ? nameEl.value.trim() : ``;
+            const note = noteEl ? noteEl.value.trim() : ``;
+
+            if (!name) {
+              setBanner(`upload-feedback`, `error`, `Escriu un nom per a l'edifici o façana abans de desar.`);
+              if (nameEl) nameEl.focus();
+              return;
+            }
+
+            if (saveBtn) {
+              saveBtn.disabled = true;
+              saveBtn.textContent = `Desant ubicació…`;
+            }
+
+            const result = await saveLocationToSupabase(
+              { name, note, lat: state.lat, lng: state.lng },
+              state.pendingPhotoFile
+            );
+
+            if (saveBtn) {
+              saveBtn.disabled = false;
+              saveBtn.innerHTML = `<i data-lucide="upload-cloud" aria-hidden="true"></i> Desa a Supabase`;
+              if (typeof lucide !== `undefined`) lucide.createIcons();
+            }
+
+            if (result.status === `supabase`) {
+              setBanner(`upload-feedback`, `success`, result.message);
+            } else {
+              setBanner(`upload-feedback`, `warning`, result.message);
+            }
+
+            if (nameEl) nameEl.value = ``;
+            if (noteEl) noteEl.value = ``;
+            clearPendingPhoto();
+            renderSavedList();
+            updateCounts();
+            drawMainMap();
+            drawDetailViewer();
+          });
+        }
+
+        /* Export JSON */
+        const btnExport = document.getElementById(`btn-export-json`);
+        if (btnExport) {
+          btnExport.addEventListener(`click`, () => {
+            const payload = state.communityPoints.map(p => ({
+              name: p.name,
+              note: p.note,
+              lat: p.lat,
+              lng: p.lng,
+              created_at: p.createdAt
+            }));
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: `application/json` });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement(`a`);
+            a.href = url;
+            a.download = `calella-ubicacions.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          });
+        }
+
+        bindMapInteractions();
+        window.addEventListener(`resize`, () => {
+          drawMainMap();
+          drawDetailViewer();
+        });
+
+        if (typeof lucide !== `undefined`) {
+          lucide.createIcons();
+        }
+      }
+
+      if (document.readyState === `loading`) {
+        document.addEventListener(`DOMContentLoaded`, init);
       } else {
-        updateConnectionUI(`local`);
+        init();
       }
-
-      renderLocations();
-
-      if (window.lucide && typeof window.lucide.createIcons === `function`) {
-        window.lucide.createIcons();
-      }
-      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
-        window.notebookAppApi.notifyAppReady();
-      }
-    }
-
-    document.addEventListener(`DOMContentLoaded`, bootstrap);
+    })();
   </script>
 </body>
 </html>
