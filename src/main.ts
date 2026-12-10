@@ -452,6 +452,11 @@ async function bootstrap(): Promise<void> {
       if (poi) hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
       syncUi();
     },
+    getCarriletTravel: (stopId) => {
+      const check = carrilet.canTravel(player.position, stopId);
+      return { activated: carrilet.isActivated(stopId), canTravel: check.ok, reason: check.message };
+    },
+    onTravelCarrilet: (stopId) => void travelWithCarrilet(stopId),
     onOpenCarrilet: () => {
       if (carriletPanel.style.display !== 'block') toggleCarriletBtn.click();
     },
@@ -470,9 +475,22 @@ async function bootstrap(): Promise<void> {
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
   });
-  mapData.load(import.meta.env.BASE_URL + 'data/street_names.json', carrilet.getStops()).catch((err) =>
-    console.warn('Minimapa sense dades:', err)
-  );
+  /** Parades del mapa: posició a peu de carrer (on baixa el jugador) i si ja estan activades. */
+  const syncCarriletMapStops = () => {
+    for (const ms of carrilet.getMapStops()) {
+      const poi = mapData.pois.find((p) => p.stop?.id === ms.stop.id);
+      if (!poi) continue;
+      poi.x = ms.worldX;
+      poi.z = ms.worldZ;
+      poi.activated = ms.activated;
+    }
+    hud.refreshMap();
+  };
+  mapData
+    .load(import.meta.env.BASE_URL + 'data/street_names.json', carrilet.getStops())
+    .then(syncCarriletMapStops)
+    .catch((err) => console.warn('Minimapa sense dades:', err));
+  carrilet.onChange(syncCarriletMapStops);
 
   const computeObjective = (pendingCount: number): HudObjective | null => {
     if (waypoint) return { id: waypoint.id, label: shortName(waypoint.name), x: waypoint.x, z: waypoint.z };
@@ -1635,7 +1653,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData };
   }
 }
 

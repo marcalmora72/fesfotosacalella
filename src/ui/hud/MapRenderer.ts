@@ -305,7 +305,8 @@ export function drawPoiIcon(ctx: CanvasRenderingContext2D, p: MapPoi, sx: number
   ctx.shadowBlur = 3;
   if (p.kind === 'carrilet') {
     const s = r * 0.85;
-    ctx.fillStyle = '#F59E0B';
+    // Parada pendent d'activar: gris apagat; activada: ambre
+    ctx.fillStyle = p.activated === false ? '#8a8178' : '#F59E0B';
     roundRect(ctx, sx - s, sy - s, s * 2, s * 2, s * 0.45);
     ctx.fill();
     ctx.shadowBlur = 0;

@@ -57,6 +57,10 @@ export interface GameHudOptions {
   onPhotoMode: () => void;
   onSetWaypoint: (poi: MapPoi | null) => void;
   onOpenCarrilet: () => void;
+  /** Estat d'una parada per a la fitxa del mapa gran (viatge ràpid). */
+  getCarriletTravel?: (stopId: string) => { activated: boolean; canTravel: boolean; reason: string };
+  /** Viatge ràpid en Carrilet fins a la parada (el mapa es tanca abans). */
+  onTravelCarrilet?: (stopId: string) => void;
 }
 
 const TIME_ICON: Record<TimeOfDay, string> = { dia: '☀️', capvespre: '🌅', nit: '🌙' };
@@ -232,6 +236,14 @@ export class GameHud {
   }
 
   // ------------------------------------------------------------------ API
+
+  /** Torna a dibuixar el mapa gran (i la fitxa oberta) quan canvien dades com les parades. */
+  refreshMap(): void {
+    this.mmAccum = 1;
+    if (!this.isMapOpen()) return;
+    this.drawBigMap();
+    if (this.selectedPoi) this.showCard(this.selectedPoi);
+  }
 
   setStatus(s: HudStatus): void {
     this.status = s;
@@ -623,6 +635,7 @@ export class GameHud {
     const osm = this.opts.loader.buildOpenStreetMapUrl(geo.lat, geo.lon);
     const isObjective = this.objective?.id === poi.id;
     const loc = poi.location;
+    const travel = poi.stop && this.opts.getCarriletTravel ? this.opts.getCarriletTravel(poi.stop.id) : null;
     const color = poi.kind === 'carrilet' ? '#F59E0B' : poi.kind === 'hq' ? '#B85A3A' : poi.circuit ? CIRCUIT_COLORS[poi.circuit] : '#efe5d1';
     const circuit = poi.kind === 'carrilet' ? 'Carrilet / Bus urbà' : poi.kind === 'hq' ? 'Seu de Fotofilm Calella' : poi.circuit ? CIRCUIT_LABELS[poi.circuit] : '';
     this.mapCard.innerHTML = `
@@ -631,6 +644,7 @@ export class GameHud {
       ${loc ? `<div class="meta">${esc(loc.address)}${loc.era ? ` · ${esc(loc.era)}` : ''}</div>` : ''}
       ${loc?.photoTips ? `<p>💡 ${esc(loc.photoTips)}</p>` : ''}
       ${poi.stop ? `<p>${esc(poi.stop.description)}</p>` : ''}
+      ${travel ? `<p style="color:${travel.canTravel ? '#6ee7b7' : 'var(--hud-muted)'}">${travel.canTravel ? '🚌 Parada activada: hi pots anar a l’instant.' : esc(travel.reason)}</p>` : ''}
       ${loc ? `<p style="color:var(--hud-muted)">Objectius: ${loc.recommendedLenses.join(' · ')} · Millor llum: ${loc.recommendedLight.join(', ')}</p>` : ''}
       <div class="row">
         <button type="button" class="hud-btn ${isObjective ? '' : 'is-primary'}" data-card="wp">${isObjective ? '✕ Treure objectiu' : '◆ Marcar objectiu'}</button>
@@ -639,11 +653,17 @@ export class GameHud {
         <a class="hud-btn" href="${osm}" target="_blank" rel="noopener noreferrer">🗺️ OpenStreetMap ↗</a>
         ${poi.kind === 'carrilet' ? '<button type="button" class="hud-btn" data-card="carrilet">🚌 Carrilet</button>' : ''}
       </div>
+      ${travel?.canTravel ? '<div class="row"><button type="button" class="hud-btn is-primary" data-card="travel">🚌 Viatjar aquí</button></div>' : ''}
     `;
     this.mapCard.classList.add('is-on');
     this.mapCard.querySelector('[data-card="wp"]')?.addEventListener('click', () => {
       this.opts.onSetWaypoint(isObjective ? null : poi);
       this.showCard(poi);
+    });
+    this.mapCard.querySelector('[data-card="travel"]')?.addEventListener('click', () => {
+      if (!poi.stop) return;
+      this.toggleMap(false);
+      this.opts.onTravelCarrilet?.(poi.stop.id);
     });
     this.mapCard.querySelector('[data-card="carrilet"]')?.addEventListener('click', () => {
       this.toggleMap(false);
