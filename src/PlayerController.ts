@@ -176,6 +176,12 @@ export class PlayerController {
     this.isTouchCrouch = crouch;
   }
 
+  /** Gir de càmera des de controls tàctils (radians). */
+  addLookDelta(deltaYaw: number, deltaPitch: number): void {
+    this.yaw -= deltaYaw;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - deltaPitch, -Math.PI / 2.2, Math.PI / 2.2);
+  }
+
   triggerJump(): void {
     if (this.isGrounded) {
       this.queuedJump = true;
