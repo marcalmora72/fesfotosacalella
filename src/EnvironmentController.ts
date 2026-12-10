@@ -128,8 +128,8 @@ const LIGHT_PRESETS: Record<TimeOfDay, LightPreset> = {
     sunHex: 0x8ea6ff,
     sunIntensity: 0.32,
     ambientSkyHex: 0x2c3870,
-    ambientGroundHex: 0x120e18,
-    ambientIntensity: 0.55,
+    ambientGroundHex: 0x2a2030,
+    ambientIntensity: 0.85,
     envIntensity: 0.25,
     sunPos: [-120, 210, -140],
     baseFog: 0.0009,
@@ -181,6 +181,7 @@ export class EnvironmentController {
   private readonly lampPositions: THREE.Vector3[] = [];
   private readonly lampLights: THREE.PointLight[] = [];
   private lampAssignTimer = 0;
+  private lampMeshes: THREE.Group | null = null;
   private readonly sunDir = new THREE.Vector3(0, 1, 0);
   private puddlesGroup = new THREE.Group();
   private seaWavesGroup = new THREE.Group();
@@ -544,14 +545,17 @@ export class EnvironmentController {
 
     STREET_LAMPS.forEach(([lat, lon], i) => {
       const p = this.loader.latLonToLocal(lat, lon, 0);
-      this.lampPositions.push(new THREE.Vector3(p.x, 4.4, p.z));
-      m.makeTranslation(p.x, 0, p.z);
+      const g = this.loader.getGroundHeight(p.x, p.z);
+      this.lampPositions.push(new THREE.Vector3(p.x, g + 4.4, p.z));
+      m.makeTranslation(p.x, g, p.z);
       poles.setMatrixAt(i, m);
-      m.makeTranslation(p.x, 4.45, p.z);
+      m.makeTranslation(p.x, g + 4.45, p.z);
       heads.setMatrixAt(i, m);
     });
     poles.castShadow = true;
-    group.add(poles, heads);
+    this.lampMeshes = new THREE.Group();
+    this.lampMeshes.add(poles, heads);
+    group.add(this.lampMeshes);
 
     for (let i = 0; i < LAMP_LIGHT_POOL; i++) {
       const light = new THREE.PointLight(0xffa857, 90, 30, 2);
@@ -560,6 +564,22 @@ export class EnvironmentController {
       this.lampLights.push(light);
     }
     this.engine.scene.add(group);
+  }
+
+  /**
+   * Fa servir els fanals del GLB de la ciutat com a fonts del pool de llums i
+   * amaga els fanals provisionals (per no duplicar-los).
+   */
+  setLampSources(positions: THREE.Vector3[]): void {
+    if (positions.length === 0) return;
+    this.lampPositions.length = 0;
+    for (const p of positions) {
+      // Evita duplicats (un fanal partit entre dues cel·les)
+      if (this.lampPositions.some((q) => q.distanceToSquared(p) < 2.25)) continue;
+      this.lampPositions.push(p.clone().setY(p.y - 0.4));
+    }
+    if (this.lampMeshes) this.lampMeshes.visible = false;
+    this.lampAssignTimer = 0;
   }
 
   /** Col·loca el pool de llums puntuals als fanals més propers al jugador. */

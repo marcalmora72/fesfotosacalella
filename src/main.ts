@@ -1,3 +1,4 @@
+import { registerCityMaterials } from './style/LowPolyStyle';
 import { LowPolyWorld } from './style/LowPolyWorld';
 import * as THREE from 'three';
 import { Engine } from './Engine';
@@ -142,8 +143,10 @@ async function bootstrap(): Promise<void> {
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
 
   let lowPolyWorld: LowPolyWorld | null = null;
+  let cityLampSources: THREE.Vector3[] = [];
   try {
-    await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
+    const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
+    cityLampSources = registerCityMaterials(city);
   } catch {
     console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.');
     lowPolyWorld = new LowPolyWorld(engine.scene, loader);
@@ -174,6 +177,7 @@ async function bootstrap(): Promise<void> {
   }
 
   const environment = new EnvironmentController(engine, loader);
+  environment.setLampSources(cityLampSources);
   if (lowPolyWorld) {
     const world = lowPolyWorld;
     player.setGroundSampler((x, z) => world.heightAt(x, z));
