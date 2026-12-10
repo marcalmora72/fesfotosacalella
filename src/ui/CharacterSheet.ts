@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildCameraMesh, buildPhotographerAvatar, disposeObject } from '../AvatarBuilder';
+import { buildCameraMesh, disposeObject } from '../AvatarBuilder';
+import { PhotographerAvatar, type AvatarMotion } from '../PhotographerModel';
 import {
   AVATAR_POSES,
   CAMERA_ACCESSORIES,
@@ -165,7 +166,10 @@ export class CharacterSheet {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(28, 1, 0.05, 50);
   private readonly turntable = new THREE.Group();
-  private readonly avatar = new THREE.Group();
+  private readonly avatarModel = new PhotographerAvatar();
+  private readonly avatar = this.avatarModel.group;
+  private previewMotion: AvatarMotion | 'posat' = 'posat';
+  private readonly motionBtns: HTMLButtonElement[] = [];
   private readonly cameraModel = new THREE.Group();
   private yaw = Math.PI + 0.5; // tres quarts de cara
   private dragging = false;
@@ -201,6 +205,13 @@ export class CharacterSheet {
             <button type="button" class="cs-chip" data-preview="camera">📷 Càmera de prop</button>
           </div>
           <div class="cs-canvas-wrap"><div class="cs-hint">Arrossega per girar</div></div>
+          <div class="cs-row cs-motion-row" title="Animacions del personatge">
+            <button type="button" class="cs-chip active" data-motion="posat">🧍 Posat</button>
+            <button type="button" class="cs-chip" data-motion="walk">🚶 Caminar</button>
+            <button type="button" class="cs-chip" data-motion="run">🏃 Córrer</button>
+            <button type="button" class="cs-chip" data-motion="crouch">🧎 Ajupir-se</button>
+            <button type="button" class="cs-chip" data-motion="photo">📸 Fer foto</button>
+          </div>
           <div class="cs-msg" id="cs-msg"></div>
         </section>
         <section class="cs-col" id="cs-options"></section>
@@ -216,6 +227,15 @@ export class CharacterSheet {
     this.overlay.querySelectorAll<HTMLButtonElement>('[data-preview]').forEach((b) => {
       this.previewModeBtns.push(b);
       b.addEventListener('click', () => this.setPreviewMode(b.dataset.preview as PreviewMode));
+    });
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-motion]').forEach((b) => {
+      this.motionBtns.push(b);
+      b.addEventListener('click', () => {
+        this.previewMotion = b.dataset.motion as AvatarMotion | 'posat';
+        this.motionBtns.forEach((x) => x.classList.toggle('active', x === b));
+        this.applyPreviewMotion();
+      });
     });
 
     this.overlay.querySelector('#cs-close')?.addEventListener('click', () => this.close());
@@ -660,7 +680,8 @@ export class CharacterSheet {
     const gear: GearCustomization = profile.gear;
 
     if (this.previewMode === 'cos') {
-      buildPhotographerAvatar(character, gear, state.activeCamera, state.activeLens, this.avatar);
+      this.avatarModel.setLook(character, gear, state.activeCamera, state.activeLens);
+      this.applyPreviewMotion();
       disposeObject(this.cameraModel);
       this.cameraModel.clear();
       this.avatar.visible = true;
@@ -677,6 +698,16 @@ export class CharacterSheet {
       this.camera.position.set(0, 1.35, 3.6);
       this.camera.lookAt(0, 0.72, 0);
     }
+  }
+
+  /** Animació de la previsualització: el posat triat o un cicle de mostra. */
+  private applyPreviewMotion(): void {
+    const motion =
+      this.previewMotion === 'posat'
+        ? PhotographerAvatar.restingMotion(this.deps.profile.character.pose)
+        : this.previewMotion;
+    const speed = motion === 'walk' ? 3 : motion === 'run' ? 6.5 : 0;
+    this.avatarModel.setMotion(motion, speed);
   }
 
   private bindDrag(): void {
@@ -707,6 +738,7 @@ export class CharacterSheet {
     // Gir automàtic suau quan no s'arrossega
     if (!this.dragging && this.idleTime > 2.5) this.yaw += dt * 0.35;
     this.turntable.rotation.y = this.yaw;
+    this.avatarModel.update(dt);
     this.renderer.render(this.scene, this.camera);
     this.rafId = requestAnimationFrame((t) => this.loop(t));
   }
