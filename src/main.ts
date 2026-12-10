@@ -39,6 +39,9 @@ import { ScreenFade } from './ui/ScreenFade';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
 import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
+import { AudioSettingsStore } from './audio/AudioSettings';
+import { CitySoundscape } from './audio/CitySoundscape';
+import { SoundPanel } from './audio/SoundPanel';
 import {
   CustomizationManager,
   DEFAULT_CHARACTER_CUSTOMIZATION,
@@ -399,9 +402,24 @@ async function bootstrap(): Promise<void> {
     'position:fixed;top:96px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:14px;display:none;z-index:30;font-size:13px;color:#f8fafc;';
   document.body.appendChild(hqPanel);
 
+  // ---------------------------------------------------------------- So ambient i música (src/audio/)
+  const soundscape = new CitySoundscape({
+    camera: engine.camera,
+    scene: engine.scene,
+    loader,
+    getEnvironment: () => environment.getState(),
+    getTrain: () => environment.getR1Train(),
+  });
+  const soundPanel = new SoundPanel({ store: new AudioSettingsStore(), soundscape, toast: (msg) => hud.toast(msg) });
+
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  const sidePanels = [notebookPanel, eventsPanel, carriletPanel, groupPanel, mobileWebPanel, hqPanel];
+  const sidePanels = [notebookPanel, eventsPanel, carriletPanel, groupPanel, mobileWebPanel, hqPanel, soundPanel.el];
   sidePanels.forEach((panel) => panel.classList.add('ffc-panel'));
+  const toggleSoundPanel = (): void => {
+    const show = !soundPanel.isOpen();
+    if (show) closePanels();
+    soundPanel.toggle(show);
+  };
   const closePanels = (): boolean => {
     const open = sidePanels.filter((panel) => panel.style.display === 'block');
     open.forEach((panel) => (panel.style.display = 'none'));
@@ -469,6 +487,7 @@ async function bootstrap(): Promise<void> {
       { id: 'events', icon: '🌦️', label: 'Estacions', desc: 'Clima, hora i esdeveniments', key: 'E', action: () => toggleEventsBtn.click(), isActive: () => eventsPanel.style.display === 'block' },
       { id: 'streets', icon: '🪧', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', action: () => toggleStreetNamesBtn.click(), isActive: () => toggleStreetNamesBtn.getAttribute('aria-pressed') === 'true' },
       { id: 'view', icon: '👁️', label: 'Vista 1a / 3a', desc: 'Canvia el punt de vista', key: 'V', action: () => player.toggleViewMode() },
+      { id: 'sound', icon: '🔊', label: 'So i música', desc: 'Ambient de la ciutat i Spotify', key: 'U', action: () => toggleSoundPanel(), isActive: () => soundPanel.isOpen() },
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
   });
@@ -1659,6 +1678,7 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'KeyO') toggleMobileWebBtn.click();
     if (e.code === 'Escape') hud.handleEscape();
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
+    if (e.code === 'KeyU') toggleSoundPanel();
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
@@ -1672,6 +1692,7 @@ async function bootstrap(): Promise<void> {
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused);
     environment.update(deltaSec, player.position, paused);
+    soundscape.update(deltaSec, player.position);
     livingEvents.update(deltaSec, paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
     npcCrowd.update(deltaSec, paused);
@@ -1701,7 +1722,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, soundscape, soundPanel };
   }
 }
 

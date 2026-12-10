@@ -167,6 +167,14 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | `M` | **Mòbil / Mapa OSM** (GPS real, OpenStreetMap, missatges de trobada grupal i galeria) |
 | `G` | **Grup / Multi** (bots fotògrafs, foto de grup i intercanvi temporal d'objectius) |
 | `B` | **Carrilet** (viatge ràpid: les parades s’activen en arribar-hi caminant; des de qualsevol parada vas a l’instant a una altra d’activada) |
+| `U` | **So i música**: volums de l'ambient de la ciutat i música opcional amb Spotify |
+
+### So ambient i música (`src/audio/`)
+
+* **Ambient posicional (Three.js `PositionalAudio`)**: el mar segueix la línia de costa real del nivell, gavines sobre la platja (de dia), murmuri, passes i terrasses a les places del nucli antic i al Mercat, el tren R1 (rodolament, «ta-tac» i botzina) lligat al comboi, ocells al Parc Dalmau, Passeig i Capaspre, grills de nit, i pluja, vent (més fort als miradors) i trons amb temporal de llevant. Reacciona a l'hora, el clima i l'estació d'`EnvironmentController`.
+* **Sense mostres externes**: tots els sons es sintetitzen en temps real amb Web Audio (`ProceduralSounds.ts`), de manera que no hi ha llicències de tercers ni pes extra. Si algun dia s'hi afegeixen enregistraments, han de ser CC0 i cal citar-ne l'origen aquí.
+* **Spotify (opcional)**: reproductor oficial incrustat (Spotify Embed + IFrame API). No cal registrar cap app ni Client ID. Amb la sessió de Spotify iniciada al navegador se senten cançons senceres; sense sessió, mostres de 30 s. Mentre sona, l'ambient baixa al volum triat.
+* Les preferències es desen al navegador (`localStorage` `ffc_so_i_musica`).
 
 ---
 
