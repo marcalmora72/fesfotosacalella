@@ -39,7 +39,9 @@ export type CompositionGuide = 'none' | 'thirds' | 'golden' | 'dynamic_symmetry'
 
 export type HairStyle = 'curt' | 'llarg' | 'recollit' | 'rapat';
 
-export type HatStyle = 'cap' | 'gorra' | 'barret_sol' | 'boina';
+export type HatStyle = 'cap' | 'gorra' | 'barret_sol' | 'boina' | 'caputxa';
+
+export type TopStyle = 'jaqueta' | 'armilla' | 'dessuadora';
 
 export type GlassesStyle = 'cap' | 'ulleres_vista' | 'ulleres_sol';
 
@@ -63,14 +65,18 @@ export type OpticalFilterType =
 export type LensRingColor = 'negre_mate' | 'daurat' | 'vermell' | 'blau_mar';
 
 export interface CharacterCustomization {
+  photographerName: string;
   skinTone: string;
   hairStyle: HairStyle;
   hairColor: string;
+  topStyle: TopStyle;
   jacketColor: string;
+  shirtColor: string;
   pantsColor: string;
   hat: HatStyle;
   glasses: GlassesStyle;
   hasBackpack: boolean;
+  backpackColor: string;
   strapColor: string;
   pose: AvatarPose;
 }
