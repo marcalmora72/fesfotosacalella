@@ -30,6 +30,9 @@ import {
 import { FotofilmOffice } from './FotofilmOffice';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
 import { CharacterSheet } from './ui/CharacterSheet';
+import { GameHud, type HudObjective } from './ui/hud/GameHud';
+import { MapData, type MapPoi } from './ui/hud/MapData';
+import { shortName, worldToScreen } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
 import { TouchControls, isTouchDevice } from './TouchControls';
@@ -260,6 +263,7 @@ async function bootstrap(): Promise<void> {
     player.teleportTo(dropPos, 0);
     multiplayerBots.repositionGroupWithPlayer(dropPos);
     lastCarriletNotice = `🚌 Has arribat amb el Carrilet a: ${destStop.name}!`;
+    hud.toast(lastCarriletNotice);
     if (carriletPanel.style.display === 'block') renderCarriletPanel();
     syncUi();
   });
@@ -270,9 +274,6 @@ async function bootstrap(): Promise<void> {
   });
 
   // Elements UI del HUD base d'exploració
-  const viewModeBtn = document.getElementById('btn-view-mode') as HTMLButtonElement | null;
-  const mountCamBtn = document.getElementById('btn-mount-camera') as HTMLButtonElement | null;
-  const statusLocationEl = document.getElementById('status-location');
   const contactStrip = document.getElementById('contact-strip');
 
   // Elements exclusius del Punt de Vista de la Càmera i Dials (només Modo Foto)
@@ -295,28 +296,9 @@ async function bootstrap(): Promise<void> {
   const focusRange = document.getElementById('range-focus') as HTMLInputElement | null;
   const focusLabel = document.getElementById('label-focus');
 
-  // Botons d'accés ràpid sota la barra superior, dins una barra flexible que
-  // s'adapta a l'amplada de la pantalla (al mòbil es plega dins el menú ☰).
+  // Accions del joc. La barra de botons antiga ja no es mostra: ara s'hi accedeix des del
+  // menú de pausa (Esc / ☰) i amb les tecles. Els botons queden fora del DOM com a disparadors.
   const toolbar = document.createElement('nav');
-  toolbar.id = 'hud-toolbar';
-  toolbar.setAttribute('aria-label', 'Menú del joc');
-  document.body.appendChild(toolbar);
-
-  const menuBtn = document.createElement('button');
-  menuBtn.id = 'btn-menu';
-  menuBtn.type = 'button';
-  menuBtn.textContent = '☰ Menú';
-  menuBtn.setAttribute('aria-expanded', 'false');
-  document.querySelector('.hud-top .hud-pill:last-child')?.prepend(menuBtn);
-  const setMenuOpen = (open: boolean) => {
-    document.body.classList.toggle('menu-open', open);
-    menuBtn.setAttribute('aria-expanded', String(open));
-  };
-  menuBtn.addEventListener('click', () => setMenuOpen(!document.body.classList.contains('menu-open')));
-  // En triar una opció del menú, el menú es tanca i queda el panell obert.
-  toolbar.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('button')) setMenuOpen(false);
-  });
   const toggleCustomBtn = document.createElement('button');
   toggleCustomBtn.textContent = '🧑‍🎨 Personatge (K)';
   toggleCustomBtn.title = 'Full del personatge: aparença i càmeres';
@@ -335,7 +317,7 @@ async function bootstrap(): Promise<void> {
   toolbar.appendChild(toggleGroupBtn);
 
   const toggleMobileWebBtn = document.createElement('button');
-  toggleMobileWebBtn.textContent = '📱 Mòbil / Mapa OSM (M)';
+  toggleMobileWebBtn.textContent = '📱 Mòbil (O)';
   toolbar.appendChild(toggleMobileWebBtn);
 
   const toggleHqBtn = document.createElement('button');
@@ -396,6 +378,97 @@ async function bootstrap(): Promise<void> {
   hqPanel.style.cssText =
     'position:fixed;top:96px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:14px;display:none;z-index:30;font-size:13px;color:#f8fafc;';
   document.body.appendChild(hqPanel);
+
+  // ---------------------------------------------------------------- HUD de joc (GPS)
+  const sidePanels = [notebookPanel, eventsPanel, carriletPanel, groupPanel, mobileWebPanel, hqPanel];
+  sidePanels.forEach((panel) => panel.classList.add('ffc-panel'));
+  const closePanels = (): boolean => {
+    const open = sidePanels.filter((panel) => panel.style.display === 'block');
+    open.forEach((panel) => (panel.style.display = 'none'));
+    return open.length > 0;
+  };
+  // Botó ✕ flotant al costat del panell obert (imprescindible al mòbil, sense tecla Esc)
+  const panelCloseBtn = document.createElement('button');
+  panelCloseBtn.type = 'button';
+  panelCloseBtn.className = 'hud-panel-close glass';
+  panelCloseBtn.setAttribute('aria-label', 'Tancar el panell');
+  panelCloseBtn.textContent = '✕';
+  panelCloseBtn.addEventListener('click', () => closePanels());
+  document.body.appendChild(panelCloseBtn);
+  const placePanelClose = () => {
+    const open = sidePanels.filter((panel) => panel.style.display === 'block');
+    document.body.classList.toggle('panel-open', open.length > 0);
+    const last = open[open.length - 1];
+    if (!last) return;
+    const r = last.getBoundingClientRect();
+    // A la dreta del panell si hi cap; si no, a l'esquerra
+    const left = r.right + 8 + 38 > window.innerWidth ? r.left - 46 : r.right + 8;
+    panelCloseBtn.style.left = `${left}px`;
+    panelCloseBtn.style.top = `${r.top}px`;
+  };
+  const panelObserver = new MutationObserver(() => placePanelClose());
+  sidePanels.forEach((panel) => panelObserver.observe(panel, { attributes: true, attributeFilter: ['style'] }));
+
+  const mapData = new MapData(loader);
+  const photographedLocationIds = new Set<string>();
+  let waypoint: MapPoi | null = null;
+
+  const hud: GameHud = new GameHud({
+    loader,
+    map: mapData,
+    getPlayer: () => {
+      const dir = engine.camera.getWorldDirection(new THREE.Vector3());
+      // Rumb: 0 = nord (-Z), sentit horari (est = +X)
+      return { x: player.position.x, z: player.position.z, bearing: Math.atan2(dir.x, -dir.z) };
+    },
+    getCompanions: () => multiplayerBots.getBotPositions(),
+    closePanels,
+    onPhotoMode: () => cameraSystem.toggleCamera(),
+    onSetWaypoint: (poi) => {
+      waypoint = poi;
+      if (poi) hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
+      syncUi();
+    },
+    onOpenCarrilet: () => {
+      if (carriletPanel.style.display !== 'block') toggleCarriletBtn.click();
+    },
+    menu: [
+      { id: 'map', icon: '🗺️', label: 'Mapa', desc: 'Carrers reals, llocs i objectiu', key: 'M', action: (): void => hud.toggleMap(true) },
+      { id: 'photo', icon: '📷', label: 'Modo Foto', desc: 'Visor, dials i guies', key: 'F', action: () => cameraSystem.toggleCamera() },
+      { id: 'character', icon: '🧑‍🎨', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'K', action: () => toggleCustomBtn.click() },
+      { id: 'notebook', icon: '📔', label: 'Quadern', desc: 'Tasques i curs d\'enquadrament', key: 'Q', action: () => toggleNotebookBtn.click(), isActive: () => notebookPanel.style.display === 'block' },
+      { id: 'hq', icon: '🏛️', label: 'Oficina', desc: 'Entregues, botiga i comunitat', key: 'H', action: () => toggleHqBtn.click(), isActive: () => hqPanel.style.display === 'block' },
+      { id: 'phone', icon: '📱', label: 'Mòbil', desc: 'Missatges, galeria i fotos', key: 'O', action: () => toggleMobileWebBtn.click(), isActive: () => mobileWebPanel.style.display === 'block' },
+      { id: 'carrilet', icon: '🚌', label: 'Carrilet', desc: 'Viatja entre parades', key: 'B', action: () => toggleCarriletBtn.click(), isActive: () => carriletPanel.style.display === 'block' },
+      { id: 'group', icon: '👥', label: 'Grup', desc: 'Sortides amb altres fotògrafs', key: 'G', action: () => toggleGroupBtn.click(), isActive: () => groupPanel.style.display === 'block' },
+      { id: 'events', icon: '🌦️', label: 'Estacions', desc: 'Clima, hora i esdeveniments', key: 'E', action: () => toggleEventsBtn.click(), isActive: () => eventsPanel.style.display === 'block' },
+      { id: 'streets', icon: '🪧', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', action: () => toggleStreetNamesBtn.click(), isActive: () => toggleStreetNamesBtn.getAttribute('aria-pressed') === 'true' },
+      { id: 'view', icon: '👁️', label: 'Vista 1a / 3a', desc: 'Canvia el punt de vista', key: 'V', action: () => player.toggleViewMode() },
+      { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
+    ],
+  });
+  mapData.load(import.meta.env.BASE_URL + 'data/street_names.json', carrilet.getStops()).catch((err) =>
+    console.warn('Minimapa sense dades:', err)
+  );
+
+  const computeObjective = (pendingCount: number): HudObjective | null => {
+    if (waypoint) return { id: waypoint.id, label: shortName(waypoint.name), x: waypoint.x, z: waypoint.z };
+    const hqPoi = mapData.pois.find((p) => p.kind === 'hq');
+    if (pendingCount >= 3 && hqPoi) {
+      return { id: 'deliver', label: `Entrega ${pendingCount} fotos a Fotofilm Calella`, x: hqPoi.x, z: hqPoi.z };
+    }
+    let best: MapPoi | null = null;
+    let bestD = Infinity;
+    for (const p of mapData.pois) {
+      if (p.kind !== 'location' || photographedLocationIds.has(p.id)) continue;
+      const d = Math.hypot(p.x - player.position.x, p.z - player.position.z);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    return best ? { id: `foto_${best.id}`, label: `Fotografia: ${shortName(best.name)}`, x: best.x, z: best.z } : null;
+  };
 
 
   const renderCarriletPanel = () => {
@@ -818,8 +891,6 @@ async function bootstrap(): Promise<void> {
       return { px, py };
     };
 
-    const playerPt = projectToPercent(playerGeo.lat, playerGeo.lon);
-
     const pinsHtml = allPhotos
       .map((entry) => {
         const pt = projectToPercent(entry.geoCoord.lat, entry.geoCoord.lon);
@@ -859,18 +930,18 @@ async function bootstrap(): Promise<void> {
           OSM ↗
         </a>
       </div>
-      <div style="position:relative;width:100%;height:175px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);background:linear-gradient(180deg,#334155 0%,#475569 58%,#0369a1 62%,#0ea5e9 100%);">
-        <span style="position:absolute;top:6px;left:8px;font-size:10px;color:#cbd5e1;">Capaspre / N-II / Parc Dalmau</span>
-        <span style="position:absolute;bottom:6px;right:8px;font-size:10px;color:#e0f2fe;">Mar Mediterrània</span>
-        <div title="Tu ets aquí" style="position:absolute;left:${playerPt.px}%;top:${playerPt.py}%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:#38bdf8;border:2px solid #ffffff;z-index:6;"></div>
+      <div class="mob-map">
+        <canvas></canvas>
         ${pinsHtml}
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:4px;">
-        <span>🔵 Tu</span><span>🟠 Les teves fotos</span><span>🟢 Altres jugadors</span>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#d6c3a5;margin-top:4px;">
+        <span>🔺 Tu</span><span>🟠 Les teves fotos</span><span>🟢 Altres jugadors</span><span>🗺️ Mapa gran: M</span>
       </div>
       ${selectedCard}
     `;
   };
+
+  const allPhotosForPins = () => communityGallery.getAllEntries();
 
   const renderMobileWebPanel = () => {
     const tabs = `
@@ -888,6 +959,21 @@ async function bootstrap(): Promise<void> {
 
     if (activeMobileTab === 'map') {
       mobileWebPanel.innerHTML = `${tabs}${renderMobileMapTab()}`;
+      // Mapa del mòbil: carrers reals d'OSM centrats a la posició del jugador
+      const mobCanvas = mobileWebPanel.querySelector<HTMLCanvasElement>('.mob-map canvas');
+      if (mobCanvas) {
+        const view = hud.drawMapInto(mobCanvas, player.position.x, player.position.z, 0.32);
+        mobileWebPanel.querySelectorAll<HTMLButtonElement>('[data-pin-id]').forEach((pin) => {
+          const entry = allPhotosForPins().find((p) => p.id === pin.dataset.pinId);
+          if (!entry) return;
+          const local = loader.latLonToLocal(entry.geoCoord.lat, entry.geoCoord.lon, 0);
+          const { sx, sy } = worldToScreen(view, local.x, local.z);
+          const inside = sx >= 0 && sy >= 0 && sx <= mobCanvas.clientWidth && sy <= mobCanvas.clientHeight;
+          pin.style.left = `${sx}px`;
+          pin.style.top = `${sy}px`;
+          pin.style.display = inside ? '' : 'none';
+        });
+      }
       mobileWebPanel.querySelectorAll<HTMLButtonElement>('[data-pin-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
           selectedMapPhotoId = btn.dataset.pinId!;
@@ -1303,29 +1389,32 @@ async function bootstrap(): Promise<void> {
     if (show) renderHqPanel();
   });
 
-  const syncUi = () => {
+  // Estat del HUD (ubicació, hora/clima, tiquets i objectiu)
+  const syncHud = () => {
     const state = cameraSystem.getState();
     const env = environment.getState();
-    const viewMode = player.getViewMode();
     const officeStatus = office.getStatus(player.position, playerProfile);
+    const nearPoi = mapData.nearestPoi(player.position.x, player.position.z, 70);
+    const street = mapData.nearestStreet(player.position.x, player.position.z, 30);
+    const placeName = state.targetedLocation?.name ?? nearPoi?.name ?? street ?? 'Carrers de Calella';
+    const carriletStatus = carrilet.getStatus(player.position);
+    hud.setStatus({
+      placeName: shortName(placeName),
+      placeSub: street && street !== placeName ? street : 'Calella · Maresme',
+      timeOfDay: env.timeOfDay,
+      weather: env.weather,
+      season: env.season,
+      tickets: playerProfile.tickets,
+      pendingPhotos: officeStatus.pendingCount,
+      groupCount: multiplayerBots.getGroupMembers().length,
+      atStopName: carriletStatus.atStop?.name ?? null,
+    });
+    hud.setObjective(computeObjective(officeStatus.pendingCount));
+  };
 
-    if (viewModeBtn) {
-      viewModeBtn.textContent =
-        viewMode === 'third_person' ? 'Vista: 3a Persona (V)' : 'Vista: 1a Persona (V)';
-      viewModeBtn.disabled = state.isMounted;
-    }
-    if (mountCamBtn) {
-      mountCamBtn.textContent = state.isMounted ? 'Sortir Modo Foto (F)' : 'Modo Foto (F)';
-    }
-    if (statusLocationEl) {
-      const locText = state.targetedLocation ? state.targetedLocation.name : 'Carrers de Calella';
-      const pendingTag = officeStatus.pendingCount > 0 ? ` · 📥 ${officeStatus.pendingCount}` : '';
-      const groupCount = multiplayerBots.getGroupMembers().length;
-      const groupTag = groupCount > 0 ? ` · 👥 Grup: ${groupCount}` : '';
-      const carriletStatus = carrilet.getStatus(player.position);
-      const stopTag = carriletStatus.atStop ? ' · 🚌 Parada Carrilet (B)' : '';
-      statusLocationEl.textContent = `📍 ${locText} · ${SEASON_LABELS[env.season]} · ${env.timeOfDay}/${WEATHER_LABELS[env.weather]} · 🎟️ ${playerProfile.tickets}${groupTag}${pendingTag}`;
-    }
+  const syncUi = () => {
+    const state = cameraSystem.getState();
+    syncHud();
 
     const showCamHud = state.isMounted;
     if (viewfinderFrame) viewfinderFrame.style.display = showCamHud ? 'block' : 'none';
@@ -1448,8 +1537,6 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  viewModeBtn?.addEventListener('click', () => player.toggleViewMode());
-  mountCamBtn?.addEventListener('click', () => cameraSystem.toggleCamera());
   pauseBtn?.addEventListener('click', () => cameraSystem.toggleScenePause());
   shutterBtn?.addEventListener('click', triggerCapture);
 
@@ -1492,17 +1579,18 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'KeyE') toggleEventsBtn.click();
     if (e.code === 'KeyG') toggleGroupBtn.click();
     if (e.code === 'KeyB') toggleCarriletBtn.click();
-    if (e.code === 'KeyM') toggleMobileWebBtn.click();
+    if (e.code === 'KeyM') hud.toggleMap();
+    if (e.code === 'KeyO') toggleMobileWebBtn.click();
+    if (e.code === 'Escape') hud.handleEscape();
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
-      if (tagged && statusLocationEl) {
-        statusLocationEl.textContent = `🔭 Marcat: ${tagged.name}`;
-      }
+      if (tagged) hud.toast(`🔭 Marcat: ${tagged.name}`);
     }
   });
 
+  let hudSyncAccum = 0;
   engine.onUpdate((deltaSec, elapsedSec) => {
     lowPolyWorld?.update(elapsedSec);
     const paused = cameraSystem.isPausedForPhoto();
@@ -1514,6 +1602,17 @@ async function bootstrap(): Promise<void> {
     const viewfinderOn = cameraSystem.isViewfinderActive();
     streetNames.setSuppressed(viewfinderOn);
     streetNames.update(deltaSec, player.position);
+    hud.update(deltaSec);
+    hudSyncAccum += deltaSec;
+    if (hudSyncAccum > 0.75) {
+      hudSyncAccum = 0;
+      // Arribada a l'objectiu marcat i nom del lloc on som
+      if (waypoint && Math.hypot(waypoint.x - player.position.x, waypoint.z - player.position.z) < 20) {
+        hud.toast(`✅ Has arribat a ${shortName(waypoint.name)}`);
+        waypoint = null;
+      }
+      syncHud();
+    }
     if (viewfinderOn !== document.body.classList.contains('viewfinder-on')) {
       document.body.classList.toggle('viewfinder-on', viewfinderOn);
       touchControls?.setViewfinderActive(viewfinderOn);

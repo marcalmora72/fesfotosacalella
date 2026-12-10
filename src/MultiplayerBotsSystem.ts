@@ -309,6 +309,11 @@ export class MultiplayerBotsSystem {
     bot.meetupText = `Hola! Soc ${bot.profile.alias} (${bot.profile.lens}). Estic a ${chosen.name} fent fotos; vine cap aquí per començar en grup!`;
   }
 
+  /** Posicions dels altres fotògrafs per al minimapa (metres locals). */
+  getBotPositions(): { x: number; z: number; inGroup: boolean }[] {
+    return this.bots.map((b) => ({ x: b.position.x, z: b.position.z, inGroup: b.inGroup }));
+  }
+
   getBotStates(playerPos: THREE.Vector3): BotPhotographerState[] {
     return this.bots.map((b) => {
       const dist = Math.round(

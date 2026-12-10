@@ -1,0 +1,189 @@
+import type { CalellaLoader } from '../../CalellaLoader';
+import type { CarriletStop } from '../../CarriletSystem';
+import type { CalellaLocation, CircuitId } from '../../types';
+
+/**
+ * Dades cartogràfiques del minimapa i del mapa gran, ja projectades a metres locals (x, z).
+ * Fonts: carrers d'OpenStreetMap (public/data/street_names.json), costa i via R1 del nivell
+ * de Blender (calella_level.json) i localitzacions reals (public/data/locations.json).
+ */
+
+export type StreetClass = 'major' | 'street' | 'pedestrian' | 'path';
+
+export interface MapStreet {
+  name: string;
+  cls: StreetClass;
+  /** Polilínies en metres locals [x0, z0, x1, z1, ...]. */
+  lines: Float32Array[];
+  /** Punt i angle per escriure el nom al mapa gran (tram més llarg). */
+  label: { x: number; z: number; angle: number; length: number } | null;
+}
+
+export interface MapPoi {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  kind: 'hq' | 'location' | 'carrilet';
+  circuit: CircuitId | null;
+  isHero: boolean;
+  location: CalellaLocation | null;
+  stop: CarriletStop | null;
+}
+
+interface StreetNamesFile {
+  attribution: string[];
+  streets: { name: string; highway: string; lines: [number, number][][] }[];
+}
+
+export const CIRCUIT_COLORS: Record<CircuitId, string> = {
+  nucli_antic: '#E0B47A',
+  modernisme_cultura: '#E07A55',
+  litoral_natura: '#38BDF8',
+};
+
+export const CIRCUIT_LABELS: Record<CircuitId, string> = {
+  nucli_antic: 'Nucli Antic',
+  modernisme_cultura: 'Modernisme i Cultura',
+  litoral_natura: 'Litoral i Miradors',
+};
+
+function classify(highway: string): StreetClass {
+  if (highway === 'primary' || highway === 'secondary' || highway === 'tertiary') return 'major';
+  if (highway === 'pedestrian' || highway === 'living_street') return 'pedestrian';
+  if (highway === 'footway' || highway === 'path' || highway === 'steps') return 'path';
+  return 'street';
+}
+
+export class MapData {
+  streets: MapStreet[] = [];
+  coast: Float32Array | null = null;
+  rail: Float32Array | null = null;
+  pois: MapPoi[] = [];
+  attribution: string[] = ['© OpenStreetMap contributors (ODbL v1.0)'];
+  /** S'incrementa cada cop que canvien les dades (el dibuix es torna a preparar). */
+  version = 0;
+
+  constructor(private readonly loader: CalellaLoader) {}
+
+  async load(streetsUrl: string, stops: CarriletStop[], coastFallback?: [number, number][]): Promise<void> {
+    this.buildPois(stops);
+    this.version++;
+    const level = this.loader.getLevelData();
+    const coast = level?.coastline ?? coastFallback ?? null;
+    if (coast && coast.length > 1) this.coast = Float32Array.from(coast.flat());
+    if (level?.railPath?.length) {
+      this.rail = Float32Array.from(level.railPath.flatMap((p) => [p[0], p[2]]));
+    }
+
+    try {
+      const res = await fetch(streetsUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as StreetNamesFile;
+      if (data.attribution?.length) this.attribution = data.attribution;
+      this.streets = data.streets.map((s) => this.projectStreet(s.name, s.highway, s.lines));
+      this.version++;
+    } catch (err) {
+      console.warn('Minimapa: no s\'han pogut carregar els carrers', err);
+    }
+  }
+
+  private projectStreet(name: string, highway: string, lines: [number, number][][]): MapStreet {
+    let label: MapStreet['label'] = null;
+    const projected = lines.map((line) => {
+      const arr = new Float32Array(line.length * 2);
+      line.forEach(([lat, lon], i) => {
+        const p = this.loader.latLonToLocal(lat, lon, 0);
+        arr[i * 2] = p.x;
+        arr[i * 2 + 1] = p.z;
+      });
+      for (let i = 0; i + 3 < arr.length; i += 2) {
+        const dx = arr[i + 2] - arr[i];
+        const dz = arr[i + 3] - arr[i + 1];
+        const len = Math.hypot(dx, dz);
+        if (!label || len > label.length) {
+          let angle = Math.atan2(dz, dx);
+          if (angle > Math.PI / 2) angle -= Math.PI;
+          if (angle < -Math.PI / 2) angle += Math.PI;
+          label = { x: arr[i] + dx / 2, z: arr[i + 1] + dz / 2, angle, length: len };
+        }
+      }
+      return arr;
+    });
+    return { name, cls: classify(highway), lines: projected, label };
+  }
+
+  private buildPois(stops: CarriletStop[]): void {
+    this.pois = this.loader.getLocations().map((loc) => {
+      const p = this.loader.latLonToLocal(loc.lat, loc.lon, 0);
+      return {
+        id: loc.id,
+        name: loc.name,
+        x: p.x,
+        z: p.z,
+        kind: loc.isHQ ? 'hq' : 'location',
+        circuit: loc.circuit,
+        isHero: loc.isHeroAsset,
+        location: loc,
+        stop: null,
+      } satisfies MapPoi;
+    });
+    for (const stop of stops) {
+      const p = this.loader.latLonToLocal(stop.lat, stop.lon, 0);
+      this.pois.push({
+        id: `carrilet_${stop.id}`,
+        name: `Parada Carrilet · ${stop.name}`,
+        x: p.x,
+        z: p.z,
+        kind: 'carrilet',
+        circuit: null,
+        isHero: false,
+        location: null,
+        stop,
+      });
+    }
+  }
+
+  /** Nom del carrer més proper (dins `maxDist` metres) o null. */
+  nearestStreet(x: number, z: number, maxDist = 25): string | null {
+    let best: string | null = null;
+    let bestD2 = maxDist * maxDist;
+    for (const s of this.streets) {
+      for (const arr of s.lines) {
+        for (let i = 0; i + 3 < arr.length; i += 2) {
+          const ax = arr[i];
+          const az = arr[i + 1];
+          const bx = arr[i + 2];
+          const bz = arr[i + 3];
+          const vx = bx - ax;
+          const vz = bz - az;
+          const len2 = vx * vx + vz * vz || 1;
+          const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / len2));
+          const dx = ax + vx * t - x;
+          const dz = az + vz * t - z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            best = s.name;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  /** POI més proper dins `maxDist` metres (exclou parades si `onlyPlaces`). */
+  nearestPoi(x: number, z: number, maxDist: number, onlyPlaces = true): MapPoi | null {
+    let best: MapPoi | null = null;
+    let bestD = maxDist;
+    for (const p of this.pois) {
+      if (onlyPlaces && p.kind === 'carrilet') continue;
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    return best;
+  }
+}
