@@ -99,3 +99,56 @@ export function setWetness(wetness: number): void {
     s.material.metalness = THREE.MathUtils.lerp(s.baseMetalness, 0.35, w);
   }
 }
+
+// ---------- Materials de calella_base.glb ----------
+
+const WET_CITY_MATERIALS = /Asfalt|Paviment|Terra_Urbana|Balast/;
+const LIGHT_CITY_MATERIALS = /Llum_Calida/;
+
+/**
+ * Connecta els materials del GLB de la ciutat amb l'ambient segons el nom
+ * (convenció `Calella_<Material>` del build de Blender): el paviment es mulla
+ * amb la pluja i les llums càlides s'encenen al capvespre i de nit.
+ * Retorna la posició dels fanals petits (si cada malla és un fanal) per als llums puntuals.
+ */
+export function registerCityMaterials(root: THREE.Object3D): THREE.Vector3[] {
+  const seen = new Set<THREE.Material>();
+  const lightSources: THREE.Vector3[] = [];
+  root.updateMatrixWorld(true);
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    if (mats.some((m) => LIGHT_CITY_MATERIALS.test(m.name))) {
+      // Els fanals del GLB venen fusionats per cel·les: agrupem els vèrtexs
+      // en cel·les de 2 m per recuperar el centre de cada fanal
+      const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const v = new THREE.Vector3();
+      const clusters = new Map<string, { sum: THREE.Vector3; n: number; minY: number; maxY: number }>();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        const key = `${Math.round(v.x / 2)}_${Math.round(v.z / 2)}`;
+        const c = clusters.get(key) ?? { sum: new THREE.Vector3(), n: 0, minY: Infinity, maxY: -Infinity };
+        c.sum.add(v);
+        c.n++;
+        c.minY = Math.min(c.minY, v.y);
+        c.maxY = Math.max(c.maxY, v.y);
+        clusters.set(key, c);
+      }
+      for (const c of clusters.values()) {
+        if (c.maxY - c.minY < 1.5) lightSources.push(c.sum.divideScalar(c.n));
+      }
+    }
+    for (const mat of mats) {
+      if (seen.has(mat) || !(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue;
+      seen.add(mat);
+      const std = mat as THREE.MeshStandardMaterial;
+      if (WET_CITY_MATERIALS.test(std.name)) registerWetSurface(std);
+      else if (LIGHT_CITY_MATERIALS.test(std.name)) {
+        std.emissive.set(0xfdba74);
+        registerNightEmissive(std, { day: 0.3, dusk: 1.5, night: 2.5 });
+      }
+    }
+  });
+  return lightSources;
+}

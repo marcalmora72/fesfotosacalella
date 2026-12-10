@@ -83,7 +83,7 @@ const LIGHT_PRESETS: Record<TimeOfDay, LightPreset> = {
     sunGlow: 0.5,
     sunHex: 0xfff0d8,
     sunIntensity: 2.6,
-    ambientSkyHex: 0xcfe0f5,
+    ambientSkyHex: 0x4a78a8,
     ambientGroundHex: 0x8a6f55,
     ambientIntensity: 0.9,
     envIntensity: 0.35,
@@ -103,13 +103,13 @@ const LIGHT_PRESETS: Record<TimeOfDay, LightPreset> = {
   capvespre: {
     sky: { top: 0x7466b0, horizon: 0xf6a865, bottom: 0x8a6a80, sunGlow: 0xffc27a },
     sunGlow: 1.0,
-    sunHex: 0xffa45a,
+    sunHex: 0xfb923c,
     sunIntensity: 2.9,
-    ambientSkyHex: 0xb39ad8,
+    ambientSkyHex: 0xfdba74,
     ambientGroundHex: 0x7a5262,
     ambientIntensity: 0.8,
     envIntensity: 0.4,
-    sunPos: [-320, 70, 220],
+    sunPos: [-320, 126, 220], // elevació ~18° (guia: 14°–22°)
     baseFog: 0.0007,
     grade: {
       bloomStrength: 0.35,
@@ -128,8 +128,8 @@ const LIGHT_PRESETS: Record<TimeOfDay, LightPreset> = {
     sunHex: 0x8ea6ff,
     sunIntensity: 0.32,
     ambientSkyHex: 0x2c3870,
-    ambientGroundHex: 0x120e18,
-    ambientIntensity: 0.55,
+    ambientGroundHex: 0x2a2030,
+    ambientIntensity: 0.85,
     envIntensity: 0.25,
     sunPos: [-120, 210, -140],
     baseFog: 0.0009,
@@ -181,6 +181,7 @@ export class EnvironmentController {
   private readonly lampPositions: THREE.Vector3[] = [];
   private readonly lampLights: THREE.PointLight[] = [];
   private lampAssignTimer = 0;
+  private lampMeshes: THREE.Group | null = null;
   private readonly sunDir = new THREE.Vector3(0, 1, 0);
   private puddlesGroup = new THREE.Group();
   private seaWavesGroup = new THREE.Group();
@@ -533,7 +534,7 @@ export class EnvironmentController {
       emissive: 0xffb45e,
       emissiveIntensity: 0,
     });
-    registerNightEmissive(bulbMat, { day: 0, dusk: 3, night: 5 });
+    registerNightEmissive(bulbMat, { day: 0, dusk: 2.5, night: 4 });
 
     const poleGeo = new THREE.CylinderGeometry(0.09, 0.14, 4.2, 6);
     poleGeo.translate(0, 2.1, 0);
@@ -544,14 +545,17 @@ export class EnvironmentController {
 
     STREET_LAMPS.forEach(([lat, lon], i) => {
       const p = this.loader.latLonToLocal(lat, lon, 0);
-      this.lampPositions.push(new THREE.Vector3(p.x, 4.4, p.z));
-      m.makeTranslation(p.x, 0, p.z);
+      const g = this.loader.getGroundHeight(p.x, p.z);
+      this.lampPositions.push(new THREE.Vector3(p.x, g + 4.4, p.z));
+      m.makeTranslation(p.x, g, p.z);
       poles.setMatrixAt(i, m);
-      m.makeTranslation(p.x, 4.45, p.z);
+      m.makeTranslation(p.x, g + 4.45, p.z);
       heads.setMatrixAt(i, m);
     });
     poles.castShadow = true;
-    group.add(poles, heads);
+    this.lampMeshes = new THREE.Group();
+    this.lampMeshes.add(poles, heads);
+    group.add(this.lampMeshes);
 
     for (let i = 0; i < LAMP_LIGHT_POOL; i++) {
       const light = new THREE.PointLight(0xffa857, 90, 30, 2);
@@ -560,6 +564,22 @@ export class EnvironmentController {
       this.lampLights.push(light);
     }
     this.engine.scene.add(group);
+  }
+
+  /**
+   * Fa servir els fanals del GLB de la ciutat com a fonts del pool de llums i
+   * amaga els fanals provisionals (per no duplicar-los).
+   */
+  setLampSources(positions: THREE.Vector3[]): void {
+    if (positions.length === 0) return;
+    this.lampPositions.length = 0;
+    for (const p of positions) {
+      // Evita duplicats (un fanal partit entre dues cel·les)
+      if (this.lampPositions.some((q) => q.distanceToSquared(p) < 2.25)) continue;
+      this.lampPositions.push(p.clone().setY(p.y - 0.4));
+    }
+    if (this.lampMeshes) this.lampMeshes.visible = false;
+    this.lampAssignTimer = 0;
   }
 
   /** Col·loca el pool de llums puntuals als fanals més propers al jugador. */
