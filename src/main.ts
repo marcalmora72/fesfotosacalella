@@ -36,11 +36,15 @@ import { MapData, type MapPoi } from './ui/hud/MapData';
 import { shortName, worldToScreen } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
 import { ScreenFade } from './ui/ScreenFade';
+import { ShopController } from './shop/ShopController';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
 import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
+import { AudioSettingsStore } from './audio/AudioSettings';
+import { CitySoundscape } from './audio/CitySoundscape';
+import { SoundPanel } from './audio/SoundPanel';
 import {
   CustomizationManager,
   DEFAULT_CHARACTER_CUSTOMIZATION,
@@ -280,8 +284,11 @@ async function bootstrap(): Promise<void> {
     syncUi();
   };
 
+  // La botiga s'hi connecta més avall (finestrals segons l'hora del dia)
+  let syncShopWithEnv = (): void => undefined;
   environment.setOnChange(() => {
     syncWorldWithEnv();
+    syncShopWithEnv();
     if (eventsPanel.style.display === 'block') renderEventsPanel();
   });
 
@@ -401,9 +408,24 @@ async function bootstrap(): Promise<void> {
     'position:fixed;top:96px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:14px;display:none;z-index:30;font-size:13px;color:#f8fafc;';
   document.body.appendChild(hqPanel);
 
+  // ---------------------------------------------------------------- So ambient i música (src/audio/)
+  const soundscape = new CitySoundscape({
+    camera: engine.camera,
+    scene: engine.scene,
+    loader,
+    getEnvironment: () => environment.getState(),
+    getTrain: () => environment.getR1Train(),
+  });
+  const soundPanel = new SoundPanel({ store: new AudioSettingsStore(), soundscape, toast: (msg) => hud.toast(msg) });
+
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  const sidePanels = [notebookPanel, eventsPanel, carriletPanel, groupPanel, mobileWebPanel, hqPanel];
+  const sidePanels = [notebookPanel, eventsPanel, carriletPanel, groupPanel, mobileWebPanel, hqPanel, soundPanel.el];
   sidePanels.forEach((panel) => panel.classList.add('ffc-panel'));
+  const toggleSoundPanel = (): void => {
+    const show = !soundPanel.isOpen();
+    if (show) closePanels();
+    soundPanel.toggle(show);
+  };
   const closePanels = (): boolean => {
     const open = sidePanels.filter((panel) => panel.style.display === 'block');
     open.forEach((panel) => (panel.style.display = 'none'));
@@ -482,6 +504,7 @@ async function bootstrap(): Promise<void> {
         action: () => mobilityPicker.toggle(true),
       },
       { id: 'view', icon: '👁️', label: 'Vista 1a / 3a', desc: 'Canvia el punt de vista', key: 'V', action: () => player.toggleViewMode() },
+      { id: 'sound', icon: '🔊', label: 'So i música', desc: 'Ambient de la ciutat i Spotify', key: 'U', action: () => toggleSoundPanel(), isActive: () => soundPanel.isOpen() },
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
   });
@@ -493,6 +516,42 @@ async function bootstrap(): Promise<void> {
     else if (reason === 'parked') hud.toast('🅿️ El vehicle ha quedat aparcat · torna-hi caminant per pujar-hi');
     else hud.toast(`${m.icon} ${m.label}`);
   });
+  // ---------------------------------------------------------------- Botiga de la Llobet-Guri
+  // Vitrines 3D i Catàleg Imprès (dossier-botiga-seu-rdr2.md). Les compres passen per
+  // FotofilmHQ i CustomizationManager i es desen amb onProfileChanged (ProfileStore).
+  const streetGroundAt = (x: number, z: number): number =>
+    lowPolyWorld ? lowPolyWorld.heightAt(x, z) : loader.getGroundHeight(x, z);
+  const shop = new ShopController({
+    scene: engine.scene,
+    camera: engine.camera,
+    loader,
+    player,
+    cameraSystem,
+    hud,
+    fade: screenFade,
+    hq,
+    customization: customizationManager,
+    profile: playerProfile,
+    groundAt: streetGroundAt,
+    restoreWorld: () => {
+      player.setWorldQuery(loader.getLevelData() ? loader : null);
+      if (lowPolyWorld) {
+        const world = lowPolyWorld;
+        player.setGroundSampler((x, z) => world.heightAt(x, z));
+      } else if (!loader.getLevelData()) {
+        player.setGroundSampler(() => 0);
+      }
+    },
+    onProfileChanged: () => {
+      onProfileChanged();
+      characterSheet.refresh();
+      if (hqPanel.style.display === 'block') renderHqPanel();
+      syncUi();
+    },
+  });
+  syncShopWithEnv = () => shop.setTimeOfDay(environment.getState().timeOfDay);
+  syncShopWithEnv();
+
   /** Parades del mapa: posició a peu de carrer (on baixa el jugador) i si ja estan activades. */
   const syncCarriletMapStops = () => {
     for (const ms of carrilet.getMapStops()) {
@@ -1253,14 +1312,18 @@ async function bootstrap(): Promise<void> {
         return `<button data-comp="${c.id}" ${disabled} style="margin:2px;${active}">${c.name}${c.membersOnly ? ' 🔒' : ''}</button>`;
       }).join('');
 
-      const shopButtons = SHOP_CATALOG.map(
-        (item) =>
-          `<div style="margin:6px 0;padding:6px;background:rgba(255,255,255,0.06);border-radius:6px;">
-            <strong>${item.name}</strong> (${item.costTickets} tiquets)<br/>
-            <small>${item.description}</small><br/>
-            <button data-buy="${item.id}" style="margin-top:4px;">Bescanviar</button>
-          </div>`
-      ).join('');
+      const ownedEquipment = SHOP_CATALOG.filter((item) =>
+        item.kind === 'camera'
+          ? playerProfile.unlockedCameras.includes(item.targetId as (typeof playerProfile.unlockedCameras)[number])
+          : playerProfile.unlockedLenses.includes(item.targetId as (typeof playerProfile.unlockedLenses)[number])
+      ).length;
+      const canBrowseCatalog = shop.isInside() || officeStatus.isAtOffice;
+      const shopSection = `
+        <div style="margin:6px 0;padding:8px;background:rgba(255,255,255,0.06);border-radius:8px;">
+          <small>Vitrines i Catàleg Imprès dins la Fàbrica Llobet-Guri (${ownedEquipment}/${SHOP_CATALOG.length} peces d'equip comprades).</small><br/>
+          <button id="btn-open-catalog" style="margin-top:6px;" ${canBrowseCatalog ? '' : 'disabled'}>📖 Obrir el catàleg</button>
+          ${canBrowseCatalog ? '' : `<br/><small style="color:#fbbf24;">Ves a la botiga de la Llobet-Guri (a ${officeStatus.distanceToOfficeM} m) per comprar.</small>`}
+        </div>`;
 
       const nextExercise = COURSE_EXERCISES.find(
         (ex) => !playerProfile.completedCourseExercises.includes(ex.id)
@@ -1318,7 +1381,7 @@ async function bootstrap(): Promise<void> {
         </div>
         <div>
           <strong>🛒 Botiga d'Equipament:</strong>
-          ${shopButtons}
+          ${shopSection}
         </div>
       `;
 
@@ -1367,14 +1430,9 @@ async function bootstrap(): Promise<void> {
         });
       });
 
-      hqPanel.querySelectorAll<HTMLButtonElement>('[data-buy]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const res = hq.buyItem(btn.dataset.buy!, playerProfile);
-          lastOfficeNotice = res.message;
-          renderHqPanel();
-          characterSheet.refresh();
-          syncUi();
-        });
+      hqPanel.querySelector('#btn-open-catalog')?.addEventListener('click', () => {
+        hqPanel.style.display = 'none';
+        shop.openCatalog();
       });
 
       const exBtn = hqPanel.querySelector<HTMLButtonElement>('#btn-complete-ex');
@@ -1456,11 +1514,13 @@ async function bootstrap(): Promise<void> {
     const officeStatus = office.getStatus(player.position, playerProfile);
     const nearPoi = mapData.nearestPoi(player.position.x, player.position.z, 70);
     const street = mapData.nearestStreet(player.position.x, player.position.z, 30);
-    const placeName = state.targetedLocation?.name ?? nearPoi?.name ?? street ?? 'Carrers de Calella';
+    const placeName = shop.isInside()
+      ? 'Botiga Foto-Film Calella'
+      : state.targetedLocation?.name ?? nearPoi?.name ?? street ?? 'Carrers de Calella';
     const carriletStatus = carrilet.getStatus(player.position);
     hud.setStatus({
       placeName: shortName(placeName),
-      placeSub: street && street !== placeName ? street : 'Calella · Maresme',
+      placeSub: shop.isInside() ? 'Fàbrica Llobet-Guri' : street && street !== placeName ? street : 'Calella · Maresme',
       timeOfDay: env.timeOfDay,
       weather: env.weather,
       season: env.season,
@@ -1523,7 +1583,10 @@ async function bootstrap(): Promise<void> {
   cameraSystem.setOnStateChange(() => syncUi());
 
   // Perfil persistent: refresca el HUD si el perfil canvia fora d'un syncUi i desa sol.
-  profileStore.onChange(() => syncHud());
+  profileStore.onChange(() => {
+    syncHud();
+    shop.onProfileUpdated();
+  });
   profileStore.startAutoSave();
 
   cameraSystem.setOnPhotoCaptured(async (photo) => {
@@ -1661,7 +1724,10 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'KeyH') toggleHqBtn.click();
     if (e.code === 'KeyK') toggleCustomBtn.click();
     if (e.code === 'KeyQ') toggleNotebookBtn.click();
-    if (e.code === 'KeyE') toggleEventsBtn.click();
+    // E: acció de la botiga (entrar, inspeccionar, taulell, sortir) si n'hi ha; si no, Estacions.
+    // L: Catàleg imprès des de qualsevol punt de la botiga (C ja és ajupir-se).
+    if (e.code === 'KeyE' && !shop.interact()) toggleEventsBtn.click();
+    if (e.code === 'KeyL' && shop.isInside() && !cameraSystem.isViewfinderActive()) shop.openCatalog();
     // Dins el visor, G canvia la guia de composició; fora, obre el panell de Grup.
     if (e.code === 'KeyG') {
       if (cameraSystem.isViewfinderActive()) viewfinder.cycleGuide(cameraSystem.getState().activeGuide);
@@ -1680,6 +1746,7 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'KeyO') toggleMobileWebBtn.click();
     if (e.code === 'Escape') hud.handleEscape();
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
+    if (e.code === 'KeyU') toggleSoundPanel();
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
@@ -1691,8 +1758,12 @@ async function bootstrap(): Promise<void> {
   engine.onUpdate((deltaSec, elapsedSec) => {
     lowPolyWorld?.update(elapsedSec);
     const paused = cameraSystem.isPausedForPhoto();
-    player.update(deltaSec, paused);
-    environment.update(deltaSec, player.position, paused);
+    player.update(deltaSec, paused || shop.isCatalogOpen());
+    // Dins la botiga, la pluja, els fanals i el so ambient es calculen a la porta del carrer
+    const outdoorPos = shop.getOutdoorAnchor(player.position);
+    environment.update(deltaSec, outdoorPos, paused);
+    soundscape.update(deltaSec, outdoorPos);
+    shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
     npcCrowd.update(deltaSec, paused);
@@ -1722,7 +1793,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, soundscape, soundPanel, shop };
   }
 }
 

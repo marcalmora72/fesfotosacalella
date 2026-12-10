@@ -1,0 +1,486 @@
+import * as THREE from 'three';
+import type { CalellaLoader } from '../CalellaLoader';
+import type { CameraSystem } from '../CameraSystem';
+import type { CustomizationManager } from '../CustomizationManager';
+import type { FotofilmHQ } from '../FotofilmHQ';
+import type { PlayerController } from '../PlayerController';
+import type { PlayerProfile, TimeOfDay } from '../types';
+import type { GameHud, HudContextAction } from '../ui/hud/GameHud';
+import type { ScreenFade } from '../ui/ScreenFade';
+import {
+  COMPLEMENT_GROUPS,
+  EQUIPMENT_SHEETS,
+  complementStatus,
+  equipmentStatus,
+  getEquipmentSheet,
+  isComplementEquipped,
+  statusLabel,
+  type ComplementGroup,
+  type ShopItemStatus,
+} from './ShopData';
+import { ShopCatalogView, type ShopActionResult } from './ShopCatalogView';
+import { ShopInterior, type ShopFocus, type ShopTarget } from './ShopInterior';
+
+export interface ShopControllerDeps {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  loader: CalellaLoader;
+  player: PlayerController;
+  cameraSystem: CameraSystem;
+  hud: GameHud;
+  fade: ScreenFade;
+  hq: FotofilmHQ;
+  customization: CustomizationManager;
+  profile: PlayerProfile;
+  /** Alçada del terra del carrer (relleu de Blender o LowPolyWorld). */
+  groundAt: (x: number, z: number) => number;
+  /** Torna a connectar el jugador al terreny i les col·lisions de Calella en sortir. */
+  restoreWorld: () => void;
+  /** Desa el perfil i avisa la resta de la UI (ProfileStore). */
+  onProfileChanged: () => void;
+}
+
+const EYE_HEIGHT = 1.7;
+const ENTRANCE_RADIUS = 3.2;
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Etiquetes curtes de les vitrines, com a la maqueta. */
+const SHORT_LABEL: Record<string, string> = {
+  cam_compacta: 'Bridge',
+  cam_reflex: 'Mirrorless',
+  lens_85: '85 mm',
+  lens_200: '200 mm',
+  uv_protector: 'UV',
+  polaritzador_cpl: 'CPL',
+  nd_densitat_neutra: 'ND',
+  difusor_cinematografic: 'Difusor',
+  para_sol: 'Para-sol',
+  flash_extern: 'Flaix',
+  tripode_plegat: 'Trípode',
+};
+
+/**
+ * Botiga i seu de Foto-Film Calella a la Fàbrica Llobet-Guri (dossier-botiga-seu-rdr2.md).
+ * Doble via de compra com a RDR2:
+ *  1. Vitrines 3D: en mirar una peça apareix un rètol (nom, preu, estat) i `E` l'inspecciona.
+ *  2. Catàleg imprès al taulell: llibre a doble pàgina amb saldo i panell de controls.
+ * Les compres passen per FotofilmHQ.buyItem i CustomizationManager; després es crida
+ * `onProfileChanged` perquè ProfileStore les desi.
+ */
+export class ShopController {
+  private readonly interior: ShopInterior;
+  private readonly catalog: ShopCatalogView;
+  private readonly tip: HTMLDivElement;
+  private readonly entrance: THREE.Vector3;
+  private readonly entranceYaw: number;
+  private readonly entranceMarker: THREE.Group;
+  private inside = false;
+  private busy = false;
+  private focus: ShopFocus = null;
+  private nearEntrance = false;
+  private markerTime = 0;
+
+  constructor(private readonly deps: ShopControllerDeps) {
+    const hqCenter = this.findHqCenter();
+    const toTarget = (id: string): ShopTarget => ({ type: 'equipment', itemId: id, label: SHORT_LABEL[id] ?? id });
+    const equipment = EQUIPMENT_SHEETS.map((s) => toTarget(s.item.id));
+    const complements: ShopTarget[] = COMPLEMENT_GROUPS.flatMap((g) =>
+      g.options.map((o): ShopTarget => ({ type: 'complement', group: g.group, optionId: o.id, label: SHORT_LABEL[o.id] ?? o.label }))
+    );
+    this.interior = new ShopInterior(deps.scene, hqCenter, { equipment, complements });
+
+    const ent = this.findEntrance(hqCenter);
+    this.entrance = ent.pos;
+    this.entranceYaw = ent.yaw;
+    this.entranceMarker = this.buildEntranceMarker();
+    deps.scene.add(this.entranceMarker);
+
+    this.catalog = new ShopCatalogView({
+      getProfile: () => deps.profile,
+      buyEquipment: (id) => this.buyEquipment(id),
+      equipEquipment: (id) => this.equipEquipment(id),
+      buyOrEquipComplement: (group, id) => this.buyOrEquipComplement(group, id),
+      isEquipmentActive: (id) => this.isEquipmentActive(id),
+      onClose: () => this.updateHudActions(),
+    });
+
+    this.tip = document.createElement('div');
+    this.tip.className = 'shop-tip';
+    document.body.appendChild(this.tip);
+    this.refreshTags();
+  }
+
+  // ------------------------------------------------------------------ API per a main.ts
+
+  isInside(): boolean {
+    return this.inside;
+  }
+
+  isCatalogOpen(): boolean {
+    return this.catalog.isOpen();
+  }
+
+  /** On és el jugador «a efectes del carrer» (pluja, fanals): a la porta quan és a dins. */
+  getOutdoorAnchor(playerPos: THREE.Vector3): THREE.Vector3 {
+    return this.inside ? this.entrance : playerPos;
+  }
+
+  /** Obre el catàleg imprès (des del taulell o des del panell de l'Oficina). */
+  openCatalog(target?: { itemId?: string; complementGroup?: ComplementGroup }): void {
+    if (this.deps.cameraSystem.getState().isMounted) this.deps.cameraSystem.toggleCamera();
+    this.hideTip();
+    this.deps.hud.setContextActions(null);
+    this.catalog.openAt(target);
+  }
+
+  /** Tecla E: fa l'acció contextual si n'hi ha cap. Retorna fals si no hi havia res a fer. */
+  interact(): boolean {
+    if (this.busy || this.catalog.isOpen()) return false;
+    if (this.deps.cameraSystem.getState().isMounted) return false;
+    if (!this.inside) {
+      if (!this.nearEntrance) return false;
+      void this.enter();
+      return true;
+    }
+    const f = this.focus;
+    if (!f) return false;
+    if (f.kind === 'exit') void this.exit();
+    else if (f.kind === 'counter') this.openCatalog();
+    else if (f.kind === 'vitrine') this.openCatalog(f.vitrine === 'complements' ? { complementGroup: 'opticalFilter' } : undefined);
+    else if (f.target.type === 'equipment') this.openCatalog({ itemId: f.target.itemId });
+    else this.openCatalog({ complementGroup: f.target.group });
+    return true;
+  }
+
+  /** Quan el saldo o l'equip canvien des de fora (entregues, curs, Full del personatge). */
+  onProfileUpdated(): void {
+    this.refreshTags();
+    this.catalog.refresh();
+    this.lastTipKey = '';
+  }
+
+  setTimeOfDay(tod: TimeOfDay): void {
+    this.interior.setTimeOfDay(tod);
+  }
+
+  /** Cridat cada fotograma. */
+  update(deltaSec: number): void {
+    this.markerTime += deltaSec;
+    const ring = this.entranceMarker.getObjectByName('ring');
+    if (ring) ring.scale.setScalar(1 + Math.sin(this.markerTime * 2.4) * 0.06);
+    if (this.busy || this.catalog.isOpen()) return;
+
+    const { player, cameraSystem } = this.deps;
+    const photoMode = cameraSystem.getState().isMounted;
+    if (!this.inside) {
+      const near =
+        !photoMode && Math.hypot(player.position.x - this.entrance.x, player.position.z - this.entrance.z) < ENTRANCE_RADIUS;
+      if (near !== this.nearEntrance) {
+        this.nearEntrance = near;
+        this.updateHudActions();
+      }
+      return;
+    }
+
+    const prev = this.focus;
+    this.focus = photoMode ? null : this.interior.getFocus(player.position, this.deps.camera);
+    if (!sameFocus(prev, this.focus)) this.updateHudActions();
+    this.updateTip();
+  }
+
+  // ------------------------------------------------------------------ Entrar i sortir
+
+  private async enter(): Promise<void> {
+    const { player, fade } = this.deps;
+    this.busy = true;
+    this.deps.hud.setContextActions(null);
+    fade.setLabel('Botiga Foto-Film Calella · Fàbrica Llobet-Guri');
+    await fade.fadeOut();
+    this.interior.setVisible(true);
+    // A la botiga s'hi entra a peu (la bici o el patinet es queden a fora)
+    if (player.getMobilityMode() !== 'a_peu') player.setMobilityMode('a_peu');
+    const entry = this.interior.getEntryPosition(EYE_HEIGHT);
+    player.teleportTo(entry.pos, entry.yaw);
+    player.setWorldQuery(this.interior.query);
+    this.inside = true;
+    this.nearEntrance = false;
+    this.focus = null;
+    await fade.fadeIn();
+    this.busy = false;
+    this.updateHudActions();
+    this.deps.hud.toast('🛒 Botiga Foto-Film: mira una vitrina o acosta’t al taulell');
+  }
+
+  private async exit(): Promise<void> {
+    const { player, fade } = this.deps;
+    this.busy = true;
+    this.hideTip();
+    this.deps.hud.setContextActions(null);
+    fade.setLabel('Carrer de Sant Jaume');
+    await fade.fadeOut();
+    // Al carrer, un pas enllà de la porta i d'esquena a la fàbrica
+    const out = this.entrance.clone();
+    out.x += Math.sin(this.entranceYaw) * 1.5;
+    out.z += Math.cos(this.entranceYaw) * 1.5;
+    out.y = this.deps.groundAt(out.x, out.z) + EYE_HEIGHT;
+    player.teleportTo(out, this.entranceYaw + Math.PI);
+    this.deps.restoreWorld();
+    this.interior.setVisible(false);
+    this.inside = false;
+    this.focus = null;
+    await fade.fadeIn();
+    this.busy = false;
+    this.updateHudActions();
+  }
+
+  // ------------------------------------------------------------------ Compres
+
+  private buyEquipment(itemId: string): ShopActionResult {
+    const res = this.deps.hq.buyItem(itemId, this.deps.profile);
+    if (res.ok) {
+      const sheet = getEquipmentSheet(itemId);
+      res.message = `${res.message} ${sheet?.item.kind === 'lens' ? 'Ja el pots muntar.' : 'Ja la pots equipar.'}`;
+      this.afterPurchase(`🛒 ${sheet?.item.name ?? 'Article'} comprat`);
+    }
+    return res;
+  }
+
+  private equipEquipment(itemId: string): ShopActionResult {
+    const sheet = getEquipmentSheet(itemId);
+    if (!sheet) return { ok: false, message: 'Article no trobat.' };
+    const { cameraSystem, profile } = this.deps;
+    const ok =
+      sheet.item.kind === 'camera'
+        ? cameraSystem.selectCameraTier(sheet.item.targetId as PlayerProfile['unlockedCameras'][number], profile)
+        : cameraSystem.selectLens(sheet.item.targetId as PlayerProfile['unlockedLenses'][number], profile);
+    if (!ok) return { ok: false, message: 'Encara no el tens.' };
+    this.deps.onProfileChanged();
+    return { ok: true, message: sheet.item.kind === 'camera' ? `${sheet.item.name}: equipada.` : `${sheet.item.name}: muntat.` };
+  }
+
+  private isEquipmentActive(itemId: string): boolean {
+    const sheet = getEquipmentSheet(itemId);
+    if (!sheet) return false;
+    const st = this.deps.cameraSystem.getState();
+    return sheet.item.kind === 'camera' ? st.activeCamera === sheet.item.targetId : st.activeLens === sheet.item.targetId;
+  }
+
+  private buyOrEquipComplement(group: ComplementGroup, optionId: string): ShopActionResult {
+    const { profile, customization, cameraSystem } = this.deps;
+    const def = COMPLEMENT_GROUPS.find((g) => g.group === group);
+    const opt = def?.options.find((o) => o.id === optionId);
+    if (!opt) return { ok: false, message: 'Article no trobat.' };
+    const wasOwned = profile.unlockedCosmetics.includes(opt.id);
+    const res = customization.unlockOrEquipOption(opt.id, opt.costTickets, profile, () => {
+      (profile.gear as unknown as Record<string, string>)[group] = opt.id;
+    });
+    if (res.ok) {
+      cameraSystem.setGearCustomization(profile.gear);
+      res.message = wasOwned ? `${opt.label} equipat.` : `${opt.label}: comprat i equipat (-${opt.costTickets} tiquets).`;
+      this.afterPurchase(wasOwned ? '' : `🛒 ${opt.label} comprat`);
+    }
+    return res;
+  }
+
+  private afterPurchase(toast: string): void {
+    this.deps.onProfileChanged();
+    this.refreshTags();
+    this.lastTipKey = '';
+    if (toast) this.deps.hud.toast(toast);
+  }
+
+  private refreshTags(): void {
+    this.interior.refreshTags((t) => this.targetStatus(t).kind === 'owned');
+  }
+
+  private targetStatus(t: ShopTarget): ShopItemStatus {
+    const { profile } = this.deps;
+    if (t.type === 'equipment') {
+      const sheet = getEquipmentSheet(t.itemId);
+      return sheet ? equipmentStatus(sheet.item, profile) : { kind: 'available' };
+    }
+    const opt = COMPLEMENT_GROUPS.find((g) => g.group === t.group)?.options.find((o) => o.id === t.optionId);
+    return opt ? complementStatus(opt, profile) : { kind: 'available' };
+  }
+
+  // ------------------------------------------------------------------ HUD
+
+  private updateHudActions(): void {
+    const { hud } = this.deps;
+    if (this.catalog.isOpen() || this.busy) return hud.setContextActions(null);
+    const act = (label: string): HudContextAction => ({ key: 'E', label, onClick: () => this.interact() });
+    if (!this.inside) {
+      hud.setContextActions(this.nearEntrance ? [act('Entrar a la botiga')] : null);
+      return;
+    }
+    const catalogBtn: HudContextAction = { key: 'L', label: 'Catàleg imprès', onClick: () => this.openCatalog() };
+    const f = this.focus;
+    if (!f) return hud.setContextActions([catalogBtn]);
+    switch (f.kind) {
+      case 'exit':
+        return hud.setContextActions([act('Sortir al carrer'), catalogBtn]);
+      case 'counter':
+        return hud.setContextActions([act('Obrir el catàleg')]);
+      case 'vitrine':
+        return hud.setContextActions([act('Inspeccionar vitrina'), catalogBtn]);
+      case 'product':
+        return hud.setContextActions([act('Inspeccionar'), catalogBtn]);
+    }
+  }
+
+  private lastTipKey = '';
+
+  private updateTip(): void {
+    const f = this.focus;
+    if (!f || f.kind !== 'product') return this.hideTip();
+    const p = f.anchor.clone().project(this.deps.camera);
+    if (p.z > 1) return this.hideTip();
+    const x = (p.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-p.y * 0.5 + 0.5) * window.innerHeight;
+    const key = `${f.target.type}:${f.target.type === 'equipment' ? f.target.itemId : f.target.optionId}`;
+    if (key !== this.lastTipKey) {
+      this.lastTipKey = key;
+      this.tip.innerHTML = this.tipHtml(f.target);
+    }
+    const w = this.tip.offsetWidth || 320;
+    const left = Math.min(window.innerWidth - w - 12, x + 56);
+    this.tip.style.left = `${Math.max(12, left)}px`;
+    this.tip.style.top = `${Math.max(12, Math.min(window.innerHeight - 200, y - 50))}px`;
+    this.tip.classList.add('is-on');
+  }
+
+  private tipHtml(t: ShopTarget): string {
+    const status = this.targetStatus(t);
+    let name = t.label;
+    let price = 0;
+    let line = '';
+    if (t.type === 'equipment') {
+      const sheet = getEquipmentSheet(t.itemId);
+      if (sheet) {
+        name = sheet.item.name;
+        price = sheet.item.costTickets;
+        line = sheet.tagline;
+      }
+    } else {
+      const opt = COMPLEMENT_GROUPS.find((g) => g.group === t.group)?.options.find((o) => o.id === t.optionId);
+      if (opt) {
+        name = opt.label;
+        price = opt.costTickets;
+        line = opt.description ?? '';
+        if (isComplementEquipped(t.group, opt.id, this.deps.profile)) line += ' · Equipat';
+      }
+    }
+    return `
+      <div class="shop-tip-body">
+        <h3>${esc(name)}</h3>
+        <div class="price">${price} tiquets</div>
+        <p>${esc(line)}</p>
+        <div class="state is-${status.kind}">${esc(statusLabel(status))}</div>
+      </div>
+      <div class="shop-tip-foot"><span class="hud-key">E</span>Inspeccionar</div>
+    `;
+  }
+
+  private hideTip(): void {
+    this.tip.classList.remove('is-on');
+  }
+
+  // ------------------------------------------------------------------ Situació de la porta
+
+  private findHqCenter(): THREE.Vector3 {
+    const { loader } = this.deps;
+    const locs = loader.getLocations();
+    const hq = locs.find((l) => l.isHQ) ?? locs.find((l) => l.id === 'fabrica_llobet_guri');
+    if (!hq) return new THREE.Vector3();
+    const p = loader.latLonToLocal(hq.lat, hq.lon, 0);
+    return new THREE.Vector3(p.x, this.deps.groundAt(p.x, p.z), p.z);
+  }
+
+  /**
+   * Porta de la botiga: el punt de carrer lliure més proper al centre de la Llobet-Guri
+   * (davant la façana), amb prou espai per caminar. Mira cap a l'edifici.
+   */
+  private findEntrance(center: THREE.Vector3): { pos: THREE.Vector3; yaw: number } {
+    const { loader } = this.deps;
+    let best: { x: number; z: number; d: number } | null = null;
+    for (let r = 2; r <= 70 && !best; r += 1) {
+      for (let k = 0; k < 48; k++) {
+        const a = (k / 48) * Math.PI * 2;
+        const x = center.x + Math.cos(a) * r;
+        const z = center.z + Math.sin(a) * r;
+        if (loader.isBlocked(x, z) || loader.getClearance(x, z, 3) < 2) continue;
+        // Que es pugui sortir cap al carrer (no un pati tancat)
+        if (loader.getClearance(x, z, 6) < 2) continue;
+        const d = Math.hypot(x - center.x, z - center.z);
+        if (!best || d < best.d) best = { x, z, d };
+      }
+    }
+    const x = best?.x ?? center.x;
+    const z = best?.z ?? center.z + 18;
+    const y = this.deps.groundAt(x, z);
+    // yaw que mira cap al centre de la fàbrica (forward = (-sin yaw, 0, -cos yaw))
+    const yaw = Math.atan2(-(center.x - x), -(center.z - z));
+    return { pos: new THREE.Vector3(x, y, z), yaw };
+  }
+
+  /** Rètol penjat «Botiga» i anell daurat a terra per trobar la porta. */
+  private buildEntranceMarker(): THREE.Group {
+    const g = new THREE.Group();
+    g.name = 'Porta_Botiga_FotoFilm';
+    g.position.copy(this.entrance);
+    g.rotation.y = this.entranceYaw;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.0, 1.25, 40),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide })
+    );
+    ring.name = 'ring';
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.06;
+    g.add(ring);
+
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 192;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#3b2a1a';
+      ctx.fillRect(0, 0, 512, 192);
+      ctx.strokeStyle = '#c9a77a';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, 492, 172);
+      ctx.fillStyle = '#fdf6e3';
+      ctx.textAlign = 'center';
+      ctx.font = '700 62px Georgia, serif';
+      ctx.fillText('BOTIGA', 256, 92);
+      ctx.font = 'italic 34px Georgia, serif';
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText('Foto-Film Calella', 256, 148);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    // Taulell gruixut: el rètol només a la cara del carrer (+z), fusta llisa a la resta
+    const board = new THREE.MeshStandardMaterial({ color: 0x3b2a1a, roughness: 0.85 });
+    const face = new THREE.MeshStandardMaterial({ map: tex, emissive: 0x3b2a1a, emissiveIntensity: 0.2 });
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.68, 0.06), [board, board, board, board, face, board]);
+    // La cara del pla (+z local) mira cap al carrer, d'esquena a la fàbrica
+    sign.position.set(0, 2.9, 0);
+    g.add(sign);
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x3a2818, roughness: 0.8 });
+    for (const x of [-0.95, 0.95]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 3.3, 6), postMat);
+      post.position.set(x, 1.65, 0);
+      g.add(post);
+    }
+    return g;
+  }
+}
+
+function sameFocus(a: ShopFocus, b: ShopFocus): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind === 'product' && b.kind === 'product') return a.target === b.target;
+  if (a.kind === 'vitrine' && b.kind === 'vitrine') return a.vitrine === b.vitrine;
+  return true;
+}

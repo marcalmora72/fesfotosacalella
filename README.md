@@ -137,6 +137,19 @@ npm run build:character         # genera i comprimeix public/models/photographer
 * **Materials amb nom fix** (`M_Jacket`, `M_Pants`, `M_Skin`, `M_Hair`, `M_Backpack`...) que `src/PhotographerModel.ts` recoloreix segons el Full del personatge.
 * La càmera equipable (cos, objectiu, filtre, para-sol, flaix) continua generada per codi (`buildCameraMesh`) i s'enganxa a l'os `Camera` (o a la mà dreta si és el mòbil). Mentre el GLB carrega es mostra l'avatar procedural d'`AvatarBuilder.ts`.
 
+### 3.2. Fanals i llums de nit (`street_lamps.json`)
+
+```bash
+npm run build:lamps             # blender/build_street_lamps.py → public/data/street_lamps.json
+```
+
+* **Fanals reals**: els 50 nodes `highway=street_lamp` d'OpenStreetMap es col·loquen a la seva coordenada exacta.
+* **Resta de carrers**: `src/world/StreetLamps.ts` reparteix fanals al llarg dels traçats OSM. Si la façana és a menys de 5,5 m de l'eix, el fanal va penjat a la paret amb un braç (nucli antic); si no, de peu a la vorera. La graella de col·lisions del nivell garanteix que cap fanal quedi dins d'un edifici.
+* **Model**: «Fanal del nucli antic» del full `docs/referencies/full_mobiliari_i_accessoris_urba.png` (peu de fosa, fust negre, llanterna de quatre vidres).
+* **Encesa**: lligada a la transició de l'`EnvironmentController` (65 % al capvespre, 100 % de nit), per barris i en onades. Rendiment: InstancedMesh per sectors de 250 m, taca de llum additiva a terra i només 8 PointLights reals que segueixen el jugador.
+* Limitació: on l'extracte d'OSM no té el carrer, no hi ha fanals (no s'inventen).
+* Captures: `docs/captures-fanals/`.
+
 ## 4. Controls i dreceres del joc
 
 | Tecla / Botó | Funció |
@@ -148,13 +161,23 @@ npm run build:character         # genera i comprimeix public/models/photographer
 | `P` | Pausar / reprendre l'escena en Modo Foto |
 | `Enter` / Clic | Disparar fotografia |
 | `T` | Marcar monument a distància amb teleobjectiu (`85 mm` / `200 mm`) |
-| `H` | **Oficina Foto-Film** (entregar fotos, Email amb 1 emblema, botiga, certàmens i galeria) |
+| `H` | **Oficina Foto-Film** (entregar fotos, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
 | `K` | **Personalització** (personatge, càmera, objectius i filtres òptics) |
 | `Q` | **Quadern de Tasques** (16 reptes amb premi i accés a les fotos dels altres) |
-| `E` | **Estacions i Esdeveniments** (clima estacional, fauna, esports, sardanes, focs, pesca) |
+| `E` (a la Llobet-Guri) | **Botiga Foto-Film**: entrar per la porta del rètol «Botiga», inspeccionar una peça de les vitrines, obrir el catàleg al taulell o sortir al carrer |
+| `L` (dins la botiga) | **Catàleg Imprès**: `←` `→` passar pàgina, `Z` zoom, `I` índex, `Enter` comprar, `Esc` tornar |
+| `E` (a la resta de llocs) | **Estacions i Esdeveniments** (clima estacional, fauna, esports, sardanes, focs, pesca) |
 | `M` | **Mòbil / Mapa OSM** (GPS real, OpenStreetMap, missatges de trobada grupal i galeria) |
 | `G` | **Grup / Multi** (bots fotògrafs, foto de grup i intercanvi temporal d'objectius) |
 | `B` | **Carrilet** (viatge ràpid: les parades s’activen en arribar-hi caminant; des de qualsevol parada vas a l’instant a una altra d’activada) |
+| `U` | **So i música**: volums de l'ambient de la ciutat i música opcional amb Spotify |
+
+### So ambient i música (`src/audio/`)
+
+* **Ambient posicional (Three.js `PositionalAudio`)**: el mar segueix la línia de costa real del nivell, gavines sobre la platja (de dia), murmuri, passes i terrasses a les places del nucli antic i al Mercat, el tren R1 (rodolament, «ta-tac» i botzina) lligat al comboi, ocells al Parc Dalmau, Passeig i Capaspre, grills de nit, i pluja, vent (més fort als miradors) i trons amb temporal de llevant. Reacciona a l'hora, el clima i l'estació d'`EnvironmentController`.
+* **Sense mostres externes**: tots els sons es sintetitzen en temps real amb Web Audio (`ProceduralSounds.ts`), de manera que no hi ha llicències de tercers ni pes extra. Si algun dia s'hi afegeixen enregistraments, han de ser CC0 i cal citar-ne l'origen aquí.
+* **Spotify (opcional)**: reproductor oficial incrustat (Spotify Embed + IFrame API). No cal registrar cap app ni Client ID. Amb la sessió de Spotify iniciada al navegador se senten cançons senceres; sense sessió, mostres de 30 s. Mentre sona, l'ambient baixa al volum triat.
+* Les preferències es desen al navegador (`localStorage` `ffc_so_i_musica`).
 
 ---
 

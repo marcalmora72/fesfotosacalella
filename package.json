@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "build:level": "python blender/build_calella_level.py && npx --yes @gltf-transform/cli@4 draco blender/export/calella_base_raw.glb public/models/calella_base.glb --quantize-position 16",
-    "build:character": "python blender/build_photographer.py && npx --yes @gltf-transform/cli@4 resample blender/export/photographer_raw.glb blender/export/photographer_rs.glb && npx --yes @gltf-transform/cli@4 draco blender/export/photographer_rs.glb public/models/photographer.glb --quantize-position 14"
+    "build:character": "python blender/build_photographer.py && npx --yes @gltf-transform/cli@4 resample blender/export/photographer_raw.glb blender/export/photographer_rs.glb && npx --yes @gltf-transform/cli@4 draco blender/export/photographer_rs.glb public/models/photographer.glb --quantize-position 14",
+    "build:lamps": "python blender/build_street_lamps.py"
   },
   "dependencies": {
     "three": "^0.170.0"
