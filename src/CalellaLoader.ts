@@ -199,6 +199,27 @@ export class CalellaLoader implements WorldQuery {
   }
 
   /**
+   * Orientació (yaw, convenció de PlayerController: endavant = (-sin, -cos)) cap a la direcció
+   * més oberta des de (x, z), per no començar mirant una paret.
+   */
+  getOpenHeading(x: number, z: number, maxDist = 120): number {
+    let bestYaw = 0;
+    let bestDist = -1;
+    for (let k = 0; k < 24; k++) {
+      const yaw = (k / 24) * Math.PI * 2;
+      const dx = -Math.sin(yaw);
+      const dz = -Math.cos(yaw);
+      let d = 0;
+      while (d < maxDist && !this.isBlocked(x + dx * d, z + dz * d)) d += 2;
+      if (d > bestDist) {
+        bestDist = d;
+        bestYaw = yaw;
+      }
+    }
+    return bestYaw;
+  }
+
+  /**
    * Cert si (x, z) és lliure i connecta amb una zona prou gran (carrers), no amb un pati tancat.
    * Fa un recorregut en amplada limitat sobre la màscara de col·lisions.
    */

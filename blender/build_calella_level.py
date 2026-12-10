@@ -600,7 +600,7 @@ hqx, hqy = LOC_XY[hq["id"]]
 keep_clear.append(Point(hqx, hqy - 18).buffer(14))  # punt d'aparició del jugador (z+18 a Three)
 keep_clear.append(Point(hqx, hqy - 6).buffer(10))
 BLOCKED_FOR_LOTS = unary_union(
-    [unary_union(lot_block_geoms).buffer(0.3), GREEN.buffer(2), CORRIDOR.buffer(6), BEACH.buffer(8), LAND.exterior.buffer(25)]
+    [unary_union(lot_block_geoms).buffer(0.3), GREEN.buffer(2), CORRIDOR.buffer(6), CORRIDOR.buffer(24).intersection(Polygon([(-260, -600), (1000, -600), (1000, 600), (-260, 600)])), BEACH.buffer(8), LAND.exterior.buffer(25)]
     + [b[0].buffer(1.2) for b in buildings] + keep_clear
 )
 lot_tree_geoms: list[Polygon] = []
@@ -836,12 +836,12 @@ for d in np.arange(0, bal.length, 0.55):
     else:
         cylinder("Facana_Blanc", p.x, p.y, g + 0.25, g + 0.95, 0.09, 0.09, sides=4, top_mat=False)
 # Línia del passeig (cap a terra des de la balustrada)
-pas_off = bal.offset_curve(6.0)
+pas_off = bal.offset_curve(7.5)
 pas_off = pas_off if pas_off.geom_type == "LineString" else max(pas_off.geoms, key=lambda g: g.length)
 if pas_off.distance(COAST) < bal.distance(COAST):
-    pas_off = bal.offset_curve(-6.0)
+    pas_off = bal.offset_curve(-7.5)
     pas_off = pas_off if pas_off.geom_type == "LineString" else max(pas_off.geoms, key=lambda g: g.length)
-drape_polygon("Paviment", bal.buffer(9.0, cap_style="flat").difference(CORRIDOR), 0.16)
+drape_polygon("Paviment", bal.buffer(16.0, cap_style="flat").difference(CORRIDOR.buffer(0.3)), 0.16)
 
 TREES = []  # (x, y, kind, scale)
 for d in np.arange(4, pas_off.length, 9.0):

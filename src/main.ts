@@ -216,7 +216,10 @@ async function bootstrap(): Promise<void> {
     playerProfile.gear
   );
 
-  if (loader.getLevelData()) player.setWorldQuery(loader);
+  if (loader.getLevelData()) {
+    player.setWorldQuery(loader);
+    player.teleportTo(spawnPos, loader.getOpenHeading(spawnPos.x, spawnPos.z));
+  }
 
   const environment = new EnvironmentController(engine, loader);
   const livingEvents = new LivingWorldEvents(engine.scene, loader);
