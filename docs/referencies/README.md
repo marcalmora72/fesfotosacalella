@@ -18,8 +18,14 @@ Fulls de referència de l'estil «3D Mediterrani Estilitzat a l'Hora Daurada» (
 | `full_carrilet_i_parades.png` | Carrilet, parada, tren Rodalies R1, panell de La Fira |
 | `botiga_vitrines_llobet_guri.png` | Maqueta de la botiga a la Llobet-Guri: vitrina 3D amb rètol contextual (nom, preu, `E` Inspeccionar) i minimapa |
 | `cataleg_fotofilm_calella_rdr2.png` | Maqueta del Catàleg Imprès: índex i preus a l'esquerra, il·lustració i «Comprar per 180 tiquets» a la dreta, saldo a dalt i panell de controls fix |
+| `exploracio_tercera_persona_calella.png` | Exploració en 3a persona pel nucli antic amb HUD mínim (mòbil-GPS a baix esquerra) |
+| `visor_fotografic_calella_fp.png` | Visor en 1a persona (dossier 2): quadrícula de terços, barra telemètrica a la base i llegenda de controls a la dreta |
+| `mapa_esqueuomorf_calella_rdr2_v2.png` | Mapa de paper de Calella (dossier 3): 3 circuits, R1, Far, Llobet-Guri i panell de controls a la dreta |
 
 ## Advertiments
+
+- `exploracio_tercera_persona_calella.png`: el protagonista hi porta jaqueta marró i gorra; l'oficial és la jaqueta blau marí `#1e3a5f`. Les tecles que mostra (`B` muntar càmera) no són les del joc: el Modo Foto és `F`.
+- `mapa_esqueuomorf_calella_rdr2_v2.png`: la geografia és orientativa (la Llobet-Guri hi surt fora del nucli) i hi posa «Mediterranean Sea» en anglès. El mapa real surt de les dades OSM.
 
 - Les dues maquetes de la botiga són referència de composició: el text de la descripció del catàleg és farciment sense sentit, i el dossier diu `f/2.8–f/16` mentre que el CLAUDE.md diu `f/11`.
 
