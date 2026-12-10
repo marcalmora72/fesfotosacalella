@@ -38,6 +38,7 @@ import { AlbumView } from './AlbumView';
 import { ScreenFade } from './ui/ScreenFade';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
 import { TouchControls, isTouchDevice } from './TouchControls';
+import { ProfileStore } from './ProfileStore';
 import {
   CustomizationManager,
   DEFAULT_CHARACTER_CUSTOMIZATION,
@@ -54,7 +55,8 @@ import type {
   WeatherType,
 } from './types';
 
-const playerProfile: PlayerProfile = {
+/** Perfil inicial d'un jugador nou (també serveix de base per completar desats antics). */
+const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   isMember: false,
   tickets: 40,
   deliveredPhotosCount: 0,
@@ -68,6 +70,10 @@ const playerProfile: PlayerProfile = {
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
   gear: { ...DEFAULT_GEAR_CUSTOMIZATION },
 };
+
+/** Perfil persistent: es carrega del navegador i es desa sol (vegeu ProfileStore.ts). */
+const profileStore = ProfileStore.load(DEFAULT_PLAYER_PROFILE);
+const playerProfile: PlayerProfile = profileStore.profile;
 
 const SEASON_LABELS: Record<SeasonType, string> = {
   primavera: '🌸 Primavera',
@@ -182,6 +188,22 @@ async function bootstrap(): Promise<void> {
   carrilet.setTransition(screenFade);
   const cameraSystem = new CameraSystem(engine, player, playerProfile.gear, loader);
   cameraSystem.setLocations(catalog.locations);
+
+  // Torna a muntar la càmera i l'objectiu que portava el jugador en l'última partida.
+  const savedGear = profileStore.getEquipped();
+  if (savedGear) {
+    cameraSystem.selectCameraTier(savedGear.camera, playerProfile);
+    cameraSystem.selectLens(savedGear.lens, playerProfile);
+  }
+
+  /**
+   * Crida-la després de qualsevol acció que canviï el perfil (compres, entregues, curs…):
+   * el desa a l'instant i avisa els oients (`profileStore.onChange` / `onTicketsChange`).
+   * Encara que no es cridi, ProfileStore el desa sol cada 1,5 s i en tancar la pestanya.
+   */
+  const onProfileChanged = (): void => {
+    profileStore.commit();
+  };
 
   const npcCrowd = new NpcCrowdSystem(engine.scene, loader);
   const exhibitions = new ExhibitionsManager(engine.scene, loader);
@@ -1431,6 +1453,9 @@ async function bootstrap(): Promise<void> {
 
   const syncUi = () => {
     const state = cameraSystem.getState();
+    // Desa el perfil si alguna acció l'ha canviat (tiquets, equip, curs…).
+    if (!state.borrowedLens) profileStore.setEquipped(state.activeCamera, state.activeLens);
+    onProfileChanged();
     syncHud();
 
     const showCamHud = state.isMounted;
@@ -1475,6 +1500,10 @@ async function bootstrap(): Promise<void> {
   // Quan s'han recuperat les fotos desades, actualitza el comptador 📥 del HUD.
   void ownPhotosReady.then(() => syncUi());
   cameraSystem.setOnStateChange(() => syncUi());
+
+  // Perfil persistent: refresca el HUD si el perfil canvia fora d'un syncUi i desa sol.
+  profileStore.onChange(() => syncHud());
+  profileStore.startAutoSave();
 
   cameraSystem.setOnPhotoCaptured(async (photo) => {
     photo.competition = activeCompetition;
@@ -1672,7 +1701,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore };
   }
 }
 
