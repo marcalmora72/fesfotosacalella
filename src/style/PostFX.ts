@@ -1,0 +1,141 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+
+export interface GradeSettings {
+  bloomStrength: number;
+  bloomThreshold: number;
+  saturation: number;
+  contrast: number;
+  shadowTint: THREE.ColorRepresentation; // tint de les ombres (lila)
+  highlightTint: THREE.ColorRepresentation; // tint de les llums (taronja daurat)
+  splitStrength: number;
+  vignette: number;
+}
+
+/**
+ * Gradació de color en espai de pantalla: saturació, contrast, split-toning
+ * (ombres lila / llums daurades), vinyeta suau i un gra de pel·lícula molt lleu.
+ */
+const GradeShader = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    saturation: { value: 1.1 },
+    contrast: { value: 1.05 },
+    shadowTint: { value: new THREE.Color(0x5b4a8a) },
+    highlightTint: { value: new THREE.Color(0xffb15c) },
+    splitStrength: { value: 0.12 },
+    vignette: { value: 0.35 },
+    time: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float saturation;
+    uniform float contrast;
+    uniform vec3 shadowTint;
+    uniform vec3 highlightTint;
+    uniform float splitStrength;
+    uniform float vignette;
+    uniform float time;
+    varying vec2 vUv;
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec3 col = c.rgb;
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, saturation);
+      col = (col - 0.5) * contrast + 0.5;
+
+      // Split toning: ombres cap al lila, llums cap al daurat
+      float hl = smoothstep(0.15, 0.85, l);
+      vec3 tint = mix(shadowTint, highlightTint, hl);
+      col = mix(col, col * (tint * 1.6 + 0.2), splitStrength);
+
+      // Vinyeta suau
+      vec2 d = vUv - 0.5;
+      float v = smoothstep(0.85, 0.2, length(d * vec2(1.15, 1.0)));
+      col *= mix(1.0 - vignette, 1.0, v);
+
+      // Gra molt lleu per trencar el banding dels degradats
+      col += (hash(vUv * 1024.0 + time) - 0.5) * 0.012;
+
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+    }
+  `,
+};
+
+export class PostFX {
+  readonly composer: EffectComposer;
+  private readonly bloomPass: UnrealBloomPass;
+  private readonly gradePass: ShaderPass;
+  private bloomAllowed = true;
+
+  constructor(
+    private readonly renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    msaaSamples: number
+  ) {
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    const target = new THREE.WebGLRenderTarget(size.x, size.y, {
+      type: THREE.HalfFloatType,
+      samples: msaaSamples,
+    });
+    this.composer = new EffectComposer(renderer, target);
+    this.composer.addPass(new RenderPass(scene, camera));
+
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.5, 0.55, 0.9);
+    this.composer.addPass(this.bloomPass);
+
+    this.composer.addPass(new OutputPass());
+
+    this.gradePass = new ShaderPass(GradeShader);
+    this.composer.addPass(this.gradePass);
+  }
+
+  setSize(width: number, height: number, pixelRatio: number): void {
+    this.composer.setPixelRatio(pixelRatio);
+    this.composer.setSize(width, height);
+  }
+
+  /** En qualitat Low-Poly/baixa es desactiva el bloom (el pas més costós). */
+  setBloomAllowed(allowed: boolean): void {
+    this.bloomAllowed = allowed;
+    this.bloomPass.enabled = allowed && this.bloomPass.strength > 0.01;
+  }
+
+  setGrade(s: GradeSettings): void {
+    this.bloomPass.strength = s.bloomStrength;
+    this.bloomPass.threshold = s.bloomThreshold;
+    this.bloomPass.enabled = this.bloomAllowed && s.bloomStrength > 0.01;
+    const u = this.gradePass.uniforms;
+    u.saturation.value = s.saturation;
+    u.contrast.value = s.contrast;
+    (u.shadowTint.value as THREE.Color).set(s.shadowTint);
+    (u.highlightTint.value as THREE.Color).set(s.highlightTint);
+    u.splitStrength.value = s.splitStrength;
+    u.vignette.value = s.vignette;
+  }
+
+  render(deltaSec: number, elapsedSec: number): void {
+    this.gradePass.uniforms.time.value = elapsedSec % 100;
+    this.composer.render(deltaSec);
+  }
+
+  dispose(): void {
+    this.composer.dispose();
+    void this.renderer;
+  }
+}

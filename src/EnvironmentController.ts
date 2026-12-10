@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import type { Engine } from './Engine';
 import type { CalellaLoader } from './CalellaLoader';
 import type { PlayerProfile, SeasonType, TimeOfDay, WeatherType } from './types';
+import type { GradeSettings } from './style/PostFX';
+import type { SkyPalette } from './style/StylizedSky';
+import type { CoastFrame } from './style/LowPolyWorld';
+import { setNightEmissiveLevel, setWetness, registerNightEmissive } from './style/LowPolyStyle';
 
 export interface EnvironmentState {
   season: SeasonType;
@@ -55,52 +59,105 @@ const SEASON_PRESETS: Record<
   },
 };
 
-const LIGHT_PRESETS: Record<
-  TimeOfDay,
-  {
-    skyHex: number;
-    sunHex: number;
-    sunIntensity: number;
-    ambientSkyHex: number;
-    ambientGroundHex: number;
-    ambientIntensity: number;
-    sunPos: [number, number, number];
-    baseFog: number;
-  }
-> = {
+interface LightPreset {
+  sky: SkyPalette;
+  sunGlow: number;
+  sunHex: number;
+  sunIntensity: number;
+  ambientSkyHex: number;
+  ambientGroundHex: number;
+  ambientIntensity: number;
+  envIntensity: number;
+  sunPos: [number, number, number];
+  baseFog: number;
+  grade: GradeSettings;
+}
+
+/**
+ * Paletes inspirades en les il·lustracions low-poly de referència:
+ * dia clar i càlid, capvespre lila-daurat i nit blau fosc amb fanals taronja.
+ */
+const LIGHT_PRESETS: Record<TimeOfDay, LightPreset> = {
   dia: {
-    skyHex: 0x9ec5e8,
-    sunHex: 0xfffbeb,
-    sunIntensity: 2.05,
-    ambientSkyHex: 0xdbeafe,
-    ambientGroundHex: 0x475569,
-    ambientIntensity: 0.85,
-    sunPos: [180, 280, 140],
-    baseFog: 0.00042,
+    sky: { top: 0x6f9fd8, horizon: 0xf2dcc0, bottom: 0xc9b9a6, sunGlow: 0xfff0cf },
+    sunGlow: 0.5,
+    sunHex: 0xfff0d8,
+    sunIntensity: 2.6,
+    ambientSkyHex: 0xcfe0f5,
+    ambientGroundHex: 0x8a6f55,
+    ambientIntensity: 0.9,
+    envIntensity: 0.35,
+    sunPos: [180, 260, 140],
+    baseFog: 0.00045,
+    grade: {
+      bloomStrength: 0.18,
+      bloomThreshold: 0.95,
+      saturation: 1.12,
+      contrast: 1.04,
+      shadowTint: 0x6a6aa0,
+      highlightTint: 0xffd29a,
+      splitStrength: 0.08,
+      vignette: 0.22,
+    },
   },
   capvespre: {
-    skyHex: 0xf97316,
-    sunHex: 0xfb923c,
-    sunIntensity: 1.45,
-    ambientSkyHex: 0xfdba74,
-    ambientGroundHex: 0x312e81,
-    ambientIntensity: 0.65,
-    sunPos: [-320, 65, 220],
-    baseFog: 0.00068,
+    sky: { top: 0x7466b0, horizon: 0xf6a865, bottom: 0x8a6a80, sunGlow: 0xffc27a },
+    sunGlow: 1.0,
+    sunHex: 0xffa45a,
+    sunIntensity: 2.9,
+    ambientSkyHex: 0xb39ad8,
+    ambientGroundHex: 0x7a5262,
+    ambientIntensity: 0.8,
+    envIntensity: 0.4,
+    sunPos: [-320, 70, 220],
+    baseFog: 0.0007,
+    grade: {
+      bloomStrength: 0.35,
+      bloomThreshold: 0.9,
+      saturation: 1.15,
+      contrast: 1.06,
+      shadowTint: 0x5a4592,
+      highlightTint: 0xffa452,
+      splitStrength: 0.16,
+      vignette: 0.32,
+    },
   },
   nit: {
-    skyHex: 0x0b1120,
-    sunHex: 0x93c5fd,
-    sunIntensity: 0.35,
-    ambientSkyHex: 0x1e293b,
-    ambientGroundHex: 0x020617,
-    ambientIntensity: 0.42,
+    sky: { top: 0x070b24, horizon: 0x27285a, bottom: 0x0d0d1c, sunGlow: 0x8fa4ff },
+    sunGlow: 0.25,
+    sunHex: 0x8ea6ff,
+    sunIntensity: 0.32,
+    ambientSkyHex: 0x2c3870,
+    ambientGroundHex: 0x120e18,
+    ambientIntensity: 0.55,
+    envIntensity: 0.25,
     sunPos: [-120, 210, -140],
-    baseFog: 0.00085,
+    baseFog: 0.0009,
+    grade: {
+      bloomStrength: 0.55,
+      bloomThreshold: 0.9,
+      saturation: 1.1,
+      contrast: 1.08,
+      shadowTint: 0x3b3f8f,
+      highlightTint: 0xffa04a,
+      splitStrength: 0.2,
+      vignette: 0.4,
+    },
   },
 };
 
+/** Fanals del nucli antic i del Passeig (lat, lon). */
+const STREET_LAMPS: [number, number][] = [
+  [41.6138, 2.65815], [41.61368, 2.65852], [41.61388, 2.65842], [41.61362, 2.65818],
+  [41.61335, 2.65745], [41.61325, 2.65705], [41.61342, 2.65775], [41.6131, 2.65735],
+  [41.61268, 2.65805], [41.61295, 2.6581], [41.61318, 2.65788],
+  [41.6141, 2.6587], [41.61445, 2.6592], [41.6148, 2.6597], [41.61515, 2.6603],
+  [41.6161, 2.66005], [41.61598, 2.66045], [41.61755, 2.66115], [41.6177, 2.6616],
+];
+
 const RAIN_DROP_COUNT = 2200;
+const RAIN_AREA = 70;
+const LAMP_LIGHT_POOL = 8;
 const TRAIN_CYCLE_PERIOD_SEC = 48;
 const TRAIN_VISIBLE_WINDOW_SEC = 14;
 
@@ -116,7 +173,15 @@ export class EnvironmentController {
   private cycleTimerSec = 0;
   private readonly cycleDurationSec = 180;
 
-  private rainPoints: THREE.Points | null = null;
+  private rainLines: THREE.LineSegments | null = null;
+  private readonly rainOffsets = new Float32Array(RAIN_DROP_COUNT * 3);
+  private wetness = 0;
+  private envMapTarget: THREE.WebGLRenderTarget | null = null;
+  private readonly envScene = new THREE.Scene();
+  private readonly lampPositions: THREE.Vector3[] = [];
+  private readonly lampLights: THREE.PointLight[] = [];
+  private lampAssignTimer = 0;
+  private readonly sunDir = new THREE.Vector3(0, 1, 0);
   private puddlesGroup = new THREE.Group();
   private seaWavesGroup = new THREE.Group();
   private lighthouseBeamPivot: THREE.Group | null = null;
@@ -128,6 +193,7 @@ export class EnvironmentController {
   private isTrainPassing = false;
   private cloudPhase = 0;
   private currentCloudCoverage = 0;
+  private coastAligned = false;
 
   private onChange?: (state: EnvironmentState) => void;
 
@@ -141,6 +207,7 @@ export class EnvironmentController {
 
     this.buildRainSystem();
     this.buildPuddles();
+    this.buildStreetLamps();
     this.buildSeaWaves();
     this.buildLighthouseBeam();
     this.buildR1Train();
@@ -255,27 +322,59 @@ export class EnvironmentController {
     const cloudAttenuation = 1 - this.currentCloudCoverage * 0.48;
     this.engine.sunLight.intensity = preset.sunIntensity * cloudAttenuation;
 
-    // 3. Sistema de pluja i temporal de llevant (amb inclinació pel vent)
+    // 3. Pluja en traços inclinats pel vent + paviment que es mulla i s'asseca
     const isRaining = this.weather === 'plujos' || this.weather === 'temporal_llevant';
-    if (this.rainPoints) {
-      this.rainPoints.visible = isRaining;
+    if (this.rainLines) {
+      this.rainLines.visible = isRaining;
       if (isRaining) {
         const windDrift = this.weather === 'temporal_llevant' ? 11 : 1.5;
         const fallSpeed = this.weather === 'temporal_llevant' ? 34 : 24;
-        this.rainPoints.position.set(playerPos.x, 0, playerPos.z);
-        const posAttr = this.rainPoints.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const streak = 0.9;
+        this.rainLines.position.set(playerPos.x, 0, playerPos.z);
+        const posAttr = this.rainLines.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        const o = this.rainOffsets;
         for (let i = 0; i < RAIN_DROP_COUNT; i++) {
-          let x = posAttr.getX(i) - windDrift * deltaSec;
-          let y = posAttr.getY(i) - fallSpeed * deltaSec;
-          if (y < 0) {
-            y = 26 + Math.random() * 8;
-            x = (Math.random() - 0.5) * 60;
+          const k = i * 3;
+          o[k] -= windDrift * deltaSec;
+          o[k + 1] -= fallSpeed * deltaSec;
+          if (o[k + 1] < playerPos.y - 6) {
+            o[k] = (Math.random() - 0.5) * RAIN_AREA;
+            o[k + 1] = playerPos.y + 14 + Math.random() * 10;
+            o[k + 2] = (Math.random() - 0.5) * RAIN_AREA;
           }
-          posAttr.setX(i, x);
-          posAttr.setY(i, y);
+          const j = i * 6;
+          arr[j] = o[k];
+          arr[j + 1] = o[k + 1];
+          arr[j + 2] = o[k + 2];
+          arr[j + 3] = o[k] + (windDrift / fallSpeed) * streak;
+          arr[j + 4] = o[k + 1] + streak;
+          arr[j + 5] = o[k + 2];
         }
         posAttr.needsUpdate = true;
       }
+    }
+    const targetWet = isRaining ? 1 : 0;
+    if (this.wetness !== targetWet) {
+      const rate = isRaining ? 0.25 : 0.05; // es mulla de pressa, s'asseca a poc a poc
+      this.wetness = THREE.MathUtils.clamp(
+        this.wetness + Math.sign(targetWet - this.wetness) * rate * deltaSec,
+        0,
+        1
+      );
+      setWetness(this.wetness);
+    }
+
+    // 3b. Ombres del sol centrades al jugador (més definició amb el mateix mapa d'ombres)
+    const sun = this.engine.sunLight;
+    sun.target.position.set(playerPos.x, 0, playerPos.z);
+    sun.position.copy(sun.target.position).addScaledVector(this.sunDir, 420);
+
+    // 3c. Els llums dels fanals segueixen el jugador (pool petit = bon rendiment)
+    this.lampAssignTimer -= deltaSec;
+    if (this.lampAssignTimer <= 0) {
+      this.lampAssignTimer = 0.5;
+      this.assignLampLights(playerPos);
     }
 
     // 4. Onatge marítim davant de la Platja Gran i Roca Grossa
@@ -283,8 +382,9 @@ export class EnvironmentController {
     const waveSpeed = this.weather === 'temporal_llevant' ? 3.2 : 1.4;
     this.seaWavesGroup.children.forEach((crest, idx) => {
       const phase = this.cloudPhase * 4 * waveSpeed + idx * 0.9;
-      crest.position.y = 0.25 + Math.sin(phase) * waveAmp;
-      crest.position.z = 260 + idx * 45 + Math.cos(phase) * (waveAmp * 4);
+      crest.position.y = (this.coastAligned ? 1.5 : 0.25) + Math.sin(phase) * waveAmp * 0.5;
+      crest.position.z =
+        (this.coastAligned ? 8 + idx * 22 : 260 + idx * 45) + Math.cos(phase) * (waveAmp * 4);
     });
 
     // 5. Feix giratori del Far de Calella
@@ -315,11 +415,29 @@ export class EnvironmentController {
             : this.weather === 'nuvol'
               ? 0.78
               : 1.0;
+    // De nit el cel ja és fosc: la pluja el canvia menys perquè es mantingui el blau profund
+    const overcast = (1 - weatherTint) * (this.timeOfDay === 'nit' ? 0.4 : 1);
 
-    const skyColor = new THREE.Color(preset.skyHex)
-      .lerp(new THREE.Color(seasonPreset.tempTintHex), 0.14)
-      .multiplyScalar(weatherTint);
-    this.engine.scene.background = skyColor;
+    // Cel en degradat: el mal temps el dessatura i l'enfosqueix
+    const season = new THREE.Color(seasonPreset.tempTintHex);
+    const weatherize = (hex: THREE.ColorRepresentation): THREE.Color => {
+      const c = new THREE.Color(hex).lerp(season, 0.08);
+      const grey = c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
+      return c
+        .lerp(new THREE.Color(grey, grey, grey * 1.08), Math.min(1, overcast * 1.5))
+        .multiplyScalar(1 - overcast * 0.45);
+    };
+    const horizon = weatherize(preset.sky.horizon);
+    const palette: SkyPalette = {
+      top: weatherize(preset.sky.top),
+      horizon,
+      bottom: weatherize(preset.sky.bottom),
+      sunGlow: new THREE.Color(preset.sky.sunGlow),
+    };
+    this.engine.sky.setPalette(palette, preset.sunGlow * Math.max(0, 1 - overcast * 1.7));
+
+    // Boira daurada (o grisa si plou) del mateix color que l'horitzó
+    this.engine.scene.background = horizon.clone();
 
     const weatherFogBoost =
       this.weather === 'boira_matinal'
@@ -334,44 +452,138 @@ export class EnvironmentController {
 
     const fogDensity =
       preset.baseFog * seasonPreset.baseFogScale * weatherFogBoost * this.customFogMultiplier;
-    this.engine.scene.fog = new THREE.FogExp2(skyColor.getHex(), fogDensity);
+    this.engine.scene.fog = new THREE.FogExp2(horizon.getHex(), fogDensity);
 
-    this.engine.sunLight.color.setHex(preset.sunHex).lerp(new THREE.Color(seasonPreset.tempTintHex), 0.25);
-    this.engine.sunLight.position.set(
-      preset.sunPos[0],
-      preset.sunPos[1] * seasonPreset.sunElevationScale,
-      preset.sunPos[2]
-    );
+    this.engine.sunLight.color.setHex(preset.sunHex).lerp(season, 0.15);
+    this.sunDir
+      .set(preset.sunPos[0], preset.sunPos[1] * seasonPreset.sunElevationScale, preset.sunPos[2])
+      .normalize();
+    this.engine.sky.setSunDirection(this.sunDir);
     this.engine.ambientLight.color.setHex(preset.ambientSkyHex);
     this.engine.ambientLight.groundColor.setHex(preset.ambientGroundHex);
-    this.engine.ambientLight.intensity = preset.ambientIntensity * weatherTint;
+    this.engine.ambientLight.intensity = preset.ambientIntensity * (0.75 + weatherTint * 0.25);
 
-    this.puddlesGroup.visible =
-      this.weather === 'plujos' || this.weather === 'temporal_llevant';
+    // Postprocessat segons la franja; amb pluja, més bloom als fanals reflectits
+    const rainy = this.weather === 'plujos' || this.weather === 'temporal_llevant';
+    this.engine.postFx.setGrade({
+      ...preset.grade,
+      bloomStrength: preset.grade.bloomStrength * (rainy && this.timeOfDay !== 'dia' ? 1.25 : 1),
+      saturation: preset.grade.saturation * (1 - overcast * 0.35),
+      splitStrength: preset.grade.splitStrength * (1 - overcast * 0.5),
+    });
+
+    // Finestres, fanals i llanterna del far
+    setNightEmissiveLevel(this.timeOfDay);
+    const lampsOn = this.timeOfDay !== 'dia';
+    for (const l of this.lampLights) l.visible = lampsOn;
+
+    // Mapa d'entorn generat des del cel: dona reflexos al terra mullat i als tolls
+    this.updateEnvironmentMap(preset.envIntensity);
+
+    this.puddlesGroup.visible = rainy;
+  }
+
+  private updateEnvironmentMap(intensity: number): void {
+    const scene = this.engine.scene;
+    if (this.envScene.children.length === 0) {
+      const skyClone = new THREE.Mesh(this.engine.sky.mesh.geometry, this.engine.sky.mesh.material);
+      this.envScene.add(skyClone);
+    }
+    const pmrem = new THREE.PMREMGenerator(this.engine.renderer);
+    const target = pmrem.fromScene(this.envScene, 0.02, 0.1, 5000);
+    pmrem.dispose();
+    this.envMapTarget?.dispose();
+    this.envMapTarget = target;
+    scene.environment = target.texture;
+    scene.environmentIntensity = intensity;
   }
 
   private buildRainSystem(): void {
-    const positions = new Float32Array(RAIN_DROP_COUNT * 3);
+    // Cada gota és un traç curt (2 vèrtexs): es llegeix com a pluja real a la càmera
+    const positions = new Float32Array(RAIN_DROP_COUNT * 6);
     for (let i = 0; i < RAIN_DROP_COUNT; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 60;
-      positions[i * 3 + 1] = Math.random() * 30;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 60;
+      this.rainOffsets[i * 3] = (Math.random() - 0.5) * RAIN_AREA;
+      this.rainOffsets[i * 3 + 1] = Math.random() * 24;
+      this.rainOffsets[i * 3 + 2] = (Math.random() - 0.5) * RAIN_AREA;
     }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
-    const mat = new THREE.PointsMaterial({
-      color: 0xcbd5e1,
-      size: 0.18,
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xb8c4e0,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.45,
+      depthWrite: false,
     });
 
-    this.rainPoints = new THREE.Points(geo, mat);
-    this.rainPoints.name = 'Calella_Rain_Particles';
-    this.rainPoints.visible = false;
-    this.engine.scene.add(this.rainPoints);
+    this.rainLines = new THREE.LineSegments(geo, mat);
+    this.rainLines.name = 'Calella_Rain_Streaks';
+    this.rainLines.frustumCulled = false;
+    this.rainLines.visible = false;
+    this.engine.scene.add(this.rainLines);
+  }
+
+  private buildStreetLamps(): void {
+    const group = new THREE.Group();
+    group.name = 'Calella_Street_Lamps';
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x23211f, roughness: 0.6, metalness: 0.4 });
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: 0xffe2b0,
+      emissive: 0xffb45e,
+      emissiveIntensity: 0,
+    });
+    registerNightEmissive(bulbMat, { day: 0, dusk: 3, night: 5 });
+
+    const poleGeo = new THREE.CylinderGeometry(0.09, 0.14, 4.2, 6);
+    poleGeo.translate(0, 2.1, 0);
+    const headGeo = new THREE.CylinderGeometry(0.32, 0.18, 0.55, 6);
+    const poles = new THREE.InstancedMesh(poleGeo, poleMat, STREET_LAMPS.length);
+    const heads = new THREE.InstancedMesh(headGeo, bulbMat, STREET_LAMPS.length);
+    const m = new THREE.Matrix4();
+
+    STREET_LAMPS.forEach(([lat, lon], i) => {
+      const p = this.loader.latLonToLocal(lat, lon, 0);
+      this.lampPositions.push(new THREE.Vector3(p.x, 4.4, p.z));
+      m.makeTranslation(p.x, 0, p.z);
+      poles.setMatrixAt(i, m);
+      m.makeTranslation(p.x, 4.45, p.z);
+      heads.setMatrixAt(i, m);
+    });
+    poles.castShadow = true;
+    group.add(poles, heads);
+
+    for (let i = 0; i < LAMP_LIGHT_POOL; i++) {
+      const light = new THREE.PointLight(0xffa857, 90, 30, 2);
+      light.visible = false;
+      group.add(light);
+      this.lampLights.push(light);
+    }
+    this.engine.scene.add(group);
+  }
+
+  /** Col·loca el pool de llums puntuals als fanals més propers al jugador. */
+  private assignLampLights(playerPos: THREE.Vector3): void {
+    if (this.lampLights.length === 0) return;
+    const sorted = this.lampPositions
+      .map((p) => ({ p, d: p.distanceToSquared(playerPos) }))
+      .sort((a, b) => a.d - b.d);
+    this.lampLights.forEach((light, i) => {
+      const slot = sorted[i];
+      if (slot) light.position.set(slot.p.x, slot.p.y - 0.35, slot.p.z);
+    });
+  }
+
+  /** Alinea les crestes d'escuma amb la línia de costa real (SO-NE). */
+  alignSeaToCoast(coast: CoastFrame): void {
+    this.seaWavesGroup.position.copy(coast.anchor);
+    this.seaWavesGroup.rotation.y = coast.yaw;
+    this.coastAligned = true;
+  }
+
+  /** Ajusta l'alçada del feix del far a la llanterna del model. */
+  setLighthouseHeight(y: number): void {
+    if (this.lighthouseBeamPivot) this.lighthouseBeamPivot.position.y = y;
   }
 
   private buildPuddles(): void {
@@ -408,7 +620,7 @@ export class EnvironmentController {
       opacity: 0.65,
     });
     for (let i = 0; i < 6; i++) {
-      const crest = new THREE.Mesh(new THREE.BoxGeometry(1800, 0.4, 3.2), foamMat);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(3000, 0.2, 1.4), foamMat);
       crest.position.set(0, 0.25, 260 + i * 45);
       this.seaWavesGroup.add(crest);
     }

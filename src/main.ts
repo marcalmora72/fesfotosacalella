@@ -1,4 +1,4 @@
-import { TouchControls, isTouchDevice } from './TouchControls';
+import { LowPolyWorld } from './style/LowPolyWorld';
 import * as THREE from 'three';
 import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
@@ -128,38 +128,6 @@ function renderGuideSvg(guide: CompositionGuide, color: string): string {
   return '';
 }
 
-function createPlaceholderWorld(scene: THREE.Scene, loader: CalellaLoader): void {
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(3600, 3000),
-    new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.92 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(3600, 1200),
-    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.1 })
-  );
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, -0.1, 850);
-  scene.add(sea);
-
-  const boxGeo = new THREE.BoxGeometry(16, 14, 16);
-  for (const loc of loader.getLocations()) {
-    const pos = loader.latLonToLocal(loc.lat, loc.lon, loc.elevationM);
-    const mat = new THREE.MeshStandardMaterial({
-      color: loc.isHQ ? 0xd97706 : loc.isHeroAsset ? 0x94a3b8 : 0x64748b,
-      roughness: 0.75,
-    });
-    const building = new THREE.Mesh(boxGeo, mat);
-    building.position.set(pos.x, pos.y + 7, pos.z);
-    building.castShadow = true;
-    building.receiveShadow = true;
-    scene.add(building);
-  }
-}
-
 async function bootstrap(): Promise<void> {
   const appContainer = document.getElementById('app');
   if (!appContainer) {
@@ -173,11 +141,12 @@ async function bootstrap(): Promise<void> {
   const loader = new CalellaLoader(engine.scene);
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
 
+  let lowPolyWorld: LowPolyWorld | null = null;
   try {
     await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
   } catch {
-    console.warn('calella_base.glb no trobat; carregant entorn provisional de proves.');
-    createPlaceholderWorld(engine.scene, loader);
+    console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.');
+    lowPolyWorld = new LowPolyWorld(engine.scene, loader);
   }
   if (loader.hasCityMesh()) {
     try {
@@ -205,6 +174,13 @@ async function bootstrap(): Promise<void> {
   }
 
   const environment = new EnvironmentController(engine, loader);
+  if (lowPolyWorld) {
+    const world = lowPolyWorld;
+    player.setGroundSampler((x, z) => world.heightAt(x, z));
+    environment.alignSeaToCoast(world.coast);
+    const far = loader.latLonToLocal(41.60807, 2.64642, 0);
+    environment.setLighthouseHeight(world.heightAt(far.x, far.z) + 13.3);
+  }
   const livingEvents = new LivingWorldEvents(engine.scene, loader);
   const multiplayerBots = new MultiplayerBotsSystem(engine.scene, loader);
   const carrilet = new CarriletSystem(engine.scene, loader);
@@ -1463,7 +1439,8 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  engine.onUpdate((deltaSec) => {
+  engine.onUpdate((deltaSec, elapsedSec) => {
+    lowPolyWorld?.update(elapsedSec);
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused);
     environment.update(deltaSec, player.position, paused);
@@ -1479,6 +1456,11 @@ async function bootstrap(): Promise<void> {
 
   syncUi();
   engine.start();
+
+  // Accés de depuració només en mode desenvolupament (captures de prova)
+  if (import.meta.env.DEV) {
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader };
+  }
 }
 
 bootstrap().catch((err) => console.error('Error iniciant Fotofilm Calella 3D:', err));
