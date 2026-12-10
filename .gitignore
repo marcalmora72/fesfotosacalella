@@ -3,3 +3,8 @@ dist/
 .DS_Store
 *.log
 blender/export/
+
+# Claus locals (Supabase, etc.)
+.env
+.env.*
+!.env.example
