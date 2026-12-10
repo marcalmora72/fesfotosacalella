@@ -201,11 +201,19 @@ export class LivingWorldEvents {
       2.6562,
       0.5,
       (g) => {
+        // Xarxa de vòlei: banda semitransparent entre dos pals (abans era una caixa en
+        // filferro, que en alguns renderitzadors enfosquia tota la pantalla en mirar cap al mar)
         const net = new THREE.Mesh(
-          new THREE.BoxGeometry(8, 2.2, 0.12),
-          new THREE.MeshStandardMaterial({ color: 0xf8fafc, wireframe: true })
+          new THREE.PlaneGeometry(8, 1, 1, 1),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
         );
-        net.position.set(0, 1.2, 0);
+        net.position.set(0, 1.9, 0);
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+        for (const x of [-4.1, 4.1]) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 6), poleMat);
+          pole.position.set(x, 1.25, 0);
+          g.add(pole);
+        }
         const ball = new THREE.Mesh(
           new THREE.SphereGeometry(0.25, 10, 10),
           new THREE.MeshStandardMaterial({ color: 0xfacc15 })
@@ -336,7 +344,8 @@ export class LivingWorldEvents {
           new THREE.PlaneGeometry(7.5, 3.5),
           new THREE.MeshStandardMaterial({
             color: 0xd97706,
-            wireframe: true,
+            transparent: true,
+            opacity: 0.6,
             side: THREE.DoubleSide,
           })
         );
