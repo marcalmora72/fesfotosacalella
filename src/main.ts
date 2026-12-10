@@ -843,6 +843,12 @@ async function bootstrap(): Promise<void> {
               .join(' ');
 
         const coordText = `${entry.geoCoord.lat.toFixed(5)}, ${entry.geoCoord.lon.toFixed(5)}`;
+        const subjectLine = entry.subjectGeoCoord
+          ? `<br/>🎯 Motiu: ${entry.subjectGeoCoord.lat.toFixed(5)}, ${entry.subjectGeoCoord.lon.toFixed(5)}`
+          : '';
+        const subjectLink = entry.subjectOsmUrl
+          ? `<a href="${entry.subjectOsmUrl}" target="_blank" rel="noopener noreferrer" style="color:#fbbf24;font-size:12px;text-decoration:none;border:1px solid rgba(251,191,36,0.45);border-radius:6px;padding:3px 7px;">🎯 Motiu a OSM</a>`
+          : '';
         const subjectsTag =
           entry.livingSubjects && entry.livingSubjects.length > 0
             ? `<div style="margin-bottom:4px;color:#6ee7b7;font-size:11px;">${entry.livingSubjects.map((s) => LIVING_LABELS[s]).join(' · ')}</div>`
@@ -860,12 +866,13 @@ async function bootstrap(): Promise<void> {
               ${entry.authorAlias} · ${entry.lens} · ${entry.shutterLabel} · ${entry.apertureLabel} · ISO ${entry.iso}
             </small>
             <small style="color:#7dd3fc;display:block;margin-bottom:6px;">
-              📍 GPS: ${coordText}
+              📍 Presa des de: ${coordText}${subjectLine}
             </small>
             <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
               <a href="${entry.osmUrl}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;font-size:12px;text-decoration:none;border:1px solid rgba(56,189,248,0.45);border-radius:6px;padding:3px 7px;">
-                🗺️ Obrir a OpenStreetMap
+                🗺️ ${entry.subjectOsmUrl ? 'Des d’on a OSM' : 'Obrir a OpenStreetMap'}
               </a>
+              ${subjectLink}
               <button data-focus-osm="${entry.id}" style="font-size:12px;padding:3px 7px;">
                 📍 Veure al Mapa
               </button>
@@ -936,12 +943,14 @@ async function bootstrap(): Promise<void> {
         <div style="margin-top:8px;padding:8px;background:rgba(255,255,255,0.08);border-radius:10px;">
           <img src="${selectedEntry.dataUrl}" alt="${selectedEntry.locationName}" style="width:100%;height:110px;object-fit:cover;border-radius:6px;margin-bottom:6px;" />
           <strong>${selectedEntry.locationName}</strong><br/>
-          <small style="color:#7dd3fc;">GPS: ${selectedEntry.geoCoord.lat.toFixed(5)}, ${selectedEntry.geoCoord.lon.toFixed(5)}</small><br/>
+          <small style="color:#7dd3fc;">📍 Presa des de: ${selectedEntry.geoCoord.lat.toFixed(5)}, ${selectedEntry.geoCoord.lon.toFixed(5)}</small><br/>
+          ${selectedEntry.subjectGeoCoord ? `<small style="color:#fbbf24;">🎯 Motiu: ${selectedEntry.subjectGeoCoord.lat.toFixed(5)}, ${selectedEntry.subjectGeoCoord.lon.toFixed(5)}</small><br/>` : ''}
           <small style="color:#cbd5e1;">${selectedEntry.authorAlias} · ${selectedEntry.lens} · ${selectedEntry.shutterLabel}</small>
           <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
             <a href="${selectedEntry.osmUrl}" target="_blank" rel="noopener noreferrer" style="color:#f8fafc;background:#0284c7;font-size:12px;text-decoration:none;border-radius:6px;padding:5px 8px;">
-              🗺️ Veure a OpenStreetMap
+              🗺️ ${selectedEntry.subjectOsmUrl ? 'Des d’on a OSM' : 'Veure a OpenStreetMap'}
             </a>
+            ${selectedEntry.subjectOsmUrl ? `<a href="${selectedEntry.subjectOsmUrl}" target="_blank" rel="noopener noreferrer" style="color:#0f172a;background:#fbbf24;font-size:12px;text-decoration:none;border-radius:6px;padding:5px 8px;">🎯 Motiu a OSM</a>` : ''}
             <button id="btn-map-carrilet" style="font-size:12px;padding:5px 8px;">
               🚌 Parada Carrilet: ${carrilet.getNearestStopToLatLon(selectedEntry.geoCoord.lat, selectedEntry.geoCoord.lon).stop.name}
             </button>
@@ -969,7 +978,12 @@ async function bootstrap(): Promise<void> {
     `;
   };
 
-  const allPhotosForPins = () => communityGallery.getAllEntries();
+  // Inclou també les fotos pendents d'entregar: abans no hi eren i el seu punt
+  // quedava col·locat amb percentatges de tot el mapa, en un lloc equivocat.
+  const allPhotosForPins = () => [
+    ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
+    ...communityGallery.getAllEntries(),
+  ];
 
   const renderMobileWebPanel = () => {
     const tabs = `

@@ -191,8 +191,14 @@ export interface PhotoMetadata {
   timestamp: number;
   locationId: string | null;
   locationName: string;
+  /** Posició real WGS84 des d'on s'ha fet la foto (com el GPS de l'EXIF). */
   geoCoord: GeoCoord;
+  /** Enllaç d'OpenStreetMap a la posició des d'on s'ha fet la foto. */
   osmUrl: string;
+  /** Posició real WGS84 del motiu fotografiat (monument apuntat o punt on mira el visor). */
+  subjectGeoCoord?: GeoCoord;
+  /** Enllaç d'OpenStreetMap al motiu fotografiat. */
+  subjectOsmUrl?: string;
   cameraPosition: LocalPosition;
   cameraRotationY: number;
   cameraTier: CameraTierId;
