@@ -105,7 +105,7 @@ export class LowPolyWorld {
   // ---------------------------------------------------------------------------
 
   private buildGround(): void {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x9a8b7a, roughness: 0.92 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.65 });
     registerWetSurface(mat);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(3600, 3000), mat);
     ground.name = 'Calella_Ground';
@@ -120,9 +120,9 @@ export class LowPolyWorld {
     // Desplaça perquè la vora nord coincideixi amb la línia de costa
     geo.translate(0, 0, 900);
     const mat = new THREE.MeshStandardMaterial({
-      color: 0x2fb1b4,
-      roughness: 0.32,
-      metalness: 0.05,
+      color: 0x0e7490,
+      roughness: 0.15,
+      metalness: 0.18,
       flatShading: true,
     });
     mat.onBeforeCompile = (shader) => {
@@ -211,7 +211,7 @@ export class LowPolyWorld {
     g.name = 'Far_de_Calella_LowPoly';
     g.position.set(far.x, base, far.z);
 
-    const white = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.7 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.75 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x3d3a40, roughness: 0.6 });
 
     const house = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 10), white);
@@ -240,7 +240,7 @@ export class LowPolyWorld {
   }
 
   private buildTorretes(t: { x: number; z: number }): void {
-    const stone = new THREE.MeshStandardMaterial({ color: 0xb59a78, roughness: 0.95 });
+    const stone = new THREE.MeshStandardMaterial({ color: 0xc9a472, roughness: 0.85 });
     for (const off of [-14, 14]) {
       const x = t.x + off;
       const z = t.z + off * 0.3;
@@ -278,11 +278,11 @@ export class LowPolyWorld {
 
   private buildTown(): void {
     const rnd = mulberry32(1931);
-    const wallColors = [0xead9b8, 0xe2b77f, 0xd99b84, 0xf2ebdf, 0xcdb48d, 0xe8c9a0];
+    const wallColors = [0xefe5d1, 0xc9a472, 0xe8d6b4, 0xf4f1ea, 0xdcc196, 0xefe5d1];
     const wallMats = wallColors.map((c) => this.makeFacadeMaterial(c));
-    const heroMat = this.makeFacadeMaterial(0xe9dcc2);
-    const hqMat = this.makeFacadeMaterial(0xd9894a);
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0xb4583c, roughness: 0.85 });
+    const heroMat = this.makeFacadeMaterial(0xc9a472, 0.85);
+    const hqMat = this.makeFacadeMaterial(0xefe5d1);
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xb85a3a, roughness: 0.78 });
     const box = new THREE.BoxGeometry(1, 1, 1);
     const roof = new THREE.ConeGeometry(0.75, 1, 4);
     roof.rotateY(Math.PI / 4);
@@ -339,15 +339,15 @@ export class LowPolyWorld {
   }
 
   /** Façana plana amb finestres emissives que s'encenen al capvespre i de nit. */
-  private makeFacadeMaterial(color: number): THREE.MeshStandardMaterial {
+  private makeFacadeMaterial(color: number, roughness = 0.82): THREE.MeshStandardMaterial {
     const mat = new THREE.MeshStandardMaterial({
       color,
-      roughness: 0.85,
-      emissive: 0xffc070,
+      roughness,
+      emissive: 0xfdba74,
       emissiveIntensity: 0,
       emissiveMap: LowPolyWorld.windowTexture(),
     });
-    registerNightEmissive(mat, { day: 0, dusk: 0.25, night: 0.55 });
+    registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.5 });
     return mat;
   }
 
@@ -381,7 +381,7 @@ export class LowPolyWorld {
     trunkGeo.translate(0, 2, 0);
     const crownGeo = new THREE.IcosahedronGeometry(3.6, 0);
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7a5c44, roughness: 0.9 });
-    const crownMat = new THREE.MeshStandardMaterial({ color: 0x6d9447, roughness: 0.9 });
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
 
     const spots: THREE.Vector3[] = [];
     // Plàtans del Passeig Manuel Puigvert, en paral·lel a la costa
@@ -416,7 +416,7 @@ export class LowPolyWorld {
       q.setFromEuler(new THREE.Euler(rnd(), rnd() * 6, rnd()));
       m.compose(new THREE.Vector3(p.x, y + 5.5 * k, p.z), q, s.set(k * 1.1, k * 0.9, k * 1.1));
       crowns.setMatrixAt(i, m);
-      crowns.setColorAt(i, c.setHex(0x6d9447).offsetHSL((rnd() - 0.5) * 0.04, 0, (rnd() - 0.5) * 0.1));
+      crowns.setColorAt(i, c.setHex(rnd() > 0.5 ? 0x4a7c44 : 0x2d5a36).offsetHSL((rnd() - 0.5) * 0.03, 0, (rnd() - 0.5) * 0.05));
       q.identity();
     });
     for (const im of [trunks, crowns]) {

@@ -83,7 +83,7 @@ const LIGHT_PRESETS: Record<TimeOfDay, LightPreset> = {
     sunGlow: 0.5,
     sunHex: 0xfff0d8,
     sunIntensity: 2.6,
-    ambientSkyHex: 0xcfe0f5,
+    ambientSkyHex: 0x4a78a8,
     ambientGroundHex: 0x8a6f55,
     ambientIntensity: 0.9,
     envIntensity: 0.35,
@@ -103,13 +103,13 @@ const LIGHT_PRESETS: Record<TimeOfDay, LightPreset> = {
   capvespre: {
     sky: { top: 0x7466b0, horizon: 0xf6a865, bottom: 0x8a6a80, sunGlow: 0xffc27a },
     sunGlow: 1.0,
-    sunHex: 0xffa45a,
+    sunHex: 0xfb923c,
     sunIntensity: 2.9,
-    ambientSkyHex: 0xb39ad8,
+    ambientSkyHex: 0xfdba74,
     ambientGroundHex: 0x7a5262,
     ambientIntensity: 0.8,
     envIntensity: 0.4,
-    sunPos: [-320, 70, 220],
+    sunPos: [-320, 126, 220], // elevació ~18° (guia: 14°–22°)
     baseFog: 0.0007,
     grade: {
       bloomStrength: 0.35,
@@ -533,7 +533,7 @@ export class EnvironmentController {
       emissive: 0xffb45e,
       emissiveIntensity: 0,
     });
-    registerNightEmissive(bulbMat, { day: 0, dusk: 3, night: 5 });
+    registerNightEmissive(bulbMat, { day: 0, dusk: 2.5, night: 4 });
 
     const poleGeo = new THREE.CylinderGeometry(0.09, 0.14, 4.2, 6);
     poleGeo.translate(0, 2.1, 0);
