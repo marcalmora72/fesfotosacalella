@@ -27,6 +27,7 @@ import {
 import { FotofilmOffice } from './FotofilmOffice';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
 import { CharacterSheet } from './ui/CharacterSheet';
+import { TouchControls, isTouchDevice } from './TouchControls';
 import { AlbumView } from './AlbumView';
 import {
   CustomizationManager,
@@ -277,8 +278,7 @@ async function bootstrap(): Promise<void> {
   const toggleCustomBtn = document.createElement('button');
   toggleCustomBtn.textContent = '🧑‍🎨 Personatge (K)';
   toggleCustomBtn.title = 'Full del personatge: aparença i càmeres';
-  toggleCustomBtn.style.cssText = 'position:fixed;top:58px;left:12px;z-index:25;';
-  document.body.appendChild(toggleCustomBtn);
+  toolbar.appendChild(toggleCustomBtn);
 
   const toggleNotebookBtn = document.createElement('button');
   toggleNotebookBtn.textContent = '📔 Quadern de Tasques (Q)';

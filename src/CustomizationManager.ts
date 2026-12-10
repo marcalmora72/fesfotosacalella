@@ -13,17 +13,17 @@ import type {
   PlayerProfile,
 } from './types';
 
-// Valors per defecte inspirats en el fotògraf de la portada:
-// armilla caqui, motxilla oliva i cabell castany.
+// Valors per defecte segons la guia d'estil oficial (full_personatge_protagonista):
+// jaqueta blau marí #1e3a5f, pantalons pissarra #1e293b i motxilla fotogràfica.
 export const DEFAULT_CHARACTER_CUSTOMIZATION: CharacterCustomization = {
   photographerName: 'Fotògraf/a',
   skinTone: '#f1c27d',
   hairStyle: 'curt',
   hairColor: '#5a3a22',
-  topStyle: 'armilla',
-  jacketColor: '#8a7a55',
-  shirtColor: '#3b4a5a',
-  pantsColor: '#44403c',
+  topStyle: 'jaqueta',
+  jacketColor: '#1e3a5f',
+  shirtColor: '#e7e5e4',
+  pantsColor: '#1e293b',
   hat: 'cap',
   glasses: 'cap',
   hasBackpack: true,
@@ -72,15 +72,15 @@ export const HAT_STYLES: CosmeticOption<HatStyle>[] = [
 ];
 
 export const TOP_STYLES: CosmeticOption<TopStyle>[] = [
-  { id: 'armilla', label: 'Armilla de fotògraf', costTickets: 0, description: 'Butxaques per a targetes i filtres.' },
   { id: 'jaqueta', label: 'Jaqueta', costTickets: 0 },
+  { id: 'armilla', label: 'Armilla de fotògraf', costTickets: 0, description: 'Butxaques per a targetes i filtres.' },
   { id: 'dessuadora', label: 'Dessuadora', costTickets: 10, description: 'Per a les matinades de llevant.' },
 ];
 
 /** Paletes càlides (estil low-poly de la portada) per als selectors de color. */
 export const CLOTHING_PALETTE: string[] = [
   '#8a7a55', '#6b5a3e', '#a16207', '#7c2d12', '#b45309', '#9a3412',
-  '#3f6212', '#365314', '#1e3a5f', '#0e7490', '#3b4a5a', '#44403c',
+  '#3f6212', '#365314', '#1e3a5f', '#1e293b', '#0e7490', '#3b4a5a', '#44403c',
   '#1c1917', '#e7e5e4', '#fde68a', '#be123c',
 ];
 
