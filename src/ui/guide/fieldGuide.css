@@ -1,0 +1,68 @@
+/* Quadern del fotògraf: paper de quadern de camp, tinta sèpia (to del Catàleg Imprès) */
+#ffc-guide {
+  --fg-paper: #f4ead3;
+  --fg-paper-dark: #e7d8b6;
+  --fg-ink: #2b1d10;
+  --fg-ink-soft: #5b4632;
+  --fg-rule: rgba(59, 42, 26, 0.22);
+  --fg-accent: #b85a3a;
+  position: fixed; inset: 0; z-index: 62; display: none; align-items: center; justify-content: center;
+  background: rgba(20, 14, 10, 0.5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  font-family: var(--hud-font, system-ui, sans-serif);
+}
+#ffc-guide.is-open { display: flex; }
+#ffc-guide .fg-book {
+  width: min(980px, 94vw); height: min(680px, 90vh); display: flex; flex-direction: column;
+  background: var(--fg-paper); color: var(--fg-ink); border-radius: 6px 14px 14px 6px;
+  border-left: 14px solid #5b3a24; box-shadow: 0 24px 60px rgba(10, 6, 3, 0.55), inset 0 0 60px rgba(120, 90, 50, 0.18);
+  padding: 18px 22px 12px; position: relative;
+}
+#ffc-guide .fg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+#ffc-guide .fg-kicker { margin: 0; font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-ink-soft); }
+#ffc-guide .fg-title { margin: 2px 0 0; font: 700 26px Georgia, 'Iowan Old Style', 'Times New Roman', serif; }
+#ffc-guide .fg-close { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--fg-rule); background: transparent; color: var(--fg-ink); font-size: 16px; cursor: pointer; }
+#ffc-guide .fg-close:hover { background: var(--fg-paper-dark); }
+#ffc-guide .fg-note { margin: 8px 0 10px; padding: 8px 12px; font: italic 14.5px Georgia, serif; color: var(--fg-ink-soft);
+  background: rgba(252, 211, 77, 0.22); border-left: 3px solid #d4a017; border-radius: 3px; }
+#ffc-guide .fg-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px 1fr; gap: 18px; }
+#ffc-guide .fg-index { margin: 0; padding: 0 6px 0 0; list-style: none; overflow-y: auto; border-right: 1px dashed var(--fg-rule); }
+#ffc-guide .fg-index-head { margin: 12px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-accent); }
+#ffc-guide .fg-index-item { width: 100%; display: flex; align-items: baseline; gap: 6px; padding: 5px 6px; border: 0; border-radius: 4px; background: transparent;
+  color: var(--fg-ink); font: 14px Georgia, serif; text-align: left; cursor: pointer; }
+#ffc-guide .fg-index-item:hover { background: var(--fg-paper-dark); }
+#ffc-guide .fg-index-item.is-on { background: #5b3a24; color: #fdf6e3; }
+#ffc-guide .fg-index-name { flex: 1; min-width: 0; }
+#ffc-guide .fg-index-dist { flex: none; font: 600 11px var(--hud-font, system-ui, sans-serif); opacity: 0.7; font-variant-numeric: tabular-nums; }
+#ffc-guide .fg-tick { color: #3f6212; font-weight: 700; }
+#ffc-guide .fg-index-item.is-on .fg-tick { color: #bef264; }
+#ffc-guide .fg-page { overflow-y: auto; padding: 0 8px 12px 0; font: 15.5px/1.5 Georgia, "Iowan Old Style", serif; }
+#ffc-guide .fg-page h3 { margin: 2px 0 4px; font-size: 22px; line-height: 1.25; }
+#ffc-guide .fg-page h4 { margin: 14px 0 4px; font: 700 12px var(--hud-font, system-ui, sans-serif); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-accent); }
+#ffc-guide .fg-page ol, #ffc-guide .fg-page ul { margin: 0; padding-left: 22px; }
+#ffc-guide .fg-page li { margin: 2px 0; }
+#ffc-guide .fg-meta { margin: 0 0 2px; font-size: 13.5px; color: var(--fg-ink-soft); }
+#ffc-guide .fg-stars { letter-spacing: 2px; color: var(--fg-accent); }
+#ffc-guide .fg-aside { margin: 8px 0 0; font-size: 14px; color: var(--fg-ink-soft); }
+#ffc-guide .fg-key { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--fg-ink-soft); border-bottom-width: 2px; font: 700 11px var(--hud-font, system-ui, sans-serif); }
+#ffc-guide .fg-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+#ffc-guide .fg-tags span { padding: 2px 9px; border: 1px solid var(--fg-rule); border-radius: 999px; font: 12.5px var(--hud-font, system-ui, sans-serif); background: rgba(255, 255, 255, 0.35); }
+#ffc-guide .fg-margin { margin: 14px 0 10px; font-style: italic; color: var(--fg-ink-soft); transform: rotate(-0.6deg); }
+#ffc-guide .fg-mark { padding: 9px 16px; border-radius: 8px; border: 0; background: var(--fg-accent); color: #fff7ed; font: 700 14px var(--hud-font, system-ui, sans-serif); cursor: pointer; }
+#ffc-guide .fg-mark:hover { filter: brightness(1.1); }
+#ffc-guide .fg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--fg-rule);
+  font-size: 11.5px; color: var(--fg-ink-soft); }
+#ffc-guide .fg-link { border: 0; background: transparent; color: var(--fg-accent); font: 700 12.5px var(--hud-font, system-ui, sans-serif); cursor: pointer; white-space: nowrap; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  #ffc-guide .fg-book { width: 100vw; height: 100vh; border-radius: 0; border-left-width: 8px; padding: 10px 12px 8px; }
+  #ffc-guide .fg-title { font-size: 20px; }
+  #ffc-guide .fg-note { font-size: 13px; margin: 6px 0; }
+  #ffc-guide .fg-body { grid-template-columns: 190px 1fr; gap: 10px; }
+  #ffc-guide .fg-index-item { font-size: 13px; padding: 4px; }
+  #ffc-guide .fg-page { font-size: 14px; }
+  #ffc-guide .fg-foot span { display: none; }
+}
+@media (max-width: 520px) {
+  #ffc-guide .fg-body { grid-template-columns: 1fr; grid-template-rows: 30% 1fr; }
+  #ffc-guide .fg-index { border-right: 0; border-bottom: 1px dashed var(--fg-rule); }
+}

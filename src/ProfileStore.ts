@@ -44,11 +44,20 @@ export interface EquippedGear {
   lens: LensId;
 }
 
+/** Estat del tutorial inicial (partida nova). Si no n'hi ha, el tutorial no s'ha començat mai. */
+export interface TutorialProgress {
+  status: 'active' | 'done' | 'skipped';
+  /** Índex del pas en curs (només té sentit amb `status: 'active'`). */
+  step: number;
+}
+
 interface SaveFileV1 {
   version: 1;
   savedAt: number;
   profile: PlayerProfile;
   equipped?: EquippedGear;
+  /** Camp opcional afegit sense pujar de versió: els desats antics simplement no el tenen. */
+  tutorial?: TutorialProgress;
 }
 
 export interface ProfileChangeEvent {
@@ -121,16 +130,16 @@ function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
 }
 
 /** Converteix qualsevol versió antiga del fitxer desat al format actual (o null si no és llegible). */
-function migrate(raw: unknown): { profile: unknown; equipped?: unknown } | null {
+function migrate(raw: unknown): { profile: unknown; equipped?: unknown; tutorial?: unknown } | null {
   if (!isRecord(raw)) return null;
   const version = typeof raw.version === 'number' ? raw.version : 0;
   if (version > PROFILE_SAVE_VERSION) {
     // Desat per una versió més nova del joc: llegim el que entenem sense esborrar res.
-    return { profile: raw.profile, equipped: raw.equipped };
+    return { profile: raw.profile, equipped: raw.equipped, tutorial: raw.tutorial };
   }
   switch (version) {
     case 1:
-      return { profile: raw.profile, equipped: raw.equipped };
+      return { profile: raw.profile, equipped: raw.equipped, tutorial: raw.tutorial };
     default:
       // Versió 0 (hipotètica): el perfil sense embolcall.
       return { profile: raw };
@@ -145,11 +154,19 @@ function sanitizeEquipped(raw: unknown, profile: PlayerProfile): EquippedGear | 
   return { camera, lens };
 }
 
+function sanitizeTutorial(raw: unknown): TutorialProgress | null {
+  if (!isRecord(raw)) return null;
+  const status = raw.status;
+  if (status !== 'active' && status !== 'done' && status !== 'skipped') return null;
+  return { status, step: pickNonNegativeInt(raw.step, 0) };
+}
+
 export class ProfileStore {
   /** Perfil viu: sempre el mateix objecte, es pot passar per referència als altres mòduls. */
   readonly profile: PlayerProfile;
   private readonly defaults: PlayerProfile;
   private equipped: EquippedGear | null;
+  private tutorial: TutorialProgress | null = null;
   private lastSnapshot = '';
   private lastTickets: number;
   private readonly listeners = new Set<ChangeListener>();
@@ -168,6 +185,7 @@ export class ProfileStore {
   static load(defaults: PlayerProfile): ProfileStore {
     let profile = structuredClone(defaults);
     let equipped: EquippedGear | null = null;
+    let tutorial: TutorialProgress | null = null;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -175,12 +193,14 @@ export class ProfileStore {
         if (migrated) {
           profile = sanitizeProfile(migrated.profile, defaults);
           equipped = sanitizeEquipped(migrated.equipped, profile);
+          tutorial = sanitizeTutorial(migrated.tutorial);
         }
       }
     } catch (err) {
       console.warn('[ProfileStore] No s’ha pogut llegir el perfil desat; es comença de nou.', err);
     }
     const store = new ProfileStore(defaults, profile, equipped);
+    store.tutorial = tutorial;
     store.lastSnapshot = store.serialize();
     return store;
   }
@@ -235,6 +255,17 @@ export class ProfileStore {
     return this.equipped ? { ...this.equipped } : null;
   }
 
+  /** Estat del tutorial inicial, o null si encara no s'ha començat mai. */
+  getTutorial(): TutorialProgress | null {
+    return this.tutorial ? { ...this.tutorial } : null;
+  }
+
+  /** Desa l'estat del tutorial (pas en curs, acabat o saltat). */
+  setTutorial(progress: TutorialProgress): void {
+    this.tutorial = { ...progress };
+    this.commit();
+  }
+
   /** Desa si el perfil ha canviat des de l'últim desat i avisa els oients. Segur de cridar sovint. */
   commit(): boolean {
     const snapshot = this.serialize();
@@ -262,6 +293,7 @@ export class ProfileStore {
     const fresh = structuredClone(this.defaults);
     Object.assign(this.profile, fresh);
     this.equipped = null;
+    this.tutorial = null;
     this.commit();
   }
 
@@ -271,6 +303,7 @@ export class ProfileStore {
       savedAt: 0, // fora de la comparació; s'omple en desar
       profile: this.profile,
       ...(this.equipped ? { equipped: this.equipped } : {}),
+      ...(this.tutorial ? { tutorial: this.tutorial } : {}),
     };
     return JSON.stringify(file);
   }
