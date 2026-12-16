@@ -21,6 +21,9 @@ PREFIX = re.compile(r"^(Mercat_|Esglesia_|Ajuntament|Fabrica_|Far_|Torreta|Heroi
 GROUP = lambda n: re.match(r"^(Heroi_[A-Za-z]+|Mercat|Esglesia|Ajuntament_Vell|Ajuntament|Fabrica|Far|Torreta\d)", n).group(1)
 EARTH_R = 6371000.0
 SINK = 0.4    # m que s'enfonsa la base per no deixar buits als pendents
+# marge (m) de la planta que amaga edificis genèrics; el mercat en necessita més perquè el bloc del
+# cadastre davant del frontó de llevant no coincideix amb la planta d'OSM
+HIDE_BUFFER = {"Mercat": 4.0}
 
 def main():
     ap = argparse.ArgumentParser()
@@ -66,7 +69,7 @@ def main():
             mat = getattr(m.visual, "material", None)
             if mat is not None: mat.name = f"Calella_Hero_{name}"
             out.add_geometry(m, node_name=f"Hero_{name}", geom_name=f"Hero_{name}")
-        hull = MultiPoint(allv[:, [0, 2]].tolist()).convex_hull.buffer(1.0, join_style=2).simplify(0.3)
+        hull = MultiPoint(allv[:, [0, 2]].tolist()).convex_hull.buffer(HIDE_BUFFER.get(grp, 1.0), join_style=2).simplify(0.3)
         footprints.append({"name": grp, "polygon": [[round(x, 2), round(z, 2)] for x, z in hull.exterior.coords[:-1]]})
         c = allv.mean(axis=0)
         print(f"{grp:16s} {len(meshes):2d} peces  centre ({c[0]:7.1f}, {c[2]:7.1f})  terra {gy + SINK:5.1f} m")
