@@ -255,24 +255,30 @@ def sant_agusti(ctx):
     return out
 
 def mas_salvador(ctx):
-    p1, _ = ctx.building_at(2.639987, 41.625771)
-    poly = p1.minimum_rotated_rectangle.buffer(0)
-    A, B, C, D = rect_axes(poly); L, W = np.linalg.norm(B - A), np.linalg.norm(D - A)
-    ctr = (A + C) / 2; t = (B - A) / L; n = (D - A) / W; L, W = max(L, 15.0), max(W, 12.0)   # la planta d'Overture és petita: mida de masia
-    A, B, C, D = [ctr + t * sx * L / 2 + n * sy * W / 2 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    poly = Polygon([A, B, C, D]); H, PK = 8.5, 11.5
+    """Mas Salvador de Capaspre (s. XVI, amb torre de defensa medieval). Posició: inventari de patrimoni de la Diputació (41.62544, 2.64378)."""
+    poly, _ = ctx.building_at(2.64378, 41.62544)
+    A, B, C, D = rect_axes(poly); H, PK = 8.5, 11.5
     side = side_tex("mas_lateral", STONE, H, 3.5, [(1.4, 2.6), (5.0, 6.4)], kind="rubble", frame=(214, 204, 184))
     out = body(poly, H, side, repeat=3.5)
-    # masia de tipus basilical simplificada: carener perpendicular a la façana (frontó al costat curt)
-    out.append(K.gable_roof(B, C, D, A, H, PK, TILE) if L < W else K.gable_roof(A, B, C, D, H, PK, TILE))
-    fa, fb = (A, B) if L < W else (B, C)
-    if not Polygon([A, B, C, D]).exterior.is_ccw: fa, fb = fb, fa
+    out.append(K.gable_roof(A, B, C, D, H, PK, TILE))               # carener al llarg; frontons als costats curts
+    fa, fb = (B, C) if Polygon([A, B, C, D]).exterior.is_ccw else (C, B)
     Lf = float(np.linalg.norm(fb - fa)); c = Canvas(Lf, PK, STONE, "rubble", 60)
     c.win(Lf / 2, 0, 2.6, 2.2, "arch", frame=(214, 204, 184), fill=DOOR)
     c.win(Lf / 2, 4.6, 6.4, 1.6, "gothic", frame=(214, 204, 184))                           # finestral gòtic (s. XVI)
     for cx in (Lf * .2, Lf * .8): c.win(cx, 1.4, 2.4, .8, "rect", frame=(214, 204, 184)); c.win(cx, 5.0, 6.4, 1.0, "rect", frame=(214, 204, 184))
     c.d.ellipse([c.X(Lf / 2 - .8), c.Y(9.8), c.X(Lf / 2 + .8), c.Y(8.6)], fill=(230, 224, 210))                    # rellotge de sol
     out.append(gable_face(fa, fb, 0, H, PK, c.save("mas_facana")))
+    # torre de defensa a la cantonada del darrere (D), una mica més alta que el carener
+    t = (B - A) / np.linalg.norm(B - A); n = (A - D) / np.linalg.norm(A - D); tw = 5.0
+    tp = Polygon([D, D + t * tw, D + t * tw + n * tw, D + n * tw])
+    ti = side_tex("mas_torre", STONE, 13.5, tw, [(2.0, 2.8), (6.5, 7.5), (10.5, 11.8)], kind="rubble", frame=(214, 204, 184))
+    out += [K.walls(list(tp.exterior.coords), 0, 13.5, img=ti, repeat=tw, v_span=13.5), K.cap(tp, 13.5, (120, 108, 90))]
+    for k in range(4):                                                                       # merlets
+        a_, b_ = np.array(tp.exterior.coords[k]), np.array(tp.exterior.coords[k + 1])
+        for s_ in (0.15, 0.55):
+            m0 = a_ + (b_ - a_) * s_; m1 = a_ + (b_ - a_) * (s_ + .25); ins = (np.array(tp.centroid.coords[0]) - m0); ins = ins / np.linalg.norm(ins) * .5
+            mp = Polygon([m0, m1, m1 + ins, m0 + ins]).buffer(0)
+            if mp.area > .05: out += [K.walls(list(mp.exterior.coords), 13.5, 14.3, color=STONE), K.cap(mp, 14.3, STONE)]
     return out, poly
 
 BUILD = {"Orfeo": orfeo, "Caseta": caseta, "CanSalvador": can_salvador, "Macaya": macaya, "Filipinos": filipinos,
