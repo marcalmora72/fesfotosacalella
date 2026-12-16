@@ -57,7 +57,7 @@ export class ExhibitionsManager {
   private buildFestimatgeGallery(): void {
     const fabrica = this.loader.getLocations().find((l) => l.id === 'fabrica_llobet_guri');
     const base = fabrica
-      ? this.loader.latLonToLocal(fabrica.lat, fabrica.lon, fabrica.elevationM)
+      ? this.loader.latLonToLocal(fabrica.interiorLat ?? fabrica.lat, fabrica.interiorLon ?? fabrica.lon, fabrica.elevationM)
       : { x: 253, y: 14, z: -430 };
 
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
