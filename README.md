@@ -104,7 +104,7 @@ npm run build:level                         # executa blender/build_calella_leve
 - **Dades**: `blender/data/calella_osm.osm` (OpenStreetMap) i `blender/data/buildings_mapa1..4.geojson` (edificis amb plantes de Garbí i el Far). Les alçades de referència surten de `public/data/locations.json`.
 - **Terreny** procedural en graella de 15 m: platja plana, pendent suau del nucli, turons terra endins i el Capaspre (Far a ~50 m i Les Torretes a ~72 m) amb penya-segat i roques facetades.
 - **Costa i mar**: línia de costa a partir de les platges d'OSM, mar turquesa facetat i escuma a la vora.
-- **Edificis**: footprints d'OSM/geojson (amb patis interiors) + farciment procedural d'illes al llarg dels carrers. Teulades a quatre aigües de teula o terrats amb ampit; façanes amb textura de finestres i persianes.
+- **Edificis**: footprints d'OSM/geojson (amb patis interiors) + farciment procedural d'illes al llarg dels carrers. Teulades a quatre aigües de teula o terrats amb ampit; façanes amb textures estilitzades per tipologia (nucli antic, modernista, noucentista, postguerra, bloc turístic, contemporani, industrial) segons l'any i l'ús del Catastro, planta baixa amb portes i botigues cap al carrer i finestres que s'encenen de nit: vegeu [docs/facanes.md](docs/facanes.md).
 - **Carrers** (asfalt, carrers de vianants i camins de terra), **via del tren R1** (balast, rails, travesses i portal del túnel), **Passeig Manuel Puigvert** (balustrada, fanals i plàtans), pins als parcs i turons.
 - **Edificis singulars**: Far de Calella, Les Torretes, campanar de Santa Maria, xemeneia de la Llobet-Guri, torres d'aigua del Mercat i de l'Escorxador i Caseta de treure barques.
 
@@ -125,7 +125,7 @@ El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerCont
 2. Desa'l, sense descomprimir, a `blender/data/catastro/` (substitueix l'anterior).
 3. `npm run build:level`.
 
-`blender/catastro_inspire.py` llegeix `buildingpart.gml` (plantes sobre rasant de cada volum) i `building.gml` (any de construcció i ús), converteix d'UTM 31N (EPSG:25831) a lat/lon sense dependències i substitueix els edificis d'OSM que hi coincideixen (n'hereta el nom, p. ex. l'església). Dins el municipi s'apaga el farciment procedural i el color de façana es tria per l'època real (nucli antic < 1890, modernisme/noucentisme < 1940, blocs ≥ 1960). Comprovació ràpida: `python blender/catastro_inspire.py`. Atribució: «© Dirección General del Catastro».
+`blender/catastro_inspire.py` llegeix `buildingpart.gml` (plantes sobre rasant de cada volum) i `building.gml` (any de construcció i ús), converteix d'UTM 31N (EPSG:25831) a lat/lon sense dependències i substitueix els edificis d'OSM que hi coincideixen (n'hereta el nom, p. ex. l'església). Dins el municipi s'apaga el farciment procedural i la façana es tria per l'època i l'ús reals ([docs/facanes.md](docs/facanes.md)). Comprovació ràpida: `python blender/catastro_inspire.py`. Atribució: «© Dirección General del Catastro».
 
 L'script antic `blender/build_city_glb.py` es manté per a qui vulgui importar capes manualment amb Blosm/BlenderGIS.
 

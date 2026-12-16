@@ -51,6 +51,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from catastro_inspire import load_catastro_parts  # noqa: E402
+import facade_atlas  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Rutes i configuració
@@ -736,6 +737,53 @@ def roof_hip(ring, z_top, rise, mat="Teula"):
     return True
 
 
+# Façanes per tipologia (blender/facade_atlas.py): planta baixa amb portes i botigues només a les
+# parets que donen a un carrer o plaça; la resta de parets (mitgeres, patis) només porta finestres.
+STREET_TREE = STRtree([g for g in (ROADS_UNION.geoms if hasattr(ROADS_UNION, "geoms") else [ROADS_UNION])])
+facade_rng = random.Random(1888)  # llavor fixa: el nivell surt sempre igual
+FACADE_COUNT: dict[str, int] = {}
+
+
+def facade_walls(ring, z0, z1, g_min, typ, color, levels):
+    """Parets d'un volum amb UV en metres reals: u = crugies, v = plantes (textures repetides)."""
+    t = facade_atlas.TYPOLOGIES[typ]
+    up_mat = facade_atlas.material_name(typ, color, False)
+    pb_mat = facade_atlas.material_name(typ, color, True)
+    tile_w = 4 * t.bay_w
+    u_off = facade_rng.randrange(4) * 0.25            # cada casa comença per una crugia diferent
+    v_off = facade_rng.randrange(2) * 0.5             # … i les finestres enceses de nit canvien
+    ring = list(ring)
+    if Polygon(ring).exterior.is_ccw is False:
+        ring = ring[::-1]
+    n = len(ring)
+    s_acc = 0.0
+    for k in range(n):
+        a, b = ring[k], ring[(k + 1) % n]
+        seg = math.hypot(b[0] - a[0], b[1] - a[1])
+        if seg < 0.05:
+            continue
+        u0, u1 = u_off + s_acc / tile_w, u_off + (s_acc + seg) / tile_w
+        s_acc += seg
+        # terra de referència de la paret: el punt més baix dels seus dos extrems
+        gref = max(g_min, min(ground(a[0], a[1]), ground(b[0], b[1])))
+        # normal exterior (anell antihorari): (dy, -dx)
+        nx_, ny_ = (b[1] - a[1]) / seg, -(b[0] - a[0]) / seg
+        mid = Point((a[0] + b[0]) / 2 + nx_ * 1.0, (a[1] + b[1]) / 2 + ny_ * 1.0)
+        street = seg > 2.5 and len(STREET_TREE.query(mid, predicate="dwithin", distance=3.5)) > 0
+        zf = gref + FLOOR_H  # sostre de la planta baixa
+        if street and zf < z1 - 0.3:
+            vb = lambda z: (z - gref) / FLOOR_H
+            add_face(pb_mat, [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], zf), (a[0], a[1], zf)],
+                     [(u0, vb(z0)), (u1, vb(z0)), (u1, 1.0), (u0, 1.0)])
+            zs, vbase = zf, zf
+        else:
+            zs, vbase = z0, gref
+        vu = lambda z: v_off + (z - vbase) / (2 * FLOOR_H)
+        add_face(up_mat, [(a[0], a[1], zs), (b[0], b[1], zs), (b[0], b[1], z1), (a[0], a[1], z1)],
+                 [(u0, vu(zs)), (u1, vu(zs)), (u1, vu(z1)), (u0, vu(z1))])
+    return up_mat
+
+
 for idx, (poly, levels, tags) in enumerate(buildings):
     poly = poly.simplify(0.35)
     if poly.geom_type != "Polygon" or poly.area < 6:
@@ -770,7 +818,14 @@ for idx, (poly, levels, tags) in enumerate(buildings):
         elif year >= 1960:
             wall = "Facana_Blanc"                             # blocs i hotels del boom turístic
     hip = (poly.area < 650 and levels <= 5 and rng.random() < 0.75) or is_church
-    prism(wall, ring, z0, z1, top_mat=False, uv_walls=not is_church, ground_ref=g_min)
+    if is_church:
+        prism(wall, ring, z0, z1, top_mat=False, uv_walls=False, ground_ref=g_min)
+    else:
+        typ = facade_atlas.classify(tags, levels, facade_rng)
+        colors = facade_atlas.TYPOLOGIES[typ].colors
+        color = colors[(idx * 7 + int(poly.centroid.x)) % len(colors)]
+        FACADE_COUNT[typ] = FACADE_COUNT.get(typ, 0) + 1
+        wall = facade_walls(ring, z0, z1, g_min, typ, color, levels)
     if poly.interiors:
         # Pati interior: parets mirant cap a dins i terrat triangulat amb forats
         for hole in poly.interiors:
@@ -781,7 +836,7 @@ for idx, (poly, levels, tags) in enumerate(buildings):
                 a, b = hr[m], hr[(m + 1) % len(hr)]
                 seg = math.dist(a, b)
                 add_face(wall, [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)],
-                         [(0, (z0 - g_min) / FLOOR_H), (seg / 8.0, (z0 - g_min) / FLOOR_H), (seg / 8.0, (z1 - g_min) / FLOOR_H), (0, (z1 - g_min) / FLOOR_H)])
+                         [(0, (z0 - g_min) / (2 * FLOOR_H)), (seg / 16.0, (z0 - g_min) / (2 * FLOOR_H)), (seg / 16.0, (z1 - g_min) / (2 * FLOOR_H)), (0, (z1 - g_min) / (2 * FLOOR_H))])
         for t in shapely.constrained_delaunay_triangles(poly).geoms:
             c = list(t.exterior.coords)[:3]
             if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0:
@@ -797,6 +852,8 @@ for idx, (poly, levels, tags) in enumerate(buildings):
         for m in range(len(rr)):
             a, b = rr[m], rr[(m + 1) % len(rr)]
             add_face("Teula", [(a[0], a[1], z1), (b[0], b[1], z1), (b[0], b[1], z1 + 0.6), (a[0], a[1], z1 + 0.6)])
+
+print("   façanes per tipologia:", ", ".join(f"{k} {v}" for k, v in sorted(FACADE_COUNT.items(), key=lambda kv: -kv[1])))
 
 # ---------------------------------------------------------------------------
 # Edificis singulars (hero assets)
@@ -1127,6 +1184,33 @@ for name, (rgb, rough, textured, metal) in PALETTE.items():
         gnode.image = gimg
         m.node_tree.links.new(gnode.outputs["Color"], bsdf.inputs["Emission Color"])
         bsdf.inputs["Emission Strength"].default_value = 1.0
+    MATS[name] = m
+
+# Materials de façana per tipologia: la textura ja porta el color de la paret (factor = blanc) i
+# una màscara emissiva amb les finestres que s'encenen de nit.
+_img_cache: dict[Path, "bpy.types.Image"] = {}
+
+
+def _load_img(path: Path):
+    if path not in _img_cache:
+        _img_cache[path] = bpy.data.images.load(str(path))
+    return _img_cache[path]
+
+
+for name, (tex_path, glow_path) in facade_atlas.build_textures(EXPORT_DIR / "facanes").items():
+    m = bpy.data.materials.new("Calella_" + name)
+    m.use_nodes = True
+    m.use_backface_culling = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value = 0.82
+    bsdf.inputs["Metallic"].default_value = 0.0
+    tnode = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tnode.image = _load_img(tex_path)
+    m.node_tree.links.new(tnode.outputs["Color"], bsdf.inputs["Base Color"])
+    gnode = m.node_tree.nodes.new("ShaderNodeTexImage")
+    gnode.image = _load_img(glow_path)
+    m.node_tree.links.new(gnode.outputs["Color"], bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = 1.0
     MATS[name] = m
 
 col = bpy.context.scene.collection

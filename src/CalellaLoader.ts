@@ -124,6 +124,10 @@ export class CalellaLoader implements WorldQuery {
       if (mat.name.startsWith('Calella_Facana_') && mat.emissiveMap) {
         registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.2 });
         mat.emissiveIntensity = 0;
+        // Façanes per tipologia (blender/facade_atlas.py): textura nítida als carrers estrets vistos
+        // de biaix. Three.js ja la limita al màxim que admeti la GPU.
+        if (mat.map) mat.map.anisotropy = 8;
+        mat.emissiveMap.anisotropy = 8;
       } else if (mat.name === 'Calella_Llum_Calida') {
         registerNightEmissive(mat, { day: 0.3, dusk: 2.0, night: 2.5 });
       } else if (/Calella_(Asfalt|Paviment)$/.test(mat.name)) {
