@@ -23,12 +23,29 @@ export interface MapMarker {
   z: number;
 }
 
+/** Posició del protagonista al mapa. */
+export interface MapPlayer {
+  x: number;
+  z: number;
+  /** Rumb de la càmera (rad, 0 = nord, sentit horari): orienta el minimapa. */
+  bearing: number;
+  /** Rumb cap on es mou el protagonista: orienta la fletxa verda. Si falta, `bearing`. */
+  heading?: number;
+}
+
+/** Destí actual: punt i radi d'arribada (m). */
+export interface MapObjective extends MapMarker {
+  radiusM?: number;
+}
+
 export interface DrawOptions {
   labels: boolean;
   poiRadius: number;
   selectedPoiId?: string | null;
-  objective?: MapMarker | null;
-  player: { x: number; z: number; bearing: number };
+  objective?: MapObjective | null;
+  player: MapPlayer;
+  /** Cert si qui crida dibuixa la fletxa després (p. ex. per sobre del destí del minimapa). */
+  skipPlayer?: boolean;
   /** Altres fotògrafs del grup o bots (punts petits). */
   companions?: MapMarker[];
 }
@@ -43,8 +60,10 @@ export const MAP_COLORS = {
   pedestrian: '#C9A472',
   path: '#9C8A73',
   rail: '#8E8A86',
-  player: '#FB923C',
+  player: '#22C55E',
+  playerEdge: '#F0FDF4',
   objective: '#FCD34D',
+  companion: '#7DD3FC',
   text: '#F4F1EA',
 };
 
@@ -192,13 +211,13 @@ export class MapRenderer {
       const { sx, sy } = worldToScreen(view, c.x, c.z);
       ctx.beginPath();
       ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#34D399';
+      ctx.fillStyle = MAP_COLORS.companion;
       ctx.fill();
       ctx.lineWidth = 1.2;
       ctx.strokeStyle = '#0b0806';
       ctx.stroke();
     }
-    this.drawPlayer(ctx, view, opts.player);
+    if (!opts.skipPlayer) this.drawPlayer(ctx, view, opts.player);
   }
 
   private drawStreetLabels(ctx: CanvasRenderingContext2D, view: MapView, w: number, h: number): void {
@@ -254,43 +273,21 @@ export class MapRenderer {
     ctx.restore();
 
     if (opts.objective) {
-      const { sx, sy } = worldToScreen(view, opts.objective.x, opts.objective.z);
-      if (sx >= 0 && sy >= 0 && sx <= w && sy <= h) drawObjectiveDiamond(ctx, sx, sy, r + 2);
+      const o = opts.objective;
+      const { sx, sy } = worldToScreen(view, o.x, o.z);
+      if (o.radiusM) drawArrivalZone(ctx, sx, sy, o.radiusM * view.scale);
+      if (sx >= -30 && sy >= -30 && sx <= w + 30 && sy <= h + 30) drawObjectiveMarker(ctx, sx, sy, Math.max(13, r * 2));
     }
   }
 
-  private drawPlayer(ctx: CanvasRenderingContext2D, view: MapView, player: DrawOptions['player']): void {
+  /** Dibuixa només la fletxa del protagonista (amb `skipPlayer`, per pintar-la al final). */
+  drawPlayerOnTop(ctx: CanvasRenderingContext2D, view: MapView, player: MapPlayer): void {
+    this.drawPlayer(ctx, view, player);
+  }
+
+  private drawPlayer(ctx: CanvasRenderingContext2D, view: MapView, player: MapPlayer): void {
     const { sx, sy } = worldToScreen(view, player.x, player.z);
-    const angle = player.bearing - view.rotation;
-    ctx.save();
-    ctx.translate(sx, sy);
-    // Con de visió
-    ctx.rotate(angle);
-    const cone = ctx.createRadialGradient(0, 0, 0, 0, 0, 46);
-    cone.addColorStop(0, 'rgba(253,186,116,0.42)');
-    cone.addColorStop(1, 'rgba(253,186,116,0)');
-    ctx.fillStyle = cone;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, 46, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
-    ctx.closePath();
-    ctx.fill();
-    // Fletxa
-    ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.lineTo(7.5, 8);
-    ctx.lineTo(0, 4);
-    ctx.lineTo(-7.5, 8);
-    ctx.closePath();
-    ctx.shadowColor = 'rgba(0,0,0,0.6)';
-    ctx.shadowBlur = 4;
-    ctx.fillStyle = MAP_COLORS.player;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#FFF7ED';
-    ctx.stroke();
-    ctx.restore();
+    drawPlayerArrow(ctx, sx, sy, (player.heading ?? player.bearing) - view.rotation, player.bearing - view.rotation);
   }
 }
 
@@ -350,6 +347,90 @@ export function drawPoiIcon(ctx: CanvasRenderingContext2D, p: MapPoi, sx: number
       ctx.fill();
     }
   }
+  ctx.restore();
+}
+
+/**
+ * Protagonista: fletxa verda gran que apunta cap on es mou (`angle`), amb un con suau
+ * de visió cap on mira la càmera (`viewAngle`). Angles en rad, 0 = amunt a la pantalla.
+ */
+export function drawPlayerArrow(ctx: CanvasRenderingContext2D, sx: number, sy: number, angle: number, viewAngle: number): void {
+  ctx.save();
+  ctx.translate(sx, sy);
+  // Con de visió (cap on mira)
+  ctx.save();
+  ctx.rotate(viewAngle);
+  const cone = ctx.createRadialGradient(0, 0, 0, 0, 0, 46);
+  cone.addColorStop(0, 'rgba(134,239,172,0.38)');
+  cone.addColorStop(1, 'rgba(134,239,172,0)');
+  ctx.fillStyle = cone;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, 46, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  // Fletxa (cap on va)
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.lineTo(9.5, 10);
+  ctx.lineTo(0, 5);
+  ctx.lineTo(-9.5, 10);
+  ctx.closePath();
+  ctx.shadowColor = 'rgba(0,0,0,0.65)';
+  ctx.shadowBlur = 5;
+  ctx.fillStyle = MAP_COLORS.player;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = MAP_COLORS.playerEdge;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Zona d'arribada del destí: cercle groc translúcid amb vora discontínua (radi en px). */
+export function drawArrivalZone(ctx: CanvasRenderingContext2D, sx: number, sy: number, rPx: number): void {
+  if (rPx < 6) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sx, sy, rPx, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(252,211,77,0.14)';
+  ctx.fill();
+  ctx.setLineDash([6, 5]);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(252,211,77,0.85)';
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Destí marcat: ◆ gran groc amb halo i una anella que batega (`pulse` 0..1),
+ * perquè es vegi d'un cop d'ull damunt del mapa. `r` = mida en px.
+ */
+export function drawObjectiveMarker(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, pulse = 0): void {
+  ctx.save();
+  // Anella exterior
+  const ring = r * (1.25 + pulse * 0.55);
+  ctx.beginPath();
+  ctx.arc(sx, sy, ring, 0, Math.PI * 2);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = `rgba(252,211,77,${(0.9 - pulse * 0.7).toFixed(3)})`;
+  ctx.stroke();
+  // Halo fosc perquè ressalti sobre carrers clars
+  ctx.beginPath();
+  ctx.arc(sx, sy, r * 1.05, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(20,14,10,0.55)';
+  ctx.fill();
+  ctx.restore();
+  drawObjectiveDiamond(ctx, sx, sy, r);
+  // Punt central
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sx, sy, Math.max(2, r * 0.22), 0, Math.PI * 2);
+  ctx.fillStyle = '#1b1511';
+  ctx.fill();
   ctx.restore();
 }
 

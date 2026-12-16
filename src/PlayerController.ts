@@ -51,6 +51,8 @@ export class PlayerController {
   public readonly avatarGroup = new THREE.Group();
   private readonly avatar = new PhotographerAvatar(this.avatarGroup);
   private horizontalSpeed = 0;
+  /** Rumb (rad, 0 = nord, sentit horari) cap on es mou el protagonista; quiet, cap on mira. */
+  private headingBearing = 0;
   /** Temps (s) que el personatge manté la càmera alçada després de sortir del Modo Foto. */
   private photoHoldSec = 0;
 
@@ -237,6 +239,7 @@ export class PlayerController {
     // un vehicle aparcat lluny no es pot recuperar
     this.clearParked();
     this.yaw = yawRad;
+    this.headingBearing = -yawRad;
     this.pitch = 0;
     this.isGrounded = true;
   }
@@ -474,6 +477,8 @@ export class PlayerController {
       this.horizontalSpeed = moveDir.length() * speed;
     }
 
+    this.updateHeadingBearing(this.position.x - prevX, this.position.z - prevZ, deltaSec);
+
     if (this.groundSampler) {
       this.groundY = this.groundSampler(this.position.x, this.position.z);
     }
@@ -505,6 +510,24 @@ export class PlayerController {
 
     this.updateAvatarAnimation(deltaSec);
     this.syncCameraAndAvatar();
+  }
+
+  /**
+   * Rumb del protagonista per a la fletxa del mapa: la direcció real del moviment
+   * (també de lateral o enrere); si està quiet, cap on mira. Suavitzat perquè no tremoli.
+   */
+  getHeadingBearing(): number {
+    return this.headingBearing;
+  }
+
+  private updateHeadingBearing(dx: number, dz: number, deltaSec: number): void {
+    const speed = Math.hypot(dx, dz) / Math.max(deltaSec, 1e-4);
+    // Endavant = (-sin yaw, -cos yaw) → rumb = atan2(x, -z) = -yaw
+    const target = speed > 0.3 ? Math.atan2(dx, -dz) : -this.yaw;
+    let diff = target - this.headingBearing;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    this.headingBearing += diff * Math.min(1, deltaSec * 10);
+    this.headingBearing = Math.atan2(Math.sin(this.headingBearing), Math.cos(this.headingBearing));
   }
 
   private updateAvatarAnimation(deltaSec: number): void {
