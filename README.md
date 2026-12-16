@@ -119,10 +119,10 @@ npm run build:level                         # executa blender/build_calella_leve
 
 El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerController.setWorldQuery(loader)`. Els materials es diuen `Calella_<Nom>` (p. ex. `Calella_Llum_Calida`, `Calella_Facana_Crema`, `Calella_Mar`) perquè el sistema d'estil els pugui reconèixer (fanals i far que s'encenen de nit, paviment mullat...).
 
-**Edificis reals amb el Catastro (opcional, recomanat)**: avui ~1.000 edificis surten d'OSM/geojson (la majoria sense plantes reals) i ~1.900 són de farciment procedural. Per tenir la planta i el nombre de plantes reals de cada edifici:
+**Edificis reals amb el Catastro**: el ZIP de Calella (`blender/data/catastro/A.ES.SDGC.BU.08035.zip`, codi Catastro 08035) ja és al repo: 8.791 volums amb la planta i les plantes reals; només queden ~110 edificis procedurals fora del municipi. Per actualitzar-lo:
 
-1. Descarrega el ZIP **INSPIRE Buildings** de Calella del Catastro (`A.ES.SDGC.BU.<codi>.zip`, servei ATOM de Buildings → província de Barcelona → CALELLA).
-2. Desa'l, sense descomprimir, a `blender/data/catastro/`.
+1. Descarrega de nou el ZIP: https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/08/08035-CALELLA/A.ES.SDGC.BU.08035.zip
+2. Desa'l, sense descomprimir, a `blender/data/catastro/` (substitueix l'anterior).
 3. `npm run build:level`.
 
 `blender/catastro_inspire.py` llegeix `buildingpart.gml` (plantes sobre rasant de cada volum) i `building.gml` (any de construcció i ús), converteix d'UTM 31N (EPSG:25831) a lat/lon sense dependències i substitueix els edificis d'OSM que hi coincideixen (n'hereta el nom, p. ex. l'església). Dins el municipi s'apaga el farciment procedural i el color de façana es tria per l'època real (nucli antic < 1890, modernisme/noucentisme < 1940, blocs ≥ 1960). Comprovació ràpida: `python blender/catastro_inspire.py`. Atribució: «© Dirección General del Catastro».

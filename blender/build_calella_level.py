@@ -604,13 +604,20 @@ CATASTRO_COVER = None
 cat_parts = load_catastro_parts(DATA / "catastro")
 if cat_parts:
     osm_tree = STRtree([b[0] for b in buildings])
+    # Llocs on hi ha un hero asset modelat a mà: el volum genèric del Catastro hi sobraria.
+    HERO_ZONES = unary_union([
+        Point(FAR_XY).buffer(16),
+        Point(TORR_XY).buffer(30),
+        Point(LOC_XY["mercat_municipal"][0] - 14, LOC_XY["mercat_municipal"][1] + 10).buffer(4),
+        Point(LOC_XY["escorxador_municipal"][0] + 10, LOC_XY["escorxador_municipal"][1] + 8).buffer(4),
+    ])
     cat_buildings = []
     for cp in cat_parts:
         try:
             p = Polygon([ll2xy(la, lo) for la, lo in cp.exterior], [[ll2xy(la, lo) for la, lo in h] for h in cp.holes]).buffer(0)
         except ValueError:
             continue
-        if p.is_empty or p.area < 6:
+        if p.is_empty or p.area < 6 or p.intersects(HERO_ZONES):
             continue
         if p.geom_type == "MultiPolygon":
             p = max(p.geoms, key=lambda g: g.area)
