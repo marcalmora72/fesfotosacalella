@@ -141,8 +141,8 @@ export class CalellaLoader implements WorldQuery {
   }
 
   /**
-   * Treu de la malla base els triangles d'edificis (façanes, teulades, terrats) el centre dels quals
-   * cau dins d'algun dels polígons (x, z) donats. Serveix per deixar lloc als edificis singulars.
+   * Treu de la malla base els triangles d'edificis (façanes, teulades, terrats) que tenen el centre o algun
+   * vèrtex dins d'algun dels polígons (x, z) donats. Serveix per deixar lloc als edificis singulars.
    */
   private hideCityBuildingsInside(polygons: [number, number][][]): void {
     if (!this.cityMesh || polygons.length === 0) return;
@@ -180,9 +180,15 @@ export class CalellaLoader implements WorldQuery {
       for (let t = 0; t < triCount; t++) {
         c.set(0, 0, 0);
         const ids = [0, 1, 2].map((k) => (index ? index.getX(t * 3 + k) : t * 3 + k));
-        for (const id of ids) c.add(v.fromBufferAttribute(pos, id).applyMatrix4(child.matrixWorld));
+        let cornerInside = false;
+        for (const id of ids) {
+          v.fromBufferAttribute(pos, id).applyMatrix4(child.matrixWorld);
+          if (inside(v.x, v.z)) cornerInside = true;
+          c.add(v);
+        }
         c.multiplyScalar(1 / 3);
-        if (inside(c.x, c.z)) removed++;
+        // també els triangles grans que només hi entren per una punta (p. ex. una façana veïna davant dels arcs)
+        if (cornerInside || inside(c.x, c.z)) removed++;
         else keep.push(...ids);
       }
       if (removed > 0) geom.setIndex(keep);
