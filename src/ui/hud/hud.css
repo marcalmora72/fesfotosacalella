@@ -152,13 +152,6 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
 .hud-panel-close { position: fixed; z-index: 45; width: 38px; height: 38px; border-radius: 12px; display: none; place-items: center; font-size: 16px; color: var(--hud-text); cursor: pointer; }
 body.panel-open .hud-panel-close { display: grid; }
 
-/* Visor del Modo Foto amb la mateixa pell */
-#camera-dials-panel { background: linear-gradient(165deg, rgba(44, 30, 20, 0.9), rgba(22, 15, 10, 0.92)) !important; border-color: var(--hud-border-strong) !important; border-radius: 18px !important; font-family: var(--hud-font); }
-#camera-dials-panel .dials-header { color: var(--hud-muted); border-bottom-color: rgba(253,186,116,0.18); }
-#camera-dials-panel input[type='range'] { accent-color: var(--hud-accent); }
-#camera-dials-panel select, #camera-dials-panel button { background: rgba(253,246,227,0.08); border-color: var(--hud-border); border-radius: 9px; }
-#camera-dials-panel #btn-shutter { background: linear-gradient(160deg, #fb923c, #c2410c); border-color: rgba(255,237,213,0.5); }
-
 /* Mapa dins el Mòbil */
 .mob-map { position: relative; width: 100%; height: 190px; border-radius: 12px; overflow: hidden; border: 1px solid var(--hud-border); }
 .mob-map canvas { width: 100%; height: 100%; display: block; }
@@ -224,38 +217,128 @@ button.glass:hover { background: rgba(56, 36, 22, 0.8); }
 .vf-reticle i:nth-child(3) { left: 0; bottom: 0; border-left-width: 1.5px; border-bottom-width: 1.5px; }
 .vf-reticle i:nth-child(4) { right: 0; bottom: 0; border-right-width: 1.5px; border-bottom-width: 1.5px; }
 .vf-reticle b { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--vf-reticle); }
-.vf-target { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: rgba(10, 7, 5, 0.45); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; max-width: 80%; overflow: hidden; text-overflow: ellipsis; }
-.vf-target::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 6px #4ade80; }
-.vf-pause { position: absolute; top: 14px; left: 16px; padding: 4px 10px; border-radius: 8px; background: rgba(220, 38, 38, 0.7); font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.vf-data { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 8px; background: rgba(10, 7, 5, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vf-data i { font-style: normal; opacity: 0.6; }
-.vf-data em { font-style: normal; font-size: 11px; color: var(--hud-gold); text-transform: uppercase; letter-spacing: 0.06em; }
-.vf-data .is-locked { opacity: 0.5; }
-.vf-legend { position: absolute; right: calc(var(--hud-safe-r) + 6px); bottom: 26px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); white-space: nowrap; }
-.vf-legend b { font-weight: 500; color: #fff; }
-.vf-settings-btn { position: absolute; top: 14px; left: var(--hud-safe-l); pointer-events: auto; width: 42px; height: 42px; border-radius: 12px; font-size: 20px; line-height: 1; display: grid; place-items: center; padding: 0; background: rgba(30, 21, 15, 0.6) !important; border: 1px solid var(--hud-border) !important; color: var(--hud-text); }
-#ffc-viewfinder.is-settings .vf-settings-btn { border-color: var(--hud-accent) !important; }
+.vf-legend { position: absolute; right: calc(var(--hud-safe-r) + 2px); top: 50%; transform: translateY(-50%); width: 150px; display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: rgba(255, 255, 255, 0.88); }
+.vf-legend div { display: flex; flex-direction: column; gap: 1px; }
+.vf-legend b { font-weight: 700; font-size: 11.5px; color: var(--hud-gold); letter-spacing: 0.04em; }
 
 /* Contactes de la sessió: columna al marge esquerre, fora del quadre */
 body.viewfinder-on #contact-strip { top: 70px; bottom: 16px; left: var(--hud-safe-l); right: auto; width: 96px; height: auto; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
 body.viewfinder-on #contact-strip .thumb { width: 92px; height: auto; flex: none; }
+/* El HUD de càmera ja porta «F Sortir»: el botó genèric sobrava i tapava la barra de dalt */
+body.viewfinder-on .hud-photo-exit { display: none !important; }
 
-/* Opcions del visor dins el panell d'ajustos */
-#camera-dials-panel { max-height: calc(100dvh - 110px); overflow-y: auto; }
-.vf-options { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(253, 186, 116, 0.18); padding-top: 8px; font-family: var(--hud-font); }
+/* Opcions del visor (Tab): panell lateral amb ✕; el quadre s'encongeix per no quedar tapat */
+.vf-options { position: absolute; display: none; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-radius: 14px; background: rgba(26, 18, 12, 0.96); border: 1px solid var(--hud-border-strong); pointer-events: auto; overflow-y: auto; font-family: var(--hud-font); }
+#ffc-viewfinder.is-settings .vf-options { display: flex; }
+.vf-options header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(253, 186, 116, 0.18); padding-bottom: 6px; }
+.vf-close { width: 30px; height: 30px; padding: 0; border-radius: 9px; font-size: 15px; line-height: 1; display: grid; place-items: center; background: rgba(253, 246, 227, 0.08) !important; border: 1px solid var(--hud-border) !important; color: var(--hud-text); }
+.vf-close:hover { background: rgba(220, 38, 38, 0.6) !important; }
+.vf-opt-body { display: flex; flex-direction: column; gap: 10px; }
 .vf-opt-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--hud-muted); }
-.vf-opt-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.vf-opt-label { width: 64px; font-size: 12px; color: var(--hud-muted); }
+.vf-opt-row { display: flex; flex-direction: column; gap: 4px; }
+.vf-opt-label { font-size: 12px; color: var(--hud-muted); }
+.vf-opt-hint { font-size: 11px; color: var(--hud-muted); opacity: 0.8; }
 .vf-seg { display: flex; gap: 4px; flex-wrap: wrap; }
 .vf-seg button { padding: 4px 10px; font-size: 12px; border-radius: 8px; background: rgba(253, 246, 227, 0.07) !important; border: 1px solid var(--hud-border) !important; color: var(--hud-text); }
 .vf-seg button.is-on { background: linear-gradient(160deg, rgba(251, 146, 60, 0.85), rgba(194, 65, 12, 0.85)) !important; border-color: rgba(255, 237, 213, 0.5) !important; }
 .vf-seg button:disabled { opacity: 0.45; }
 
+/* ---------- HUD de càmera (CameraHud.ts): fora del quadre, una pell per cada càmera ---------- */
+.cam-hud-top, .cam-hud { position: fixed; z-index: 16; display: none; left: var(--cam-cx, 50vw); transform: translateX(-50%); font-family: var(--hud-font); color: #fff; pointer-events: auto; user-select: none; -webkit-user-select: none; }
+.cam-hud-top.is-on { display: flex; }
+.cam-hud.is-on { display: flex; }
+.cam-hud-top { top: 8px; align-items: center; gap: 12px; white-space: nowrap; max-width: calc(100vw - 24px); }
+.cam-hud-top button { background: rgba(253, 246, 227, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 9px; padding: 4px 9px; font-size: 12px; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+.cam-hud-top button:hover { background: rgba(253, 246, 227, 0.18); }
+.cam-hud-top kbd { font: 700 10.5px var(--hud-font); padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.85); color: #1a120c; }
+.cam-badge { display: flex; align-items: baseline; gap: 8px; padding: 5px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); }
+.cam-badge b { font-size: 15px; letter-spacing: 0.02em; }
+.cam-icon { font-size: 16px; }
+.cam-lens { font-size: 13px; color: var(--hud-gold); font-variant-numeric: tabular-nums; }
+.cam-lens em { font-style: normal; font-size: 10px; text-transform: uppercase; }
+.cam-mode { font: 800 11px var(--hud-font); padding: 1px 6px; border-radius: 5px; border: 1px solid currentColor; color: var(--hud-muted); }
+.cam-target { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
+.cam-target::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; margin-right: 6px; box-shadow: 0 0 6px #4ade80; }
+.cam-tag { margin-left: 8px; font-size: 11px; color: var(--hud-gold); }
+.cam-keys { display: flex; gap: 6px; }
+.cam-count { background: var(--hud-accent); color: #1a120c; border-radius: 999px; padding: 0 6px; font-weight: 800; font-size: 11px; }
+
+.cam-hud { bottom: 8px; flex-direction: column; gap: 6px; align-items: stretch; width: min(960px, calc(100vw - 300px)); }
+.cam-row { display: flex; align-items: center; gap: 8px; }
+.cam-main { justify-content: space-between; }
+.cam-dials { display: flex; align-items: stretch; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.cam-dial { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; border-radius: 9px; min-width: 96px; border: 1px solid transparent; }
+.cam-dial.is-sel { border-color: var(--cam-accent, #fb923c); background: rgba(255, 255, 255, 0.05); }
+.cam-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; cursor: pointer; }
+.cam-v { display: flex; align-items: center; gap: 4px; }
+.cam-v b { font-size: 17px; font-variant-numeric: tabular-nums; min-width: 62px; text-align: center; cursor: pointer; }
+.cam-v button { width: 24px; height: 24px; padding: 0; border-radius: 6px; font-size: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); color: inherit; }
+.cam-dial.is-auto b { font-size: 13px; opacity: 0.55; letter-spacing: 0.08em; padding: 3px 0; }
+.cam-dial.is-auto { opacity: 0.8; }
+.cam-lens-btn { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; font-variant-numeric: tabular-nums; }
+.cam-lens-btn.is-on { background: var(--cam-accent, #fb923c); color: #111; border-color: transparent; font-weight: 700; }
+.cam-lens-btn:disabled { opacity: 0.4; }
+.cam-shutter { flex: none; width: 56px; height: 56px; padding: 0; border-radius: 50%; background: #dc2626; border: 4px solid #f8fafc; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); }
+.cam-shutter:hover { background: #ef4444; }
+.cam-modedial { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font: 900 16px var(--hud-font); }
+
+/* Mòbil: com l'app de càmera d'un telèfon */
+.cam-hud[data-skin='mobil_basic'] { --cam-accent: #facc15; padding: 8px 14px 10px; border-radius: 22px; background: rgba(0, 0, 0, 0.55); }
+.cam-hud[data-skin='mobil_basic'] .cam-zoom { justify-content: center; gap: 10px; }
+.cam-hud[data-skin='mobil_basic'] .cam-lens-btn { width: 44px; height: 44px; border-radius: 50%; padding: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; background: rgba(40, 40, 40, 0.85); border: none; font-weight: 700; color: #fff; }
+.cam-hud[data-skin='mobil_basic'] .cam-lens-btn small { font-size: 8.5px; opacity: 0.6; font-weight: 500; margin-top: 2px; }
+.cam-hud[data-skin='mobil_basic'] .cam-lens-btn.is-on { background: rgba(40, 40, 40, 0.95); color: var(--cam-accent); box-shadow: inset 0 0 0 1.5px var(--cam-accent); }
+.cam-hud[data-skin='mobil_basic'] .cam-mode-strip { font: 700 12px var(--hud-font); letter-spacing: 0.14em; color: var(--cam-accent); }
+.cam-hud[data-skin='mobil_basic'] .cam-shutter { background: #fff; border: 4px solid rgba(0, 0, 0, 0.6); box-shadow: 0 0 0 3px #fff; width: 54px; height: 54px; }
+.cam-hud[data-skin='mobil_basic'] .cam-dial { min-width: 84px; }
+
+/* Compacta: pantalla LCD amb marc gris i mode S */
+.cam-hud[data-skin='compacta_bridge'] { --cam-accent: #f97316; padding: 6px; border-radius: 14px; background: linear-gradient(180deg, #3b3f46, #24272c); border: 1px solid #555b63; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.cam-lcd { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px 8px; border-radius: 9px; background: #0d1a22; box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8); font-family: 'Courier New', ui-monospace, monospace; color: #e6f4ff; }
+.cam-lcd .cam-v b { font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; }
+.cam-lcd-top { justify-content: space-between; }
+.cam-hud[data-skin='compacta_bridge'] .cam-modedial { width: 30px; height: 30px; border-radius: 6px; background: var(--cam-accent); color: #111; font-size: 15px; }
+.cam-zoombar { display: flex; align-items: center; gap: 4px; }
+.cam-zoombar i { font-style: normal; font-weight: 700; font-size: 12px; opacity: 0.7; padding: 0 4px; }
+.cam-hud[data-skin='compacta_bridge'] .cam-lens-btn { border-radius: 3px; padding: 2px 8px; font-family: inherit; background: transparent; border-color: rgba(230, 244, 255, 0.35); }
+.cam-hud[data-skin='compacta_bridge'] .cam-lens-btn.is-on { background: var(--cam-accent); color: #111; border-color: transparent; }
+.cam-batt { width: 22px; height: 11px; border: 1.5px solid #e6f4ff; border-radius: 2px; position: relative; background: linear-gradient(90deg, #4ade80 70%, transparent 70%); }
+
+/* Rèflex: línia d'informació verda del visor òptic, mode M i fotòmetre */
+.cam-hud[data-skin='reflex_mirrorless'] { --cam-accent: #4ade80; padding: 8px 12px 10px; border-radius: 12px; background: #050605; border: 1px solid #262a26; color: #8ff0a4; }
+.cam-hud[data-skin='reflex_mirrorless'] .cam-v b { color: #b6ffc4; font-family: 'DIN Alternate', 'Arial Narrow', var(--hud-font); font-weight: 600; text-shadow: 0 0 6px rgba(74, 222, 128, 0.45); }
+.cam-hud[data-skin='reflex_mirrorless'] .cam-modedial { border: 2px solid #8ff0a4; color: #b6ffc4; }
+.cam-hud[data-skin='reflex_mirrorless'] .cam-lenses { justify-content: center; }
+.cam-hud[data-skin='reflex_mirrorless'] .cam-lens-btn { background: #121612; border-color: #2c352c; color: #b6ffc4; }
+.cam-hud[data-skin='reflex_mirrorless'] .cam-lens-btn.is-on { background: #8ff0a4; color: #041004; }
+.cam-meter { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 128px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cam-meter-scale { position: relative; width: 120px; height: 16px; border-bottom: 1.5px solid currentColor; }
+.cam-meter-scale i { position: absolute; bottom: 0; width: 1.5px; height: 6px; background: currentColor; font-style: normal; font-size: 9px; line-height: 0; }
+.cam-meter-scale i:nth-child(4) { height: 10px; }
+.cam-meter-scale b { position: absolute; bottom: -7px; width: 0; height: 0; margin-left: -5px; border: 5px solid transparent; border-bottom-color: #b6ffc4; transition: left 0.15s ease; }
+
 @media (max-width: 900px), (pointer: coarse) {
-  .vf-data { font-size: 12px; padding: 5px 10px; gap: 5px; bottom: 8px; }
-  .vf-target { top: 8px; font-size: 11px; }
-  .vf-pause { top: 8px; left: 8px; font-size: 10px; }
   .vf-frame { border-radius: 12px; }
-  .vf-settings-btn { top: 8px; width: 38px; height: 38px; font-size: 18px; }
-  .vf-opt-label { width: auto; }
+  .cam-hud-top { top: 4px; gap: 6px; }
+  .cam-badge { padding: 3px 8px; }
+  .cam-badge b { font-size: 12.5px; }
+  .cam-target { display: none; }
+  .cam-hud-top button { padding: 3px 6px; font-size: 11px; }
+  .cam-hud { bottom: 4px; width: calc(100vw - 150px); left: calc(50vw - 64px); transform: translateX(-50%); gap: 6px; flex-direction: row; align-items: center; padding: 4px 8px !important; }
+  .cam-hud-top kbd { display: none; }
+  /* Tot en una sola fila: objectius en graella 2×2 a l'esquerra, dials al costat */
+  .cam-zoom, .cam-lenses, .cam-lcd-top { display: grid !important; grid-template-columns: repeat(2, auto); gap: 3px !important; flex: none; }
+  .cam-lenses > .cam-k, .cam-lcd-top .cam-modedial, .cam-lcd-top .cam-batt, .cam-zoombar i { display: none !important; }
+  .cam-zoombar { display: contents; }
+  .cam-lcd { flex-direction: row; align-items: center; padding: 4px 6px; }
+  .cam-lens-btn { padding: 2px 6px; font-size: 11px; }
+  .cam-hud[data-skin='reflex_mirrorless'] .cam-modedial { display: none; }
+  .cam-meter { min-width: 52px; }
+  .cam-meter-scale { display: none; }
+  .cam-k { font-size: 9px; }
+  .cam-v button { width: 22px; height: 22px; }
+  .cam-dial { min-width: 76px; padding: 2px 4px; }
+  .cam-v b { font-size: 14px; min-width: 46px; }
+  .cam-hud[data-skin='mobil_basic'] .cam-lens-btn { width: 32px; height: 32px; font-size: 11px; }
+  .cam-hud[data-skin='mobil_basic'] .cam-mode-strip { display: none; }
 }

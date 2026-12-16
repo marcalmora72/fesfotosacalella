@@ -4,6 +4,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 
 export interface GradeSettings {
   bloomStrength: number;
@@ -80,6 +81,8 @@ export class PostFX {
   readonly composer: EffectComposer;
   private readonly bloomPass: UnrealBloomPass;
   private readonly gradePass: ShaderPass;
+  /** Profunditat de camp del visor (enfocament i obertura de la càmera rèflex). */
+  private readonly bokehPass: BokehPass;
   private bloomAllowed = true;
 
   constructor(
@@ -95,6 +98,11 @@ export class PostFX {
     });
     this.composer = new EffectComposer(renderer, target);
     this.composer.addPass(new RenderPass(scene, camera));
+
+    // Desactivat per defecte: renderitza la profunditat un altre cop i només cal al visor.
+    this.bokehPass = new BokehPass(scene, camera, { focus: 12, aperture: 0, maxblur: 0.012 });
+    this.bokehPass.enabled = false;
+    this.composer.addPass(this.bokehPass);
 
     this.bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.5, 0.55, 0.9);
     this.composer.addPass(this.bloomPass);
@@ -127,6 +135,18 @@ export class PostFX {
     (u.highlightTint.value as THREE.Color).set(s.highlightTint);
     u.splitStrength.value = s.splitStrength;
     u.vignette.value = s.vignette;
+  }
+
+  /**
+   * Profunditat de camp: `focusM` és la distància enfocada (m) i `strength` un factor
+   * relatiu (≈1 a 50 mm f/2.8). El desenfocament creix amb la distància al pla de focus.
+   */
+  setDepthOfField(enabled: boolean, focusM: number, strength: number): void {
+    this.bokehPass.enabled = enabled && strength > 0.001;
+    const u = this.bokehPass.uniforms as Record<string, THREE.IUniform>;
+    u.focus.value = focusM;
+    u.aperture.value = 0.0005 * strength;
+    u.maxblur.value = Math.min(0.016, 0.003 + 0.004 * strength);
   }
 
   render(deltaSec: number, elapsedSec: number): void {
