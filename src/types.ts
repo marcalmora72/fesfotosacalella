@@ -145,6 +145,12 @@ export interface CalellaLocation {
   lat: number;
   lon: number;
   elevationM: number;
+  /**
+   * Radi d'arribada (m) al voltant del punt: les localitzacions són edificis, així que cal
+   * comptar que hi has arribat quan ets al carrer o la plaça de davant la façana.
+   * És un paràmetre de joc (no una dada geogràfica). Si falta, vegeu world/ArrivalZones.ts.
+   */
+  arrivalRadiusM?: number;
   style: string;
   era: string;
   difficulty: 1 | 2 | 3 | 4 | 5;

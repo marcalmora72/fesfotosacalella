@@ -1,6 +1,7 @@
 import type { CalellaLoader } from '../../CalellaLoader';
 import type { CarriletStop } from '../../CarriletSystem';
 import type { CalellaLocation, CircuitId } from '../../types';
+import { arrivalRadiusFor, GENERIC_WAYPOINT_RADIUS_M } from '../../world/ArrivalZones';
 
 /**
  * Dades cartogràfiques del minimapa i del mapa gran, ja projectades a metres locals (x, z).
@@ -31,6 +32,8 @@ export interface MapPoi {
   stop: CarriletStop | null;
   /** Només parades del Carrilet: false si encara no s'ha activat (el jugador no hi ha arribat). */
   activated?: boolean;
+  /** Radi (m) dins del qual es considera que el jugador hi ha arribat (vegeu world/ArrivalZones.ts). */
+  arrivalRadiusM: number;
 }
 
 interface StreetNamesFile {
@@ -128,6 +131,7 @@ export class MapData {
         isHero: loc.isHeroAsset,
         location: loc,
         stop: null,
+        arrivalRadiusM: arrivalRadiusFor(loc),
       } satisfies MapPoi;
     });
     for (const stop of stops) {
@@ -142,6 +146,7 @@ export class MapData {
         isHero: false,
         location: null,
         stop,
+        arrivalRadiusM: GENERIC_WAYPOINT_RADIUS_M,
       });
     }
   }

@@ -27,7 +27,8 @@ import {
   SHOP_CATALOG,
   SOCIAL_LEAGUE_THEMES,
 } from './FotofilmHQ';
-import { FotofilmOffice } from './FotofilmOffice';
+import { FotofilmOffice, OFFICE_INTERACTION_RADIUS_M } from './FotofilmOffice';
+import { isWithinArrival } from './world/ArrivalZones';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
 import { CharacterSheet } from './ui/CharacterSheet';
 import { GameHud, type HudObjective } from './ui/hud/GameHud';
@@ -483,7 +484,13 @@ async function bootstrap(): Promise<void> {
     getPlayer: () => {
       const dir = engine.camera.getWorldDirection(new THREE.Vector3());
       // Rumb: 0 = nord (-Z), sentit horari (est = +X)
-      return { x: player.position.x, z: player.position.z, bearing: Math.atan2(dir.x, -dir.z) };
+      // heading: cap on camina el protagonista (fletxa verda del mapa)
+      return {
+        x: player.position.x,
+        z: player.position.z,
+        bearing: Math.atan2(dir.x, -dir.z),
+        heading: player.getHeadingBearing(),
+      };
     },
     getCompanions: () => multiplayerBots.getBotPositions(),
     closePanels,
@@ -631,19 +638,33 @@ async function bootstrap(): Promise<void> {
             isTouch: () => document.body.classList.contains('is-touch'),
           },
           { get: () => profileStore.getTutorial(), set: (p) => profileStore.setTutorial(p) },
-          { id: tutorialTarget.id, name: shortName(tutorialTarget.name), x: tutorialTarget.x, z: tutorialTarget.z },
+          {
+            id: tutorialTarget.id,
+            name: shortName(tutorialTarget.name),
+            x: tutorialTarget.x,
+            z: tutorialTarget.z,
+            radiusM: tutorialTarget.arrivalRadiusM,
+          },
           suggestRoute(firstOuting, hqLocation, carrilet.getStops()),
-          { id: tutorialHq.id, name: 'Foto-Film Calella', x: tutorialHq.x, z: tutorialHq.z }
+          { id: tutorialHq.id, name: 'Foto-Film Calella', x: tutorialHq.x, z: tutorialHq.z, radiusM: OFFICE_INTERACTION_RADIUS_M }
         )
       : null;
 
   const computeObjective = (pendingCount: number): HudObjective | null => {
     const tutorialObjective = tutorial?.getObjective();
     if (tutorialObjective) return tutorialObjective;
-    if (waypoint) return { id: waypoint.id, label: shortName(waypoint.name), x: waypoint.x, z: waypoint.z };
+    if (waypoint) {
+      return { id: waypoint.id, label: shortName(waypoint.name), x: waypoint.x, z: waypoint.z, radiusM: waypoint.arrivalRadiusM };
+    }
     const hqPoi = mapData.pois.find((p) => p.kind === 'hq');
     if (pendingCount >= 3 && hqPoi) {
-      return { id: 'deliver', label: `Entrega ${pendingCount} fotos a Fotofilm Calella`, x: hqPoi.x, z: hqPoi.z };
+      return {
+        id: 'deliver',
+        label: `Entrega ${pendingCount} fotos a Fotofilm Calella`,
+        x: hqPoi.x,
+        z: hqPoi.z,
+        radiusM: OFFICE_INTERACTION_RADIUS_M,
+      };
     }
     let best: MapPoi | null = null;
     let bestD = Infinity;
@@ -655,7 +676,9 @@ async function bootstrap(): Promise<void> {
         best = p;
       }
     }
-    return best ? { id: `foto_${best.id}`, label: `Fotografia: ${shortName(best.name)}`, x: best.x, z: best.z } : null;
+    return best
+      ? { id: `foto_${best.id}`, label: `Fotografia: ${shortName(best.name)}`, x: best.x, z: best.z, radiusM: best.arrivalRadiusM }
+      : null;
   };
 
 
@@ -1855,8 +1878,8 @@ async function bootstrap(): Promise<void> {
     hudSyncAccum += deltaSec;
     if (hudSyncAccum > 0.75) {
       hudSyncAccum = 0;
-      // Arribada a l'objectiu marcat i nom del lloc on som
-      if (waypoint && Math.hypot(waypoint.x - player.position.x, waypoint.z - player.position.z) < 20) {
+      // Arribada a l'objectiu marcat (radi segons la mida del lloc) i nom del lloc on som
+      if (waypoint && isWithinArrival(player.position.x, player.position.z, waypoint.x, waypoint.z, waypoint.arrivalRadiusM)) {
         hud.toast(`✅ Has arribat a ${shortName(waypoint.name)}`);
         waypoint = null;
       }

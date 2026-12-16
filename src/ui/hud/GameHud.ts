@@ -4,10 +4,13 @@ import type { SeasonType, TimeOfDay, WeatherType } from '../../types';
 import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './MapData';
 import {
   MapRenderer,
+  drawArrivalZone,
   drawObjectiveDiamond,
+  drawObjectiveMarker,
   screenToWorld,
   worldToScreen,
   type MapMarker,
+  type MapPlayer,
   type MapView,
 } from './MapRenderer';
 
@@ -38,6 +41,8 @@ export interface HudObjective {
   label: string;
   x: number;
   z: number;
+  /** Radi d'arribada (m): es dibuixa al mapa i, a dins, la distància diu «Hi ets». */
+  radiusM?: number;
 }
 
 export interface HudStatus {
@@ -56,7 +61,7 @@ export interface GameHudOptions {
   loader: CalellaLoader;
   map: MapData;
   menu: HudMenuItem[];
-  getPlayer: () => { x: number; z: number; bearing: number };
+  getPlayer: () => MapPlayer;
   getCompanions?: () => MapMarker[];
   /** Tanca panells oberts; retorna true si n'hi havia algun. */
   closePanels: () => boolean;
@@ -205,13 +210,13 @@ export class GameHud {
       <aside class="map-card glass"></aside>
       <div class="map-legend glass">
         <span><i class="arrow"></i>Tu</span>
-        <span><i class="dia" style="background:#FCD34D"></i>Objectiu</span>
+        <span><i class="dia" style="background:#FCD34D"></i>Destí (zona d’arribada)</span>
         <span><i style="background:${CIRCUIT_COLORS.nucli_antic}"></i>${CIRCUIT_LABELS.nucli_antic}</span>
         <span><i style="background:${CIRCUIT_COLORS.modernisme_cultura}"></i>${CIRCUIT_LABELS.modernisme_cultura}</span>
         <span><i style="background:${CIRCUIT_COLORS.litoral_natura}"></i>${CIRCUIT_LABELS.litoral_natura}</span>
         <span><i class="sq" style="background:#F59E0B"></i>Parada Carrilet</span>
         <span><i style="background:#B85A3A;border-color:#fff7ed"></i>Fotofilm Calella</span>
-        <span><i style="background:#34D399"></i>Fotògrafs</span>
+        <span><i style="background:#7DD3FC"></i>Fotògrafs</span>
       </div>
       <div class="map-zoom">
         <button type="button" class="map-btn glass" data-map="in" aria-label="Apropar">+</button>
@@ -421,7 +426,7 @@ export class GameHud {
     return { w, h, ctx };
   }
 
-  private drawMinimap(player: { x: number; z: number; bearing: number }): void {
+  private drawMinimap(player: MapPlayer): void {
     const { w, h, ctx } = this.prepareCanvas(this.mmCanvas);
     if (!ctx || w === 0) return;
     const radius = w / 2;
@@ -433,19 +438,25 @@ export class GameHud {
       poiRadius: w < 160 ? 3.5 : 5,
       objective: null,
       player,
+      skipPlayer: true,
       companions: this.opts.getCompanions?.(),
     });
 
-    // Objectiu: dins el disc o enganxat a la vora
+    // Objectiu: zona d'arribada i ◆ gran que batega, dins el disc o enganxat a la vora
     if (this.objective) {
       const { sx, sy } = worldToScreen(view, this.objective.x, this.objective.z);
       const dx = sx - w / 2;
       const dy = sy - h / 2;
       const d = Math.hypot(dx, dy);
-      const max = radius - 10;
+      if (this.objective.radiusM) drawArrivalZone(ctx, sx, sy, this.objective.radiusM * scale);
+      const size = w < 160 ? 8 : 10;
+      const max = radius - size - 4;
       const k = d > max ? max / d : 1;
-      drawObjectiveDiamond(ctx, w / 2 + dx * k, h / 2 + dy * k, w < 160 ? 5 : 6.5);
+      const pulse = (performance.now() % 1400) / 1400;
+      drawObjectiveMarker(ctx, w / 2 + dx * k, h / 2 + dy * k, size, pulse);
     }
+    // La fletxa del protagonista, per damunt del destí
+    this.renderer.drawPlayerOnTop(ctx, view, player);
 
     // Indicador del nord a la vora del disc
     const ang = -player.bearing;
@@ -455,7 +466,7 @@ export class GameHud {
     this.mmScale.textContent = `⌀ ${Math.round(w / scale)} m`;
   }
 
-  private drawCompass(player: { x: number; z: number; bearing: number }): void {
+  private drawCompass(player: MapPlayer): void {
     const { w, h, ctx } = this.prepareCanvas(this.compassCanvas);
     if (!ctx || w === 0) return;
     ctx.clearRect(0, 0, w, h);
@@ -512,7 +523,7 @@ export class GameHud {
       x = Math.max(9, Math.min(w - 9, x));
       ctx.save();
       ctx.globalAlpha = off ? 0.65 : 1;
-      drawObjectiveDiamond(ctx, x, 7, 4.5);
+      drawObjectiveDiamond(ctx, x, 7, 5.5);
       ctx.restore();
     }
 
@@ -530,7 +541,8 @@ export class GameHud {
     if (!this.objective) return;
     const d = Math.hypot(this.objective.x - player.x, this.objective.z - player.z);
     const distEl = this.objectiveEl.querySelector('.dist') as HTMLElement;
-    const txt = formatDistance(d);
+    const here = this.objective.radiusM !== undefined && d <= this.objective.radiusM;
+    const txt = here ? 'Hi ets' : formatDistance(d);
     if (distEl.textContent !== txt) distEl.textContent = txt;
   }
 

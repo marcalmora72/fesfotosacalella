@@ -42,13 +42,14 @@ export interface TutorialPlace {
   name: string;
   x: number;
   z: number;
+  /** Radi d'arribada (m); les localitzacions són edificis i compta ser-ne davant. */
+  radiusM: number;
 }
 
 const STEPS = ['benvinguda', 'mobilitat', 'mapa', 'arribar', 'foto', 'tornar', 'entregar', 'fi'] as const;
 type StepId = (typeof STEPS)[number];
 /** Passos numerats que veu el jugador (la targeta final no compta). */
 const VISIBLE_STEPS = STEPS.length - 1;
-const ARRIVAL_RADIUS_M = 30;
 
 interface StepButton {
   label: string;
@@ -118,10 +119,16 @@ export class TutorialController {
       case 'mapa':
       case 'arribar':
       case 'foto':
-        return { id: `tutorial_${this.target.id}`, label: `Primera foto: ${this.target.name}`, x: this.target.x, z: this.target.z };
+        return {
+          id: `tutorial_${this.target.id}`,
+          label: `Primera foto: ${this.target.name}`,
+          x: this.target.x,
+          z: this.target.z,
+          radiusM: this.target.radiusM,
+        };
       case 'tornar':
       case 'entregar':
-        return { id: 'tutorial_hq', label: `Entrega la foto a ${this.hq.name}`, x: this.hq.x, z: this.hq.z };
+        return { id: 'tutorial_hq', label: `Entrega la foto a ${this.hq.name}`, x: this.hq.x, z: this.hq.z, radiusM: this.hq.radiusM };
       default:
         return null;
     }
@@ -142,7 +149,7 @@ export class TutorialController {
         if (this.host.isMapOpen()) this.goTo('arribar');
         break;
       case 'arribar':
-        if (this.distanceTo(this.target) <= ARRIVAL_RADIUS_M) this.goTo('foto');
+        if (this.distanceTo(this.target) <= this.target.radiusM) this.goTo('foto');
         else this.renderLiveDistance();
         break;
       case 'foto':
