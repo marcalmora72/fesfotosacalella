@@ -45,6 +45,84 @@ export const SHUTTER_SPEEDS_SEC = [
 
 export const APERTURE_STOPS = [2.8, 4.0, 5.6, 8.0, 11, 16];
 export const ISO_VALUES = [100, 200, 400, 800, 1600, 3200];
+/** Distàncies d'enfocament manual (m). */
+export const FOCUS_STEPS_M = [1, 1.5, 2, 3, 5, 8, 12, 20, 35, 60, 100];
+
+/**
+ * Què permet controlar cada cos de càmera (CLAUDE.md §5.1). El HUD del visor
+ * mostra «AUTO» als controls que la càmera no deixa tocar.
+ */
+export interface CameraCaps {
+  /** Mode d'exposició que imita el menú real: automàtic, prioritat d'obturació o manual. */
+  mode: 'AUTO' | 'S' | 'M';
+  shutterMinSec: number;
+  shutterMaxSec: number;
+  apertureManual: boolean;
+  isoManual: boolean;
+  isoMax: number;
+  manualFocus: boolean;
+  /** Intensitat de la profunditat de camp (0 = tot enfocat). */
+  depthOfField: number;
+}
+
+export const CAMERA_CAPS: Record<CameraTierId, CameraCaps> = {
+  mobil_basic: {
+    mode: 'AUTO',
+    shutterMinSec: 1 / 1000,
+    shutterMaxSec: 1 / 15,
+    apertureManual: false,
+    isoManual: false,
+    isoMax: 100,
+    manualFocus: false,
+    depthOfField: 0,
+  },
+  compacta_bridge: {
+    mode: 'S',
+    shutterMinSec: 1 / 2000,
+    shutterMaxSec: 1,
+    apertureManual: false,
+    isoManual: true,
+    isoMax: 1600,
+    manualFocus: false,
+    depthOfField: 0,
+  },
+  reflex_mirrorless: {
+    mode: 'M',
+    shutterMinSec: 1 / 2000,
+    shutterMaxSec: 6,
+    apertureManual: true,
+    isoManual: true,
+    isoMax: 3200,
+    manualFocus: true,
+    depthOfField: 1,
+  },
+};
+
+/** Valors disponibles d'un dial per a una càmera concreta. */
+export function dialSteps(tier: CameraTierId, dial: 'shutter' | 'aperture' | 'iso' | 'focus'): number[] {
+  const caps = CAMERA_CAPS[tier];
+  if (dial === 'shutter') {
+    return SHUTTER_SPEEDS_SEC.filter((s) => s >= caps.shutterMinSec - 1e-9 && s <= caps.shutterMaxSec + 1e-9);
+  }
+  if (dial === 'aperture') return caps.apertureManual ? APERTURE_STOPS : [];
+  if (dial === 'iso') return caps.isoManual ? ISO_VALUES.filter((v) => v <= caps.isoMax) : [];
+  return caps.manualFocus ? FOCUS_STEPS_M : [];
+}
+
+/** Pas següent (o anterior) d'una llista ordenada a partir del valor actual. */
+export function stepValue(steps: number[], current: number, dir: 1 | -1): number {
+  if (steps.length === 0) return current;
+  let idx = 0;
+  let best = Infinity;
+  steps.forEach((v, i) => {
+    const d = Math.abs(Math.log(v) - Math.log(Math.max(current, 1e-6)));
+    if (d < best) {
+      best = d;
+      idx = i;
+    }
+  });
+  return steps[Math.max(0, Math.min(steps.length - 1, idx + dir))];
+}
 
 /** Rectangle del quadre del visor, en fraccions de la pantalla (0–1). */
 export interface ViewfinderRect {
@@ -68,6 +146,8 @@ export interface CameraStateSnapshot {
   exposure: ExposureSettings;
   targetedLocation: CalellaLocation | null;
   taggedLocationIds: string[];
+  /** Fotòmetre: diferència en passos respecte de l'exposició correcta (0 = correcta). */
+  meterEv: number;
 }
 
 export interface GroupCaptureContext {
@@ -87,7 +167,8 @@ export class CameraSystem {
   private activeCamera: CameraTierId = 'mobil_basic';
   private activeLens: LensId = '50mm';
   private borrowedLens: LensId | null = null;
-  private activeGuide: CompositionGuide = 'none';
+  // Per defecte, guia dels terços (desbloquejada d'inici).
+  private activeGuide: CompositionGuide = 'thirds';
   private gearCustom: GearCustomization = { ...DEFAULT_GEAR_CUSTOMIZATION };
   /** Zona de la pantalla que ocupa el quadre del visor: és el que es desa a la foto. */
   private viewfinderRect: ViewfinderRect = { ...FULL_VIEWFINDER_RECT };
@@ -177,7 +258,7 @@ export class CameraSystem {
     this.player.setCameraMounted(false);
     this.engine.camera.fov = DEFAULT_WALK_FOV;
     this.engine.camera.updateProjectionMatrix();
-    this.engine.renderer.toneMappingExposure = 1.0;
+    this.applyExposureToRenderer();
     this.emitState();
   }
 
@@ -200,10 +281,7 @@ export class CameraSystem {
   selectCameraTier(tier: CameraTierId, profile: PlayerProfile): boolean {
     if (!profile.unlockedCameras.includes(tier)) return false;
     this.activeCamera = tier;
-    if (tier === 'mobil_basic') {
-      this.exposure.aperture = 5.6;
-      this.exposure.iso = 100;
-    }
+    this.clampExposureToCaps();
     this.player.setEquippedGear(this.activeCamera, this.activeLens, this.gearCustom);
     this.applyExposureToRenderer();
     this.emitState();
@@ -260,22 +338,24 @@ export class CameraSystem {
   }
 
   updateExposure(partial: Partial<ExposureSettings>): void {
-    if (this.activeCamera === 'mobil_basic') {
-      if (partial.shutterSpeedSec !== undefined) {
-        this.exposure.shutterSpeedSec = THREE.MathUtils.clamp(partial.shutterSpeedSec, 1 / 1000, 1 / 15);
-      }
-    } else if (this.activeCamera === 'compacta_bridge') {
-      if (partial.shutterSpeedSec !== undefined) {
-        this.exposure.shutterSpeedSec = THREE.MathUtils.clamp(partial.shutterSpeedSec, 1 / 2000, 1);
-      }
-      if (partial.iso !== undefined) {
-        this.exposure.iso = THREE.MathUtils.clamp(partial.iso, 100, 1600);
-      }
-    } else {
-      this.exposure = { ...this.exposure, ...partial };
-    }
+    const caps = CAMERA_CAPS[this.activeCamera];
+    if (partial.shutterSpeedSec !== undefined) this.exposure.shutterSpeedSec = partial.shutterSpeedSec;
+    if (partial.aperture !== undefined && caps.apertureManual) this.exposure.aperture = partial.aperture;
+    if (partial.iso !== undefined && caps.isoManual) this.exposure.iso = partial.iso;
+    if (partial.focusDistanceM !== undefined && caps.manualFocus) this.exposure.focusDistanceM = partial.focusDistanceM;
+    this.clampExposureToCaps();
     this.applyExposureToRenderer();
     this.emitState();
+  }
+
+  /** Porta l'exposició dins el que permet el cos de càmera actiu. */
+  private clampExposureToCaps(): void {
+    const caps = CAMERA_CAPS[this.activeCamera];
+    const e = this.exposure;
+    e.shutterSpeedSec = THREE.MathUtils.clamp(e.shutterSpeedSec, caps.shutterMinSec, caps.shutterMaxSec);
+    if (!caps.apertureManual) e.aperture = 5.6;
+    e.iso = caps.isoManual ? THREE.MathUtils.clamp(e.iso, 100, caps.isoMax) : 100;
+    if (!caps.manualFocus) e.focusDistanceM = 12;
   }
 
   scanWithTelephoto(): CalellaLocation | null {
@@ -384,7 +464,49 @@ export class CameraSystem {
       exposure: { ...this.exposure },
       targetedLocation: this.findTargetedOrNearestLocation(),
       taggedLocationIds: Array.from(this.taggedLocationIds),
+      meterEv: this.computeMeterEv(),
     };
+  }
+
+  /** Passos (EV) que sobren o falten respecte de la llum de l'escena. */
+  private computeMeterEv(): number {
+    const shutterFactor = Math.log2(this.exposure.shutterSpeedSec * 250);
+    const apertureFactor = Math.log2((5.6 / this.exposure.aperture) ** 2);
+    const isoFactor = Math.log2(this.exposure.iso / 100);
+    // Mateixa relació que applyExposureToRenderer: 0,2·biaix de llum ≡ 0,25·passos.
+    return shutterFactor + apertureFactor + isoFactor + this.filterStopShift() + this.lightBias() * 0.8;
+  }
+
+  private lightBias(): number {
+    return this.currentTimeOfDay === 'nit'
+      ? -1.2
+      : this.currentTimeOfDay === 'capvespre'
+        ? -0.45
+        : this.currentWeather === 'temporal_llevant'
+          ? -0.4
+          : this.currentWeather === 'nuvol' || this.currentWeather === 'plujos'
+            ? -0.25
+            : 0;
+  }
+
+  private filterStopShift(): number {
+    return this.gearCustom.opticalFilter === 'nd_densitat_neutra'
+      ? -2.0
+      : this.gearCustom.opticalFilter === 'polaritzador_cpl'
+        ? -0.35
+        : 0;
+  }
+
+  /**
+   * Profunditat de camp real al visor (només càmeres amb enfocament manual):
+   * com més llarg l'objectiu i més oberta l'obertura, més desenfocat el que no és al pla de focus.
+   */
+  private applyDepthOfField(): void {
+    const caps = CAMERA_CAPS[this.activeCamera];
+    const on = this.isMounted && caps.depthOfField > 0;
+    const lensMm = Number.parseInt(this.activeLens, 10) || 50;
+    const strength = caps.depthOfField * (lensMm / 50) ** 2 * (2.8 / this.exposure.aperture);
+    this.engine.postFx.setDepthOfField(on, this.exposure.focusDistanceM, strength);
   }
 
   private applyLensFov(): void {
@@ -395,9 +517,11 @@ export class CameraSystem {
     const fullFovRad = 2 * Math.atan(Math.tan(lensFovRad / 2) / frameH);
     this.engine.camera.fov = Math.min(THREE.MathUtils.radToDeg(fullFovRad), 120);
     this.engine.camera.updateProjectionMatrix();
+    this.applyDepthOfField();
   }
 
   private applyExposureToRenderer(): void {
+    this.applyDepthOfField();
     if (!this.isMounted) {
       this.engine.renderer.toneMappingExposure = 1.0;
       return;
@@ -406,27 +530,8 @@ export class CameraSystem {
     const shutterFactor = Math.log2(this.exposure.shutterSpeedSec * 250);
     const apertureFactor = Math.log2((5.6 / this.exposure.aperture) ** 2);
     const isoFactor = Math.log2(this.exposure.iso / 100);
-
-    const lightBias =
-      this.currentTimeOfDay === 'nit'
-        ? -1.2
-        : this.currentTimeOfDay === 'capvespre'
-          ? -0.45
-          : this.currentWeather === 'temporal_llevant'
-            ? -0.4
-            : this.currentWeather === 'nuvol' || this.currentWeather === 'plujos'
-              ? -0.25
-              : 0;
-
-    const filterStopShift =
-      this.gearCustom.opticalFilter === 'nd_densitat_neutra'
-        ? -2.0
-        : this.gearCustom.opticalFilter === 'polaritzador_cpl'
-          ? -0.35
-          : 0;
-
     const evShift =
-      (shutterFactor + apertureFactor + isoFactor + filterStopShift) * 0.25 + lightBias * 0.2;
+      (shutterFactor + apertureFactor + isoFactor + this.filterStopShift()) * 0.25 + this.lightBias() * 0.2;
 
     this.engine.renderer.toneMappingExposure = THREE.MathUtils.clamp(
       Math.pow(2, evShift),

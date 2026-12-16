@@ -4,14 +4,16 @@
  *  - Quadre del visor més petit que la pantalla, amb els contorns emmascarats en negre.
  *  - Guies de composició dibuixades dins el quadre (terços, àuria, simetria, horitzó).
  *  - Retícula d'enfocament al centre i nom del lloc apuntat.
- *  - Barra de dades a baix (lent · obturació · obertura · ISO · càmera).
+ *  - Res a sobre de la imatge: les dades i els controls de la càmera viuen al HUD de
+ *    càmera (CameraHud.ts), a la franja de sota del quadre; el nom de la càmera, a sobre.
  *  - Llegenda de controls al marge dret.
- *  - Opcions del visor (Tab o ⚙): guia, màscara, mida, format i què es mostra.
+ *  - Opcions del visor (Tab o ⚙) en un panell lateral amb ✕ que encongeix el quadre
+ *    en lloc de tapar-lo: guia, màscara, mida, format i què es mostra.
  *
  * Només es mostra amb la càmera muntada: en exploració (V) no hi ha cap HUD de càmera.
  * La captura es retalla al quadre (CameraSystem.setViewfinderRect).
  */
-import type { CameraTierId, CompositionGuide, LensId } from '../../types';
+import type { CompositionGuide } from '../../types';
 import type { CameraStateSnapshot, ViewfinderRect } from '../../CameraSystem';
 
 export type VfMask = 'negre' | 'fosc' | 'cap';
@@ -23,24 +25,35 @@ export interface ViewfinderOptions {
   size: VfSize;
   format: VfFormat;
   reticle: boolean;
-  dataBar: boolean;
   legend: boolean;
 }
 
-const STORAGE_KEY = 'ffc.viewfinder.v1';
+/** v2: canvien els valors per defecte (contorn negre, quadre gran, 4:3). */
+const STORAGE_KEY = 'ffc.viewfinder.v2';
 
 const DEFAULT_OPTIONS: ViewfinderOptions = {
-  mask: 'fosc',
-  size: 'mitja',
-  format: '3:2',
+  mask: 'negre',
+  size: 'gran',
+  format: '4:3',
   reticle: true,
-  dataBar: true,
   legend: true,
 };
 
+/** Espai reservat al voltant del quadre per al HUD de càmera (px). */
+export interface ChromeInsets {
+  top: number;
+  bottom: number;
+}
+
+/** Amplada del panell d'opcions i de la llegenda quan són visibles (px). */
+const OPTIONS_PANEL_W = 300;
+const LEGEND_W = 168;
+/** Columna del full de contactes a l'esquerra (escriptori). */
+const CONTACTS_W = 116;
+
 const MASK_ALPHA: Record<VfMask, number> = { negre: 0.94, fosc: 0.62, cap: 0 };
-/** Alçada màxima del quadre respecte de la pantalla. */
-const SIZE_HEIGHT: Record<Exclude<VfSize, 'complet'>, number> = { petit: 0.74, mitja: 0.86, gran: 0.94 };
+/** Mida del quadre respecte de l'espai lliure entre el HUD de dalt i el de baix. */
+const SIZE_HEIGHT: Record<Exclude<VfSize, 'complet'>, number> = { petit: 0.78, mitja: 0.9, gran: 1 };
 const FORMAT_RATIO: Record<VfFormat, number> = { '3:2': 3 / 2, '4:3': 4 / 3, '16:9': 16 / 9, '1:1': 1, '2:3': 2 / 3 };
 
 const GUIDE_LABELS: Record<CompositionGuide, string> = {
@@ -52,21 +65,9 @@ const GUIDE_LABELS: Record<CompositionGuide, string> = {
 };
 const GUIDE_ORDER: CompositionGuide[] = ['none', 'thirds', 'golden', 'dynamic_symmetry', 'horizon'];
 
-const CAMERA_LABELS: Record<CameraTierId, string> = {
-  mobil_basic: 'Mòbil',
-  compacta_bridge: 'Compacta',
-  reflex_mirrorless: 'Rèflex',
-};
-
-const LENS_LABELS: Record<LensId, string> = { '24mm': '24 mm', '50mm': '50 mm', '85mm': '85 mm', '200mm': '200 mm' };
-
 export function formatShutterLong(sec: number): string {
   if (sec >= 1) return `${sec.toFixed(0)} s`;
   return `1/${Math.round(1 / sec)} s`;
-}
-
-function formatAperture(f: number): string {
-  return `f/${Number.isInteger(f) ? f.toFixed(1) : String(f)}`.replace('f/11.0', 'f/11').replace('f/16.0', 'f/16');
 }
 
 /** Guies en coordenades 0–100 del quadre (traç sense escalar). */
@@ -95,7 +96,7 @@ export interface ViewfinderDeps {
   getUnlockedGuides: () => CompositionGuide[];
   /** Tria de guia des de les opcions del visor. */
   onSelectGuide: (guide: CompositionGuide) => void;
-  /** S'ha obert o tancat el panell d'opcions (per mostrar els dials manuals). */
+  /** S'ha obert o tancat el panell d'opcions. */
   onSettingsToggle: (open: boolean) => void;
 }
 
@@ -104,17 +105,15 @@ export class Viewfinder {
   private readonly frame: HTMLDivElement;
   private readonly guideSvg: SVGSVGElement;
   private readonly reticle: HTMLDivElement;
-  private readonly target: HTMLDivElement;
-  private readonly pauseBadge: HTMLDivElement;
-  private readonly dataBar: HTMLDivElement;
   private readonly legend: HTMLDivElement;
-  private readonly settingsBtn: HTMLButtonElement;
   private readonly options: HTMLElement;
+  private readonly optionsBody: HTMLDivElement;
   private opts: ViewfinderOptions;
   private visible = false;
   private settingsOpen = false;
   private lastState: CameraStateSnapshot | null = null;
   private rect: ViewfinderRect = { x: 0, y: 0, w: 1, h: 1 };
+  private insets: ChromeInsets = { top: 0, bottom: 0 };
 
   constructor(private readonly deps: ViewfinderDeps, private readonly touchMode = false) {
     this.opts = Viewfinder.loadOptions();
@@ -126,12 +125,12 @@ export class Viewfinder {
       <div class="vf-frame">
         <svg class="vf-guides" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
         <div class="vf-reticle"><i></i><i></i><i></i><i></i><b></b></div>
-        <div class="vf-target"></div>
-        <div class="vf-pause">❚❚ Escena en pausa</div>
-        <div class="vf-data"></div>
       </div>
       <div class="vf-legend"></div>
-      <button type="button" class="vf-settings-btn" title="Opcions del visor (Tab)" aria-label="Opcions del visor">⚙</button>
+      <aside class="vf-options" aria-label="Opcions del visor">
+        <header><span class="vf-opt-title">Opcions del visor</span><button type="button" class="vf-close" title="Tancar (Tab)" aria-label="Tancar opcions">✕</button></header>
+        <div class="vf-opt-body"></div>
+      </aside>
     `;
     document.body.appendChild(this.root);
 
@@ -139,19 +138,11 @@ export class Viewfinder {
     this.frame = q<HTMLDivElement>('.vf-frame');
     this.guideSvg = q<SVGSVGElement>('.vf-guides');
     this.reticle = q<HTMLDivElement>('.vf-reticle');
-    this.target = q<HTMLDivElement>('.vf-target');
-    this.pauseBadge = q<HTMLDivElement>('.vf-pause');
-    this.dataBar = q<HTMLDivElement>('.vf-data');
     this.legend = q<HTMLDivElement>('.vf-legend');
-    this.settingsBtn = q<HTMLButtonElement>('.vf-settings-btn');
-    this.settingsBtn.addEventListener('click', () => this.toggleSettings());
-
-    // Les opcions del visor viuen dins el panell d'ajustos (amb els dials manuals).
-    this.options = document.createElement('div');
-    this.options.className = 'vf-options';
-    this.options.addEventListener('click', (e) => this.onOptionClick(e));
-    const dials = document.getElementById('camera-dials-panel');
-    (dials ?? document.body).appendChild(this.options);
+    this.options = q<HTMLElement>('.vf-options');
+    this.optionsBody = q<HTMLDivElement>('.vf-opt-body');
+    this.optionsBody.addEventListener('click', (e) => this.onOptionClick(e));
+    q<HTMLButtonElement>('.vf-close').addEventListener('click', () => this.toggleSettings(false));
 
     this.renderLegend();
     window.addEventListener('resize', () => this.layout());
@@ -164,6 +155,18 @@ export class Viewfinder {
 
   getOptions(): ViewfinderOptions {
     return { ...this.opts };
+  }
+
+  /** Rectangle actual del quadre (fraccions de pantalla), per col·locar-hi el HUD a sobre i a sota. */
+  getRect(): ViewfinderRect {
+    return { ...this.rect };
+  }
+
+  /** El HUD de càmera informa de l'espai que ocupa a dalt i a baix: el quadre no el tapa. */
+  setChromeInsets(insets: ChromeInsets): void {
+    if (insets.top === this.insets.top && insets.bottom === this.insets.bottom) return;
+    this.insets = { ...insets };
+    this.layout();
   }
 
   setOptions(partial: Partial<ViewfinderOptions>): void {
@@ -186,6 +189,7 @@ export class Viewfinder {
     // Per poder clicar les opcions cal alliberar el ratolí.
     if (next && document.pointerLockElement) document.exitPointerLock?.();
     this.root.classList.toggle('is-settings', next);
+    this.layout();
     this.deps.onSettingsToggle(next);
     if (this.lastState) this.renderOptions(this.lastState);
   }
@@ -225,24 +229,6 @@ export class Viewfinder {
     this.guideSvg.innerHTML = renderGuideSvg(state.activeGuide, 'rgba(255,255,255,0.72)');
     this.reticle.style.display = o.reticle ? '' : 'none';
     this.reticle.style.setProperty('--vf-reticle', state.reticleColor || '#ffffff');
-
-    const target = state.targetedLocation?.name ?? '';
-    this.target.textContent = target;
-    this.target.style.display = target ? '' : 'none';
-    this.pauseBadge.style.display = state.isScenePaused ? '' : 'none';
-
-    this.dataBar.style.display = o.dataBar ? '' : 'none';
-    if (o.dataBar) {
-      const basic = state.activeCamera === 'mobil_basic';
-      const parts = [
-        `<span>${LENS_LABELS[state.activeLens]}${state.borrowedLens ? ' <em>prestat</em>' : ''}</span>`,
-        `<span>${formatShutterLong(state.exposure.shutterSpeedSec)}</span>`,
-        `<span class="${basic ? 'is-locked' : ''}" title="${basic ? 'Fixa al mòbil bàsic' : ''}">${formatAperture(state.exposure.aperture)}</span>`,
-        `<span class="${basic ? 'is-locked' : ''}">ISO ${state.exposure.iso}</span>`,
-        `<span>${CAMERA_LABELS[state.activeCamera]}</span>`,
-      ];
-      this.dataBar.innerHTML = parts.join('<i>·</i>');
-    }
     if (this.settingsOpen) this.renderOptions(state);
   }
 
@@ -252,48 +238,76 @@ export class Viewfinder {
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
     const o = this.opts;
+    const showLegend = o.legend && !this.touchMode;
+    this.legend.style.display = showLegend ? '' : 'none';
+
+    // Espai lliure: entre el HUD de dalt i el de baix, i sense tocar el panell d'opcions
+    // (esquerra), la llegenda (dreta) ni els botons tàctils (dreta).
+    const gap = this.touchMode ? 4 : 8;
+    // A l'escriptori, la columna del full de contactes ocupa el marge esquerre.
+    const leftBase = this.touchMode ? gap : CONTACTS_W;
+    const panelW = Math.min(OPTIONS_PANEL_W, vw * 0.42);
+    const left = this.settingsOpen ? leftBase + panelW + gap : leftBase;
+    const right = this.touchMode ? 128 : showLegend ? LEGEND_W : gap;
+    const top = this.insets.top + gap;
+    const bottom = this.insets.bottom + gap;
+    const availW = Math.max(80, vw - left - right);
+    const availH = Math.max(60, vh - top - bottom);
+
     let wPx: number;
     let hPx: number;
     if (o.size === 'complet') {
-      wPx = vw;
-      hPx = vh;
+      wPx = availW;
+      hPx = availH;
     } else {
       const ratio = FORMAT_RATIO[o.format];
-      // Al marge dret hi ha la llegenda: el quadre no l'ha de tapar a l'escriptori.
-      const maxW = vw * (this.touchMode ? 0.78 : 0.84);
-      hPx = vh * SIZE_HEIGHT[o.size];
+      hPx = availH * SIZE_HEIGHT[o.size];
       wPx = hPx * ratio;
+      const maxW = availW * SIZE_HEIGHT[o.size];
       if (wPx > maxW) {
         wPx = maxW;
         hPx = wPx / ratio;
       }
     }
-    const xPx = (vw - wPx) / 2;
-    const yPx = (vh - hPx) / 2;
+    // Centrat a l'espai lliure, però tan centrat a la pantalla com es pugui.
+    const centered = (vw - wPx) / 2;
+    const xPx = Math.min(Math.max(centered, left), vw - right - wPx);
+    const yPx = top + (availH - hPx) / 2;
     const s = this.frame.style;
     s.left = `${xPx}px`;
     s.top = `${yPx}px`;
     s.width = `${wPx}px`;
     s.height = `${hPx}px`;
+    this.options.style.width = `${panelW}px`;
+    this.options.style.left = `${leftBase}px`;
+    this.options.style.top = `${top}px`;
+    this.options.style.bottom = `${bottom}px`;
     this.root.style.setProperty('--vf-mask', String(MASK_ALPHA[o.mask]));
     this.root.classList.toggle('is-full', o.size === 'complet');
-    this.legend.style.display = o.legend && !this.touchMode ? '' : 'none';
 
     this.rect = { x: xPx / vw, y: yPx / vh, w: wPx / vw, h: hPx / vh };
     this.deps.onRectChange(this.rect);
+    this.root.dispatchEvent(new CustomEvent('vf-layout'));
+  }
+
+  /** Avís quan el quadre canvia de lloc (el HUD de càmera s'hi alinea). */
+  onLayout(cb: () => void): void {
+    this.root.addEventListener('vf-layout', cb);
   }
 
   private renderLegend(): void {
     const rows: Array<[string, string]> = [
       ['Clic', 'Disparar'],
-      ['P', 'Pausa escena'],
-      ['C', 'Ajupir-se'],
-      ['Roda', 'Objectiu'],
+      ['Roda · 1-4', 'Objectiu'],
+      ['R', 'Canviar dial'],
+      ['− / +', 'Ajustar dial'],
       ['G', 'Guia'],
+      ['C', 'Ajupir-se'],
       ['Tab', 'Opcions'],
-      ['F', 'Desmuntar'],
+      ['H', 'Entregar fotos'],
+      ['F', 'Sortir'],
     ];
-    this.legend.innerHTML = rows.map(([k, v]) => `<div><b>[${k}]</b> ${v}</div>`).join('');
+    this.legend.innerHTML = rows.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('');
   }
 
   private renderOptions(state: CameraStateSnapshot): void {
@@ -306,17 +320,17 @@ export class Viewfinder {
           return `<button type="button" data-opt="${name}" data-val="${v}" class="${v === current ? 'is-on' : ''}"${isLocked ? ' disabled title="Es desbloqueja al Curs d\'Enquadrament"' : ''}>${isLocked ? '🔒 ' : ''}${l}</button>`;
         })
         .join('')}</div></div>`;
-    const tog = (name: keyof ViewfinderOptions, label: string) =>
+    const tog = (name: 'reticle' | 'legend', label: string) =>
       `<button type="button" data-opt="${name}" data-val="toggle" class="vf-chip ${o[name] ? 'is-on' : ''}">${o[name] ? '✓' : '○'} ${label}</button>`;
 
     const lockedGuides = GUIDE_ORDER.filter((g) => g !== 'none' && !unlocked.includes(g));
-    this.options.innerHTML = `
-      <div class="vf-opt-title">Opcions del visor</div>
+    this.optionsBody.innerHTML = `
       ${seg<CompositionGuide>('guide', 'Guia', GUIDE_ORDER.map((g) => [g, GUIDE_LABELS[g]]), state.activeGuide, lockedGuides)}
-      ${seg<VfMask>('mask', 'Contorn', [['negre', 'Negre'], ['fosc', 'Fosc'], ['cap', 'Sense màscara']], o.mask)}
-      ${seg<VfSize>('size', 'Quadre', [['petit', 'Petit'], ['mitja', 'Mitjà'], ['gran', 'Gran'], ['complet', 'Pantalla completa']], o.size)}
-      ${seg<VfFormat>('format', 'Format', [['3:2', '3:2'], ['4:3', '4:3'], ['16:9', '16:9'], ['1:1', '1:1'], ['2:3', 'Vertical 2:3']], o.format)}
-      <div class="vf-opt-row"><span class="vf-opt-label">Mostrar</span><div class="vf-seg">${tog('reticle', 'Retícula')}${tog('dataBar', 'Barra de dades')}${this.touchMode ? '' : tog('legend', 'Controls')}</div></div>
+      ${seg<VfMask>('mask', 'Contorn', [['negre', 'Negre'], ['fosc', 'Fosc'], ['cap', 'Sense']], o.mask)}
+      ${seg<VfSize>('size', 'Quadre', [['petit', 'Petit'], ['mitja', 'Mitjà'], ['gran', 'Gran'], ['complet', 'Tot l\'espai']], o.size)}
+      ${seg<VfFormat>('format', 'Format', [['4:3', '4:3'], ['3:2', '3:2'], ['16:9', '16:9'], ['1:1', '1:1'], ['2:3', 'Vertical 2:3']], o.format)}
+      <div class="vf-opt-row"><span class="vf-opt-label">Mostrar</span><div class="vf-seg">${tog('reticle', 'Retícula')}${this.touchMode ? '' : tog('legend', 'Controls')}</div></div>
+      <p class="vf-opt-hint">Tab o ✕ per tancar · clic a la imatge per tornar a apuntar</p>
     `;
   }
 
@@ -329,7 +343,7 @@ export class Viewfinder {
       this.deps.onSelectGuide(val as CompositionGuide);
       return;
     }
-    if (val === 'toggle' && (name === 'reticle' || name === 'dataBar' || name === 'legend')) {
+    if (val === 'toggle' && (name === 'reticle' || name === 'legend')) {
       this.setOptions({ [name]: !this.opts[name] } as Partial<ViewfinderOptions>);
       return;
     }
