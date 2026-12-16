@@ -16,6 +16,9 @@ o simplement `npm run build:level` (fa els dos passos).
 Fonts de dades (blender/data/):
   * calella_osm.osm            — extracció d'OpenStreetMap (© OpenStreetMap contributors, ODbL)
   * buildings_mapa1..4.geojson — edificis amb plantes de la zona de Garbí / Far (OSM)
+  * catastro/ (opcional)       — ZIP INSPIRE Buildings del Catastro (A.ES.SDGC.BU.*.zip). Si hi és,
+                                 substitueix les plantes i alçades d'OSM per les reals i desactiva el
+                                 farciment procedural dins el municipi. Vegeu blender/catastro_inspire.py.
   * public/data/locations.json — catàleg de localitzacions (alçades de referència)
 
 Sortides:
@@ -45,6 +48,9 @@ from shapely.ops import linemerge, polygonize, unary_union
 from shapely.strtree import STRtree
 
 import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from catastro_inspire import load_catastro_parts  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Rutes i configuració
@@ -593,6 +599,39 @@ for f in sorted(DATA.glob("buildings_mapa*.geojson")):
                 continue
             buildings.append((p, parse_levels(ft.get("properties", {})), ft.get("properties", {})))
 
+# Catastro INSPIRE (opcional): planta i nombre de plantes reals de cada volum.
+CATASTRO_COVER = None
+cat_parts = load_catastro_parts(DATA / "catastro")
+if cat_parts:
+    osm_tree = STRtree([b[0] for b in buildings])
+    cat_buildings = []
+    for cp in cat_parts:
+        try:
+            p = Polygon([ll2xy(la, lo) for la, lo in cp.exterior], [[ll2xy(la, lo) for la, lo in h] for h in cp.holes]).buffer(0)
+        except ValueError:
+            continue
+        if p.is_empty or p.area < 6:
+            continue
+        if p.geom_type == "MultiPolygon":
+            p = max(p.geoms, key=lambda g: g.area)
+        tags = {"catastro": cp.ref, "building:levels": str(cp.floors)}
+        if cp.year:
+            tags["catastro:year"] = str(cp.year)
+        if cp.use:
+            tags["catastro:use"] = cp.use
+        # Hereta el nom/ús d'OSM (p. ex. l'església) si el volum cau dins d'un edifici amb nom.
+        rp = p.representative_point()
+        for i in osm_tree.query(rp, predicate="within"):
+            for k, v in buildings[int(i)][2].items():
+                if k in ("name", "tourism", "building", "amenity"):
+                    tags.setdefault(k, v)
+        cat_buildings.append((p, cp.floors, tags))
+    CATASTRO_COVER = unary_union([b[0] for b in cat_buildings]).convex_hull
+    cat_union = unary_union([b[0] for b in cat_buildings]).buffer(0.5)
+    kept = [b for b in buildings if not cat_union.contains(b[0].representative_point())]
+    print(f"   Catastro: {len(cat_buildings)} volums; OSM/geojson substituïts: {len(buildings) - len(kept)}")
+    buildings = cat_buildings + kept
+
 # Zones on no es poden posar edificis procedurals
 keep_clear = [Point(LOC_XY[l["id"]]).buffer(26 if l.get("isHQ") else 12) for l in LOCS]
 hq = next(l for l in LOCS if l.get("isHQ"))
@@ -617,6 +656,9 @@ for hw, line in road_lines_for_lots:
                 d += 20
                 continue
             dz = D[int((p.y - T_MINY) / T_CELL), int((p.x - T_MINX) / T_CELL)]
+            if CATASTRO_COVER is not None and CATASTRO_COVER.contains(p):
+                d += 20  # dins el municipi el Catastro ja dona tots els edificis reals
+                continue
             dense = dense_zone.contains(p)
             if dz > 1250 or (not dense and dz > 1050):
                 d += 25
@@ -705,12 +747,21 @@ for idx, (poly, levels, tags) in enumerate(buildings):
         else:
             levels = rng.choice([2, 3, 3, 4, 5])
     is_church = church is not None and tags is church[2]
-    if poly.area > 2500 and "hotel" not in (tags.get("name", "") + tags.get("tourism", "")).lower():
+    if "catastro" not in tags and poly.area > 2500 and "hotel" not in (tags.get("name", "") + tags.get("tourism", "")).lower():
         levels = min(levels, 3)
     height = 19.0 if is_church else levels * FLOOR_H + 0.5
     z0 = g_min + BUILDING_SINK_Z
     z1 = g_max + height
     wall = "Pedra_Esglesia" if is_church else FACADE_MATS[(idx * 7 + int(poly.centroid.x)) % len(FACADE_MATS)]
+    year = int(tags.get("catastro:year", 0) or 0)
+    if not is_church and year:
+        # Color de façana segons l'època real de construcció (Catastro)
+        if year < 1890:
+            wall = ("Facana_Ocre", "Facana_Crema")[idx % 2]   # cases de cós del nucli antic
+        elif year < 1940:
+            wall = ("Facana_Rosa", "Facana_Crema")[idx % 2]   # modernisme i noucentisme
+        elif year >= 1960:
+            wall = "Facana_Blanc"                             # blocs i hotels del boom turístic
     hip = (poly.area < 650 and levels <= 5 and rng.random() < 0.75) or is_church
     prism(wall, ring, z0, z1, top_mat=False, uv_walls=not is_church, ground_ref=g_min)
     if poly.interiors:

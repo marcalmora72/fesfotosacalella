@@ -8,3 +8,4 @@ blender/export/
 .env
 .env.*
 !.env.example
+__pycache__/
