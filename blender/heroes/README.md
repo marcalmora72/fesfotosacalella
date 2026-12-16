@@ -12,6 +12,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Fàbrica Llobet-Guri | `fabrica.py` |
 | Far de Calella | `far.py` |
 | Les Torretes | `torretes.py` |
+| Teatre de l'Orfeó, Caseta de treure barques, Can Salvador de la Plaça, Torre Macaya, Els Filipinos, Escorxador i Torre de l'Aigua, Torre d'aigua del Mercat, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
 
@@ -21,7 +22,7 @@ pip install trimesh shapely pyproj mapbox_earcut pyarrow pillow
 python3 fetch_overture.py --out OUT/raw
 python3 build_calella.py --input OUT/raw/calella_overture.geojson --coast OUT/raw/coast_overture.geojson --out OUT
 # 2. Edificis singulars (cada script substitueix l'edifici al seu sector)
-for s in mercat_v2 esglesia ajuntaments fabrica far torretes; do python3 $s.py --map OUT --geojson OUT/raw/calella_overture.geojson; done
+for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3 $s.py --map OUT --geojson OUT/raw/calella_overture.geojson; done
 # 3. Exportació al joc (reprojecció a l'origen del joc i assentament sobre calella_terrain.bin)
 python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
 ```
@@ -32,3 +33,6 @@ python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.gl
 - Textures: dibuixades per codi (PIL). Les fotos (de l'usuari i de Mapillary) s'han fet servir **només com a
   referència visual**; cap textura conté píxels de fotografies.
 - Ubicació dels dos ajuntaments deduïda de les fotos (nou: cap oest de la plaça; Vell: costat sud) — pendent de confirmar.
+- Segona tanda (`herois2.py`): Mapillary gairebé no té imatges útils d'aquests edificis; s'han modelat a partir de
+  la planta d'OSM i de l'estil arquitectònic de cada un. Pendents de confirmar: la posició de la Torre d'aigua
+  del Mercat (adossada a una cantonada del mercat) i el Mas Salvador (planta d'Overture petita, ampliada a 15 x 12 m).

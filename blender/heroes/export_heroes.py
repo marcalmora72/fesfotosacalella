@@ -3,7 +3,7 @@
 Exporta els edificis singulars (hero assets) dels sectors .glb generats pel pipeline OSM/Overture
 (vegeu README d'aquesta carpeta) a un sol fitxer per al joc: public/models/calella_heroes.glb.
 
-- Agafa dels sectors els nodes amb prefix Mercat_, Esglesia_, Ajuntament, Fabrica_, Far_, Torreta.
+- Agafa dels sectors els nodes amb prefix Mercat_, Esglesia_, Ajuntament, Fabrica_, Far_, Torreta i Heroi_ (segona tanda, herois2.py).
 - Reprojecta cada vèrtex de UTM 31N (origen dels sectors) a les coordenades locals del joc
   (equirectangular centrada a l'origen de calella_level.json, +X est, -Z nord).
 - Assenta cada edifici sobre el terreny del joc (calella_terrain.bin): la base queda a l'alçada
@@ -17,8 +17,8 @@ import numpy as np, trimesh
 from shapely.geometry import MultiPoint
 from pyproj import Transformer
 
-PREFIX = re.compile(r"^(Mercat_|Esglesia_|Ajuntament|Fabrica_|Far_|Torreta)")
-GROUP = lambda n: re.match(r"^(Mercat|Esglesia|Ajuntament_Vell|Ajuntament|Fabrica|Far|Torreta\d)", n).group(1)
+PREFIX = re.compile(r"^(Mercat_|Esglesia_|Ajuntament|Fabrica_|Far_|Torreta|Heroi_)")
+GROUP = lambda n: re.match(r"^(Heroi_[A-Za-z]+|Mercat|Esglesia|Ajuntament_Vell|Ajuntament|Fabrica|Far|Torreta\d)", n).group(1)
 EARTH_R = 6371000.0
 SINK = 0.4    # m que s'enfonsa la base per no deixar buits als pendents
 
