@@ -157,7 +157,7 @@ def _parse_buildings(data: bytes) -> dict[str, tuple[int | None, str | None]]:
                 if m and m.group(1) != "0001":
                     year = int(m.group(1))
             elif name == "currentUse" and el.text and use is None:
-                use = el.text.strip().split("_", 1)[-1]  # «1_residential» → «residential»
+                use = re.sub(r"^[\d_]+", "", el.text.strip())  # «1_residential», «4_2_retail» → nom
         info[_ref_from_id(gml_id)] = (year, use)
     return info
 
