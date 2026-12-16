@@ -107,6 +107,89 @@ export class CalellaLoader implements WorldQuery {
   }
 
   /**
+   * Carrega els edificis singulars (hero assets: mercat, església, ajuntaments, fàbrica Llobet-Guri,
+   * far i Les Torretes) generats per blender/heroes/export_heroes.py. Ja vénen col·locats en
+   * coordenades locals i assentats sobre el terreny. Si el fitxer no hi és, el joc continua igual.
+   */
+  async loadHeroAssets(glbUrl = import.meta.env.BASE_URL + 'models/calella_heroes.glb'): Promise<THREE.Group | null> {
+    try {
+      const gltf = await this.gltfLoader.loadAsync(glbUrl);
+      const heroes = gltf.scene;
+      heroes.name = 'Calella_Hero_Assets';
+      heroes.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        child.castShadow = true;
+        child.receiveShadow = true;
+      });
+      applyLowPolyStyle(heroes);
+      this.scene.add(heroes);
+      // Amaga els volums genèrics de la malla base que queden dins de cada edifici singular
+      try {
+        const res = await fetch(glbUrl.replace(/\.glb$/, '.json'));
+        if (res.ok) {
+          const data: { footprints: { name: string; polygon: [number, number][] }[] } = await res.json();
+          this.hideCityBuildingsInside(data.footprints.map((f) => f.polygon));
+        }
+      } catch (err) {
+        console.warn('calella_heroes.json no disponible; els edificis genèrics es mantenen.', err);
+      }
+      return heroes;
+    } catch (err) {
+      console.warn('calella_heroes.glb no disponible; es mostren només els edificis genèrics.', err);
+      return null;
+    }
+  }
+
+  /**
+   * Treu de la malla base els triangles d'edificis (façanes, teulades, terrats) el centre dels quals
+   * cau dins d'algun dels polígons (x, z) donats. Serveix per deixar lloc als edificis singulars.
+   */
+  private hideCityBuildingsInside(polygons: [number, number][][]): void {
+    if (!this.cityMesh || polygons.length === 0) return;
+    const BUILDING_MAT = /^Calella_(Facana_|Terrat|Teula|Pedra_Esglesia|Far_Blanc|Maó)/;
+    const boxes = polygons.map((poly) => {
+      const xs = poly.map((p) => p[0]);
+      const zs = poly.map((p) => p[1]);
+      return { poly, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+    });
+    const inside = (x: number, z: number): boolean => {
+      for (const b of boxes) {
+        if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
+        let hit = false;
+        const p = b.poly;
+        for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+          if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) hit = !hit;
+        }
+        if (hit) return true;
+      }
+      return false;
+    };
+    this.cityMesh.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    this.cityMesh.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mat = child.material as THREE.Material;
+      if (!BUILDING_MAT.test(mat.name)) return;
+      const geom = child.geometry as THREE.BufferGeometry;
+      const pos = geom.getAttribute('position');
+      const index = geom.getIndex();
+      const triCount = index ? index.count / 3 : pos.count / 3;
+      const keep: number[] = [];
+      let removed = 0;
+      for (let t = 0; t < triCount; t++) {
+        c.set(0, 0, 0);
+        const ids = [0, 1, 2].map((k) => (index ? index.getX(t * 3 + k) : t * 3 + k));
+        for (const id of ids) c.add(v.fromBufferAttribute(pos, id).applyMatrix4(child.matrixWorld));
+        c.multiplyScalar(1 / 3);
+        if (inside(c.x, c.z)) removed++;
+        else keep.push(...ids);
+      }
+      if (removed > 0) geom.setIndex(keep);
+    });
+  }
+
+  /**
    * Connecta els materials del GLB (noms `Calella_<Nom>`, vegeu docs/guia_estil_blender_claude.md)
    * amb el sistema d'estil: finestres i fanals que s'encenen de nit, paviment que es mulla i
    * ombres només als volums (les superfícies planes no projecten ombra).
