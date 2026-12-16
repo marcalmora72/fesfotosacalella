@@ -16,8 +16,8 @@
 import type { CompositionGuide } from '../../types';
 import type { CameraStateSnapshot, ViewfinderRect } from '../../CameraSystem';
 
-export type VfMask = 'negre' | 'fosc' | 'cap';
-export type VfSize = 'petit' | 'mitja' | 'gran' | 'complet';
+export type VfMask = 'negre' | 'fosc';
+export type VfSize = 'gran' | 'complet';
 export type VfFormat = '3:2' | '4:3' | '16:9' | '1:1' | '2:3';
 
 export interface ViewfinderOptions {
@@ -51,9 +51,9 @@ const LEGEND_W = 168;
 /** Columna del full de contactes a l'esquerra (escriptori). */
 const CONTACTS_W = 116;
 
-const MASK_ALPHA: Record<VfMask, number> = { negre: 0.94, fosc: 0.62, cap: 0 };
+const MASK_ALPHA: Record<VfMask, number> = { negre: 0.94, fosc: 0.62 };
 /** Mida del quadre respecte de l'espai lliure entre el HUD de dalt i el de baix. */
-const SIZE_HEIGHT: Record<Exclude<VfSize, 'complet'>, number> = { petit: 0.78, mitja: 0.9, gran: 1 };
+const SIZE_HEIGHT: Record<Exclude<VfSize, 'complet'>, number> = { gran: 1 };
 const FORMAT_RATIO: Record<VfFormat, number> = { '3:2': 3 / 2, '4:3': 4 / 3, '16:9': 16 / 9, '1:1': 1, '2:3': 2 / 3 };
 
 const GUIDE_LABELS: Record<CompositionGuide, string> = {
@@ -326,8 +326,8 @@ export class Viewfinder {
     const lockedGuides = GUIDE_ORDER.filter((g) => g !== 'none' && !unlocked.includes(g));
     this.optionsBody.innerHTML = `
       ${seg<CompositionGuide>('guide', 'Guia', GUIDE_ORDER.map((g) => [g, GUIDE_LABELS[g]]), state.activeGuide, lockedGuides)}
-      ${seg<VfMask>('mask', 'Contorn', [['negre', 'Negre'], ['fosc', 'Fosc'], ['cap', 'Sense']], o.mask)}
-      ${seg<VfSize>('size', 'Quadre', [['petit', 'Petit'], ['mitja', 'Mitjà'], ['gran', 'Gran'], ['complet', 'Tot l\'espai']], o.size)}
+      ${seg<VfMask>('mask', 'Contorn', [['negre', 'Negre'], ['fosc', 'Fosc']], o.mask)}
+      ${seg<VfSize>('size', 'Quadre', [['gran', 'Amb format'], ['complet', 'Tot l\'espai']], o.size)}
       ${seg<VfFormat>('format', 'Format', [['4:3', '4:3'], ['3:2', '3:2'], ['16:9', '16:9'], ['1:1', '1:1'], ['2:3', 'Vertical 2:3']], o.format)}
       <div class="vf-opt-row"><span class="vf-opt-label">Mostrar</span><div class="vf-seg">${tog('reticle', 'Retícula')}${this.touchMode ? '' : tog('legend', 'Controls')}</div></div>
       <p class="vf-opt-hint">Tab o ✕ per tancar · clic a la imatge per tornar a apuntar</p>

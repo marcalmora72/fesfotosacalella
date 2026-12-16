@@ -313,7 +313,7 @@ async function bootstrap(): Promise<void> {
   // HUD propi de cada càmera, a sobre i a sota del quadre (mai a dins).
   const cameraHud = new CameraHud(
     {
-      getUnlockedLenses: () => playerProfile.unlockedLenses,
+      getLensAvailability: (lens) => cameraSystem.lensAvailability(lens, playerProfile),
       getPendingPhotos: () => office.getStatus(player.position, playerProfile).pendingCount,
       getSceneTags: () => {
         const tags = livingEvents.detectVisibleSubjects(engine.camera).map((sub) => LIVING_LABELS[sub]);
@@ -1749,9 +1749,9 @@ async function bootstrap(): Promise<void> {
   // Canvi directe d'objectiu (roda o 1-4), sense submenús (dossier 2, §4).
   const LENS_SEQUENCE: LensId[] = ['24mm', '50mm', '85mm', '200mm'];
   const selectLensFromViewfinder = (lens: LensId) => {
-    if (!cameraSystem.selectLens(lens, playerProfile)) {
-      hud.toast(`🔒 Objectiu ${lens.replace('mm', ' mm')} encara no desbloquejat`);
-    }
+    const avail = cameraSystem.lensAvailability(lens, playerProfile);
+    if (!avail.ok) hud.toast(`🔒 ${avail.reason}`);
+    else cameraSystem.selectLens(lens, playerProfile);
   };
   let lastWheelAt = 0;
   window.addEventListener(
@@ -1762,7 +1762,7 @@ async function bootstrap(): Promise<void> {
       if (now - lastWheelAt < 180 || Math.abs(e.deltaY) < 1) return;
       lastWheelAt = now;
       const state = cameraSystem.getState();
-      const available = LENS_SEQUENCE.filter((l) => playerProfile.unlockedLenses.includes(l) || l === state.borrowedLens);
+      const available = LENS_SEQUENCE.filter((l) => cameraSystem.lensAvailability(l, playerProfile).ok);
       const idx = available.indexOf(state.activeLens);
       const next = available[Math.max(0, Math.min(available.length - 1, idx + (e.deltaY > 0 ? -1 : 1)))];
       if (next && next !== state.activeLens) selectLensFromViewfinder(next);
