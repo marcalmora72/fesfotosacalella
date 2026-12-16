@@ -148,6 +148,10 @@ async function bootstrap(): Promise<void> {
       console.warn('calella_level.json no trobat; el terreny es tractarà com a pla.', err);
     }
   }
+  if (loader.hasCityMesh()) {
+    // Edificis singulars detallats (opcional): es carreguen per sobre de la malla base
+    await loader.loadHeroAssets(import.meta.env.BASE_URL + 'models/calella_heroes.glb');
+  }
 
   const spawnPos = loader.getSpawnPosition();
   // Aparició al mig d'un carrer prop de la seu, mai dins o sota un edifici
