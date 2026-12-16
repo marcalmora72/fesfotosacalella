@@ -10,11 +10,12 @@ Exporta els edificis singulars (hero assets) dels sectors .glb generats pel pipe
   mínima del terreny sota la planta, menys un petit enfonsament per als pendents.
 
 Ús: python3 blender/heroes/export_heroes.py --tiles RUTA/out --out public/models/calella_heroes.glb
-(també escriu calella_heroes.json amb les plantes, que el joc fa servir per amagar els edificis genèrics de sota)
+(també escriu calella_heroes.json: 'polygon' amaga els edificis genèrics de sota i 'solid' és la planta per a les col·lisions)
 """
 import argparse, glob, json, math, os, re
 import numpy as np, trimesh
-from shapely.geometry import MultiPoint
+from shapely.geometry import MultiPoint, Polygon
+from shapely.ops import unary_union
 from pyproj import Transformer
 
 PREFIX = re.compile(r"^(Mercat_|Esglesia_|Ajuntament|Fabrica_|Far_|Torreta|Heroi_)")
@@ -70,7 +71,13 @@ def main():
             if mat is not None: mat.name = f"Calella_Hero_{name}"
             out.add_geometry(m, node_name=f"Hero_{name}", geom_name=f"Hero_{name}")
         hull = MultiPoint(allv[:, [0, 2]].tolist()).convex_hull.buffer(HIDE_BUFFER.get(grp, 1.0), join_style=2).simplify(0.3)
-        footprints.append({"name": grp, "polygon": [[round(x, 2), round(z, 2)] for x, z in hull.exterior.coords[:-1]]})
+        # planta sòlida (per a les col·lisions): unió de les projeccions dels triangles no verticals
+        tris = [Polygon(t) for _, m in meshes for t in m.triangles[:, :, [0, 2]] if Polygon(t).area > 0.01]
+        solid = unary_union([t.buffer(0.05) for t in tris]).buffer(0.3, join_style=2).buffer(-0.25, join_style=2)
+        if solid.geom_type == "MultiPolygon": solid = max(solid.geoms, key=lambda g: g.area)
+        solid = solid.simplify(0.3)
+        footprints.append({"name": grp, "polygon": [[round(x, 2), round(z, 2)] for x, z in hull.exterior.coords[:-1]],
+                           "solid": [[round(x, 2), round(z, 2)] for x, z in solid.exterior.coords[:-1]]})
         c = allv.mean(axis=0)
         print(f"{grp:16s} {len(meshes):2d} peces  centre ({c[0]:7.1f}, {c[2]:7.1f})  terra {gy + SINK:5.1f} m")
     out.export(a.out)

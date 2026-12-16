@@ -38,6 +38,25 @@ export function buildOpenStreetMapUrl(lat: number, lon: number, zoom = 18): stri
   return `https://www.openstreetmap.org/?mlat=${latStr}&mlon=${lonStr}#map=${zoom}/${latStr}/${lonStr}`;
 }
 
+type PolyBox = { poly: [number, number][]; minX: number; maxX: number; minZ: number; maxZ: number };
+
+function polyBox(poly: [number, number][]): PolyBox {
+  const xs = poly.map((p) => p[0]);
+  const zs = poly.map((p) => p[1]);
+  return { poly, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+}
+
+/** Punt dins polígon (x, z) amb prefiltre de capsa. */
+function inPolyBox(b: PolyBox, x: number, z: number): boolean {
+  if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return false;
+  const p = b.poly;
+  let hit = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) hit = !hit;
+  }
+  return hit;
+}
+
 export class CalellaLoader implements WorldQuery {
   private readonly scene: THREE.Scene;
   private readonly gltfLoader: GLTFLoader;
@@ -55,6 +74,8 @@ export class CalellaLoader implements WorldQuery {
   private levelData: CalellaLevelData | null = null;
   private terrainHeights: Int16Array | null = null;
   private collisionBits: Uint8Array | null = null;
+  /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
+  private heroCollision: { hide: PolyBox; solid: PolyBox }[] = [];
   private cityMesh: THREE.Group | null = null;
 
   constructor(scene: THREE.Scene, dracoDecoderPath = import.meta.env.BASE_URL + 'draco/') {
@@ -127,8 +148,12 @@ export class CalellaLoader implements WorldQuery {
       try {
         const res = await fetch(glbUrl.replace(/\.glb$/, '.json'));
         if (res.ok) {
-          const data: { footprints: { name: string; polygon: [number, number][] }[] } = await res.json();
+          const data: { footprints: { name: string; polygon: [number, number][]; solid?: [number, number][] }[] } = await res.json();
           this.hideCityBuildingsInside(data.footprints.map((f) => f.polygon));
+          // Col·lisions: dins la zona amagada mana la planta real de l'edifici singular, no el bloc del cadastre
+          this.heroCollision = data.footprints
+            .filter((f) => f.solid && f.solid.length >= 3)
+            .map((f) => ({ hide: polyBox(f.polygon), solid: polyBox(f.solid!) }));
         }
       } catch (err) {
         console.warn('calella_heroes.json no disponible; els edificis genèrics es mantenen.', err);
@@ -285,6 +310,9 @@ export class CalellaLoader implements WorldQuery {
     const col = Math.floor((x - c.x0) / c.cell);
     const row = Math.floor((z - c.z0) / c.cell);
     if (col < 0 || row < 0 || col >= c.nx || row >= c.nz) return true;
+    for (const h of this.heroCollision) {
+      if (inPolyBox(h.hide, x, z)) return inPolyBox(h.solid, x, z);
+    }
     const idx = row * c.nx + col;
     return ((bits[idx >> 3] >> (idx & 7)) & 1) === 1;
   }
@@ -486,9 +514,17 @@ export class CalellaLoader implements WorldQuery {
       return new THREE.Vector3(0, 1.7, 0);
     }
     const local = this.latLonToLocal(hq.lat, hq.lon, hq.elevationM);
-    // A 18 m de la façana: fora del volum provisional de 16 m de la seu, perquè
-    // la càmera en 3a persona no quedi atrapada dins l'edifici en començar.
-    return new THREE.Vector3(local.x, local.y + 1.7, local.z + 18);
+    // lat/lon de la seu marquen l'entrada principal, a fora (cantonada de la corba del carrer);
+    // findStreetSpawn ajusta després al punt lliure més proper.
+    if (hq.interiorLat !== undefined && hq.interiorLon !== undefined) {
+      // uns metres enfora de l'entrada (lluny de la porta de la botiga), en la direcció interior → entrada
+      const inner = this.latLonToLocal(hq.interiorLat, hq.interiorLon, hq.elevationM);
+      const dx = local.x - inner.x;
+      const dz = local.z - inner.z;
+      const len = Math.hypot(dx, dz) || 1;
+      return new THREE.Vector3(local.x + (dx / len) * 8, local.y + 1.7, local.z + (dz / len) * 8);
+    }
+    return new THREE.Vector3(local.x, local.y + 1.7, local.z);
   }
 
   /**

@@ -210,16 +210,34 @@ def escorxador(ctx):
     return out
 
 def torre_mercat(ctx):
-    """Torre d'aigua del Mercat: torre quadrada noucentista a la cantonada posterior del mercat (posició per confirmar)."""
+    """Torre d'aigua del Mercat (noucentista, obra vista): posició de l'inventari de la Diputació (41.61604, 2.66028).
+    Planta rectangular, tres pisos d'arcs lobulats (3 a les cares principals, 1 als laterals), voladís sobre mènsules."""
     poly, _ = ctx.building_at(2.66043219, 41.6162682); A, B, C, D = rect_axes(poly)
-    t = (B - A) / np.linalg.norm(B - A); n = (D - A) / np.linalg.norm(D - A); tw = 3.2
-    p0 = A - n * (tw + .2)                                     # adossada a fora del costat llarg A-B, a la cantonada A
-    tp = Polygon([p0, p0 + t * tw, p0 + t * tw + n * tw, p0 + n * tw])
-    ti = side_tex("mercat_torre", (236, 226, 204), 17.0, tw, [(11.5, 13.0), (14.4, 15.8)], style="arch", frame=OCHRE, plinth=(150, 72, 52))
-    tank = tp.buffer(.35, join_style=2)
-    return [K.walls(list(tp.exterior.coords), 0, 17.0, img=ti, repeat=tw, v_span=17.0), K.walls(list(tank.exterior.coords), 14.0, 16.6, color=OCHRE),
-            K.cap(tank, 16.6, CREAM_D), K.cap(tank, 14.0, OCHRE, up=False),
-            K.pyramid(np.array(tp.centroid.coords[0]), (tw + .7) * .72, 4, 16.6, 18.6, TILE, rot=math.atan2(t[1], t[0]) + math.pi / 4)], tp
+    t = (B - A) / np.linalg.norm(B - A); n = (D - A) / np.linalg.norm(D - A)
+    ctr = ctx.ll(2.66028, 41.61604); lw, sw, H = 4.4, 3.2, 13.0
+    tp = Polygon([ctr + t * a * lw / 2 + n * b * sw / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    def face(name, w, k):
+        c = Canvas(w, H, (176, 92, 64), "brick", 70 + k)
+        c.win(w / 2, 0, 2.2, 1.0, "arch", frame=(206, 190, 160), fill=DOOR) if k == 3 else None
+        xs = [w * (q + .5) / k for q in range(k)] if k > 1 else [w / 2]
+        for y0 in (4.0, 7.2, 10.4):
+            for cx in xs:
+                c.win(cx, y0, y0 + 1.8, min(.9, w / k * .6), "arch", frame=(206, 190, 160))
+                c.d.ellipse([c.X(cx - .18), c.Y(y0 + 2.45), c.X(cx + .18), c.Y(y0 + 2.1)], fill=(206, 190, 160))  # lòbul
+        for y in (3.6, 6.8, 10.0): c.band(y, y + .18, (206, 190, 160))
+        for cx in (.2, w - .2):                                                               # mènsules esgraonades
+            for q in range(3): c.rect(cx - .15 - q * .08, H - 1.2 + q * .35, cx + .15 + q * .08, H - .85 + q * .35, (150, 76, 52))
+        return c.save(name)
+    out = []
+    ring_ = ring(tp)
+    for e in range(4):
+        a_, b_ = ring_[e], ring_[(e + 1) % 4]; L = float(np.linalg.norm(b_ - a_))
+        k = 3 if L > 4 else 1
+        out.append(quad(a_, b_, 0, H, face(f"mercat_torre_{e}", L, 3 if k == 3 and e == 0 else k), off=0.0))
+    cor = tp.buffer(.45, join_style=2)
+    out += [K.walls(list(cor.exterior.coords), H, H + .6, color=(206, 190, 160)), K.cap(cor, H + .6, (150, 140, 128)),
+            K.cap(cor, H, (206, 190, 160), up=False)]
+    return out, tp
 
 def biblioteca(ctx):
     poly, _ = ctx.building_at(2.66225, 41.61771); es = E.edges(ctx, poly); H = 7.2; a, b = edge(es, 1); L = float(np.linalg.norm(b - a))

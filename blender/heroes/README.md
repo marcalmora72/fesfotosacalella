@@ -32,7 +32,7 @@ python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.gl
 - Plantes dels edificis: © col·laboradors d'OpenStreetMap (ODbL 1.0), via Overture Maps (release 2026-11-18.0).
 - Textures: dibuixades per codi (PIL). Les fotos (de l'usuari i de Mapillary) s'han fet servir **només com a
   referència visual**; cap textura conté píxels de fotografies.
-- Ubicació dels dos ajuntaments deduïda de les fotos (nou: cap oest de la plaça; Vell: costat sud) — pendent de confirmar.
+- Ajuntament Vell confirmat per les coordenades de la Diputació (41.6133, 2.65749); l'ajuntament nou (cap oest de la plaça, Pl. de l'Ajuntament 9) es dedueix de les fotos i de l'adreça.
 - Segona tanda (`herois2.py`): Mapillary gairebé no té imatges útils d'aquests edificis; s'han modelat a partir de
-  la planta d'OSM i de l'estil arquitectònic de cada un. Pendents de confirmar: la posició de la Torre d'aigua
-  del Mercat (adossada a una cantonada del mercat). El Mas Salvador es col·loca a les coordenades de l'inventari de patrimoni de la Diputació (41.62544, 2.64378), amb la torre de defensa.
+  la planta d'OSM i de l'estil arquitectònic de cada un. La Torre d'aigua del Mercat es col·loca a les coordenades de
+  l'inventari de la Diputació (41.61604, 2.66028), d'obra vista amb arcs lobulats segons la fitxa. El Mas Salvador es col·loca a les coordenades de l'inventari de patrimoni de la Diputació (41.62544, 2.64378), amb la torre de defensa.

@@ -121,7 +121,8 @@ export function pickFirstOutingLocation(locations: CalellaLocation[], minDistanc
   let bestD = Infinity;
   for (const l of locations) {
     if (l.isHQ || l.difficulty > 2) continue;
-    const d = distanceM(hq.lat, hq.lon, l.lat, l.lon);
+    // des del centre de l'edifici (lat/lon de la seu marquen l'entrada exterior)
+    const d = distanceM(hq.interiorLat ?? hq.lat, hq.interiorLon ?? hq.lon, l.lat, l.lon);
     if (d >= minDistanceM && d < bestD) {
       bestD = d;
       best = l;
