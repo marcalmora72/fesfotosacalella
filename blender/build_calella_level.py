@@ -59,6 +59,7 @@ from street_furniture import (  # noqa: E402
     lot_lamps_to_furniture, build_wall_geometry, school_wall_lines, LOT_WALL_H, LOT_WALL_T, SCHOOL_WALL_H, SCHOOL_WALL_T,
 )
 import facade_atlas  # noqa: E402
+import lidar_roofs  # noqa: E402
 import tree_species  # noqa: E402
 from osm_landscape import OsmLandscape, PALETTE_EXTRA  # noqa: E402
 
@@ -147,6 +148,13 @@ PALETTE = {  # colors i rugositat de docs/guia_estil_blender_claude.md (secció 
     "Cotxe_Groc": ((0.93, 0.74, 0.25), 0.4, False, 0.3),
 }
 PALETTE.update(PALETTE_EXTRA)  # paisatge i equipaments d'OSM (osm_landscape.py, tree_species.py)
+# Cobertes amb el color mesurat a l'ortofoto de l'ICGC (lidar_roofs.py) i pinyons de les teulades a
+# dues aigües (paret llisa del color de la façana, sense finestres)
+for _c, _rgb in lidar_roofs.PALETTE_ROOFS.items():
+    PALETTE[f"Teula_{_c}"] = (_rgb, 0.8, False, 0)
+    PALETTE[f"Terrat_{_c}"] = (_rgb, 0.92, False, 0)
+for _c, _rgb in facade_atlas.WALLS.items():
+    PALETTE[f"Facana_Pinyo_{_c}"] = (tuple(round(float(v) * 0.94, 3) for v in _rgb), 0.85, False, 0)
 EMISSIVE = {"Llum_Calida": 2.0}  # guia: Emission Strength 1.5 - 2.5
 FACADE_MATS = ["Facana_Crema", "Facana_Ocre", "Facana_Rosa", "Facana_Blanc"]
 
@@ -793,6 +801,11 @@ if cat_parts:
         Point(LOC_XY["escorxador_municipal"][0] + 10, LOC_XY["escorxador_municipal"][1] + 8).buffer(4),
     ])
     cat_buildings = []
+    # Alçària, coberta i color reals (LiDAR i ortofoto ICGC) dels blocs ja processats
+    LIDAR_BY_REF: dict[str, list] = {}
+    for _ref, _x, _y, _info in lidar_roofs.load_roofs(DATA / "icgc", ll2xy):
+        LIDAR_BY_REF.setdefault(_ref, []).append((_x, _y, _info))
+    lidar_hits = 0
     for cp in cat_parts:
         try:
             p = Polygon([ll2xy(la, lo) for la, lo in cp.exterior], [[ll2xy(la, lo) for la, lo in h] for h in cp.holes]).buffer(0)
@@ -807,6 +820,12 @@ if cat_parts:
             tags["catastro:year"] = str(cp.year)
         if cp.use:
             tags["catastro:use"] = cp.use
+        if cp.ref in LIDAR_BY_REF:
+            _c = p.centroid
+            _best = min(LIDAR_BY_REF[cp.ref], key=lambda t: math.hypot(t[0] - _c.x, t[1] - _c.y))
+            if math.hypot(_best[0] - _c.x, _best[1] - _c.y) < 1.5:
+                tags["lidar"] = _best[2]
+                lidar_hits += 1
         # Hereta el nom/ús d'OSM (p. ex. l'església) si el volum cau dins d'un edifici amb nom.
         rp = p.representative_point()
         for i in osm_tree.query(rp, predicate="within"):
@@ -818,6 +837,7 @@ if cat_parts:
     cat_union = unary_union([b[0] for b in cat_buildings]).buffer(0.5)
     kept = [b for b in buildings if not cat_union.contains(b[0].representative_point())]
     print(f"   Catastro: {len(cat_buildings)} volums; OSM/geojson substituïts: {len(buildings) - len(kept)}")
+    print(f"   LiDAR ICGC: {lidar_hits} volums amb alçària i coberta reals")
     buildings = cat_buildings + kept
 
 # Zones on no es poden posar edificis procedurals
@@ -963,6 +983,53 @@ def roof_hip(ring, z_top, rise, mat="Teula"):
     return True
 
 
+def roof_gable(ring, z_eave, rise, slope_deg, roof_mat, gable_mat):
+    """Teulada a dues aigües amb la carena perpendicular a l'eix de pendent mesurat amb LiDAR.
+
+    Cada vessant és pla (z lineal amb la distància a la carena); les parets que queden per sota de la
+    teulada es tanquen amb pinyons de paret llisa (gable_mat)."""
+    p = Polygon(ring)
+    if not p.exterior.is_ccw:
+        ring = ring[::-1]
+        p = Polygon(ring)
+    zf, (ux, uy), s_r = lidar_roofs.ridge_heights(ring, z_eave, rise, slope_deg)
+    cx, cy = ux * s_r, uy * s_r
+    big = 4 * math.sqrt(p.area) + 50
+    ridge = LineString([(cx - uy * big, cy + ux * big), (cx + uy * big, cy - ux * big)])
+    halves = shapely.ops.split(p, ridge) if p.intersects(ridge) else [p]
+    halves = list(halves.geoms) if hasattr(halves, "geoms") else list(halves)
+    for half in halves:
+        if half.geom_type != "Polygon" or half.area < 0.2:
+            continue
+        for t in shapely.constrained_delaunay_triangles(half).geoms:
+            c = list(t.exterior.coords)[:3]
+            if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0:
+                c = [c[0], c[2], c[1]]
+            add_face(roof_mat, [(x, y, zf(x, y)) for x, y in c])
+    # pinyons: tram de paret entre el ràfec i la teulada (es parteix l'aresta on creua la carena)
+    n = len(ring)
+    for k in range(n):
+        a, b = ring[k], ring[(k + 1) % n]
+        da = (a[0] * ux + a[1] * uy) - s_r
+        db = (b[0] * ux + b[1] * uy) - s_r
+        pts = [a]
+        if da * db < 0:
+            t = da / (da - db)
+            pts.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+        pts.append(b)
+        for q0, q1 in zip(pts, pts[1:]):
+            z0_, z1_ = zf(*q0), zf(*q1)
+            if max(z0_, z1_) < z_eave + 0.05 or math.dist(q0, q1) < 0.05:
+                continue
+            face = [(q0[0], q0[1], z_eave), (q1[0], q1[1], z_eave)]
+            if z1_ > z_eave + 0.01:
+                face.append((q1[0], q1[1], z1_))
+            if z0_ > z_eave + 0.01:
+                face.append((q0[0], q0[1], z0_))
+            add_face(gable_mat, face)
+    return True
+
+
 # Façanes per tipologia (blender/facade_atlas.py): planta baixa amb portes i botigues només a les
 # parets que donen a un carrer o plaça; la resta de parets (mitgeres, patis) només porta finestres.
 STREET_TREE = STRtree([g for g in (ROADS_UNION.geoms if hasattr(ROADS_UNION, "geoms") else [ROADS_UNION])])
@@ -1017,6 +1084,8 @@ LOD_TERRAT = tuple(srgb2lin(c) for c in PALETTE["Terrat"][0])
 LOD_PEDRA = tuple(srgb2lin(c) for c in PALETTE["Pedra_Esglesia"][0])
 
 BUILDINGS_DRAWN = []  # (planta dibuixada, cota del ràfec més baix) per al mobiliari
+LIDAR_COUNT: dict[str, int] = {}
+LIDAR_BLOCKS = lidar_roofs.block_areas(DATA / "icgc", ll2xy)
 for idx, (poly, levels, tags) in enumerate(buildings):
     poly = poly.simplify(0.35)
     if poly.geom_type != "Polygon" or poly.area < 6:
@@ -1027,6 +1096,9 @@ for idx, (poly, levels, tags) in enumerate(buildings):
     BUILDING_ANCHOR = (poly.centroid.x, poly.centroid.y)
     gs = [ground(x, y) for x, y in ring]
     g_min, g_max = min(gs), max(gs)
+    lid = tags.get("lidar")  # alçària i coberta mesurades (lidar_roofs.py)
+    if lid is not None:
+        levels = max(1, round((lid.eave_h - 0.5) / FLOOR_H))
     if levels is None:
         name = (tags.get("name", "") + tags.get("tourism", "") + tags.get("building", "")).lower()
         if "hotel" in name:
@@ -1041,6 +1113,10 @@ for idx, (poly, levels, tags) in enumerate(buildings):
     height = 19.0 if is_church else levels * FLOOR_H + 0.5
     z0 = g_min + BUILDING_SINK_Z
     z1 = g_max + height
+    if lid is not None and not is_church:
+        # ràfec a l'alçària LiDAR sobre el terra del centre de la planta (mai per sota del carrer més alt)
+        z1 = max(ground(*BUILDING_ANCHOR) + lid.eave_h, g_max + 2.6)
+        height = z1 - g_max
     BUILDINGS_DRAWN.append((poly, g_min + height))  # fanals de façana: cal paret prou alta
     wall = "Pedra_Esglesia" if is_church else FACADE_MATS[(idx * 7 + int(poly.centroid.x)) % len(FACADE_MATS)]
     year = int(tags.get("catastro:year", 0) or 0)
@@ -1053,6 +1129,16 @@ for idx, (poly, levels, tags) in enumerate(buildings):
         elif year >= 1960:
             wall = "Facana_Blanc"                             # blocs i hotels del boom turístic
     hip = (poly.area < 650 and levels <= 5 and rng.random() < 0.75) or is_church
+    gable = False
+    roof_mat, flat_mat, parapet_mat = "Teula", "Terrat", "Teula"
+    if lid is not None and not is_church:
+        hip, gable = lid.kind == "quatre_aigues", lid.kind == "dues_aigues"
+        roof_mat, flat_mat = f"Teula_{lid.color}", f"Terrat_{lid.color}"
+        parapet_mat = "PINYO"  # l'ampit continua la paret (color de façana), no és de teula
+        LIDAR_COUNT[lid.kind] = LIDAR_COUNT.get(lid.kind, 0) + 1
+    elif not is_church and any(blk.contains(Point(BUILDING_ANCHOR)) for blk in LIDAR_BLOCKS):
+        hip, flat_mat, parapet_mat = False, "Terrat_Rajola", "PINYO"  # volum petit dins un bloc mesurat
+        LIDAR_COUNT["petit_terrat"] = LIDAR_COUNT.get("petit_terrat", 0) + 1
     if is_church:
         prism(wall, ring, z0, z1, top_mat=False, uv_walls=False, ground_ref=g_min)
     else:
@@ -1064,7 +1150,11 @@ for idx, (poly, levels, tags) in enumerate(buildings):
     # Versió LOD: caixa amb l'alçada mitjana de la coberta i el color de la façana
     lod_top = z1 + (1.3 if hip else 0.6)
     lod_wall = LOD_PEDRA if is_church else LOD_WALL_RGB.get(color, LOD_WALL_RGB["Crema"])
-    add_lod_box(Polygon(ring), z0, lod_top, lod_wall, LOD_TEULA if (hip or poly.interiors) else LOD_TERRAT, *BUILDING_ANCHOR)
+    lod_roof = LOD_TEULA if (hip or poly.interiors) else LOD_TERRAT
+    if lid is not None and not is_church:
+        lod_top = z1 + (lid.rise * 0.5 if (hip or gable) else 0.6)
+        lod_roof = tuple(srgb2lin(c) for c in PALETTE[flat_mat][0])
+    add_lod_box(Polygon(ring), z0, lod_top, lod_wall, lod_roof, *BUILDING_ANCHOR)
     if poly.interiors:
         # Pati interior: parets mirant cap a dins i terrat triangulat amb forats
         for hole in poly.interiors:
@@ -1080,21 +1170,25 @@ for idx, (poly, levels, tags) in enumerate(buildings):
             c = list(t.exterior.coords)[:3]
             if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0:
                 c = [c[0], c[2], c[1]]
-            add_face("Teula", [(x, y, z1) for x, y in c])
+            add_face(roof_mat if lid is not None else "Teula", [(x, y, z1) for x, y in c])
         continue
-    if hip and roof_hip(ring, z1, 2.4 if poly.area < 300 else 3.2):
+    rise = lid.rise if (lid is not None and not is_church) else (2.4 if poly.area < 300 else 3.2)
+    if gable and roof_gable(ring, z1, rise, lid.slope_deg, roof_mat, f"Facana_Pinyo_{color}"):
+        roof_count += 1
+    elif hip and roof_hip(ring, z1, rise, mat=roof_mat):
         roof_count += 1
     else:
         # terrat amb ampit (parapet) de teula
-        add_face("Terrat", [(x, y, z1) for x, y in (ring if Polygon(ring).exterior.is_ccw else ring[::-1])])
+        add_face(flat_mat, [(x, y, z1) for x, y in (ring if Polygon(ring).exterior.is_ccw else ring[::-1])])
         rr = ring if Polygon(ring).exterior.is_ccw else ring[::-1]
         for m in range(len(rr)):
             a, b = rr[m], rr[(m + 1) % len(rr)]
-            add_face("Teula", [(a[0], a[1], z1), (b[0], b[1], z1), (b[0], b[1], z1 + 0.6), (a[0], a[1], z1 + 0.6)])
+            add_face(f"Facana_Pinyo_{color}" if parapet_mat == "PINYO" else parapet_mat, [(a[0], a[1], z1), (b[0], b[1], z1), (b[0], b[1], z1 + 0.6), (a[0], a[1], z1 + 0.6)])
 
 BUILDING_ANCHOR = None
 build_lod_meshes()
 print("   cel·les LOD amb edificis:", len(LOD_BUCKETS))
+print("   cobertes LiDAR:", LIDAR_COUNT)
 print("   façanes per tipologia:", ", ".join(f"{k} {v}" for k, v in sorted(FACADE_COUNT.items(), key=lambda kv: -kv[1])))
 
 # ---------------------------------------------------------------------------
