@@ -1,0 +1,33 @@
+[
+  {
+    "id": "parada_fabrica",
+    "street": [
+      "Avinguda del Parc"
+    ],
+    "anchor": [
+      41.617122,
+      2.6612334
+    ],
+    "sideRef": [
+      41.61761,
+      2.66137
+    ],
+    "font": "Avinguda del Parc (el carrer que puja a la botiga de la Llobet-Guri), 11 m des de la cantonada amb Sant Jaume (OSM, node 8870393648), voral de la fàbrica. Petició de l'usuari 2026-12-17."
+  },
+  {
+    "id": "parada_mercat",
+    "street": [
+      "Carrer de Sant Jaume",
+      "Carrer Sant Jaume"
+    ],
+    "anchor": [
+      41.6160063,
+      2.6597433
+    ],
+    "sideRef": [
+      41.6161,
+      2.66021
+    ],
+    "font": "Sant Jaume, 14 m després de la cruïlla amb Sant Josep (OSM), voral del Mercat Municipal. Petició de l'usuari 2026-12-17."
+  }
+]

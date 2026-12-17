@@ -34,7 +34,9 @@ EARTH_R = 6378137.0
 
 # ---------------------------------------------------------------------------
 # Parades: carrer (noms OSM acceptats), ancoratge (lat, lon) i costat de la calçada.
-# side: "mar" / "muntanya" (sud-est / nord-oest a Calella) o "ancoratge" (costat on cau l'ancoratge).
+# side: "mar" / "muntanya" (sud-est / nord-oest a Calella) o "ancoratge" (costat on cau l'ancoratge);
+# sideRef [lat, lon]: la parada va al voral del costat d'aquest punt (té prioritat sobre side).
+# Les dades són a blender/carrilet_stops_src.json (cada parada hi diu d'on surt la seva posició).
 # ---------------------------------------------------------------------------
 STOPS: list[dict] = json.load(open(os.path.join(os.path.dirname(__file__), "carrilet_stops_src.json"), encoding="utf-8"))
 
@@ -105,7 +107,11 @@ def main():
         (d, qx, qz, tx, tz), tags = best
         nx, nz = -tz, tx  # normal de la calçada
         side = s.get("side", "ancoratge")
-        if side == "ancoratge":
+        if "sideRef" in s:
+            # Costat on cau un punt de referència (p. ex. l'edifici al qual dona servei la parada)
+            rx, rz = ll2xz(s["sideRef"][0], s["sideRef"][1])
+            sign = 1 if (rx - qx) * nx + (rz - qz) * nz >= 0 else -1
+        elif side == "ancoratge":
             sign = 1 if (ax - qx) * nx + (az - qz) * nz >= 0 else -1
         else:
             # A Calella el mar és al sud-est: (x, z) = (+0.6, +0.8) aprox. en coordenades Three.js
