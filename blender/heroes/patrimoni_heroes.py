@@ -233,13 +233,13 @@ def mat(name, img=None, color=None, double=False):
         baseColorFactor=list(color) + [255] if color else None, doubleSided=double)
 
 
-def wall(P, Q, y0, y1, img, name, normal, off=0.03):
+def wall(P, Q, y0, y1, img, name, normal, off=0.03, u1=1.0):
     P, Q = np.asarray(P, float) + normal * off, np.asarray(Q, float) + normal * off
     V = np.array([[P[0], y0, P[1]], [Q[0], y0, Q[1]], [Q[0], y1, Q[1]], [P[0], y1, P[1]]])
     F = np.array([[0, 1, 2], [0, 2, 3]])
     if np.dot(trimesh.Trimesh(V, F, process=False).face_normals[0][[0, 2]], normal) < 0: F = F[:, ::-1]
     return trimesh.Trimesh(V, F, process=False, visual=trimesh.visual.TextureVisuals(
-        uv=np.array([(0, 0), (1, 0), (1, 1), (0, 1)], float), material=mat(name, img)))
+        uv=np.array([(0, 0), (u1, 0), (u1, 1), (0, 1)], float), material=mat(name, img)))
 
 
 def box(center, size, yaw, color, name):
@@ -565,6 +565,110 @@ def paint_quadras(c, L, H, main, corner=None, **kw):
     return balc
 
 
+def paint_liro(c, L, H, main, **kw):
+    """Can Liro, seu del Museu-Arxiu (fitxa 95975): casa pairal de dos cossos units al s. XVII; PB, pis i golfes;
+    dues aigües amb el carener paral·lel a la façana; sis eixos simètrics d'obertures de llinda plana de pedra
+    carejada, menys el portal de mig punt dovellat; ràfec d'imbricacions amb mènsules del matacà antic al
+    dessota; arrebossat i pintat."""
+    c.rect(0, 0, L, .5, RENDER_D)
+    c.imbricated(H)
+    if not main: return []
+    xs = np.linspace(L / 12, L - L / 12, 6)
+    for k, x in enumerate(xs):
+        if k == 2:
+            c.door("round", x, 2.4, 1.5, fw=.45)
+            for j in range(13):
+                a = math.pi * j / 12
+                c.d.line([c.X(x + .75 * math.cos(a)), c.Y(2.4 + .75 * math.sin(a)), c.X(x + 1.2 * math.cos(a)), c.Y(2.4 + 1.2 * math.sin(a))], fill=STONE_D, width=2)
+        else:
+            c.opening("flat", x, 1.1, 2.6, .85)
+        c.opening("flat", x, 4.6, 6.4, .9)
+        c.opening("flat", x, H - 1.9, H - 1.0, .6, fw=.1)
+    for x in np.linspace(L * .35, L * .65, 4):   # mènsules de l'antic matacà
+        c.rect(x - .12, H - .85, x + .12, H - .5, STONE_D)
+    return []
+
+
+def paint_mainegre(c, L, H, main, **kw):
+    """Can Mainegre (fitxa 96136): cantonera, 3 crugies, PB + pis, dues aigües; façana del Raval amb portal de
+    mig punt dovellat i, al damunt, finestra de llinda de pedra amb una creu a la llinda; una altra finestra de
+    pedra amb balcó de forja; ràfec d'imbricacions; façana de la Bruguera amb portal de carros d'arc rebaixat
+    amb guardarodes i cornisa motllurada; arrebossat amb carreus a les cantonades."""
+    c.rect(0, 0, L, .5, RENDER_D)
+    c.quoins(0, L, H - .5)
+    if main:
+        c.imbricated(H)
+        x = L * .35
+        c.door("round", x, 2.3, 1.4, fw=.42)
+        c.opening("flat", x, 4.4, 5.9, .85)
+        c.rect(x - .04, 6.0, x + .04, 6.25, (120, 104, 84)); c.rect(x - .12, 6.09, x + .12, 6.16, (120, 104, 84))   # creu
+        c.opening("flat", L * .75, 4.4, 6.1, .9); c.railing(L * .75 - .7, L * .75 + .7, 4.4)
+        c.opening("flat", L * .75, 1.2, 2.5, .8, frame=RENDER_D)
+        return [(L * .75 - .7, L * .75 + .7, 4.4, .55)]
+    c.rect(0, H - .4, L, H, STONE)                                          # cornisa motllurada
+    c.door("seg", L * .4, 2.6, 2.4, fw=.3)
+    for s in (-1, 1): c.rect(L * .4 + s * 1.35 - .12, 0, L * .4 + s * 1.35 + .12, .5, STONE_D)   # guardarodes
+    for x in (L * .3, L * .7): c.opening("flat", x, 4.4, 5.9, .8, frame=RENDER_D)
+    return []
+
+
+def paint_marre(c, L, H, main, **kw):
+    """Can Marrè (fitxa 96400, Jeroni Martorell): noucentista, PB + 2 pisos, coberta de quatre vessants; PB amb
+    dues balconeres i porta d'arc rebaixat de pedra amb clau i pilastres; primer pis amb quatre finestres de
+    llinda amb frontons sobre pilastres i fris central, balcó corregut de balustrada; segon pis amb cinc
+    finestres de mig punt amb clau; ràfec sobre mènsules; arrebossat i pintat."""
+    c.rect(0, 0, L, .5, RENDER_D)
+    if not main:
+        for x in np.linspace(L * .3, L * .7, 2):
+            c.opening("flat", x, 4.6, 6.2, .8, frame=RENDER_D); c.opening("round", x, 8.2, 9.4, .7)
+        return []
+    xs5 = np.linspace(L * .12, L * .88, 5)
+    c.door("seg", xs5[2], 2.9, 1.4, fw=.25, key=STONE_D)
+    for x in (xs5[1], xs5[3]):   # dues balconeres
+        c.opening("flat", x, .5, 2.8, 1.0)
+    for x in (xs5[0], xs5[1], xs5[3], xs5[4]):
+        c.opening("flat", x, 4.6, 6.6, .95)
+        c.poly([(x - .75, 6.75), (x + .75, 6.75), (x, 7.2)], STONE)          # frontó
+        for s in (-1, 1): c.rect(x + s * .62 - .07, 4.5, x + s * .62 + .07, 6.75, STONE)
+    c.rect(xs5[2] - .7, 5.2, xs5[2] + .7, 6.4, (214, 196, 160))              # fris central
+    c.balustrade(4.0, 5.0, c=STONE)
+    for x in xs5: c.opening("round", x, 8.0, 9.2, .8, key=STONE_D)
+    for x in np.arange(.3, L, .7): c.rect(x - .1, H - .55, x + .1, H - .25, STONE_D)
+    c.rect(0, H - .25, L, H, STONE)
+    return []   # el balcó corregut és de balustrada (pintada), no de forja
+
+
+def paint_escola(c, L, H, main, church=False, **kw):
+    """Escola Pia de Calella (fitxa 96172, C. Sant Pere 12; locations.json en diu Companyia de Maria): conjunt
+    historicista de 1870, quatre plantes amb eixos simètrics; tres nivells d'obertures de llinda plana
+    arrebossades i el darrer de mig punt; nivells de forjat i obertures pintats d'un altre to; cornisa amb
+    arcuacions cegues pintades; façana de l'església amb portal de llinda, arquivoltes i guardapols i una gran
+    rosassa."""
+    band = (210, 196, 168)
+    c.rect(0, 0, L, .6, band)
+    for y in (4.4, 8.0, 11.4): c.rect(0, y - .1, L, y + .12, band)
+    for k in range(int(L / .9)):                       # arcuacions cegues
+        x = k * .9 + .45
+        c.opening("round", x, H - 1.0, H - .75, .6, frame=band, fw=.06, fill=tuple(v - 18 for v in c.im.getpixel((5, 5))))
+    c.rect(0, H - .35, L, H, band)
+    if church:
+        cx = L / 2
+        c.rect(cx - 1.6, 0, cx + 1.6, 4.0, band)
+        c.door("flat", cx, 3.4, 1.8, fw=.35)
+        c.rect(cx - 1.4, 4.0, cx + 1.4, 4.15, STONE_D)
+        c.d.ellipse([c.X(cx - 1.7), c.Y(9.8), c.X(cx + 1.7), c.Y(6.4)], fill=band)
+        c.d.ellipse([c.X(cx - 1.4), c.Y(9.5), c.X(cx + 1.4), c.Y(6.7)], fill=GLASS)
+        for a in np.linspace(0, math.pi, 7)[:-1]:
+            c.d.line([c.X(cx - 1.4 * math.cos(a)), c.Y(8.1 - 1.4 * math.sin(a)), c.X(cx + 1.4 * math.cos(a)), c.Y(8.1 + 1.4 * math.sin(a))], fill=band, width=3)
+        return []
+    for x in np.arange(1.5, L - .5, 3.0):
+        c.opening("flat", x, 1.2, 3.2, .9, frame=band, fw=.12)
+        c.opening("flat", x, 5.0, 6.9, .9, frame=band, fw=.12)
+        c.opening("flat", x, 8.5, 10.3, .85, frame=band, fw=.12)
+        c.opening("round", x, 11.9, 13.0, .75, frame=band, fw=.12)
+    return []
+
+
 SPECS = [
     # name, fitxa, coordenades de la fitxa, ref. cadastral, carrer principal, alçada a la cornisa,
     # coberta, color de base, pintor, notes del que és provisional
@@ -596,6 +700,21 @@ SPECS = [
     dict(name="Heroi_CanQuadras", fitxa=96248, ll=(41.61344, 2.65832), ref="1670321DG7017S", min_floors=3,
          street="Carrer de l'Església", street2="Carrer del Romaní", H=11.6, roof="flat", base=(236, 226, 206),
          paint=paint_quadras, prov="colors; la capelleta va pintada a la façana, prop de la cantonada"),
+    # tanda 3
+    dict(name="Heroi_CanLiro", fitxa=95975, ll=(41.61285, 2.65729), ref="1570027DG7017S", min_floors=3,
+         street="Carrer Escoles Pies", H=10.2, roof="gable", rise=2.4, base=RENDER, paint=paint_liro,
+         prov="colors i alçades; posició del portal dins els sis eixos"),
+    dict(name="Heroi_CanMainegre", fitxa=96136, ll=(41.61402, 2.65906), ref="1772601DG7017S",
+         street="Carrer del Raval", H=7.8, roof="gable", rise=2.0, base=RENDER, paint=paint_mainegre,
+         prov="colors; posició de les obertures modernes"),
+    dict(name="Heroi_CanMarre", fitxa=96400, ll=(41.61451, 2.65825), ref="1672713DG7017S", min_floors=3,
+         street="Carrer del Raval", H=12.0, roof="hip", rise=2.6, base=(236, 226, 204), paint=paint_marre,
+         prov="colors; sense el pati amb la tanca ni l'ala del garatge"),
+    dict(name="Heroi_EscolaPia", fitxa=96172, ll=(41.61676, 2.66189), ref="1974201DG7017S", min_floors=3,
+         street="Carrer de Sant Antoni", H=14.6, roof="flat", base=(232, 218, 192), paint=paint_escola,
+         tile=12.0, church="west", skip=True,   # pendent: nom (Escola Pia o Companyia de Maria) i fotos
+         prov="tot el conjunt: coberta plana en lloc de dues aigües, sense claustres; la façana de l'església "
+              "es posa a la paret de ponent més llarga"),
 ]
 
 
@@ -646,17 +765,24 @@ def build(spec, sc, foot):
             m.visual = trimesh.visual.TextureVisuals(material=mat(f"{spec['name']}_mitgera", color=spec.get("side", spec["base"])))
             parts.append(m)
             continue
-        c = Canvas(L, H, spec["base"], seed=k * 7 + len(spec["name"]))
+        tile = spec.get("tile")
+        ch = False
+        if spec.get("church") == "west" and street:
+            west = [e for e in edges if e[5] and e[4][0] < -.7]
+            ch = bool(west) and (P is max(west, key=lambda e: e[2])[0])
+        Lc = L if (not tile or ch or L < tile) else tile
+        c = Canvas(Lc, H, spec["base"], seed=k * 7 + len(spec["name"]))
         kw = {}
         if main and spec.get("street2"):   # cantonada: l'extrem de la façana més a prop del segon carrer
             s2 = street_line(spec["street2"])
             kw["corner"] = 0.0 if s2.distance(Point(*P)) < s2.distance(Point(*Q)) else L
-        bl = spec["paint"](c, L, H, main, **kw)
+        if spec.get("church"): kw["church"] = ch
+        bl = spec["paint"](c, Lc, H, main, **kw)
         os.makedirs(TEX, exist_ok=True)
         tag = "facana" if main else ("lateral" if street else "mitgera")
         nm = f"{spec['name']}_{tag}_{k}"
         c.im.save(os.path.join(TEX, nm + ".png"))
-        parts.append(wall(P, Q, gy, gy + H, c.im, nm, n))
+        parts.append(wall(P, Q, gy, gy + H, c.im, nm, n, u1=L / Lc))
         if street:
             for u0, u1, y, dpt in bl: balc += balcony_slab(P, t, n, u0, u1, gy + y, dpt, spec["name"])
     if spec["roof"] == "flat":
@@ -682,7 +808,7 @@ if __name__ == "__main__":
     sc = trimesh.load(GLB)
     foot = json.load(open(JSON))
     only = set(sys.argv[1:])            # opcional: només aquests edificis
-    todo = [s for s in SPECS if not only or s["name"] in only]
+    todo = [s for s in SPECS if (s["name"] in only) or (not only and not s.get("skip"))]
     own = re.compile(r"^Hero_(%s)_" % "|".join(s["name"] for s in todo))
     for node in list(sc.graph.nodes_geometry):
         if own.match(node): sc.graph.transforms.remove_node(node)

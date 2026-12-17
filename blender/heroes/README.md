@@ -79,3 +79,6 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   Tanda 2 (nucli antic): Can Galceran (95564), Can Basart (96133), Can Llort (95566, només el finestral és
   segur), Can Rodona (95736) i Can Quadras amb la capelleta (96248). Les plantes noves es retallen per no
   trepitjar cap altre edifici singular.
+  Tanda 3: Can Liro / Museu-Arxiu (95975), Can Mainegre (96136) i Can Marrè (96400). L'Escola Lestonnac queda a
+  SPECS amb `skip=True`: la fitxa de C. Sant Pere 12 (96172) és de l'Escola Pia, no de la Companyia de Maria, i
+  cal confirmar-ho i tenir fotos abans de substituir un conjunt tan gran.
