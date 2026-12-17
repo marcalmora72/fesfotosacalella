@@ -439,6 +439,13 @@
       "lon": 2.660601,
       "interiorLat": 41.61761,
       "interiorLon": 2.66137,
+      "spawn": {
+        "lat": 41.617678,
+        "lon": 2.660665,
+        "faceLat": 41.617571,
+        "faceLon": 2.660512,
+        "source": "Centre de la Plaça de Muriel Casals i Couturier (OSM way 1268151275), mirant cap a l'edifici de la Policia Local (OSM way 297844480, amenity=police)"
+      },
       "elevationM": 14,
       "arrivalRadiusM": 30,
       "style": "Monumentalisme academicista (Eusebi Bona)",
