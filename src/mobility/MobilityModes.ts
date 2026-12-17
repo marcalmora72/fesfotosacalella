@@ -25,8 +25,22 @@ export interface MobilityConfig {
   brake: number;
   /** Velocitat màxima marxa enrere (m/s). */
   reverseSpeed: number;
-  /** Gir màxim amb A/D (rad/s). */
-  turnRate: number;
+  /**
+   * Radi mínim de gir (m) amb el manillar a fons i anant a poc a poc. Els vehicles
+   * no giren sobre el seu eix: fer mitja volta vol dir traçar un semicercle d'aquest radi.
+   */
+  minTurnRadius: number;
+  /**
+   * Acceleració lateral màxima (m/s²) a les corbes. A més velocitat el radi de gir
+   * creix (r = v² / a), com a la realitat: a tota velocitat no es pot girar en sec.
+   */
+  maxLateralAccel: number;
+  /** Penalització de les pujades: velocitat de creuer = speed / (1 + climbPenalty · pendent). */
+  climbPenalty: number;
+  /** Resistència a rodolar (m/s²): rodes petites del patinet en tenen més. */
+  rollingResistance: number;
+  /** Desacceleració suau en deixar anar W (fregament i fre lleuger), m/s². */
+  coastDecel: number;
   /** Alçada extra dels peus del personatge (plataforma del patinet). */
   feetOffset: number;
   /** Alçada dels ulls respecte a terra. */
@@ -39,25 +53,29 @@ export const MOBILITY_MODES: Record<MobilityMode, MobilityConfig> = {
   a_peu: {
     id: 'a_peu', icon: '🚶', label: 'A peu', desc: 'Caminar (Maj per córrer)',
     speed: 4.5, sprintSpeed: 8.5, isVehicle: false,
-    accel: 0, brake: 0, reverseSpeed: 0, turnRate: 0,
+    accel: 0, brake: 0, reverseSpeed: 0,
+    minTurnRadius: 0, maxLateralAccel: 0, climbPenalty: 0, rollingResistance: 0, coastDecel: 0,
     feetOffset: 0, eyeHeight: 1.68, thirdPersonDistance: 3.6,
   },
   corrent: {
     id: 'corrent', icon: '🏃', label: 'Corrent', desc: 'Córrer sense prémer Maj',
     speed: 8.5, sprintSpeed: 10.5, isVehicle: false,
-    accel: 0, brake: 0, reverseSpeed: 0, turnRate: 0,
+    accel: 0, brake: 0, reverseSpeed: 0,
+    minTurnRadius: 0, maxLateralAccel: 0, climbPenalty: 0, rollingResistance: 0, coastDecel: 0,
     feetOffset: 0, eyeHeight: 1.66, thirdPersonDistance: 3.8,
   },
   patinet: {
     id: 'patinet', icon: '🛴', label: 'Patinet', desc: 'Impulsa\'t amb el peu · A/D per girar',
     speed: 11, sprintSpeed: 13, isVehicle: true,
-    accel: 4.2, brake: 7.5, reverseSpeed: 1.6, turnRate: 2.1,
+    accel: 4.2, brake: 7.5, reverseSpeed: 1.6,
+    minTurnRadius: 1.9, maxLateralAccel: 4.2, climbPenalty: 11, rollingResistance: 0.14, coastDecel: 0.55,
     feetOffset: 0.12, eyeHeight: 1.8, thirdPersonDistance: 4.2,
   },
   bici: {
     id: 'bici', icon: '🚲', label: 'Bicicleta', desc: 'La més ràpida · A/D per girar',
     speed: 14, sprintSpeed: 17, isVehicle: true,
-    accel: 5.0, brake: 9.0, reverseSpeed: 1.4, turnRate: 1.8,
+    accel: 5.0, brake: 9.0, reverseSpeed: 1.4,
+    minTurnRadius: 2.6, maxLateralAccel: 5.2, climbPenalty: 6, rollingResistance: 0.08, coastDecel: 0.35,
     feetOffset: 0, eyeHeight: 1.62, thirdPersonDistance: 4.6,
   },
 };
