@@ -284,5 +284,43 @@
       41.6153398,
       2.6522343
     ]
+  },
+  {
+    "id": "parada_far",
+    "name": "Far de Calella",
+    "description": "Carretera del Far: penya-segat, cales i animals marins.",
+    "anchor": [
+      41.6079361,
+      2.6466975
+    ],
+    "sideRef": [
+      41.60807,
+      2.64642
+    ],
+    "fixed": true,
+    "dirTo": [
+      41.6079655,
+      2.6467229
+    ],
+    "font": "Parada del joc (no és al plànol del Carrilet), triada per l'usuari 2026-12-17. Carretera d'accés de la BTN de l'IGN (topoexport-CDB4AF, roads, amplada 7 m): l'OSM del nivell no la té."
+  },
+  {
+    "id": "parada_torretes",
+    "name": "Les Torretes (peu del turó)",
+    "description": "Carretera al peu del turó; a Les Torretes s'hi puja a peu.",
+    "anchor": [
+      41.6067556,
+      2.6422327
+    ],
+    "sideRef": [
+      41.60783,
+      2.64181
+    ],
+    "fixed": true,
+    "dirTo": [
+      41.6067591,
+      2.6422734
+    ],
+    "font": "Parada del joc (no és al plànol del Carrilet), triada per l'usuari 2026-12-17. Carretera d'accés de la BTN de l'IGN (topoexport-CDB4AF, roads, amplada 7 m): l'OSM del nivell no la té."
   }
 ]
