@@ -30,7 +30,7 @@ Desa aquests fitxers dins `docs/referencies/` del teu projecte perquè **Claude 
 | **Pedra ocre / barroca** *(Església, Les Torretes)* | `#C9A472` | `0.85` | `0.0` | Ombra càlida als relleus i cornises |
 | **Teulada de teula vermella** | `#B85A3A` | `0.78` | `0.0` | Contrast càlid sobre les façanes crema |
 | **Blanc mediterrani** *(Far, Caseta de barques)* | `#F4F1EA` | `0.75` | `0.0` | Lleugerament trencat (mai `#FFFFFF` pur) |
-| **Asfalt / voreres** | `#3B4252` | `0.65` | `0.0` | En pluja baixa `Roughness` a `0.12` per fer reflexos |
+| **Asfalt** (voreres `#A6A39D`) | `#78797C` | `0.7` | `0.0` | En pluja baixa `Roughness` a `0.12` per fer reflexos |
 | **Mar Mediterrània** | `#0E7490` / `#0EA5E9` | `0.15` | `0.18` | Specular nítid per al reflex solar |
 | **Pins i plàtans del Passeig** | `#2D5A36` / `#4A7C44` | `0.90` | `0.0` | Capçades facetades o suaus sense fulles alfa pesades |
 | **Finestres nocturnes (Emissive)** | `#FDBA74` | `0.20` | `0.0` | `Emission Strength: 1.5 - 2.5` per a capvespre i nit |
