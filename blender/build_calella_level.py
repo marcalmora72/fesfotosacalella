@@ -54,6 +54,7 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from catastro_inspire import load_catastro_parts  # noqa: E402
 from terrain_real import build_real_heights  # noqa: E402
+from street_furniture import StreetFurniture, build_parking_geometry  # noqa: E402
 import facade_atlas  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -109,11 +110,12 @@ PALETTE = {  # colors i rugositat de docs/guia_estil_blender_claude.md (secció 
     "Pedra_Esglesia": ((0.788, 0.643, 0.447), 0.85, False, 0),  # #C9A472
     "Teula": ((0.722, 0.353, 0.227), 0.78, False, 0),  # #B85A3A
     "Terrat": ((0.851, 0.804, 0.722), 0.9, False, 0),  # #D9CDB8
-    "Asfalt": ((0.231, 0.259, 0.322), 0.65, False, 0),  # #3B4252
+    "Asfalt": ((0.416, 0.424, 0.439), 0.7, False, 0),  # #6A6C70 gris asfalt (abans #3B4252, massa blavós)
     "Paviment": ((0.784, 0.722, 0.635), 0.8, False, 0),  # #C8B8A2
     "Cami_Terra": ((0.761, 0.635, 0.478), 1.0, False, 0),  # #C2A27A
     "Sorra": ((0.949, 0.851, 0.651), 1.0, False, 0),  # #F2D9A6
-    "Terra_Urbana": ((0.749, 0.682, 0.573), 1.0, False, 0),  # #BFAE92
+    "Terra_Urbana": ((0.761, 0.741, 0.702), 0.95, False, 0),  # #C2BDB3 voreres i terra urbà gris clar
+    "Vorada": ((0.851, 0.831, 0.788), 0.85, False, 0),  # #D9D4C9 pedra de la vorada
     "Gespa": ((0.431, 0.561, 0.306), 1.0, False, 0),  # #6E8F4E
     "Herba_Seca": ((0.659, 0.643, 0.396), 1.0, False, 0),  # #A8A465
     "Roca": ((0.604, 0.455, 0.345), 0.95, False, 0),  # #9A7458
@@ -128,6 +130,15 @@ PALETTE = {  # colors i rugositat de docs/guia_estil_blender_claude.md (secció 
     "Metall_Fosc": ((0.184, 0.204, 0.251), 0.5, False, 0.3),  # #2F3440
     "Maó": ((0.659, 0.345, 0.243), 0.9, False, 0),  # #A8583E
     "Llum_Calida": ((0.992, 0.729, 0.455), 0.2, False, 0),  # #FDBA74
+    # Zona blava i cotxes aparcats (street_furniture.py)
+    "Pintura_Blava": ((0.122, 0.392, 0.761), 0.6, False, 0),  # #1F64C2
+    "Vidre_Fosc": ((0.169, 0.204, 0.251), 0.25, False, 0.2),  # #2B3440
+    "Cotxe_Blanc": ((0.91, 0.91, 0.89), 0.4, False, 0.3),
+    "Cotxe_Gris": ((0.58, 0.6, 0.62), 0.4, False, 0.4),
+    "Cotxe_Vermell": ((0.69, 0.2, 0.17), 0.4, False, 0.3),
+    "Cotxe_Blau": ((0.2, 0.33, 0.55), 0.4, False, 0.3),
+    "Cotxe_Negre": ((0.12, 0.12, 0.13), 0.4, False, 0.3),
+    "Cotxe_Groc": ((0.93, 0.74, 0.25), 0.4, False, 0.3),
 }
 EMISSIVE = {"Llum_Calida": 2.0}  # guia: Emission Strength 1.5 - 2.5
 FACADE_MATS = ["Facana_Crema", "Facana_Ocre", "Facana_Rosa", "Facana_Blanc"]
@@ -530,6 +541,13 @@ for mat, geoms in road_geoms.items():
     elif mat == "Asfalt":
         u = u.difference(unary_union(road_geoms["Paviment"]).buffer(0.05)) if road_geoms["Paviment"] else u
     drape_polygon(mat, u.simplify(0.3), OFFSET[mat])
+
+# Vorada: franja clara i lleugerament elevada a la vora de l'asfalt (separa calçada i vorera)
+_asph_all = unary_union(road_geoms["Asfalt"])
+if road_geoms["Paviment"]:
+    _asph_all = _asph_all.difference(unary_union(road_geoms["Paviment"]).buffer(0.05))
+_asph_all = _asph_all.simplify(0.3)
+drape_polygon("Vorada", _asph_all.buffer(0.35, join_style=2).difference(_asph_all).simplify(0.1), 0.16)
 
 # ---------------------------------------------------------------------------
 # Via del tren R1: balast, rails i portal de túnel
@@ -1088,8 +1106,42 @@ for wid, (tags, pts) in WAYS.items():
             p = line.interpolate(d)
             TREES.append((p.x, p.y, "platan", rng.uniform(0.8, 1.05)))
 
+# Fanals al voral i zona blava (blender/street_furniture.py)
+print("   fanals i zona blava…")
+_hero_json = PUBLIC_MODELS / "calella_heroes.json"
+HERO_JSON_POLYS = []
+if _hero_json.exists():
+    for f in json.loads(_hero_json.read_text(encoding="utf-8")).get("footprints", []):
+        ring = f.get("solid") or f.get("polygon")
+        if ring and len(ring) >= 3:
+            HERO_JSON_POLYS.append(Polygon([(x, -z) for x, z in ring]).buffer(0))
+_asph = unary_union(road_geoms["Asfalt"])
+if road_geoms["Paviment"]:
+    _asph = _asph.difference(unary_union(road_geoms["Paviment"]).buffer(0.05))
+FURN = StreetFurniture(
+    WAYS, osm, ll2xy, ROAD_W, [_asph], road_geoms["Paviment"],
+    [b[0] for b in buildings] + HERO_FOOTPRINTS + HERO_JSON_POLYS, CORRIDOR, LAND, ground,
+)
+FURN.place_parking()
+PARKED_SOLIDS = build_parking_geometry(FURN.bays, add_face, box, ground)
+_lamp_existing = []  # fanals del Passeig (GLB) — calculats igual que a la balustrada
+for d in np.arange(10, bal.length, 22.0):
+    _p = bal.interpolate(d)
+    _q = pas_off.interpolate(pas_off.project(_p))
+    _lamp_existing.append((_p.x + (_q.x - _p.x) * 0.15, _p.y + (_q.y - _p.y) * 0.15))
+_moved = FURN.place_lamps(_lamp_existing)
+_sl_path = ROOT / "public" / "data" / "street_lamps.json"
+_sl = json.loads(_sl_path.read_text(encoding="utf-8")) if _sl_path.exists() else {"lamps": [], "streets": []}
+_sl["spots"] = FURN.lamps
+_sl["spotsNote"] = "Generat per build_calella_level.py (street_furniture.py): fanals al voral, fora de la calçada."
+_sl_path.write_text(json.dumps(_sl, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+print(f"   fanals: {len(FURN.lamps)} ({sum(1 for l in FURN.lamps if l['k'] == 'w')} de façana, OSM apartats de la calçada: {_moved}); "
+      f"zona blava: {len(FURN.bays)} places, {sum(1 for b in FURN.bays if b['car'])} cotxes")
+(EXPORT_DIR / "zona_blava_places.json").write_text(json.dumps(
+    [[round(b["x"], 1), round(-b["y"], 1), round(b["ang"], 2), b["car"]] for b in FURN.bays]), encoding="utf-8")  # depuració (x, z Three)
+
 # Pins i arbres als parcs, boscos i turons
-OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70)])
+OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + PARKED_SOLIDS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70)])
 
 
 def scatter(poly, n, kind):
@@ -1422,6 +1474,8 @@ draw_poly(Polygon([(T_MINX - 10, T_MINY - 10), (T_MAXX + 10, T_MINY - 10), (T_MA
 for poly, _, _ in buildings:
     draw_poly(poly.buffer(-0.25))
 for p in HERO_FOOTPRINTS:
+    draw_poly(p)
+for p in PARKED_SOLIDS:  # cotxes aparcats
     draw_poly(p)
 draw_poly(CORRIDOR.intersection(Polygon([(-260, -500), (1000, -500), (1000, 400), (-260, 400)])).buffer(-0.5))  # la balustrada separa el passeig de la via
 bits = np.packbits(np.array(mask, dtype=np.uint8).ravel(), bitorder="little")

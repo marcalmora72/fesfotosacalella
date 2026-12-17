@@ -64,9 +64,13 @@ for w in root.iter("way"):
     })
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
+# Conserva els fanals ja col·locats per build_calella_level.py (street_furniture.py)
+prev = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+extra = {k: prev[k] for k in ("spots", "spotsNote") if k in prev}
 OUT.write_text(
     json.dumps(
         {
+            **extra,
             "version": 1,
             "generatedBy": "blender/build_street_lamps.py",
             "source": "blender/data/calella_osm.osm",

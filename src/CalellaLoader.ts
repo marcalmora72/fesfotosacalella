@@ -263,7 +263,7 @@ export class CalellaLoader implements WorldQuery {
    * ombres només als volums (les superfícies planes no projecten ombra).
    */
   private styleCityMaterials(city: THREE.Object3D): void {
-    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Cami_Terra|Balast|Terra_Urbana)$/;
+    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Cami_Terra|Balast|Terra_Urbana|Pintura_Blava|Vorada)$/;
     const seen = this.styledCityMaterials;
     city.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;

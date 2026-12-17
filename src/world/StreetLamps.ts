@@ -22,6 +22,11 @@ import type { CalellaLoader } from '../CalellaLoader';
 interface StreetLampsFile {
   lamps: { id: number; lat: number; lon: number; support: string; mount: string }[];
   streets: { highway: string; name: string; line: [number, number][] }[];
+  /**
+   * Fanals ja col·locats pel generador del nivell (blender/street_furniture.py), en metres locals:
+   * k = 'p' (peu, a la vorera) o 'w' (braç de façana); b = bombeta. Si hi són, manen.
+   */
+  spots?: { k: 'p' | 'w'; x: number; y: number; z: number; yaw: number; b: [number, number, number]; osm: boolean }[];
 }
 
 type LampKind = 'pole' | 'wall';
@@ -101,7 +106,9 @@ export class StreetLamps {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = (await res.json()) as StreetLampsFile;
-    const spots = this.placeLamps(data, existing);
+    // Preferim els fanals precalculats (coneixen l'amplada real de cada calçada i mai queden enmig
+    // de la carretera); la col·locació en temps d'execució queda com a alternativa.
+    const spots = data.spots && data.spots.length > 0 ? this.fromPlanned(data.spots, existing) : this.placeLamps(data, existing);
     for (const s of spots) {
       this.positions.push(s.base);
       this.bulbPositions.push(s.bulb);
@@ -113,6 +120,19 @@ export class StreetLamps {
   // ---------------------------------------------------------------------------
   // Col·locació
   // ---------------------------------------------------------------------------
+
+  private fromPlanned(planned: NonNullable<StreetLampsFile['spots']>, existing: THREE.Vector3[]): LampSpot[] {
+    const near = (x: number, z: number) => existing.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 9);
+    return planned
+      .filter((p) => !near(p.x, p.z))
+      .map((p) => ({
+        kind: p.k === 'w' ? ('wall' as const) : ('pole' as const),
+        base: new THREE.Vector3(p.x, p.y, p.z),
+        yaw: p.yaw,
+        bulb: new THREE.Vector3(p.b[0], p.b[1], p.b[2]),
+        osm: p.osm,
+      }));
+  }
 
   private placeLamps(data: StreetLampsFile, existing: THREE.Vector3[]): LampSpot[] {
     const spots: LampSpot[] = [];
