@@ -274,6 +274,16 @@ export class CalellaLoader implements WorldQuery {
     return this.cityMesh !== null;
   }
 
+  /**
+   * Com latLonToLocal, però amb l'alçada del terreny real del nivell (si està carregat).
+   * Les alçades de locations.json són aproximades i ja no coincideixen amb el relleu MDT02.
+   */
+  latLonToGround(lat: number, lon: number, fallbackElevationM = 0): LocalPosition {
+    const local = this.latLonToLocal(lat, lon, fallbackElevationM);
+    if (this.levelData) local.y = this.getGroundHeight(local.x, local.z);
+    return local;
+  }
+
   getLevelData(): CalellaLevelData | null {
     return this.levelData;
   }

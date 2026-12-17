@@ -28,6 +28,8 @@ for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3
 python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
 ```
 
+Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el relleu real), n'hi ha prou de tornar a assentar els edificis sense regenerar-los: `python3 blender/heroes/reseat_heroes.py` (afegeix una translació vertical a cada grup del glTF).
+
 ## Origen i llicències
 
 - Plantes dels edificis: © col·laboradors d'OpenStreetMap (ODbL 1.0), via Overture Maps (release 2026-11-18.0).
