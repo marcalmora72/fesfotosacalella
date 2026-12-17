@@ -1858,6 +1858,8 @@ async function bootstrap(): Promise<void> {
     // Dins la botiga, la pluja, els fanals i el so ambient es calculen a la porta del carrer
     const outdoorPos = shop.getOutdoorAnchor(player.position);
     environment.update(deltaSec, outdoorPos, paused);
+    // Far de la bici i del patinet: s'encén amb els fanals
+    player.setHeadlightLevel(environment.getLampLevel());
     soundscape.update(deltaSec, outdoorPos);
     shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);

@@ -59,6 +59,19 @@ const SLOPE_PROBE = 1.5;
 const MAX_RIDE_SLOPE = 0.35;
 /** Gir màxim de la càmera respecte al vehicle quan es mira al voltant amb el ratolí (rad). */
 const MAX_RIDE_LOOK = 2.6;
+/**
+ * Els carrers i voreres del nivell són malles 0,10–0,14 m per sobre del terreny (MDT).
+ * El vehicle (i el ciclista) es dibuixen damunt d'aquesta capa perquè les rodes
+ * petites del patinet no quedin enterrades dins l'asfalt.
+ */
+const SURFACE_LIFT = 0.12;
+/** Posició del far (coordenades del vehicle, mira cap a -Z). */
+const HEADLIGHT_MOUNT: Record<VehicleKind, { y: number; z: number }> = {
+  bici: { y: 0.86, z: -0.56 },
+  patinet: { y: 0.72, z: -0.43 },
+};
+/** Intensitat (cd) del feix del far a plena nit. */
+const HEADLIGHT_INTENSITY = 26;
 
 export class PlayerController {
   public readonly position = new THREE.Vector3();
@@ -118,6 +131,20 @@ export class PlayerController {
   private kicking = false;
   private thirdPersonDistance = MOBILITY_MODES.a_peu.thirdPersonDistance;
   private readonly vehicleHolder = new THREE.Group();
+  /**
+   * Far del vehicle: el feix és sempre a l'escena (intensitat 0 de dia o a peu) perquè
+   * encendre'l no recompili els shaders; la carcassa amb la lent va dins el vehicle.
+   */
+  private readonly headlight = new THREE.SpotLight(0xfff1c9, 0, 34, Math.PI / 8, 0.5, 1.3);
+  private readonly headlightLamp = new THREE.Group();
+  private readonly headlightLensMat = new THREE.MeshStandardMaterial({
+    color: '#fff7e0',
+    emissive: '#ffe7a8',
+    emissiveIntensity: 0,
+    roughness: 0.3,
+    flatShading: true,
+  });
+  private headlightLevel = 0;
   private readonly vehicleRigs = new Map<VehicleKind, VehicleRig>();
   private activeRig: VehicleRig | null = null;
   /** Vehicle deixat aparcat en entrar al Modo Foto. */
@@ -148,6 +175,7 @@ export class PlayerController {
     this.scene.add(this.avatarGroup);
     this.vehicleHolder.name = 'Player_Vehicle';
     this.scene.add(this.vehicleHolder);
+    this.buildHeadlight();
     this.updateAvatarVisibility();
     this.bindDesktopInputs();
   }
@@ -638,21 +666,23 @@ export class PlayerController {
 
     const feetY = this.position.y - this.currentEyeHeight;
     const cfg = this.mobilityConfig();
-    this.avatarGroup.position.set(this.position.x, feetY + cfg.feetOffset, this.position.z);
+    const lift = cfg.isVehicle ? SURFACE_LIFT : 0;
+    this.avatarGroup.position.set(this.position.x, feetY + lift + cfg.feetOffset, this.position.z);
     this.avatarGroup.rotation.set(0, this.yaw, this.vehicleLean);
 
     // Vehicle: sota el jugador o aparcat on l'hem deixat (lleugerament recolzat)
     if (this.activeRig) {
       if (this.parked) {
-        this.vehicleHolder.position.set(this.parked.x, this.parked.y, this.parked.z);
+        this.vehicleHolder.position.set(this.parked.x, this.parked.y + SURFACE_LIFT, this.parked.z);
         this.vehicleHolder.rotation.set(0, this.parked.yaw, this.parked.mode === 'bici' ? 0.13 : 0.08);
         this.activeRig.update(0, 0, 0, this.crankAngle, true);
       } else {
-        this.vehicleHolder.position.set(this.position.x, feetY, this.position.z);
+        this.vehicleHolder.position.set(this.position.x, feetY + SURFACE_LIFT, this.position.z);
         this.vehicleHolder.rotation.set(0, this.yaw, this.vehicleLean);
       }
     }
     // El model de Blender té animació d'ajupir-se; el procedural (mentre carrega) s'aixafa
+    this.syncHeadlight();
     this.avatarGroup.scale.y = this.isCrouching && !this.avatar.isRigged ? 0.65 : 1.0;
 
     if (this.viewMode === 'first_person') {
@@ -678,6 +708,50 @@ export class PlayerController {
       this.equippedCameraTier,
       this.equippedLens
     );
+  }
+
+  /** Nivell d'encesa del far (0 de dia, 1 de nit), normalment el dels fanals. */
+  setHeadlightLevel(level: number): void {
+    this.headlightLevel = THREE.MathUtils.clamp(level, 0, 1);
+  }
+
+  private buildHeadlight(): void {
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.035, 0.07, 8),
+      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5, metalness: 0.4, flatShading: true })
+    );
+    body.rotation.x = Math.PI / 2;
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.04, 8), this.headlightLensMat);
+    lens.position.z = -0.036;
+    lens.rotation.y = Math.PI; // la cara visible mira endavant (-Z)
+    this.headlightLamp.add(body, lens);
+    this.headlightLamp.name = 'Vehicle_Far';
+    this.vehicleHolder.add(this.headlightLamp);
+    this.headlight.castShadow = false;
+    this.headlight.name = 'Vehicle_Far_Feix';
+    this.scene.add(this.headlight, this.headlight.target);
+  }
+
+  /** Col·loca el far al vehicle i n'apunta el feix al terra, uns metres endavant. */
+  private syncHeadlight(): void {
+    const kind = this.activeRig?.kind ?? null;
+    const mount = kind ? HEADLIGHT_MOUNT[kind] : null;
+    const on = !!mount && !this.parked && this.mobilityConfig().isVehicle;
+    const level = on ? this.headlightLevel : 0;
+    this.headlight.intensity = HEADLIGHT_INTENSITY * level;
+    this.headlightLensMat.emissiveIntensity = 2.2 * level;
+    if (!mount) return;
+    if (this.headlightLamp.parent !== this.vehicleHolder) this.vehicleHolder.add(this.headlightLamp);
+    this.headlightLamp.position.set(0, mount.y, mount.z);
+    if (!on) return;
+    this.headlightLamp.updateWorldMatrix(true, false);
+    this.headlightLamp.getWorldPosition(this.headlight.position);
+    const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    this.headlight.target.position
+      .copy(this.headlight.position)
+      .addScaledVector(fwd, 14)
+      .setY(this.headlight.position.y - mount.y - 0.2);
+    this.headlight.target.updateMatrixWorld();
   }
 
   /** Gir horitzontal de la mirada: a peu gira el personatge; muntat, només la càmera. */
