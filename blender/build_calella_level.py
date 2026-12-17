@@ -4,7 +4,7 @@ build_calella_level.py — Genera el nivell 3D de Calella (low-poly càlid) amb 
 Execució (Blender headless o Blender com a mòdul Python):
 
     blender --background --python blender/build_calella_level.py
-    # o bé, amb `pip install bpy shapely pillow numpy`:
+    # o bé, amb `pip install bpy shapely pillow numpy scipy pyproj rasterio`:
     python blender/build_calella_level.py
 
 Després cal comprimir amb Draco (el mòdul `bpy` de PyPI no porta Draco):
@@ -19,7 +19,9 @@ Fonts de dades (blender/data/):
   * catastro/ (opcional)       — ZIP INSPIRE Buildings del Catastro (A.ES.SDGC.BU.*.zip). Si hi és,
                                  substitueix les plantes i alçades d'OSM per les reals i desactiva el
                                  farciment procedural dins el municipi. Vegeu blender/catastro_inspire.py.
-  * public/data/locations.json — catàleg de localitzacions (alçades de referència)
+  * relleu/                    — corbes MDT02 (CNIG, CC BY 4.0) + DSM ALOS AW3D30 (JAXA): relleu real.
+                                 Vegeu blender/terrain_real.py. Sense la carpeta, terreny procedural.
+  * public/data/locations.json — catàleg de localitzacions (alçades de referència on no hi ha relleu real)
 
 Sortides:
   * blender/export/calella_base_raw.glb  (sense comprimir)
@@ -51,6 +53,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from catastro_inspire import load_catastro_parts  # noqa: E402
+from terrain_real import build_real_heights  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Rutes i configuració
@@ -69,7 +72,7 @@ COS0 = math.cos(math.radians(ORIGIN_LAT))
 # Àrea del terreny (metres Blender: X est, Y nord)
 T_MINX, T_MAXX = -2000.0, 1650.0
 T_MINY, T_MAXY = -1200.0, 1800.0
-T_CELL = 15.0
+T_CELL = 10.0  # 10 m: prou detall per al relleu real sense disparar la mida del GLB
 
 COLL_CELL = 2.0           # resolució de la màscara de col·lisions
 BUILDING_SINK_Z = -1.5    # enfonsar base d'edificis (pendents)
@@ -324,9 +327,16 @@ def base_height(d, x, y):
     return h
 
 
-H = base_height(D, GX, GY)
+H_PROC = base_height(D, GX, GY)
 
-# Ajust suau perquè el terreny coincideixi amb les alçades de locations.json
+# Relleu real: corbes MDT02 (CNIG) + DSM ALOS (JAXA), amb el procedural com a farciment.
+# Vegeu blender/terrain_real.py. Sense les dades, el nivell continua sent 100 % procedural.
+H, W_REAL, TERRAIN_INFO = build_real_heights(DATA / "relleu", ll2xy, GX, GY, D, H_PROC, COAST)
+print(f"   relleu: {TERRAIN_INFO}")
+
+# Ajust suau perquè el terreny coincideixi amb les alçades de locations.json, NOMÉS on no hi ha
+# dades reals (allà manen les corbes; les alçades del catàleg són aproximades).
+loc_err = []
 for _ in range(3):
     for l in LOCS:
         x, y = LOC_XY[l["id"]]
@@ -334,12 +344,20 @@ for _ in range(3):
             continue
         i = int((x - T_MINX) / T_CELL)
         j = int((y - T_MINY) / T_CELL)
+        if W_REAL[j, i] > 0.5:
+            continue
         r = float(np.clip(l["elevationM"] - H[j, i], -15, 15))
         if abs(r) < 0.3:
             continue
         sig = 55.0
-        w = np.exp(-((GX - x) ** 2 + (GY - y) ** 2) / (2 * sig ** 2)) * (D > 4)
+        w = np.exp(-((GX - x) ** 2 + (GY - y) ** 2) / (2 * sig ** 2)) * (D > 4) * (1 - W_REAL)
         H += r * w * 0.8
+for l in LOCS:
+    x, y = LOC_XY[l["id"]]
+    if T_MINX < x < T_MAXX and T_MINY < y < T_MAXY:
+        i = int((x - T_MINX) / T_CELL); j = int((y - T_MINY) / T_CELL)
+        loc_err.append((l["id"], l["elevationM"], round(float(H[j, i]), 1), W_REAL[j, i] > 0.5))
+print("   alçades (catàleg → terreny, real?):", [(a, b, c, "R" if d else "P") for a, b, c, d in loc_err])
 
 NY, NX = H.shape
 
@@ -1200,7 +1218,8 @@ bits = np.packbits(np.array(mask, dtype=np.uint8).ravel(), bitorder="little")
 meta = {
     "version": 1,
     "generatedBy": "blender/build_calella_level.py",
-    "attribution": ["© OpenStreetMap contributors (ODbL v1.0)"],
+    "attribution": ["© OpenStreetMap contributors (ODbL v1.0)"]
+    + (["Relleu: MDT02 © CNIG / IGN i CCAA (CC BY 4.0)", "Relleu nord: ALOS AW3D30 © JAXA"] if TERRAIN_INFO.get("source") != "procedural" else []),
     "origin": {"lat": ORIGIN_LAT, "lon": ORIGIN_LON},
     "seaLevel": 0.0,
     "terrain": {"url": "calella_terrain.bin", "format": "int16le_cm", "x0": T_MINX, "z0": -T_MAXY, "cell": T_CELL, "nx": int(NX), "nz": int(NY),
@@ -1209,6 +1228,7 @@ meta = {
     "railPath": [[round(x, 2), round(ground(x, y) + 0.45, 2), round(-y, 2)] for x, y in shapely.segmentize(rail_center, 25.0).coords],
     "coastline": [[round(x, 1), round(-y, 1)] for x, y in COAST.coords if T_MINX <= x <= T_MAXX],
     "stats": {"buildings": len(buildings), "trees": len(TREES), "triangles": tri_total},
+    "terrainSource": TERRAIN_INFO,
 }
 (PUBLIC_MODELS / "calella_level.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
 print("Fet. Ara comprimeix amb Draco: npm run build:level")
