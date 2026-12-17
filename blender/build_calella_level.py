@@ -53,8 +53,8 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from catastro_inspire import load_catastro_parts  # noqa: E402
-import facade_atlas  # noqa: E402
 from terrain_real import build_real_heights  # noqa: E402
+import facade_atlas  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Rutes i configuració
