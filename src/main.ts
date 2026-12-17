@@ -134,8 +134,8 @@ async function bootstrap(): Promise<void> {
       const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
       cityLampSources = registerCityMaterials(city);
     }
-  } catch {
-    console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.');
+  } catch (err) {
+    console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.', err);
     const { LowPolyWorld } = await import('./style/LowPolyWorld');
     lowPolyWorld = new LowPolyWorld(engine.scene, loader);
   }
@@ -1899,7 +1899,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, shop, tutorial, fieldGuide };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, shop, tutorial, fieldGuide };
   }
 }
 

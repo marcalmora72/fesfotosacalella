@@ -242,15 +242,16 @@ export class CalellaLoader implements WorldQuery {
       for (let t = 0; t < triCount; t++) {
         c.set(0, 0, 0);
         const ids = [0, 1, 2].map((k) => (index ? index.getX(t * 3 + k) : t * 3 + k));
-        let cornerInside = false;
+        let allInside = true;
         for (const id of ids) {
           v.fromBufferAttribute(pos, id).applyMatrix4(child.matrixWorld);
-          if (inside(v.x, v.z)) cornerInside = true;
+          if (!inside(v.x, v.z)) allInside = false;
           c.add(v);
         }
         c.multiplyScalar(1 / 3);
-        // també els triangles grans que només hi entren per una punta (p. ex. una façana veïna davant dels arcs)
-        if (cornerInside || inside(c.x, c.z)) removed++;
+        // Només el que queda sencer dins la planta del hero. Els veïns ja surten retallats del
+        // generador (build_calella_level.py): si se'n treien triangles, quedaven cases sense parets.
+        if (allInside && inside(c.x, c.z)) removed++;
         else keep.push(...ids);
       }
       if (removed > 0) geom.setIndex(keep);
@@ -646,6 +647,9 @@ export class CalellaLoader implements WorldQuery {
         emissiveIntensity: 0.45,
         roughness: 0.3,
       });
+      // Invisibles: es veien com a quadrats blancs sobre els edificis. Continuen al
+      // graf de l'escena perquè el teleobjectiu i el visor els detecten amb el raig.
+      markerMat.visible = false;
 
       const mesh = new THREE.Mesh(markerGeo, markerMat);
       const pos = this.latLonToLocal(loc.lat, loc.lon, loc.elevationM + 14);
