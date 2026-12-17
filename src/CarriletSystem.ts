@@ -58,9 +58,9 @@ const EYE_HEIGHT_M = 1.68;
 const KERB_BY_ID = new Map(CARRILET_KERB_PLACEMENTS.map((k) => [k.id, k]));
 
 /**
- * Parades del Carrilet: les 14 del plànol oficial (Gestvia-Carrilet.pdf, ruta urbana), més la de la
- * seu (Llobet-Guri) i la del Mercat Municipal. Totes surten de blender/carrilet_stops_src.json i són
- * al voral d'un carrer per on passa el Carrilet (vegeu blender/build_carrilet_stops.py).
+ * Parades del Carrilet: les 14 del plànol oficial (Gestvia-Carrilet.pdf, ruta urbana), més les del
+ * joc que ha triat l'usuari (Llobet-Guri, Mercat Municipal, Far i Les Torretes). Totes surten de
+ * blender/carrilet_stops_src.json i són al voral d'un carrer o carretera (blender/build_carrilet_stops.py).
  */
 const CALELLA_CARRILET_STOPS: CarriletStop[] = CARRILET_KERB_PLACEMENTS.map((k) => ({
   id: k.id,
