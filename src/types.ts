@@ -144,6 +144,9 @@ export interface CalellaLocation {
   address: string;
   lat: number;
   lon: number;
+  /** Punt interior de l'edifici (p. ex. sales del Festimatge) quan lat/lon marquen l'entrada exterior. */
+  interiorLat?: number;
+  interiorLon?: number;
   elevationM: number;
   /**
    * Radi d'arribada (m) al voltant del punt: les localitzacions són edificis, així que cal

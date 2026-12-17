@@ -39,7 +39,7 @@ export class NpcCrowdSystem {
     for (const zoneId of keyZones) {
       const loc = locations.find((l) => l.id === zoneId);
       if (!loc) continue;
-      const center = this.loader.latLonToLocal(loc.lat, loc.lon, loc.elevationM);
+      const center = this.loader.latLonToGround(loc.lat, loc.lon, loc.elevationM);
 
       // 4 vianants + 2 membres de grup + 1 model per zona clau
       for (let i = 0; i < 7; i++) {
@@ -103,7 +103,7 @@ export class NpcCrowdSystem {
 
     const loc = this.loader.getLocations().find((l) => l.id === photo.locationId);
     if (!loc) return;
-    const center = this.loader.latLonToLocal(loc.lat, loc.lon, loc.elevationM);
+    const center = this.loader.latLonToGround(loc.lat, loc.lon, loc.elevationM);
 
     // Afegir nous visitants o models atrets per la tendència
     const role: NpcAgent['role'] = photo.personCategory === 'model_retrat' ? 'model' : 'walker';
@@ -166,6 +166,9 @@ export class NpcCrowdSystem {
       } else {
         dir.normalize();
         agent.mesh.position.addScaledVector(dir, agent.speed * deltaSec);
+        if (this.loader.getLevelData()) {
+          agent.mesh.position.y = this.loader.getGroundHeight(agent.mesh.position.x, agent.mesh.position.z);
+        }
         agent.mesh.rotation.y = Math.atan2(dir.x, dir.z);
       }
     }

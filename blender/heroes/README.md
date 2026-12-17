@@ -1,0 +1,44 @@
+# Edificis singulars (hero assets)
+
+Models low poly dels edificis emblemàtics de Calella, carregats pel joc des de
+`public/models/calella_heroes.glb` (+ `calella_heroes.json` amb les plantes que amaguen
+els blocs genèrics de `calella_base.glb` que queden a sota).
+
+| Edifici | Script |
+| --- | --- |
+| Mercat Municipal | `mercat_v2.py` |
+| Església de Santa Maria i Sant Nicolau | `esglesia.py` |
+| Ajuntament i Ajuntament Vell (Pl. de l'Ajuntament) | `ajuntaments.py` |
+| Fàbrica Llobet-Guri | `fabrica.py` |
+| Far de Calella | `far.py` |
+| Les Torretes | `torretes.py` |
+| Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
+| Teatre de l'Orfeó, Caseta de treure barques, Can Salvador de la Plaça, Torre Macaya, Els Filipinos, Escorxador i Torre de l'Aigua, Torre d'aigua del Mercat, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
+
+## Com es regeneren
+
+```bash
+pip install trimesh shapely pyproj mapbox_earcut pyarrow pillow
+# 1. Dades (Overture Maps, derivades d'OpenStreetMap) i sectors base de 500 m
+python3 fetch_overture.py --out OUT/raw
+python3 build_calella.py --input OUT/raw/calella_overture.geojson --coast OUT/raw/coast_overture.geojson --out OUT
+# 2. Edificis singulars (cada script substitueix l'edifici al seu sector)
+for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3 $s.py --map OUT --geojson OUT/raw/calella_overture.geojson; done
+# 3. Exportació al joc (reprojecció a l'origen del joc i assentament sobre calella_terrain.bin)
+python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
+```
+
+Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el relleu real), n'hi ha prou de tornar a assentar els edificis sense regenerar-los: `python3 blender/heroes/reseat_heroes.py` (afegeix una translació vertical a cada grup del glTF).
+
+## Origen i llicències
+
+- Plantes dels edificis: © col·laboradors d'OpenStreetMap (ODbL 1.0), via Overture Maps (release 2026-11-18.0).
+- Textures: dibuixades per codi (PIL). Les fotos (de l'usuari i de Mapillary) s'han fet servir **només com a
+  referència visual**; cap textura conté píxels de fotografies.
+- Ajuntament Vell confirmat per les coordenades de la Diputació (41.6133, 2.65749); l'ajuntament nou (cap oest de la plaça, Pl. de l'Ajuntament 9) es dedueix de les fotos i de l'adreça.
+- Segona tanda (`herois2.py`): Mapillary gairebé no té imatges útils d'aquests edificis; s'han modelat a partir de
+  la planta d'OSM i de l'estil arquitectònic de cada un. La Torre d'aigua del Mercat es col·loca a les coordenades de
+  l'inventari de la Diputació (41.61604, 2.66028), d'obra vista amb arcs lobulats segons la fitxa. El Mas Salvador es col·loca a les coordenades de l'inventari de patrimoni de la Diputació (41.62544, 2.64378), amb la torre de defensa.
+- Policia Local i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
+  `policia*.jpg/png` i la captura de mapa `policia local mapa.png` (no s'han copiat píxels). Model **provisional**:
+  proporcions i colors aproximats; l'escala metàl·lica exterior encara no hi és.

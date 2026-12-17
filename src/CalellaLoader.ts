@@ -38,6 +38,25 @@ export function buildOpenStreetMapUrl(lat: number, lon: number, zoom = 18): stri
   return `https://www.openstreetmap.org/?mlat=${latStr}&mlon=${lonStr}#map=${zoom}/${latStr}/${lonStr}`;
 }
 
+type PolyBox = { poly: [number, number][]; minX: number; maxX: number; minZ: number; maxZ: number };
+
+function polyBox(poly: [number, number][]): PolyBox {
+  const xs = poly.map((p) => p[0]);
+  const zs = poly.map((p) => p[1]);
+  return { poly, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+}
+
+/** Punt dins polígon (x, z) amb prefiltre de capsa. */
+function inPolyBox(b: PolyBox, x: number, z: number): boolean {
+  if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return false;
+  const p = b.poly;
+  let hit = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) hit = !hit;
+  }
+  return hit;
+}
+
 export class CalellaLoader implements WorldQuery {
   private readonly scene: THREE.Scene;
   private readonly gltfLoader: GLTFLoader;
@@ -55,6 +74,8 @@ export class CalellaLoader implements WorldQuery {
   private levelData: CalellaLevelData | null = null;
   private terrainHeights: Int16Array | null = null;
   private collisionBits: Uint8Array | null = null;
+  /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
+  private heroCollision: { hide: PolyBox; solid: PolyBox }[] = [];
   private cityMesh: THREE.Group | null = null;
 
   constructor(scene: THREE.Scene, dracoDecoderPath = import.meta.env.BASE_URL + 'draco/') {
@@ -107,6 +128,99 @@ export class CalellaLoader implements WorldQuery {
   }
 
   /**
+   * Carrega els edificis singulars (hero assets: mercat, església, ajuntaments, fàbrica Llobet-Guri,
+   * far i Les Torretes) generats per blender/heroes/export_heroes.py. Ja vénen col·locats en
+   * coordenades locals i assentats sobre el terreny. Si el fitxer no hi és, el joc continua igual.
+   */
+  async loadHeroAssets(glbUrl = import.meta.env.BASE_URL + 'models/calella_heroes.glb'): Promise<THREE.Group | null> {
+    try {
+      const gltf = await this.gltfLoader.loadAsync(glbUrl);
+      const heroes = gltf.scene;
+      heroes.name = 'Calella_Hero_Assets';
+      heroes.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        child.castShadow = true;
+        child.receiveShadow = true;
+      });
+      applyLowPolyStyle(heroes);
+      this.scene.add(heroes);
+      // Amaga els volums genèrics de la malla base que queden dins de cada edifici singular
+      try {
+        const res = await fetch(glbUrl.replace(/\.glb$/, '.json'));
+        if (res.ok) {
+          const data: { footprints: { name: string; polygon: [number, number][]; solid?: [number, number][] }[] } = await res.json();
+          this.hideCityBuildingsInside(data.footprints.map((f) => f.polygon));
+          // Col·lisions: dins la zona amagada mana la planta real de l'edifici singular, no el bloc del cadastre
+          this.heroCollision = data.footprints
+            .filter((f) => f.solid && f.solid.length >= 3)
+            .map((f) => ({ hide: polyBox(f.polygon), solid: polyBox(f.solid!) }));
+        }
+      } catch (err) {
+        console.warn('calella_heroes.json no disponible; els edificis genèrics es mantenen.', err);
+      }
+      return heroes;
+    } catch (err) {
+      console.warn('calella_heroes.glb no disponible; es mostren només els edificis genèrics.', err);
+      return null;
+    }
+  }
+
+  /**
+   * Treu de la malla base els triangles d'edificis (façanes, teulades, terrats) que tenen el centre o algun
+   * vèrtex dins d'algun dels polígons (x, z) donats. Serveix per deixar lloc als edificis singulars.
+   */
+  private hideCityBuildingsInside(polygons: [number, number][][]): void {
+    if (!this.cityMesh || polygons.length === 0) return;
+    const BUILDING_MAT = /^Calella_(Facana_|Terrat|Teula|Pedra_Esglesia|Far_Blanc|Maó)/;
+    const boxes = polygons.map((poly) => {
+      const xs = poly.map((p) => p[0]);
+      const zs = poly.map((p) => p[1]);
+      return { poly, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+    });
+    const inside = (x: number, z: number): boolean => {
+      for (const b of boxes) {
+        if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
+        let hit = false;
+        const p = b.poly;
+        for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+          if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) hit = !hit;
+        }
+        if (hit) return true;
+      }
+      return false;
+    };
+    this.cityMesh.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    this.cityMesh.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mat = child.material as THREE.Material;
+      if (!BUILDING_MAT.test(mat.name)) return;
+      const geom = child.geometry as THREE.BufferGeometry;
+      const pos = geom.getAttribute('position');
+      const index = geom.getIndex();
+      const triCount = index ? index.count / 3 : pos.count / 3;
+      const keep: number[] = [];
+      let removed = 0;
+      for (let t = 0; t < triCount; t++) {
+        c.set(0, 0, 0);
+        const ids = [0, 1, 2].map((k) => (index ? index.getX(t * 3 + k) : t * 3 + k));
+        let cornerInside = false;
+        for (const id of ids) {
+          v.fromBufferAttribute(pos, id).applyMatrix4(child.matrixWorld);
+          if (inside(v.x, v.z)) cornerInside = true;
+          c.add(v);
+        }
+        c.multiplyScalar(1 / 3);
+        // també els triangles grans que només hi entren per una punta (p. ex. una façana veïna davant dels arcs)
+        if (cornerInside || inside(c.x, c.z)) removed++;
+        else keep.push(...ids);
+      }
+      if (removed > 0) geom.setIndex(keep);
+    });
+  }
+
+  /**
    * Connecta els materials del GLB (noms `Calella_<Nom>`, vegeu docs/guia_estil_blender_claude.md)
    * amb el sistema d'estil: finestres i fanals que s'encenen de nit, paviment que es mulla i
    * ombres només als volums (les superfícies planes no projecten ombra).
@@ -124,6 +238,10 @@ export class CalellaLoader implements WorldQuery {
       if (mat.name.startsWith('Calella_Facana_') && mat.emissiveMap) {
         registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.2 });
         mat.emissiveIntensity = 0;
+        // Façanes per tipologia (blender/facade_atlas.py): textura nítida als carrers estrets vistos
+        // de biaix. Three.js ja la limita al màxim que admeti la GPU.
+        if (mat.map) mat.map.anisotropy = 8;
+        mat.emissiveMap.anisotropy = 8;
       } else if (mat.name === 'Calella_Llum_Calida') {
         registerNightEmissive(mat, { day: 0.3, dusk: 2.0, night: 2.5 });
       } else if (/Calella_(Asfalt|Paviment)$/.test(mat.name)) {
@@ -154,6 +272,16 @@ export class CalellaLoader implements WorldQuery {
 
   hasCityMesh(): boolean {
     return this.cityMesh !== null;
+  }
+
+  /**
+   * Com latLonToLocal, però amb l'alçada del terreny real del nivell (si està carregat).
+   * Les alçades de locations.json són aproximades i ja no coincideixen amb el relleu MDT02.
+   */
+  latLonToGround(lat: number, lon: number, fallbackElevationM = 0): LocalPosition {
+    const local = this.latLonToLocal(lat, lon, fallbackElevationM);
+    if (this.levelData) local.y = this.getGroundHeight(local.x, local.z);
+    return local;
   }
 
   getLevelData(): CalellaLevelData | null {
@@ -192,6 +320,9 @@ export class CalellaLoader implements WorldQuery {
     const col = Math.floor((x - c.x0) / c.cell);
     const row = Math.floor((z - c.z0) / c.cell);
     if (col < 0 || row < 0 || col >= c.nx || row >= c.nz) return true;
+    for (const h of this.heroCollision) {
+      if (inPolyBox(h.hide, x, z)) return inPolyBox(h.solid, x, z);
+    }
     const idx = row * c.nx + col;
     return ((bits[idx >> 3] >> (idx & 7)) & 1) === 1;
   }
@@ -393,9 +524,17 @@ export class CalellaLoader implements WorldQuery {
       return new THREE.Vector3(0, 1.7, 0);
     }
     const local = this.latLonToLocal(hq.lat, hq.lon, hq.elevationM);
-    // A 18 m de la façana: fora del volum provisional de 16 m de la seu, perquè
-    // la càmera en 3a persona no quedi atrapada dins l'edifici en començar.
-    return new THREE.Vector3(local.x, local.y + 1.7, local.z + 18);
+    // lat/lon de la seu marquen l'entrada principal, a fora (escales de l'entrada del porxo blau, davant la Policia Local);
+    // findStreetSpawn ajusta després al punt lliure més proper.
+    if (hq.interiorLat !== undefined && hq.interiorLon !== undefined) {
+      // uns metres enfora de l'entrada (lluny de la porta de la botiga), en la direcció interior → entrada
+      const inner = this.latLonToLocal(hq.interiorLat, hq.interiorLon, hq.elevationM);
+      const dx = local.x - inner.x;
+      const dz = local.z - inner.z;
+      const len = Math.hypot(dx, dz) || 1;
+      return new THREE.Vector3(local.x + (dx / len) * 12, local.y + 1.7, local.z + (dz / len) * 12);
+    }
+    return new THREE.Vector3(local.x, local.y + 1.7, local.z);
   }
 
   /**

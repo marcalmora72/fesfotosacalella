@@ -163,7 +163,7 @@ export class MultiplayerBotsSystem {
       const loc = locations[index * 4] ?? locations[index];
       const lat = loc?.lat ?? 41.61375;
       const lon = loc?.lon ?? 2.65833;
-      const startLocal = this.loader.latLonToLocal(lat, lon, loc?.elevationM ?? 0);
+      const startLocal = this.loader.latLonToGround(lat, lon, loc?.elevationM ?? 0);
 
       const startPos = new THREE.Vector3(
         startLocal.x + (index % 2 === 0 ? 4 : -4),
@@ -297,7 +297,7 @@ export class MultiplayerBotsSystem {
     if (locations.length === 0) return;
 
     const chosen = locations[Math.floor(Math.random() * locations.length)];
-    const local = this.loader.latLonToLocal(chosen.lat, chosen.lon, chosen.elevationM);
+    const local = this.loader.latLonToGround(chosen.lat, chosen.lon, chosen.elevationM);
     bot.targetPos.set(
       local.x + (Math.random() - 0.5) * 10,
       local.y,
@@ -680,7 +680,9 @@ export class MultiplayerBotsSystem {
         const step = Math.min(dist, 2.2 * deltaSec);
         bot.position.x += (dx / dist) * step;
         bot.position.z += (dz / dist) * step;
-        bot.position.y = THREE.MathUtils.lerp(bot.position.y, bot.targetPos.y, 0.15);
+        bot.position.y = this.loader.getLevelData()
+          ? this.loader.getGroundHeight(bot.position.x, bot.position.z)
+          : THREE.MathUtils.lerp(bot.position.y, bot.targetPos.y, 0.15);
         bot.mesh.position.copy(bot.position);
         bot.mesh.rotation.y = Math.atan2(-dx, -dz);
       }

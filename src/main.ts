@@ -6,12 +6,8 @@ import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
-import {
-  APERTURE_STOPS,
-  CameraSystem,
-  ISO_VALUES,
-  SHUTTER_SPEEDS_SEC,
-} from './CameraSystem';
+import { CameraSystem } from './CameraSystem';
+import { CameraHud } from './ui/hud/CameraHud';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
@@ -114,11 +110,6 @@ const LIVING_LABELS: Record<LivingSubjectType, string> = {
   tirada_xarxa: '🎣 Tirada de Xarxa',
 };
 
-function formatShutter(sec: number): string {
-  if (sec >= 1) return `${sec.toFixed(0)}s`;
-  return `1/${Math.round(1 / sec)}`;
-}
-
 async function bootstrap(): Promise<void> {
   const appContainer = document.getElementById('app');
   if (!appContainer) {
@@ -147,6 +138,10 @@ async function bootstrap(): Promise<void> {
     } catch (err) {
       console.warn('calella_level.json no trobat; el terreny es tractarà com a pla.', err);
     }
+  }
+  if (loader.hasCityMesh()) {
+    // Edificis singulars detallats (opcional): es carreguen per sobre de la malla base
+    await loader.loadHeroAssets(import.meta.env.BASE_URL + 'models/calella_heroes.glb');
   }
 
   const spawnPos = loader.getSpawnPosition();
@@ -315,20 +310,28 @@ async function bootstrap(): Promise<void> {
     },
     isTouchDevice()
   );
-  const cameraDialsPanel = document.getElementById('camera-dials-panel');
-  const camPovTitle = document.getElementById('cam-pov-title');
-  const camEvReadout = document.getElementById('cam-ev-readout');
-  const shutterBtn = document.getElementById('btn-shutter') as HTMLButtonElement | null;
-  const pauseBtn = document.getElementById('btn-pause-scene') as HTMLButtonElement | null;
-  const lensSelect = document.getElementById('select-lens') as HTMLSelectElement | null;
-  const shutterRange = document.getElementById('range-shutter') as HTMLInputElement | null;
-  const shutterLabel = document.getElementById('label-shutter');
-  const apertureRange = document.getElementById('range-aperture') as HTMLInputElement | null;
-  const apertureLabel = document.getElementById('label-aperture');
-  const isoRange = document.getElementById('range-iso') as HTMLInputElement | null;
-  const isoLabel = document.getElementById('label-iso');
-  const focusRange = document.getElementById('range-focus') as HTMLInputElement | null;
-  const focusLabel = document.getElementById('label-focus');
+  // HUD propi de cada càmera, a sobre i a sota del quadre (mai a dins).
+  const cameraHud = new CameraHud(
+    {
+      getLensAvailability: (lens) => cameraSystem.lensAvailability(lens, playerProfile),
+      getPendingPhotos: () => office.getStatus(player.position, playerProfile).pendingCount,
+      getSceneTags: () => {
+        const tags = livingEvents.detectVisibleSubjects(engine.camera).map((sub) => LIVING_LABELS[sub]);
+        const group = multiplayerBots.detectGroupPhotoContext(engine.camera);
+        if (group.isGroupPhoto) tags.push('👥 Foto de grup!');
+        else if (group.groupMemberCount > 0) tags.push(`👥 En grup (${group.groupMemberCount})`);
+        return tags;
+      },
+      onSelectLens: (lens) => selectLensFromViewfinder(lens),
+      onExposure: (partial) => cameraSystem.updateExposure(partial),
+      onShutter: () => triggerCapture(),
+      onOpenOptions: () => viewfinder.toggleSettings(),
+      onDeliver: () => deliverPhotos(),
+      onExit: () => cameraSystem.unmountCamera(),
+    },
+    viewfinder,
+    isTouchDevice()
+  );
 
   // Accions del joc. La barra de botons antiga ja no es mostra: ara s'hi accedeix des del
   // menú de pausa (Esc / ☰) i amb les tecles. Els botons queden fora del DOM com a disparadors.
@@ -450,7 +453,10 @@ async function bootstrap(): Promise<void> {
   const closePanels = (): boolean => {
     const open = sidePanels.filter((panel) => panel.style.display === 'block');
     open.forEach((panel) => (panel.style.display = 'none'));
-    return open.length > 0;
+    // Esc també tanca les opcions del visor (Tab).
+    const vfOptions = viewfinder.isSettingsOpen();
+    if (vfOptions) viewfinder.toggleSettings(false);
+    return open.length > 0 || vfOptions;
   };
   // Botó ✕ flotant al costat del panell obert (imprescindible al mòbil, sense tecla Esc)
   const panelCloseBtn = document.createElement('button');
@@ -1601,6 +1607,15 @@ async function bootstrap(): Promise<void> {
     if (show) renderMobileWebPanel();
   });
 
+  // H: entregar les fotos al taulell (Oficina). Si la càmera és muntada, primer es desmunta.
+  const deliverPhotos = () => {
+    if (cameraSystem.isViewfinderActive()) {
+      cameraSystem.unmountCamera();
+      if (hqPanel.style.display === 'block') return;
+    }
+    toggleHqBtn.click();
+  };
+
   toggleHqBtn.addEventListener('click', () => {
     const show = hqPanel.style.display === 'none';
     mobileWebPanel.style.display = 'none';
@@ -1640,42 +1655,9 @@ async function bootstrap(): Promise<void> {
     onProfileChanged();
     syncHud();
 
-    const showCamHud = state.isMounted;
     viewfinder.update(state);
-    // Els dials manuals i les opcions del visor s'obren a demanda (Tab / ⚙) per deixar el quadre net.
-    if (cameraDialsPanel) cameraDialsPanel.style.display = showCamHud && viewfinder.isSettingsOpen() ? 'flex' : 'none';
-    if (contactStrip) contactStrip.style.display = showCamHud ? 'flex' : 'none';
-
-    if (showCamHud) {
-      const visibleLiving = livingEvents.detectVisibleSubjects(engine.camera);
-      const groupCtx = multiplayerBots.detectGroupPhotoContext(engine.camera);
-      const livingTag =
-        visibleLiving.length > 0
-          ? ` · ${visibleLiving.map((s) => LIVING_LABELS[s]).join(', ')}`
-          : '';
-      const groupHudTag = groupCtx.isGroupPhoto
-        ? ' · 👥 FOTO DE GRUP!'
-        : groupCtx.groupMemberCount > 0
-          ? ` · 👥 En grup (${groupCtx.groupMemberCount})`
-          : '';
-      if (camPovTitle) {
-        camPovTitle.textContent = `📷 Punt de Vista Càmera · ${state.activeCamera} (${state.activeLens})${livingTag}${groupHudTag}`;
-      }
-      if (camEvReadout) {
-        camEvReadout.textContent = `${formatShutter(state.exposure.shutterSpeedSec)} · f/${state.exposure.aperture} · ISO ${state.exposure.iso} · ${state.exposure.focusDistanceM} m`;
-      }
-      if (shutterLabel) shutterLabel.textContent = formatShutter(state.exposure.shutterSpeedSec);
-      if (apertureLabel) apertureLabel.textContent = `f/${state.exposure.aperture}`;
-      if (isoLabel) isoLabel.textContent = `${state.exposure.iso}`;
-      if (focusLabel) focusLabel.textContent = `${state.exposure.focusDistanceM} m`;
-
-      if (apertureRange) apertureRange.disabled = state.activeCamera === 'mobil_basic';
-      if (isoRange) isoRange.disabled = state.activeCamera === 'mobil_basic';
-      if (focusRange) focusRange.disabled = state.activeCamera !== 'reflex_mirrorless';
-      if (pauseBtn) {
-        pauseBtn.textContent = state.isScenePaused ? 'Reprendre (P)' : 'Pausar (P)';
-      }
-    }
+    cameraHud.update(state);
+    if (contactStrip) contactStrip.style.display = state.isMounted ? 'flex' : 'none';
   };
 
   player.setOnViewModeChange(() => syncUi());
@@ -1764,40 +1746,12 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  pauseBtn?.addEventListener('click', () => cameraSystem.toggleScenePause());
-  shutterBtn?.addEventListener('click', triggerCapture);
-
-  lensSelect?.addEventListener('change', () => {
-    cameraSystem.selectLens(lensSelect.value as LensId, playerProfile);
-  });
-
-  shutterRange?.addEventListener('input', () => {
-    const speed = SHUTTER_SPEEDS_SEC[Number(shutterRange.value)] ?? 1 / 250;
-    cameraSystem.updateExposure({ shutterSpeedSec: speed });
-  });
-
-  apertureRange?.addEventListener('input', () => {
-    const ap = APERTURE_STOPS[Number(apertureRange.value)] ?? 5.6;
-    cameraSystem.updateExposure({ aperture: ap });
-  });
-
-  isoRange?.addEventListener('input', () => {
-    const iso = ISO_VALUES[Number(isoRange.value)] ?? 100;
-    cameraSystem.updateExposure({ iso });
-  });
-
-  focusRange?.addEventListener('input', () => {
-    cameraSystem.updateExposure({ focusDistanceM: Number(focusRange.value) });
-  });
-
   // Canvi directe d'objectiu (roda o 1-4), sense submenús (dossier 2, §4).
   const LENS_SEQUENCE: LensId[] = ['24mm', '50mm', '85mm', '200mm'];
   const selectLensFromViewfinder = (lens: LensId) => {
-    if (cameraSystem.selectLens(lens, playerProfile)) {
-      if (lensSelect) lensSelect.value = lens;
-    } else {
-      hud.toast(`🔒 Objectiu ${lens.replace('mm', ' mm')} encara no desbloquejat`);
-    }
+    const avail = cameraSystem.lensAvailability(lens, playerProfile);
+    if (!avail.ok) hud.toast(`🔒 ${avail.reason}`);
+    else cameraSystem.selectLens(lens, playerProfile);
   };
   let lastWheelAt = 0;
   window.addEventListener(
@@ -1808,7 +1762,7 @@ async function bootstrap(): Promise<void> {
       if (now - lastWheelAt < 180 || Math.abs(e.deltaY) < 1) return;
       lastWheelAt = now;
       const state = cameraSystem.getState();
-      const available = LENS_SEQUENCE.filter((l) => playerProfile.unlockedLenses.includes(l) || l === state.borrowedLens);
+      const available = LENS_SEQUENCE.filter((l) => cameraSystem.lensAvailability(l, playerProfile).ok);
       const idx = available.indexOf(state.activeLens);
       const next = available[Math.max(0, Math.min(available.length - 1, idx + (e.deltaY > 0 ? -1 : 1)))];
       if (next && next !== state.activeLens) selectLensFromViewfinder(next);
@@ -1821,8 +1775,8 @@ async function bootstrap(): Promise<void> {
     const target = e.target as HTMLElement | null;
     if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && (target as HTMLInputElement).type !== 'range') return;
     if (e.code === 'KeyF') cameraSystem.toggleCamera();
-    if (e.code === 'KeyP') cameraSystem.toggleScenePause();
-    if (e.code === 'KeyH') toggleHqBtn.click();
+    // P (pausa d'escena) ja no té sentit al Modo Foto: s'ha tret.
+    if (e.code === 'KeyH') deliverPhotos();
     if (e.code === 'KeyK') toggleCustomBtn.click();
     if (e.code === 'KeyQ') toggleNotebookBtn.click();
     // E: acció de la botiga (entrar, inspeccionar, taulell, sortir) si n'hi ha; si no, Estacions.
@@ -1837,6 +1791,14 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'Tab' && cameraSystem.isViewfinderActive()) {
       e.preventDefault();
       viewfinder.toggleSettings();
+    }
+    // Dials de la càmera: R tria el dial, − / + l'ajusten (com la roda d'una rèflex).
+    if (cameraSystem.isViewfinderActive() && e.code === 'KeyR') {
+      hud.toast(`Dial: ${cameraHud.dialLabel(cameraHud.cycleDial())}`);
+    }
+    if (cameraSystem.isViewfinderActive() && /^(Minus|Equal|NumpadSubtract|NumpadAdd|BracketLeft|BracketRight)$/.test(e.code)) {
+      const dir = /Minus|Subtract|BracketLeft/.test(e.code) ? -1 : 1;
+      if (!cameraHud.nudgeSelected(dir)) hud.toast('Aquesta càmera ho ajusta sola (AUTO)');
     }
     if (cameraSystem.isViewfinderActive() && /^Digit[1-4]$/.test(e.code)) {
       const lens = LENS_SEQUENCE[Number(e.code.slice(5)) - 1];

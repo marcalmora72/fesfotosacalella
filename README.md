@@ -104,7 +104,7 @@ npm run build:level                         # executa blender/build_calella_leve
 - **Dades**: `blender/data/calella_osm.osm` (OpenStreetMap) i `blender/data/buildings_mapa1..4.geojson` (edificis amb plantes de Garbí i el Far). Les alçades de referència surten de `public/data/locations.json`.
 - **Terreny** procedural en graella de 15 m: platja plana, pendent suau del nucli, turons terra endins i el Capaspre (Far a ~50 m i Les Torretes a ~72 m) amb penya-segat i roques facetades.
 - **Costa i mar**: línia de costa a partir de les platges d'OSM, mar turquesa facetat i escuma a la vora.
-- **Edificis**: footprints d'OSM/geojson (amb patis interiors) + farciment procedural d'illes al llarg dels carrers. Teulades a quatre aigües de teula o terrats amb ampit; façanes amb textura de finestres i persianes.
+- **Edificis**: footprints d'OSM/geojson (amb patis interiors) + farciment procedural d'illes al llarg dels carrers. Teulades a quatre aigües de teula o terrats amb ampit; façanes amb textures estilitzades per tipologia (nucli antic, modernista, noucentista, postguerra, bloc turístic, contemporani, industrial) segons l'any i l'ús del Catastro, planta baixa amb portes i botigues cap al carrer i finestres que s'encenen de nit: vegeu [docs/facanes.md](docs/facanes.md).
 - **Carrers** (asfalt, carrers de vianants i camins de terra), **via del tren R1** (balast, rails, travesses i portal del túnel), **Passeig Manuel Puigvert** (balustrada, fanals i plàtans), pins als parcs i turons.
 - **Edificis singulars**: Far de Calella, Les Torretes, campanar de Santa Maria, xemeneia de la Llobet-Guri, torres d'aigua del Mercat i de l'Escorxador i Caseta de treure barques.
 
@@ -125,7 +125,7 @@ El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerCont
 2. Desa'l, sense descomprimir, a `blender/data/catastro/` (substitueix l'anterior).
 3. `npm run build:level`.
 
-`blender/catastro_inspire.py` llegeix `buildingpart.gml` (plantes sobre rasant de cada volum) i `building.gml` (any de construcció i ús), converteix d'UTM 31N (EPSG:25831) a lat/lon sense dependències i substitueix els edificis d'OSM que hi coincideixen (n'hereta el nom, p. ex. l'església). Dins el municipi s'apaga el farciment procedural i el color de façana es tria per l'època real (nucli antic < 1890, modernisme/noucentisme < 1940, blocs ≥ 1960). Comprovació ràpida: `python blender/catastro_inspire.py`. Atribució: «© Dirección General del Catastro».
+`blender/catastro_inspire.py` llegeix `buildingpart.gml` (plantes sobre rasant de cada volum) i `building.gml` (any de construcció i ús), converteix d'UTM 31N (EPSG:25831) a lat/lon sense dependències i substitueix els edificis d'OSM que hi coincideixen (n'hereta el nom, p. ex. l'església). Dins el municipi s'apaga el farciment procedural i la façana es tria per l'època i l'ús reals ([docs/facanes.md](docs/facanes.md)). Comprovació ràpida: `python blender/catastro_inspire.py`. Atribució: «© Dirección General del Catastro».
 
 **Relleu real del terreny**: `blender/terrain_real.py` substitueix el terreny inventat per l'alçada real (graella de 10 m):
 
@@ -176,11 +176,13 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | Tutorial inicial | En una partida nova, una nota pas a pas: sortir cap al lloc més proper, triar desplaçament, arribar-hi amb el mapa, fer la foto i entregar-la a l'Oficina. «Saltar tutorial» el tanca per sempre (es desa al perfil); es pot repetir des del quadern |
 | Arribada i destí al mapa | Cada localització té un **radi d'arribada** (`arrivalRadiusM` a `locations.json`, 35–100 m segons la mida de l'edifici o l'espai; lògica a `src/world/ArrivalZones.ts`): compta que hi has arribat quan ets al carrer o la plaça de davant. Al minimapa i al mapa gran el destí és un ◆ groc gran amb anella i la seva zona d'arribada (cercle discontinu); a dins, la distància diu «Hi ets». El protagonista és una **fletxa verda** que apunta cap on camina (també de lateral o enrere) i un con suau mostra cap on mira |
 | `V` | Canviar entre vista en **3a persona** i **1a persona** (sense HUD de càmera) |
-| `F` | Entrar / sortir del **Modo Foto** (activa visor, guies i dials d'exposició) |
-| `P` | Pausar / reprendre l'escena en Modo Foto |
+| `F` | Entrar / sortir del **Modo Foto**. El visor surt per defecte amb guia dels terços, contorn negre i format 4:3 (o «Tot l'espai»). A sobre del quadre es veu quina càmera portes; a sota, el HUD propi de cada càmera (mòbil, compacta en mode S, rèflex en mode M amb fotòmetre), sense tapar mai la imatge |
+| Objectius (Modo Foto) | Amb 🔒 segons la càmera i el material: el mòbil fa 1× i 2× (24–50 mm), la compacta té zoom integrat fins a 85 mm, la rèflex fa servir els objectius comprats a la botiga o prestats. Clicar un 🔒 diu què cal fer |
+| `R` · `−` / `+` (Modo Foto) | Triar dial (obturació, obertura, ISO, enfocament) i ajustar-lo. També amb clic a ◀ ▶. Els controls que la càmera no permet surten com a **AUTO** (mòbil: només exposició; compacta: obturació i ISO; rèflex: tot, amb profunditat de camp real) |
+| `Tab` (Modo Foto) | Opcions del visor en un panell lateral amb ✕ (guia, contorn, quadre, format). El quadre s'encongeix per no quedar tapat |
 | `Enter` / Clic | Disparar fotografia |
 | `T` | Marcar monument a distància amb teleobjectiu (`85 mm` / `200 mm`) |
-| `H` | **Oficina Foto-Film** (entregar fotos, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
+| `H` | **Oficina Foto-Film** (entregar fotos; des del Modo Foto desmunta la càmera i obre el taulell, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
 | `K` | **Personalització** (personatge, càmera, objectius i filtres òptics) |
 | `Q` | **Quadern de Tasques** (16 reptes amb premi i accés a les fotos dels altres) |
 | `E` (a la Llobet-Guri) | **Botiga Foto-Film**: entrar per la porta del rètol «Botiga», inspeccionar una peça de les vitrines, obrir el catàleg al taulell o sortir al carrer |

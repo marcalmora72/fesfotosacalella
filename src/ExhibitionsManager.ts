@@ -29,7 +29,7 @@ export class ExhibitionsManager {
   private buildFiraStands(): void {
     const passeig = this.loader.getLocations().find((l) => l.id === 'passeig_manuel_puigvert');
     const base = passeig
-      ? this.loader.latLonToLocal(passeig.lat, passeig.lon, passeig.elevationM)
+      ? this.loader.latLonToGround(passeig.lat, passeig.lon, passeig.elevationM)
       : { x: 352, y: 2, z: 62 };
 
     const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
@@ -57,7 +57,7 @@ export class ExhibitionsManager {
   private buildFestimatgeGallery(): void {
     const fabrica = this.loader.getLocations().find((l) => l.id === 'fabrica_llobet_guri');
     const base = fabrica
-      ? this.loader.latLonToLocal(fabrica.lat, fabrica.lon, fabrica.elevationM)
+      ? this.loader.latLonToGround(fabrica.interiorLat ?? fabrica.lat, fabrica.interiorLon ?? fabrica.lon, fabrica.elevationM)
       : { x: 253, y: 14, z: -430 };
 
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
