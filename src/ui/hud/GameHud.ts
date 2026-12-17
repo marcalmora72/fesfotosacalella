@@ -744,7 +744,7 @@ export class GameHud {
           <span class="ico">${m.icon}</span>
           <span class="lbl">${esc(m.label)}</span>
           <span class="desc">${esc(m.desc)}</span>
-          <span class="hud-key">${m.key}</span>
+          ${m.key ? `<span class="hud-key">${m.key}</span>` : ''}
         </button>`
       )
       .join('');

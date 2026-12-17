@@ -560,9 +560,33 @@ async function bootstrap(): Promise<void> {
       },
       { id: 'view', icon: '👁️', label: 'Vista 1a / 3a', desc: 'Canvia el punt de vista', key: 'V', action: () => player.toggleViewMode() },
       { id: 'sound', icon: '🔊', label: 'So i música', desc: 'Ambient de la ciutat i Spotify', key: 'U', action: () => toggleSoundPanel(), isActive: () => soundPanel.isOpen() },
+      { id: 'restart', icon: '↩️', label: 'Tornar a començar', desc: 'Torna a la plaça de Muriel Casals, davant la seu (no esborra el progrés)', key: '', action: () => void returnToStart() },
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
   });
+  // «Tornar a començar» (menú): porta el jugador al punt d'inici de la partida, amb fos a negre.
+  // Només mou el jugador: tiquets, fotos, equip i tutorial es conserven.
+  let returningToStart = false;
+  const returnToStart = async (): Promise<void> => {
+    if (returningToStart) return;
+    returningToStart = true;
+    try {
+      if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
+      hud.toggleMap(false);
+      await shop.leaveIfInside();
+      screenFade.setLabel('Plaça de Muriel Casals · Foto-Film Calella');
+      await screenFade.fadeOut();
+      const start = loader.getSpawnPosition();
+      loader.placeSpawn(start);
+      player.teleportTo(start, loader.getSpawnFacing(start) ?? loader.getOpenHeading(start.x, start.z));
+      multiplayerBots.repositionGroupWithPlayer(start);
+      await screenFade.fadeIn();
+      screenFade.setLabel('');
+      hud.toast('↩️ De tornada a l’inici, davant de la seu de Foto-Film');
+    } finally {
+      returningToStart = false;
+    }
+  };
   // Desplaçament (X o menú): avisos en pujar i baixar de la bici o el patinet
   const mobilityPicker = new MobilityPicker(player);
   player.addMobilityListener((mode, reason) => {
