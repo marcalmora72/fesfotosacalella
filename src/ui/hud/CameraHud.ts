@@ -13,7 +13,7 @@
  * Tots els valors es poden tocar amb clic (◀ ▶) o amb el teclat (R tria dial, − / + ajusta).
  */
 import type { CameraTierId, LensId } from '../../types';
-import { CAMERA_CAPS, dialSteps, stepValue, type CameraStateSnapshot } from '../../CameraSystem';
+import { CAMERA_CAPS, dialSteps, stepValue, type CameraStateSnapshot, type LensAvailability } from '../../CameraSystem';
 import { formatShutterLong } from './Viewfinder';
 import type { Viewfinder } from './Viewfinder';
 
@@ -44,7 +44,8 @@ const AUTO_REASON: Record<CameraTierId, string> = {
 };
 
 export interface CameraHudDeps {
-  getUnlockedLenses: () => LensId[];
+  /** Si l'objectiu va amb la càmera i el material que tens, i si no, per què. */
+  getLensAvailability: (lens: LensId) => LensAvailability;
   getPendingPhotos: () => number;
   /** Etiquetes del que hi ha al quadre ara mateix (grup, esdeveniments vius…). */
   getSceneTags: () => string[];
@@ -224,12 +225,18 @@ export class CameraHud {
   }
 
   private lensButtons(s: CameraStateSnapshot, label: (l: LensId) => string): string {
-    const unlocked = this.deps.getUnlockedLenses();
+    // Els bloquejats es poden clicar: en fer-ho, diuen què cal per fer-los servir.
     return LENSES.map((l) => {
-      const ok = unlocked.includes(l) || l === s.borrowedLens;
+      const a = this.deps.getLensAvailability(l);
       const on = l === s.activeLens ? ' is-on' : '';
-      return `<button type="button" class="cam-lens-btn${on}" data-act="lens" data-lens="${l}"${ok ? '' : ' disabled title="Encara no desbloquejat: es compra a la botiga"'}>${ok ? '' : '🔒'}${label(l)}</button>`;
+      return `<button type="button" class="cam-lens-btn${on}${a.ok ? '' : ' is-locked'}" data-act="lens" data-lens="${l}" title="${a.ok ? '' : a.reason}">${a.ok ? '' : '🔒'}${label(l)}</button>`;
     }).join('');
+  }
+
+  /** Línia d'ajuda: què cal per desbloquejar el següent objectiu amb aquesta càmera. */
+  private lensHint(): string {
+    const locked = LENSES.map((l) => this.deps.getLensAvailability(l)).find((a) => !a.ok);
+    return locked ? `<div class="cam-lens-hint">🔒 ${locked.reason}</div>` : '';
   }
 
   private shutterButton(): string {
@@ -239,7 +246,7 @@ export class CameraHud {
   private renderPhone(s: CameraStateSnapshot): string {
     const e = s.exposure;
     return `
-      <div class="cam-row cam-zoom">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}</div>
+      <div class="cam-row cam-zoom">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}${this.lensHint()}</div>
       <div class="cam-row cam-main">
         <div class="cam-dials">
           ${this.dial(s, 'shutter', formatShutterLong(e.shutterSpeedSec), '☀ Exposició')}
@@ -256,7 +263,7 @@ export class CameraHud {
     const e = s.exposure;
     return `
       <div class="cam-lcd">
-        <div class="cam-row cam-lcd-top"><span class="cam-modedial">S</span><span class="cam-zoombar"><i>W</i>${this.lensButtons(s, (l) => l.replace('mm', ''))}<i>T</i></span><span class="cam-batt" aria-hidden="true"></span></div>
+        <div class="cam-row cam-lcd-top"><span class="cam-modedial">S</span><span class="cam-zoombar"><i>W</i>${this.lensButtons(s, (l) => l.replace('mm', ''))}<i>T</i></span>${this.lensHint()}<span class="cam-batt" aria-hidden="true"></span></div>
         <div class="cam-row cam-main">
           <div class="cam-dials">
             ${this.dial(s, 'shutter', formatShutterLong(e.shutterSpeedSec))}
@@ -275,7 +282,7 @@ export class CameraHud {
     const pos = ((ev + 3) / 6) * 100;
     const ticks = [-3, -2, -1, 0, 1, 2, 3].map((t) => `<i style="left:${((t + 3) / 6) * 100}%"></i>`).join('');
     return `
-      <div class="cam-row cam-lenses"><span class="cam-k">Objectiu</span>${this.lensButtons(s, (l) => l.replace('mm', ' mm'))}</div>
+      <div class="cam-row cam-lenses"><span class="cam-k">Objectiu</span>${this.lensButtons(s, (l) => l.replace('mm', ' mm'))}${this.lensHint()}</div>
       <div class="cam-row cam-main">
         <span class="cam-modedial">M</span>
         <div class="cam-dials">

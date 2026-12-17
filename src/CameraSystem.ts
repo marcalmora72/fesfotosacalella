@@ -98,6 +98,41 @@ export const CAMERA_CAPS: Record<CameraTierId, CameraCaps> = {
   },
 };
 
+const ALL_LENSES: LensId[] = ['24mm', '50mm', '85mm', '200mm'];
+
+/**
+ * Objectius que pot fer servir cada càmera. El mòbil i la compacta porten el zoom
+ * integrat (no cal comprar res, però no arriben a tot); la rèflex fa servir els
+ * objectius que tens (comprats a la botiga o prestats pel grup).
+ */
+const BUILT_IN_LENSES: Partial<Record<CameraTierId, LensId[]>> = {
+  mobil_basic: ['24mm', '50mm'],
+  compacta_bridge: ['24mm', '50mm', '85mm'],
+};
+
+export interface LensAvailability {
+  ok: boolean;
+  /** Per què no es pot fer servir i què cal fer (buit si ok). */
+  reason: string;
+}
+
+export function lensAvailability(
+  tier: CameraTierId,
+  lens: LensId,
+  ownedLenses: LensId[],
+  borrowedLens: LensId | null
+): LensAvailability {
+  const builtIn = BUILT_IN_LENSES[tier];
+  if (builtIn) {
+    if (builtIn.includes(lens)) return { ok: true, reason: '' };
+    return tier === 'mobil_basic'
+      ? { ok: false, reason: 'El mòbil no fa més zoom: cal una compacta o una rèflex' }
+      : { ok: false, reason: 'La compacta no arriba a 200 mm: cal la rèflex amb el teleobjectiu' };
+  }
+  if (ownedLenses.includes(lens) || lens === borrowedLens) return { ok: true, reason: '' };
+  return { ok: false, reason: `Objectiu ${lens.replace('mm', ' mm')}: es compra amb tiquets a la botiga` };
+}
+
 /** Valors disponibles d'un dial per a una càmera concreta. */
 export function dialSteps(tier: CameraTierId, dial: 'shutter' | 'aperture' | 'iso' | 'focus'): number[] {
   const caps = CAMERA_CAPS[tier];
@@ -282,6 +317,12 @@ export class CameraSystem {
     if (!profile.unlockedCameras.includes(tier)) return false;
     this.activeCamera = tier;
     this.clampExposureToCaps();
+    // Si l'objectiu actual no va amb aquesta càmera, passa al més proper que sí.
+    if (!this.lensAvailability(this.activeLens, profile).ok) {
+      const usable = ALL_LENSES.filter((l) => this.lensAvailability(l, profile).ok);
+      this.activeLens = usable.includes('50mm') ? '50mm' : usable[0] ?? '24mm';
+      if (this.isMounted) this.applyLensFov();
+    }
     this.player.setEquippedGear(this.activeCamera, this.activeLens, this.gearCustom);
     this.applyExposureToRenderer();
     this.emitState();
@@ -302,8 +343,13 @@ export class CameraSystem {
     this.emitState();
   }
 
+  /** Es pot fer servir aquest objectiu amb la càmera actual i el material que tens? */
+  lensAvailability(lens: LensId, profile: PlayerProfile): LensAvailability {
+    return lensAvailability(this.activeCamera, lens, profile.unlockedLenses, this.borrowedLens);
+  }
+
   selectLens(lens: LensId, profile: PlayerProfile): boolean {
-    if (!profile.unlockedLenses.includes(lens) && lens !== this.borrowedLens) return false;
+    if (!this.lensAvailability(lens, profile).ok) return false;
     this.activeLens = lens;
     this.player.setEquippedGear(this.activeCamera, this.activeLens, this.gearCustom);
     if (this.isMounted) {
