@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hasLineOfSight } from './world/ArrivalZones';
 import type { Engine } from './Engine';
 import type { PlayerController } from './PlayerController';
 import type { CalellaLoader } from './CalellaLoader';
@@ -917,20 +918,7 @@ export class CameraSystem {
 
     const loader = this.loader;
     if (!loader?.getLevelData()) return true;
-    const dist = toPoi.length();
-    if (dist < 1) return true;
-    // Recorre la línia de visió: un cop entra en zona bloquejada, ha de continuar bloquejada
-    // fins al punt del lloc (és el mateix edifici). Si torna a sortir a zona lliure, l'edifici
-    // que hem tocat primer era un altre i tapa el motiu.
-    const stepX = toPoi.x / dist;
-    const stepZ = toPoi.z / dist;
-    let enteredBlock = false;
-    for (let d = 0.5; d < dist; d += 0.5) {
-      const blocked = loader.isBlocked(cam.position.x + stepX * d, cam.position.z + stepZ * d);
-      if (blocked) enteredBlock = true;
-      else if (enteredBlock) return false;
-    }
-    return true;
+    return hasLineOfSight(cam.position.x, cam.position.z, poiPos.x, poiPos.z, (x, z) => loader.isBlocked(x, z));
   }
 
   private emitState(): void {

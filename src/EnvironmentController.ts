@@ -161,6 +161,14 @@ const RAIN_AREA = 70;
 const LAMP_LIGHT_POOL = 8;
 const TRAIN_CYCLE_PERIOD_SEC = 48;
 const TRAIN_VISIBLE_WINDOW_SEC = 14;
+/** R1 sobre la via real (`railPath`): velocitat de pas per Calella (m/s), espera entre trens i cotxes. */
+const R1_SPEED_MS = 22;
+const R1_GAP_SEC = 90;
+const R1_CAR_LENGTH_M = 22;
+const R1_CAR_SPACING_M = 23.5;
+const R1_CARS = 4;
+/** Distància (m) al Passeig per comptar que «passa el tren» (bonus de foto). */
+const R1_PASSEIG_RADIUS_M = 260;
 
 /** Tots els paràmetres visuals que es fonen durant una transició. */
 interface EnvLook {
@@ -250,10 +258,17 @@ export class EnvironmentController {
   private r1StartPos = new THREE.Vector3(-1200, 1.4, -62);
   private r1EndPos = new THREE.Vector3(1200, 1.4, -62);
   private trainTimerSec = 12;
+  /** Via real (x, y, z) i longitud acumulada de cada vèrtex; null = recorregut recte antic. */
+  private railPts: THREE.Vector3[] | null = null;
+  private railCum: number[] = [];
+  private railCars: THREE.Group[] = [];
+  private passeigAnchor = new THREE.Vector3();
   private isTrainPassing = false;
   private cloudPhase = 0;
   private currentCloudCoverage = 0;
   private coastAligned = false;
+  /** Crestes d'escuma que segueixen la línia de costa real (base, normal cap al mar i desplaçament). */
+  private coastCrests: { mesh: THREE.Mesh; base: Float32Array; normal: Float32Array; offset: number }[] = [];
   private currentLook: EnvLook | null = null;
   private fromLook: EnvLook | null = null;
   private targetLook: EnvLook | null = null;
@@ -448,7 +463,9 @@ export class EnvironmentController {
     // 4. Onatge marítim davant de la Platja Gran i Roca Grossa
     const waveAmp = this.weather === 'temporal_llevant' ? 1.4 : this.weather === 'plujos' ? 0.65 : 0.25;
     const waveSpeed = this.weather === 'temporal_llevant' ? 3.2 : 1.4;
-    this.seaWavesGroup.children.forEach((crest, idx) => {
+    if (this.coastCrests.length) {
+      this.updateCoastCrests(waveAmp, waveSpeed);
+    } else this.seaWavesGroup.children.forEach((crest, idx) => {
       const phase = this.cloudPhase * 4 * waveSpeed + idx * 0.9;
       crest.position.y = (this.coastAligned ? 1.5 : 0.25) + Math.sin(phase) * waveAmp * 0.5;
       crest.position.z =
@@ -766,6 +783,83 @@ export class EnvironmentController {
     this.coastAligned = true;
   }
 
+  /**
+   * Onatge sobre la línia de costa real del nivell (`coastline`, el mar queda a +z): crestes
+   * d'escuma paral·leles a la costa, també on fa corba (Capaspre, Garbí), en lloc de barres rectes.
+   */
+  followCoastline(coast: [number, number][], seaLevel: number): void {
+    if (coast.length < 2) return;
+    // Normal suavitzada per vèrtex, totes cap al mateix costat (el mar)
+    const n = coast.length;
+    const normals: [number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      const a = coast[Math.max(0, i - 1)];
+      const b = coast[Math.min(n - 1, i + 1)];
+      const tx = b[0] - a[0];
+      const tz = b[1] - a[1];
+      const len = Math.hypot(tx, tz) || 1;
+      normals.push([-tz / len, tx / len]);
+    }
+    const avgZ = normals.reduce((acc, v) => acc + v[1], 0);
+    if (avgZ < 0) normals.forEach((v) => { v[0] = -v[0]; v[1] = -v[1]; });
+
+    this.seaWavesGroup.clear();
+    this.seaWavesGroup.position.set(0, 0, 0);
+    this.seaWavesGroup.rotation.set(0, 0, 0);
+    const foamMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.4, transparent: true, opacity: 0.65 });
+    const halfWidth = 0.7;
+    for (let c = 0; c < 6; c++) {
+      const offset = 6 + c * 12;
+      const base = new Float32Array(n * 2 * 3);
+      const normal = new Float32Array(n * 2 * 2);
+      for (let i = 0; i < n; i++) {
+        const [x, z] = coast[i];
+        const [nx, nz] = normals[i];
+        for (let side = 0; side < 2; side++) {
+          const w = side === 0 ? -halfWidth : halfWidth;
+          const k = i * 2 + side;
+          base[k * 3] = x + nx * (offset + w);
+          base[k * 3 + 1] = seaLevel + 0.18;
+          base[k * 3 + 2] = z + nz * (offset + w);
+          normal[k * 2] = nx;
+          normal[k * 2 + 1] = nz;
+        }
+      }
+      const index: number[] = [];
+      for (let i = 0; i < n - 1; i++) {
+        const a = i * 2;
+        index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
+      geo.setIndex(index);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, foamMat);
+      mesh.name = `Calella_Sea_Wave_${c}`;
+      mesh.frustumCulled = false;
+      this.seaWavesGroup.add(mesh);
+      this.coastCrests.push({ mesh, base, normal, offset });
+    }
+    this.coastAligned = true;
+  }
+
+  private updateCoastCrests(waveAmp: number, waveSpeed: number): void {
+    this.coastCrests.forEach((crest, idx) => {
+      const phase = this.cloudPhase * 4 * waveSpeed + idx * 0.9;
+      const shift = Math.cos(phase) * waveAmp * 4; // avança i recula cap a la sorra
+      const lift = Math.sin(phase) * waveAmp * 0.5;
+      const attr = crest.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const arr = attr.array as Float32Array;
+      const verts = crest.base.length / 3;
+      for (let k = 0; k < verts; k++) {
+        arr[k * 3] = crest.base[k * 3] + crest.normal[k * 2] * shift;
+        arr[k * 3 + 1] = crest.base[k * 3 + 1] + lift;
+        arr[k * 3 + 2] = crest.base[k * 3 + 2] + crest.normal[k * 2 + 1] * shift;
+      }
+      attr.needsUpdate = true;
+    });
+  }
+
   /** Ajusta l'alçada del feix del far a la llanterna del model. */
   setLighthouseHeight(y: number): void {
     if (this.lighthouseBeamPivot) this.lighthouseBeamPivot.position.y = y;
@@ -846,6 +940,7 @@ export class EnvironmentController {
 
   private buildR1Train(): void {
     const passeigPos = this.loader.latLonToLocal(41.61319, 2.66256, 1.4);
+    this.passeigAnchor.set(passeigPos.x, passeigPos.y, passeigPos.z);
     this.r1StartPos.set(passeigPos.x - 900, passeigPos.y, passeigPos.z - 22);
     this.r1EndPos.set(passeigPos.x + 900, passeigPos.y, passeigPos.z - 22);
 
@@ -855,13 +950,28 @@ export class EnvironmentController {
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
     const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
 
-    for (let i = 0; i < 4; i++) {
-      const car = new THREE.Mesh(new THREE.BoxGeometry(22, 3.6, 2.9), bodyMat);
-      car.position.set(i * 23.5, 1.8, 0);
+    // Via real del nivell (OSM): el tren la segueix cotxe a cotxe
+    const rail = this.loader.getLevelData()?.railPath;
+    if (rail && rail.length >= 2) {
+      this.railPts = rail.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+      this.railCum = [0];
+      for (let i = 1; i < this.railPts.length; i++) {
+        this.railCum.push(this.railCum[i - 1] + this.railPts[i].distanceTo(this.railPts[i - 1]));
+      }
+    }
+
+    for (let i = 0; i < R1_CARS; i++) {
+      const carGroup = new THREE.Group();
+      const car = new THREE.Mesh(new THREE.BoxGeometry(R1_CAR_LENGTH_M, 3.6, 2.9), bodyMat);
+      car.position.set(0, 1.8, 0);
       car.castShadow = true;
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(22.1, 0.65, 2.96), stripeMat);
-      stripe.position.set(i * 23.5, 1.5, 0);
-      trainGroup.add(car, stripe);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(R1_CAR_LENGTH_M + 0.1, 0.65, 2.96), stripeMat);
+      stripe.position.set(0, 1.5, 0);
+      carGroup.add(car, stripe);
+      // Recorregut recte antic: cotxes en fila al llarg de l'eix X del grup
+      if (!this.railPts) carGroup.position.set(i * R1_CAR_SPACING_M, 0, 0);
+      trainGroup.add(carGroup);
+      this.railCars.push(carGroup);
     }
 
     trainGroup.visible = false;
@@ -869,23 +979,84 @@ export class EnvironmentController {
     this.r1TrainGroup = trainGroup;
   }
 
+  /** Punt i direcció de la via a la distància `s` (m) des de l'inici. */
+  private railSample(s: number, outPos: THREE.Vector3, outDir: THREE.Vector3): void {
+    const pts = this.railPts!;
+    const cum = this.railCum;
+    const total = cum[cum.length - 1];
+    const d = THREE.MathUtils.clamp(s, 0, total);
+    let i = 1;
+    while (i < cum.length - 1 && cum[i] < d) i++;
+    const a = pts[i - 1];
+    const b = pts[i];
+    const seg = cum[i] - cum[i - 1] || 1;
+    outPos.lerpVectors(a, b, (d - cum[i - 1]) / seg);
+    outDir.subVectors(b, a).setY(0).normalize();
+  }
+
   /** Comboi de l'R1 (per lligar-hi el so posicional). */
   getR1Train(): THREE.Object3D | null {
+    // Sobre la via real el grup no es mou: el so va enganxat al cotxe del mig
+    if (this.railPts && this.railCars.length) return this.railCars[Math.floor(this.railCars.length / 2)];
     return this.r1TrainGroup;
   }
 
   private updateR1Train(deltaSec: number): void {
     if (!this.r1TrainGroup) return;
 
+    if (this.railPts) {
+      this.updateR1OnRail(deltaSec);
+      return;
+    }
+
     this.trainTimerSec = (this.trainTimerSec + deltaSec) % TRAIN_CYCLE_PERIOD_SEC;
     const active = this.trainTimerSec <= TRAIN_VISIBLE_WINDOW_SEC;
     this.isTrainPassing = active;
     this.r1TrainGroup.visible = active;
-
     if (active) {
       const t = this.trainTimerSec / TRAIN_VISIBLE_WINDOW_SEC;
       this.r1TrainGroup.position.lerpVectors(this.r1StartPos, this.r1EndPos, t);
     }
+  }
+
+  /**
+   * Tren sobre la via real: recorre tota la `railPath` a velocitat de rodalies, alternant el
+   * sentit a cada pas, i cada cotxe s'orienta segons la via (corbes incloses).
+   */
+  private updateR1OnRail(deltaSec: number): void {
+    const group = this.r1TrainGroup!;
+    const total = this.railCum[this.railCum.length - 1];
+    const trainLen = (R1_CARS - 1) * R1_CAR_SPACING_M + R1_CAR_LENGTH_M;
+    const travelSec = (total + trainLen) / R1_SPEED_MS;
+    const period = travelSec + R1_GAP_SEC;
+    this.trainTimerSec = (this.trainTimerSec + deltaSec) % (period * 2);
+    const forward = this.trainTimerSec < period;
+    const tIn = forward ? this.trainTimerSec : this.trainTimerSec - period;
+    const active = tIn <= travelSec;
+    group.visible = active;
+    if (!active) {
+      this.isTrainPassing = false;
+      return;
+    }
+    // Cap del tren: entra per un extrem i surt per l'altre
+    const headDist = tIn * R1_SPEED_MS;
+    const pos = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    this.railCars.forEach((carGroup, i) => {
+      const along = headDist - R1_CAR_LENGTH_M / 2 - i * R1_CAR_SPACING_M;
+      const s = forward ? along : total - along;
+      this.railSample(s, pos, dir);
+      carGroup.position.copy(pos);
+      carGroup.rotation.set(0, Math.atan2(-dir.z, dir.x), 0);
+      carGroup.visible = along > -R1_CAR_LENGTH_M / 2 && along < total + R1_CAR_LENGTH_M / 2;
+      center.add(pos);
+    });
+    center.divideScalar(this.railCars.length);
+    // El so posicional i el bonus de foto llegeixen la posició del grup: hi posem el centre
+    group.position.set(0, 0, 0);
+    this.isTrainPassing =
+      Math.hypot(center.x - this.passeigAnchor.x, center.z - this.passeigAnchor.z) < R1_PASSEIG_RADIUS_M;
   }
 
   private emitState(): void {

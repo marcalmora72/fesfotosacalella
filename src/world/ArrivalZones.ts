@@ -32,3 +32,30 @@ export function isWithinArrival(px: number, pz: number, x: number, z: number, ra
   const dz = pz - z;
   return dx * dx + dz * dz <= radiusM * radiusM;
 }
+
+/**
+ * Línia de visió en planta des de (px, pz) fins al punt d'una localització (x, z), sobre la
+ * màscara de col·lisions. El punt sol caure dins l'edifici: un cop el raig entra en zona
+ * bloquejada ha de continuar-hi fins al punt (és el mateix edifici). Si torna a sortir a zona
+ * lliure, el primer bloc que ha tocat era un altre edifici que el tapa.
+ */
+export function hasLineOfSight(
+  px: number,
+  pz: number,
+  x: number,
+  z: number,
+  isBlocked: (x: number, z: number) => boolean,
+  stepM = 0.5
+): boolean {
+  const dx = x - px;
+  const dz = z - pz;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 1) return true;
+  let enteredBlock = false;
+  for (let d = stepM; d < dist; d += stepM) {
+    const blocked = isBlocked(px + (dx / dist) * d, pz + (dz / dist) * d);
+    if (blocked) enteredBlock = true;
+    else if (enteredBlock) return false;
+  }
+  return true;
+}

@@ -297,7 +297,8 @@ export class CitySoundscape {
       this.trainAudio.position.set(0, 2, 0);
       this.trainAttachedTo = train;
     }
-    const passing = env.isTrainPassing && !!train;
+    // Se sent mentre el tren és a la vista (sobre la via real recorre tot Calella, no només el Passeig)
+    const passing = !!train && (env.isTrainPassing || (train.visible && (train.parent?.visible ?? false)));
     this.trainRumble.gain.setTargetAtTime(passing ? 1 : 0, now, passing ? 0.6 : 1.2);
     this.trainAudio.setVolume(cat.ciutat * 1.1);
     if (passing && train) {

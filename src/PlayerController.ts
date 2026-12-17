@@ -50,6 +50,10 @@ const CAMERA_MIN_DISTANCE = 0;
 const CAMERA_WALL_MARGIN = 0.35;
 const CAMERA_GROUND_MARGIN = 0.3;
 const CAMERA_PROBE_STEP = 0.2;
+/** Bici i patinet a poc a poc (m/s): fre més fort, peu a terra i manillar més àgil. */
+const LOW_SPEED_MS = 3.5;
+const LOW_SPEED_BRAKE_BOOST = 1.6;
+const LOW_SPEED_COAST_DECEL = 1.8;
 /** Gravetat real (m/s²) per al pendent dels vehicles (la del salt és més forta per jugabilitat). */
 const EARTH_G = 9.81;
 /** Resistència de l'aire dels vehicles (m/s² per (m/s)²). */
@@ -106,6 +110,8 @@ export class PlayerController {
   private cameraBoomDistance = -1;
   /** Temps (s) que el jugador porta dins d'una zona bloquejada (edifici, mar, via). */
   private stuckInsideSec = 0;
+  /** Durada de l'últim fotograma (s), per suavitzar la càmera igual a qualsevol fps. */
+  private lastDeltaSec = 1 / 60;
   private isGrounded = true;
   private isCrouching = false;
   private currentEyeHeight = STAND_EYE_HEIGHT;
@@ -483,6 +489,7 @@ export class PlayerController {
       return;
     }
 
+    this.lastDeltaSec = Math.min(0.1, Math.max(0, deltaSec));
     const input = this.readInput();
     const cfg = this.mobilityConfig();
     const riding = cfg.isVehicle;
@@ -531,7 +538,10 @@ export class PlayerController {
       } else if (input.forward > 0.05) {
         accel = cfg.brake; // anava enrere: primer s'atura
       } else if (input.forward < -0.05 && v0 > 0.2) {
-        accel = -cfg.brake + gravityAlong - resist; // frenar (amb la gravetat a favor o en contra)
+        // Frenar (amb la gravetat a favor o en contra). A poc a poc, el fre mossega més
+        // perquè puguis aturar-te just davant d'una façana sense passar-te'n
+        const lowSpeedGrip = v0 < LOW_SPEED_MS ? LOW_SPEED_BRAKE_BOOST : 1;
+        accel = -cfg.brake * lowSpeedGrip + gravityAlong - resist;
       } else if (input.forward < -0.05) {
         // Aturat: tirar enrere a poc a poc, amb els peus a terra
         accel = THREE.MathUtils.clamp((-cfg.reverseSpeed - v0) * 4, -cfg.accel, cfg.accel);
@@ -539,8 +549,10 @@ export class PlayerController {
         accel = 0; // aturat i sense prémer res: peu a terra, no rodola sol
         this.vehicleSpeed = 0;
       } else {
-        // Deixar anar W: roda per inèrcia; de baixada guanya velocitat, de pujada la perd
-        accel = gravityAlong - (resist + cfg.coastDecel) * Math.sign(v0);
+        // Deixar anar W: roda per inèrcia; de baixada guanya velocitat, de pujada la perd.
+        // Ja gairebé aturat, posa el peu a terra (no s'arrossega metres i metres)
+        const footDown = Math.abs(v0) < LOW_SPEED_MS ? LOW_SPEED_COAST_DECEL : 0;
+        accel = gravityAlong - (resist + cfg.coastDecel + footDown) * Math.sign(v0);
       }
       if (input.forward >= -0.05 || v0 > 0.2) {
         // El fregament no pot fer canviar el sentit de la marxa
@@ -557,8 +569,10 @@ export class PlayerController {
 
       // Direcció amb radi de gir: el vehicle no gira sobre el seu eix. La curvatura
       // (1/radi) depèn del manillar i el radi creix amb la velocitat (r ≥ v² / a_lat).
-      this.vehicleSteer = THREE.MathUtils.lerp(this.vehicleSteer, input.strafe, Math.min(1, deltaSec * 6));
       const speedAbs = Math.abs(this.vehicleSpeed);
+      // El manillar respon més de pressa a poc a poc (maniobrar en carrers estrets)
+      const steerRate = speedAbs < LOW_SPEED_MS ? 11 : 6;
+      this.vehicleSteer = THREE.MathUtils.lerp(this.vehicleSteer, input.strafe, Math.min(1, deltaSec * steerRate));
       const turnRadius = Math.max(cfg.minTurnRadius, (speedAbs * speedAbs) / cfg.maxLateralAccel);
       const curvature = this.vehicleSteer / turnRadius;
       // Gir = velocitat × curvatura: aturat no gira; endavant o enrere traça un arc
@@ -576,9 +590,11 @@ export class PlayerController {
       const leanTarget = -THREE.MathUtils.clamp(Math.atan(lateral / EARTH_G), -0.45, 0.45);
       this.vehicleLean = THREE.MathUtils.lerp(this.vehicleLean, leanTarget, Math.min(1, deltaSec * 5));
 
-      // La càmera, si l'hem girat amb el ratolí, torna a poc a poc darrere el vehicle
+      // La càmera, si l'hem girat amb el ratolí, torna a poc a poc darrere el vehicle.
+      // En girar el manillar torna més de pressa, perquè la vista segueixi la corba
       if (speedAbs > 0.5) {
-        this.rideLookYaw *= Math.max(0, 1 - deltaSec * Math.min(2.5, speedAbs * 0.35));
+        const steering = Math.abs(input.strafe) > 0.05 ? 1.6 : 1;
+        this.rideLookYaw *= Math.max(0, 1 - deltaSec * steering * Math.min(2.5, speedAbs * 0.35));
       }
       if (this.mobility === 'bici') {
         const pedalling = input.forward > 0.05 || this.vehicleSpeed > cfg.speed * 0.98;
@@ -736,7 +752,7 @@ export class PlayerController {
       const free = this.freeCameraDistance(pivot, backDir, this.thirdPersonDistance);
       // S'acosta de cop (mai es veu a través d'una paret) i s'allunya a poc a poc (sense salts)
       if (this.cameraBoomDistance < 0 || free < this.cameraBoomDistance) this.cameraBoomDistance = free;
-      else this.cameraBoomDistance += (free - this.cameraBoomDistance) * 0.12;
+      else this.cameraBoomDistance += (free - this.cameraBoomDistance) * Math.min(1, this.lastDeltaSec * 7);
       const camPos = pivot.addScaledVector(backDir, this.cameraBoomDistance);
       if (this.groundSampler) {
         camPos.y = Math.max(camPos.y, this.groundSampler(camPos.x, camPos.z) + CAMERA_GROUND_MARGIN);
