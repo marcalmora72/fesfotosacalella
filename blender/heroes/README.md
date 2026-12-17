@@ -12,6 +12,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Fàbrica Llobet-Guri | `fabrica.py` |
 | Far de Calella | `far.py` |
 | Les Torretes | `torretes.py` |
+| Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
 | Teatre de l'Orfeó, Caseta de treure barques, Can Salvador de la Plaça, Torre Macaya, Els Filipinos, Escorxador i Torre de l'Aigua, Torre d'aigua del Mercat, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
@@ -36,3 +37,6 @@ python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.gl
 - Segona tanda (`herois2.py`): Mapillary gairebé no té imatges útils d'aquests edificis; s'han modelat a partir de
   la planta d'OSM i de l'estil arquitectònic de cada un. La Torre d'aigua del Mercat es col·loca a les coordenades de
   l'inventari de la Diputació (41.61604, 2.66028), d'obra vista amb arcs lobulats segons la fitxa. El Mas Salvador es col·loca a les coordenades de l'inventari de patrimoni de la Diputació (41.62544, 2.64378), amb la torre de defensa.
+- Policia Local i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
+  `policia*.jpg/png` i la captura de mapa `policia local mapa.png` (no s'han copiat píxels). Model **provisional**:
+  proporcions i colors aproximats; l'escala metàl·lica exterior encara no hi és.

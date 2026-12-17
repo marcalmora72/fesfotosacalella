@@ -299,8 +299,72 @@ def mas_salvador(ctx):
             if mp.area > .05: out += [K.walls(list(mp.exterior.coords), 13.5, 14.3, color=STONE), K.cap(mp, 14.3, STONE)]
     return out, poly
 
+GAME_ORIGIN = (41.61375, 2.65833)   # origen del joc (calella_level.json)
+
+def game_to_ll(x, z):
+    R = 6371000.0; olat, olon = GAME_ORIGIN
+    return olat - math.degrees(z / R), olon + math.degrees(x / (R * math.cos(math.radians(olat))))
+
+def policia(ctx):
+    """Policia Local (Av. del Parc, davant l'entrada de la fàbrica): bloc modern de plafons blancs,
+    franja fosca de finestres, planta baixa vidrada i torre de formigó a la cantonada."""
+    poly, _ = ctx.building_at(2.660634, 41.617518); es = E.edges(ctx, poly); H = 10.0
+    PANEL = (232, 228, 218); CONC = (196, 188, 172); GLASS = (70, 92, 110)
+    def panels(name, L, front):
+        c = Canvas(L, H, PANEL, "noisy", 90 if front else 91)
+        for y in np.arange(1.6, H, 1.6): c.d.line([0, c.Y(y), c.im.width, c.Y(y)], fill=(205, 200, 190), width=2)
+        for x in np.arange(0, L, 2.4): c.d.line([c.X(x), 0, c.X(x), c.im.height], fill=(205, 200, 190), width=2)
+        c.band(6.6, 7.8, (40, 42, 46)); c.band(6.4, 6.6, (90, 90, 92))                  # franja de finestres
+        if front:
+            c.band(0, 3.6, GLASS); c.band(3.6, 4.0, (180, 176, 166))
+            for x in np.arange(1.0, L, 2.0): c.rect(x, 0, x + .08, 3.6, (40, 46, 52))
+            c.text(L * .4, 1.9, "POLICIA LOCAL", .55, (230, 236, 244))
+        return c.save(name)
+    out = [K.cap(poly, H, (170, 166, 158))]
+    ring_ = ring(poly)
+    for i in range(len(ring_)):
+        a_, b_ = ring_[i], ring_[(i + 1) % len(ring_)]; L = float(np.linalg.norm(b_ - a_))
+        if L < .2: continue
+        out.append(quad(a_, b_, 0, H, panels(f"policia_{i}", L, i == 5) if L > 3 else panels("policia_curt", 3.0, False), off=0.0))
+    # torre de formigó a la cantonada entre la façana (aresta 5) i la de la fàbrica (aresta 0)
+    corner = es[0]["a"]; t = (es[0]["b"] - corner) / np.linalg.norm(es[0]["b"] - corner); n = (es[5]["a"] - corner) / np.linalg.norm(es[5]["a"] - corner)
+    tp = Polygon([corner - t * 1.5 - n * .5, corner + t * 3.0 - n * .5, corner + t * 3.0 + n * 4.0, corner - t * 1.5 + n * 4.0])
+    ct = Canvas(4.5, 13.0, CONC, "noisy", 92)
+    for y in (4.3, 8.6): ct.band(y, y + .06, (160, 152, 138))
+    out += [K.walls(list(tp.exterior.coords), 0, 13.0, img=ct.save("policia_torre"), repeat=4.5, v_span=13.0), K.cap(tp, 13.0, CONC)]
+    return out, poly
+
+ENTRADA_GAME = (189.0, -443.0)   # davant les escales de l'entrada, mirant la Policia Local
+
+def fabrica_entrada(ctx):
+    """Entrada de la fàbrica davant la Policia Local: porxo blau, escales i torre blanca (simplificat)."""
+    fab, _ = ctx.building_at(2.66095, 41.618061)
+    la, lo = game_to_ll(*ENTRADA_GAME); P = Point(ctx.ll(lo, la))
+    from shapely.ops import nearest_points
+    w = np.array(nearest_points(fab.exterior, P)[0].coords[0]); nrm = np.array(P.coords[0]) - w; nrm /= np.linalg.norm(nrm)
+    t = np.array([-nrm[1], nrm[0]]); BLUE = (40, 178, 222); WHITE_ = (240, 238, 232); DARK = (40, 40, 44)
+    box = lambda c0, ux, uy, sx, sy: Polygon([c0 + ux * a * sx / 2 + uy * b * sy / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    out = []
+    # porxo: dos pilars blaus a fora, llinda blava i coberta amb ràfec fosc
+    c0 = w + nrm * 2.2
+    for s_ in (-2.6, 2.6):
+        pl = box(c0 + nrm * 1.8 + t * s_, t, nrm, .7, .7); out += [K.walls(list(pl.exterior.coords), .6, 4.4, color=BLUE)]
+    roof = box(c0, t, nrm, 6.6, 4.4)
+    out += [K.walls(list(roof.exterior.coords), 4.4, 5.4, color=BLUE), K.cap(roof, 5.4, DARK), K.cap(roof, 4.4, WHITE_, up=False)]
+    # escales (tres graons) davant el porxo
+    for k in range(3):
+        st = box(w + nrm * (4.8 + k * .5) , t, nrm, 9.0 + k, 4.6 + k * 1.0 if k == 0 else 1.0)
+        st = box(w + nrm * (2.3 + 2.4 + k * .5), t, nrm, 9.0, 4.8 - k * 1.0)
+        out += [K.walls(list(st.exterior.coords), 0, .6 - k * .2, color=(186, 182, 172)), K.cap(st, .6 - k * .2, (200, 196, 186))]
+    # torre blanca al costat, amb finestres
+    tw = box(w + nrm * 1.6 - t * 6.0, t, nrm, 4.6, 3.6)
+    out += [K.walls(list(tw.exterior.coords), 0, 18.0, img=side_tex("fabrica_torre", WHITE_, 18.0, 4.6, [(3.0, 5.4), (7.0, 9.4), (11.0, 13.4), (14.6, 16.8)]),
+                    repeat=4.6, v_span=18.0), K.cap(tw, 18.0, (200, 198, 192))]
+    return out, roof
+
 BUILD = {"Orfeo": orfeo, "Caseta": caseta, "CanSalvador": can_salvador, "Macaya": macaya, "Filipinos": filipinos,
-         "Escorxador": escorxador, "TorreMercat": torre_mercat, "Biblioteca": biblioteca, "SantAgusti": sant_agusti, "MasSalvador": mas_salvador}
+         "Escorxador": escorxador, "TorreMercat": torre_mercat, "Biblioteca": biblioteca, "SantAgusti": sant_agusti, "MasSalvador": mas_salvador,
+         "Policia": policia, "FabricaEntrada": fabrica_entrada}
 SITE = {"Orfeo": (2.665589, 41.615922), "Caseta": (2.66366, 41.61320), "CanSalvador": (2.657665, 41.613404), "Macaya": (2.662047, 41.613335),
         "Filipinos": (2.661025, 41.61351), "Escorxador": (2.64750, 41.60985), "Biblioteca": (2.66225, 41.61771),
         "SantAgusti": (2.66657, 41.62036), "MasSalvador": (2.639987, 41.625771)}
@@ -313,7 +377,7 @@ def main():
         res = fn(ctx)
         meshes, poly = (res if isinstance(res, tuple) else (res, None))
         if poly is None: poly, _ = ctx.building_at(*SITE[name])
-        ctx.remove_inside(poly)
+        if name != "FabricaEntrada": ctx.remove_inside(poly)
         for j, m in enumerate(meshes): ctx.add(poly.centroid.coords[0], f"Heroi_{name}_{j}", m)
         print(f"{name:12s} {len(meshes):2d} peces, planta {poly.area:.0f} m²")
     print("Desat:", ctx.save())

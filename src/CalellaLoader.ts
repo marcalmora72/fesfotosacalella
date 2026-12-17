@@ -514,7 +514,7 @@ export class CalellaLoader implements WorldQuery {
       return new THREE.Vector3(0, 1.7, 0);
     }
     const local = this.latLonToLocal(hq.lat, hq.lon, hq.elevationM);
-    // lat/lon de la seu marquen l'entrada principal, a fora (cantonada de la corba del carrer);
+    // lat/lon de la seu marquen l'entrada principal, a fora (escales de l'entrada del porxo blau, davant la Policia Local);
     // findStreetSpawn ajusta després al punt lliure més proper.
     if (hq.interiorLat !== undefined && hq.interiorLon !== undefined) {
       // uns metres enfora de l'entrada (lluny de la porta de la botiga), en la direcció interior → entrada
@@ -522,7 +522,7 @@ export class CalellaLoader implements WorldQuery {
       const dx = local.x - inner.x;
       const dz = local.z - inner.z;
       const len = Math.hypot(dx, dz) || 1;
-      return new THREE.Vector3(local.x + (dx / len) * 8, local.y + 1.7, local.z + (dz / len) * 8);
+      return new THREE.Vector3(local.x + (dx / len) * 12, local.y + 1.7, local.z + (dz / len) * 12);
     }
     return new THREE.Vector3(local.x, local.y + 1.7, local.z);
   }
