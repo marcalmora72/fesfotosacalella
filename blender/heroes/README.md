@@ -76,3 +76,6 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   façana). Les parets que donen al carrer porten la façana dibuixada; les mitgeres, color llis. Tanda 1
   (2026-12-17): Ca l'Aleix Serra (96398), Cal Menuts (96517), Can Pedemonte / c. Sant Josep 16 (96340) i
   Can Dalmau (96399). **Provisional** (columna `prov` de SPECS): colors i alçades de planta fins tenir fotos.
+  Tanda 2 (nucli antic): Can Galceran (95564), Can Basart (96133), Can Llort (95566, només el finestral és
+  segur), Can Rodona (95736) i Can Quadras amb la capelleta (96248). Les plantes noves es retallen per no
+  trepitjar cap altre edifici singular.

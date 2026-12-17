@@ -194,6 +194,32 @@ class Canvas:
         for x in np.arange(.05, self.w_m, .26):
             self.rect(x, y - h, x + .13, y, c)
 
+    def imbricated(self, y):
+        """Ràfec d'imbricacions de maó i rajola (nucli antic): dues filades de dents."""
+        self.rect(0, y - .5, self.w_m, y, (196, 120, 90))
+        for row, (yy, off) in enumerate(((y - .5, 0), (y - .25, .09))):
+            for x in np.arange(-off, self.w_m, .18):
+                self.poly([(x, yy + .25), (x + .18, yy + .25), (x + .09, yy)], (170, 92, 64) if row else (226, 216, 196))
+
+    def gothic_twin(self, cx, y0, w, h, hood=True, shield=True, imposts=(140, 128, 104)):
+        """Finestral gòtic coronella: dos arcs conopials lobulats sota guardapols, escut entre tots dos."""
+        fw = .18
+        self.rect(cx - w / 2 - fw, y0 - .2, cx + w / 2 + fw, y0 + h, STONE)
+        for s in (-1, 1):
+            x = cx + s * w / 4
+            self.opening("conop", x, y0, y0 + h - .75, w / 2 - .12, frame=STONE, fw=.06)
+            for k in range(3):   # lòbuls de l'arquet
+                self.d.ellipse([self.X(x - .14 + k * .14 - .06), self.Y(y0 + h - .62), self.X(x - .14 + k * .14 + .06), self.Y(y0 + h - .74)], fill=STONE)
+        self.rect(cx - .04, y0, cx + .04, y0 + h - .7, STONE)                         # mainell
+        self.rect(cx - w / 2 - fw - .1, y0 - .3, cx + w / 2 + fw + .1, y0 - .18, STONE_D)    # ampit
+        if hood:
+            self.rect(cx - w / 2 - .3, y0 + h, cx + w / 2 + .3, y0 + h + .12, STONE_D)
+            for s in (-1, 1):
+                self.rect(cx + s * (w / 2 + .3) - .06, y0 + h - .55, cx + s * (w / 2 + .3) + .06, y0 + h, STONE_D)
+                self.rect(cx + s * (w / 2 + .3) - .1, y0 + h - .7, cx + s * (w / 2 + .3) + .1, y0 + h - .52, imposts)
+        if shield:
+            self.poly([(cx - .14, y0 + h - .05), (cx + .14, y0 + h - .05), (cx + .14, y0 + h - .3), (cx, y0 + h - .45), (cx - .14, y0 + h - .3)], STONE_D)
+
     def balustrade(self, y0, y1, c=STONE):
         self.rect(0, y1 - .14, self.w_m, y1, c); self.rect(0, y0, self.w_m, y0 + .12, c)
         for x in np.arange(.12, self.w_m, .26):
@@ -286,7 +312,7 @@ def merge_by_material(parts):
 # Cada pintor rep el Canvas ja creat (amplada = llargada de la paret) i retorna una llista de balcons 3D
 # [(u0, u1, y, fondària)]. `main` = la paret del carrer principal de la fitxa.
 
-def paint_aleix(c, L, H, main):
+def paint_aleix(c, L, H, main, **kw):
     """Ca l'Aleix Serra (fitxa 96398): obra vista amb pilastres que remarquen el cos central; tres obertures
     simètriques d'arc ceràmic amb claus de pedra; plafó de rajola de Sant Antoni de Pàdua a l'entrada;
     balcó del pis amb barana de forja i rajola blava i blanca; semisoterrani, PB i pis; ràfec ample."""
@@ -321,7 +347,7 @@ def paint_aleix(c, L, H, main):
     return [(L * .1, L * .9, 5.05, .7)]
 
 
-def paint_menuts(c, L, H, main):
+def paint_menuts(c, L, H, main, **kw):
     """Cal Menuts (fitxa 96517): PB amb portal de garatge; pis amb dues finestres d'arc lobulat sobre un balcó
     corregut de forja amb motius florals, decoració vegetal; coronament de sis arcs lobulats cecs sobre
     mènsules i cornisa amb balustrada d'obra. Arrebossat i pintat."""
@@ -349,7 +375,7 @@ def paint_menuts(c, L, H, main):
     return [(L * .12, L * .88, 4.1, .6)]
 
 
-def paint_pedemonte(c, L, H, main):
+def paint_pedemonte(c, L, H, main, **kw):
     """Can Pedemonte (C. Sant Josep 16, fitxa 96340): cantonera, PB + 2 pisos + golfes; obertures d'arc
     mixtilini; balcons correguts sobre mènsules amb barana de forja; esgrafiat que imita carreus; carreus
     falsos a la cantonada; golfes amb quatre porxets de mig punt; cornisa de dentells i ràfec amb cabirons."""
@@ -374,7 +400,7 @@ def paint_pedemonte(c, L, H, main):
     return balc
 
 
-def paint_dalmau(c, L, H, main):
+def paint_dalmau(c, L, H, main, **kw):
     """Can Dalmau (fitxa 96399): cantonera amb xamfrà; PB i pis, coberta plana; PB d'arcs de mig punt i pis de
     llinda plana, tot motllurat; a ponent tres balconeres amb balcons sobre mènsules; cornisa de dentells i
     volada amb un petit frontó de balustrada; esgrafiat que imita carreus."""
@@ -398,6 +424,147 @@ def paint_dalmau(c, L, H, main):
     return balc
 
 
+RENDER = (232, 222, 200); RENDER_D = (212, 200, 176)
+
+
+def paint_galceran(c, L, H, main, **kw):
+    """Can Galceran / Can Giol (fitxa 95564): cantonera de planta quadrada, PB + pis + golfes, teulada a dues
+    aigües; eix central amb portal de mig punt dovellat, finestral coronella conopial amb arquets lobulats,
+    guardapols i matacà al damunt, lleons rampants amb escut; finestra gòtica més petita a l'eix lateral;
+    golfes amb finestres conopials; arrebossat de calç amb restes d'esgrafiat de carreus; carreus a les
+    cantonades; ràfec d'imbricacions."""
+    c.sgraffito(4.2, H - .5, (214, 204, 184), course=.45, blk=1.0)
+    c.rect(0, 0, L, 4.2, RENDER)
+    c.quoins(0, L, H - .5)
+    c.imbricated(H)
+    if not main:
+        for x in np.linspace(L * .25, L * .75, 2):
+            c.opening("flat", x, 1.2, 2.6, .8)
+            c.opening("flat", x, 5.0, 6.6, .85)
+        c.opening("conop", L * .5, 8.0, 8.7, .6, fw=.1)
+        return []
+    cx = L * .5
+    c.door("round", cx, 2.5, 1.6, fw=.45)
+    for k in range(13):
+        a = math.pi * k / 12
+        c.d.line([c.X(cx + .8 * math.cos(a)), c.Y(2.5 + .8 * math.sin(a)), c.X(cx + 1.25 * math.cos(a)), c.Y(2.5 + 1.25 * math.sin(a))], fill=STONE_D, width=2)
+    c.gothic_twin(cx, 5.0, 1.7, 2.1)
+    for s in (-1, 1):   # lleons rampants que sostenen l'escut
+        c.poly([(cx + s * .22, 7.0), (cx + s * .45, 7.0), (cx + s * .4, 7.3), (cx + s * .28, 7.35)], (170, 152, 118))
+    c.rect(cx - 1.2, 7.5, cx + 1.2, 7.9, STONE_D)       # matacà (volum a part)
+    xl = L * .18 if L > 6 else L * .2
+    c.gothic_twin(xl, 5.3, 1.0, 1.6, shield=False, imposts=(150, 136, 110))
+    c.opening("flat", xl, 1.3, 2.7, .9)
+    for x in (xl, L * .82):
+        c.opening("conop", x, 8.0, 8.7, .6, fw=.1)
+    return []
+
+
+def paint_basart(c, L, H, main, **kw):
+    """Can Basart (fitxa 96133): entre mitgeres, PB + 2 pisos, 3 crugies; dos eixos d'obertures de llinda plana
+    de pedra amb balcons de forja (el de sobre l'entrada, el més destacat); esgrafiat geomètric de rombes entre
+    les obertures dels pisos (s. XIX); la crugia de la dreta, d'un altre edifici, arrebossada i amb una sola
+    finestra de pedra al primer pis; ràfec d'imbricacions; teulada a dues aigües."""
+    c.rect(0, 0, L, 4.0, RENDER)
+    c.imbricated(H)
+    if not main: return []
+    xr = L * .72                                           # crugia de la dreta: arrebossada
+    for yy in np.arange(4.2, H - .6, .7):                  # esgrafiat de rombes
+        for x in np.arange(.2, xr - .3, .7):
+            c.poly([(x, yy + .35), (x + .35, yy + .7), (x + .7, yy + .35), (x + .35, yy)], (206, 194, 168))
+    c.rect(xr, 4.0, L, H - .5, RENDER_D)
+    balc = []
+    for k, x in enumerate((L * .18, L * .48)):
+        if k == 0: c.door("flat", x, 2.8, 1.3)
+        else: c.opening("flat", x, 1.0, 2.7, 1.0)
+        for y, w in ((4.4, 1.0 if k else 1.15), (7.6, .9)):
+            c.opening("flat", x, y, y + 2.1, w)
+            bw = 1.9 if (k == 0 and y < 5) else 1.4
+            c.railing(x - bw / 2, x + bw / 2, y); balc.append((x - bw / 2, x + bw / 2, y, .7 if bw > 1.5 else .5))
+    c.door("flat", L * .86, 2.7, 1.0, frame=RENDER_D)
+    c.opening("flat", L * .86, 4.8, 6.4, .8)
+    return balc
+
+
+def paint_llort(c, L, H, main, **kw):
+    """Can Llort (fitxa 95566): casa gòtica reformada al s. XX; en queda el finestral coronella del primer pis:
+    dos arcs conopials amb arquets lobulats sota guardapols, impostes amb màscares i escut amb dos angelets.
+    La resta (obertures, alçada, coberta) no surt a la fitxa: arrebossat llis, provisional."""
+    c.rect(0, 0, L, .5, RENDER_D)
+    if not main: return []
+    c.door("flat", L * .25, 2.6, 1.1, frame=RENDER_D)
+    c.opening("flat", L * .72, 1.2, 2.5, 1.0, frame=RENDER_D)
+    c.gothic_twin(L * .55, 4.3, 1.8, 2.2)
+    for s in (-1, 1):   # angelets que sostenen l'escut
+        c.d.ellipse([c.X(L * .55 + s * .3 - .08), c.Y(6.35), c.X(L * .55 + s * .3 + .08), c.Y(6.2)], fill=(214, 204, 180))
+    c.opening("flat", L * .16, 4.6, 6.1, .8, frame=RENDER_D)
+    return []
+
+
+def paint_rodona(c, L, H, main, **kw):
+    """Can Rodona (fitxa 95736): casal del s. XVI reformat, cantonera, 3 crugies, PB + pis + golfes, dues aigües;
+    portal d'arc rebaixat dovellat; al pis tres finestres gòtiques (les dels costats d'arc carpanell lobulat
+    sobre mènsules amb caps, la central amb guardapols); golfes amb galeria de quatre obertures d'arc rebaixat i
+    una finestra lobulada; arrebossat i pintat; ràfec d'imbricacions."""
+    c.rect(0, 0, L, .5, RENDER_D)
+    c.imbricated(H)
+    if not main:
+        for x in np.linspace(L * .25, L * .75, 2):
+            c.opening("flat", x, 1.2, 2.6, .8); c.opening("flat", x, 4.8, 6.4, .85)
+        return []
+    xs = (L * .2, L * .5, L * .8)
+    c.door("seg", xs[1], 2.6, 1.7, fw=.4)
+    for k in range(11):
+        t = -1 + 2 * k / 10
+        c.d.line([c.X(xs[1] + 1.25 * t), c.Y(2.6 + .55 * math.sqrt(max(0, 1 - t * t))), c.X(xs[1] + 1.25 * t * .7), c.Y(2.6 + .2)], fill=STONE_D, width=2)
+    for x in (xs[0], xs[2]):
+        c.opening("flat", x, 1.1, 2.6, .9)
+        c.opening("lobed", x, 4.5, 6.2, 1.1, fw=.2)
+        for s in (-1, 1): c.rect(x + s * .7 - .1, 6.0, x + s * .7 + .1, 6.3, (150, 136, 110))   # mènsules amb caps
+    c.opening("flat", xs[1], 4.5, 6.3, 1.0, fw=.2)
+    c.rect(xs[1] - .85, 6.5, xs[1] + .85, 6.62, STONE_D)                                      # guardapols
+    for s in (-1, 1): c.rect(xs[1] + s * .85 - .06, 6.0, xs[1] + s * .85 + .06, 6.62, STONE_D)
+    for x in np.linspace(L * .14, L * .66, 4):                                               # galeria de les golfes
+        c.opening("seg", x, H - 1.6, H - .85, .8, frame=RENDER_D, fw=.1)
+    c.opening("lobed", L * .86, H - 1.6, H - .9, .7, fw=.1)
+    return []
+
+
+def paint_quadras(c, L, H, main, corner=None, **kw):
+    """Can Quadras (fitxa 96248): historicista, cantonera, PB + 2 pisos, coberta plana; PB amb llindes planes
+    d'arrebossat, pisos amb marcs de pedra, eixos simètrics; grans balcons al primer pis sobre mènsules
+    decorades amb barana de forja; fris floral en relleu a nivell de forjat, garlandes sobre les finestres del
+    primer pis i mènsules sota els ampits del segon; cornises motllurades; a la cantonada, capelleta neogòtica
+    amb Sant Josep i el Nen (1952)."""
+    c.rect(0, 0, L, .5, RENDER_D)
+    for y in (4.2, 7.9):
+        c.rect(0, y - .15, L, y + .1, STONE)
+        for x in np.arange(.3, L, .55):
+            c.d.ellipse([c.X(x - .1), c.Y(y + .05), c.X(x + .1), c.Y(y - .12)], fill=(200, 184, 150))
+    c.rect(0, H - 1.0, L, H - .75, STONE); c.rect(0, H - .3, L, H, STONE)
+    n = max(1, int(round(L / 3.0)))
+    xs = np.linspace(L / (2 * n), L - L / (2 * n), n)
+    balc = []
+    for k, x in enumerate(xs):
+        if main and k == n // 2: c.door("flat", x, 3.0, 1.4, frame=RENDER_D)
+        else: c.opening("flat", x, 1.0, 3.0, 1.1, frame=RENDER_D, fw=.2)
+        c.opening("flat", x, 4.5, 6.8, 1.0)
+        for j in range(5):   # garlanda de fulles
+            c.d.ellipse([c.X(x - .5 + j * .25 - .09), c.Y(7.25), c.X(x - .5 + j * .25 + .09), c.Y(7.05)], fill=(176, 166, 120))
+        c.opening("flat", x, 8.4, 10.2, .9)
+        for s in (-1, 1): c.rect(x + s * .35 - .07, 8.0, x + s * .35 + .07, 8.25, STONE_D)
+        if main or k == n // 2:
+            bw = 1.8 if main else 1.3
+            c.railing(x - bw / 2, x + bw / 2, 4.5); balc.append((x - bw / 2, x + bw / 2, 4.5, .8 if main else .55))
+    if corner is not None:   # capelleta neogòtica de cantonada amb Sant Josep i el Nen
+        u = min(max(corner, .9), L - .9)
+        c.opening("conop", u, 4.6, 6.4, .9, frame=(214, 200, 170), fw=.18, fill=(118, 102, 84))
+        c.rect(u - .12, 4.7, u + .12, 5.9, (232, 224, 206)); c.d.ellipse([c.X(u - .1), c.Y(6.15), c.X(u + .1), c.Y(5.92)], fill=(232, 224, 206))
+        c.rect(u + .14, 4.7, u + .28, 5.3, (232, 224, 206))
+        c.poly([(u - .7, 6.9), (u + .7, 6.9), (u, 7.8)], (214, 200, 170))   # pinacle
+    return balc
+
+
 SPECS = [
     # name, fitxa, coordenades de la fitxa, ref. cadastral, carrer principal, alçada a la cornisa,
     # coberta, color de base, pintor, notes del que és provisional
@@ -413,6 +580,22 @@ SPECS = [
     dict(name="Heroi_CanDalmau", fitxa=96399, ll=(41.61413, 2.66313), ref="2071122DG7027S",
          street="Carrer de Jovara", H=9.2, roof="flat", base=(232, 220, 196), paint=paint_dalmau,
          prov="colors; sense el pavelló d'estiu ni la terrassa amb columnes del darrere"),
+    # tanda 2: nucli antic
+    dict(name="Heroi_CanGalceran", fitxa=95564, ll=(41.6133, 2.65669), ref="1470438DG7017S", min_floors=3,
+         street="Plaça de l'Ajuntament", H=9.8, roof="gable", rise=2.2, base=RENDER, paint=paint_galceran,
+         prov="colors i alçades de planta; el matacà va pintat"),
+    dict(name="Heroi_CanBasart", fitxa=96133, ll=(41.61321, 2.65729), ref="1570002DG7017S", min_floors=2,
+         street="Plaça de l'Ajuntament", H=10.6, roof="gable", rise=2.0, base=RENDER, paint=paint_basart,
+         prov="colors; planta baixa (la fitxa només parla del portal)"),
+    dict(name="Heroi_CanLlort", fitxa=95566, ll=(41.61267, 2.65796), ref="1570015DG7017S", min_floors=2,
+         street="Carrer de Francesc Bartrina", H=7.6, roof="gable", rise=1.8, base=RENDER, paint=paint_llort,
+         prov="tot menys el finestral: la fitxa només descriu la finestra gòtica"),
+    dict(name="Heroi_CanRodona", fitxa=95736, ll=(41.61324, 2.65778), ref="1670101DG7017S", min_floors=3,
+         street="Carrer de Francesc Bartrina", H=10.0, roof="gable", rise=2.2, base=RENDER, paint=paint_rodona,
+         prov="colors i quina de les dues façanes és la principal"),
+    dict(name="Heroi_CanQuadras", fitxa=96248, ll=(41.61344, 2.65832), ref="1670321DG7017S", min_floors=3,
+         street="Carrer de l'Església", street2="Carrer del Romaní", H=11.6, roof="flat", base=(236, 226, 206),
+         paint=paint_quadras, prov="colors; la capelleta va pintada a la façana, prop de la cantonada"),
 ]
 
 
@@ -427,6 +610,12 @@ def street_line(name):
 
 def build(spec, sc, foot):
     poly = parcel(spec["ref"], spec.get("min_floors", 0))
+    others = [Polygon(f["solid"]) for f in foot["footprints"] if f["name"] != spec["name"] and len(f["solid"]) > 2]
+    if others:   # no trepitjar cap altre edifici singular (evita cares superposades)
+        cut = poly.difference(unary_union([o.buffer(.1) for o in others]))
+        if cut.geom_type != "Polygon": cut = max(cut.geoms, key=lambda g: g.area)
+        poly = Polygon(cut.exterior).simplify(.2)
+        poly = poly if poly.exterior.is_ccw else Polygon(list(poly.exterior.coords)[::-1])
     V2 = np.array(poly.exterior.coords)[:-1]
     ctr = np.array(poly.centroid.coords[0])
     gy = min(ground(*p) for p in V2) - SINK
@@ -458,7 +647,11 @@ def build(spec, sc, foot):
             parts.append(m)
             continue
         c = Canvas(L, H, spec["base"], seed=k * 7 + len(spec["name"]))
-        bl = spec["paint"](c, L, H, main) if street else spec["paint"](c, L, H, False)
+        kw = {}
+        if main and spec.get("street2"):   # cantonada: l'extrem de la façana més a prop del segon carrer
+            s2 = street_line(spec["street2"])
+            kw["corner"] = 0.0 if s2.distance(Point(*P)) < s2.distance(Point(*Q)) else L
+        bl = spec["paint"](c, L, H, main, **kw)
         os.makedirs(TEX, exist_ok=True)
         tag = "facana" if main else ("lateral" if street else "mitgera")
         nm = f"{spec['name']}_{tag}_{k}"
@@ -488,14 +681,13 @@ def build(spec, sc, foot):
 if __name__ == "__main__":
     sc = trimesh.load(GLB)
     foot = json.load(open(JSON))
-    names = "|".join(s["name"] for s in SPECS)
-    own = re.compile(rf"^Hero_({names})_")
+    only = set(sys.argv[1:])            # opcional: només aquests edificis
+    todo = [s for s in SPECS if not only or s["name"] in only]
+    own = re.compile(r"^Hero_(%s)_" % "|".join(s["name"] for s in todo))
     for node in list(sc.graph.nodes_geometry):
         if own.match(node): sc.graph.transforms.remove_node(node)
     for g in [g for g in sc.geometry if own.match(g)]: sc.geometry.pop(g, None)
-    only = set(sys.argv[1:])
-    for s in SPECS:
-        if not only or s["name"] in only: build(s, sc, foot)
+    for s in todo: build(s, sc, foot)
     sc.export(GLB)
     json.dump(foot, open(JSON, "w"), indent=1)
     print("Desat:", GLB, os.path.getsize(GLB) // 1024, "KB")
