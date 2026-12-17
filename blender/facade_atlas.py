@@ -102,8 +102,8 @@ TYPOLOGIES: dict[str, Typology] = {
     "escola": Typology("escola", 4.4, ("Crema", "Ocre")),
 }
 
-UP_W, UP_H = 256, 256   # pisos: 4 crugies × 2 plantes
-PB_W, PB_H = 256, 128   # planta baixa: 4 crugies × 1 planta
+UP_W, UP_H = 512, 512   # pisos: 4 crugies × 2 plantes (~32 px/m: abans 16 px/m es veia pixelat de prop)
+PB_W, PB_H = 512, 256   # planta baixa: 4 crugies × 1 planta
 
 
 def material_name(typ: str, color: str, ground_floor: bool) -> str:
@@ -659,6 +659,12 @@ def build_textures(out_dir: Path) -> dict[str, tuple[Path, Path]]:
                 # mateixa llavor per a tots els colors: les finestres enceses coincideixen amb la màscara
                 cv = Canvas(w_px, h_px, 4 * t.bay_w, h_m, WALLS[color], seed=f"{t.key}-{pb}")
                 DRAW[t.key](cv, t.bay_w, upper=not pb)
+                if pb:
+                    # Planta baixa: als carrers estrets es veu de molt a prop i amb el blanc de la paret
+                    # al costat del vidre fosc quedava massa brillant i contrastada. Es comprimeix el
+                    # contrast (blancs una mica bruts, vidres menys negres) i es treu saturació.
+                    g = cv.img.mean(axis=2, keepdims=True)
+                    cv.img = np.clip((g + (cv.img - g) * 0.8) * 0.82 + 0.08, 0, 1)
                 path = out_dir / f"facana_{t.key}_{color.lower()}{'_pb' if pb else ''}.png"
                 _save_png(cv.img, path)
                 if not glow_saved:

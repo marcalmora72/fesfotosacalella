@@ -59,6 +59,6 @@ Llista prioritària (hero assets de `CLAUDE.md` i localitzacions de `public/data
 3. Fàbrica Llobet-Guri (C. Sant Jaume, 139): façana del carrer i nau.
 4. Mercat Municipal i torre d'aigua del mercat.
 5. Can Salvador de la Plaça (Biblioteca), Can Galceran i Can Basart (Pl. de l'Ajuntament).
-6. Hostal Vell (Can Saleta), Can Bartrina, Can Llort (finestral gòtic) i Can Rodona.
+6. Hostal Vell (Can Saleta), Can Bartrina (sobretot la torre: a quin costat és), Capella de Sant Elm (façana a C. Francesc Bartrina i lateral de C. Jovara), Can Llort (finestral gòtic) i Can Rodona.
 7. Ca l'Aleix Serra, Els Filipinos, Cal Menuts, Casa del c. Sant Josep, 16 i Torre Macaya.
 8. Caseta de treure barques (1918) i Far de Calella.

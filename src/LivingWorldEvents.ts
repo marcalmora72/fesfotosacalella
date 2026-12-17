@@ -380,11 +380,25 @@ export class LivingWorldEvents {
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
+        // Punt rodó i difuminat: sense textura, WebGL dibuixa cada partícula com un quadrat
+        // i des del carrer es veien quadradets sobre els edificis.
+        const dot = document.createElement('canvas');
+        dot.width = dot.height = 32;
+        const dctx = dot.getContext('2d')!;
+        const grad = dctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(0.45, 'rgba(255,255,255,0.6)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        dctx.fillStyle = grad;
+        dctx.fillRect(0, 0, 32, 32);
         const mat = new THREE.PointsMaterial({
           size: 1.4,
+          map: new THREE.CanvasTexture(dot),
           vertexColors: true,
           transparent: true,
           opacity: 0.95,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
         });
         this.fireworkPoints = new THREE.Points(geo, mat);
         g.add(this.fireworkPoints);
