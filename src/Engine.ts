@@ -86,6 +86,7 @@ export class Engine {
     this.renderer.shadowMap.enabled = preset === 'normal';
     this.sunLight.castShadow = preset === 'normal';
     this.postFx?.setBloomAllowed(preset === 'normal');
+    this.postFx?.setLowPower(preset !== 'normal' || matchMedia('(pointer: coarse)').matches);
     this.postFx?.setSize(
       this.renderer.domElement.clientWidth || window.innerWidth,
       this.renderer.domElement.clientHeight || window.innerHeight,

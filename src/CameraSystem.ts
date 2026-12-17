@@ -20,6 +20,7 @@ import type {
   WeatherType,
 } from './types';
 import { DEFAULT_GEAR_CUSTOMIZATION } from './CustomizationManager';
+import { MeshBVH } from 'three-mesh-bvh';
 
 const LENS_FOV_DEG: Record<LensId, number> = {
   '24mm': 73.7,
@@ -47,6 +48,47 @@ export const APERTURE_STOPS = [2.8, 4.0, 5.6, 8.0, 11, 16];
 export const ISO_VALUES = [100, 200, 400, 800, 1600, 3200];
 /** Distàncies d'enfocament manual (m). */
 export const FOCUS_STEPS_M = [1, 1.5, 2, 3, 5, 8, 12, 20, 35, 60, 100];
+/** A partir d'aquí l'objectiu ja és a l'infinit (∞). */
+export const FOCUS_INFINITY_M = 100;
+
+/** AF = l'objectiu enfoca sol el que hi ha al centre del visor; MF = anell manual. */
+export type FocusMode = 'AF' | 'MF';
+
+/** Alçada del sensor «full frame» (m): l'angle dels objectius (LENS_FOV_DEG) hi correspon. */
+const SENSOR_HEIGHT_M = 0.024;
+/** Cercle de confusió admissible per a full frame (m). */
+const CIRCLE_OF_CONFUSION_M = 0.00003;
+/** Freqüència de l'autofocus (mesures per segon): el raig contra la ciutat no és gratuït. */
+const AF_RATE_HZ = 8;
+/** Objectes del món on pot enfocar l'autofocus (cel, pluja i marcadors no). */
+const FOCUS_TARGET_NAMES = [
+  'Calella_Base_City',
+  'Calella_Hero_Assets',
+  'Calella_LowPoly_Placeholder',
+  'Calella_NPC_Crowd',
+  'Calella_Multiplayer_Bots',
+  'Calella_Living_World_Events',
+  'Calella_Street_Lamps_OSM',
+  'Calella_Carrilet_Stops',
+  'La_Fira_Passeig_Panels',
+  'Festimatge_Llobet_Guri_Hall',
+  'Rodalies_R1_Train',
+  'Botiga_FotoFilm_LlobetGuri',
+  'Porta_Botiga_FotoFilm',
+];
+
+/**
+ * Profunditat de camp òptica (fórmula de la distància hiperfocal).
+ * Torna els límits proper i llunyà de la zona nítida, en metres (∞ = Infinity).
+ */
+export function depthOfFieldLimits(focalMm: number, aperture: number, focusM: number): { near: number; far: number } {
+  const f = focalMm / 1000;
+  const s = Math.max(focusM, f * 1.01);
+  const hyper = (f * f) / (aperture * CIRCLE_OF_CONFUSION_M) + f;
+  const near = (s * (hyper - f)) / (hyper + s - 2 * f);
+  const far = s >= hyper ? Infinity : (s * (hyper - f)) / (hyper - s);
+  return { near, far };
+}
 
 /**
  * Què permet controlar cada cos de càmera (CLAUDE.md §5.1). El HUD del visor
@@ -183,6 +225,20 @@ export interface CameraStateSnapshot {
   taggedLocationIds: string[];
   /** Fotòmetre: diferència en passos respecte de l'exposició correcta (0 = correcta). */
   meterEv: number;
+  /** AF (enfoca sol al centre) o MF (anell manual). Mòbil i compacta sempre AF. */
+  focusMode: FocusMode;
+  /** Distància real fins al que hi ha al centre del visor (m); null = cel o massa lluny. */
+  measuredFocusM: number | null;
+  /** El que hi ha al centre del visor cau dins la zona nítida? */
+  subjectInFocus: boolean;
+}
+
+/** Lectura d'enfocament en viu (no cal refer tot l'estat a cada mesura). */
+export interface FocusReadout {
+  focusMode: FocusMode;
+  focusDistanceM: number;
+  measuredFocusM: number | null;
+  subjectInFocus: boolean;
 }
 
 export interface GroupCaptureContext {
@@ -214,6 +270,14 @@ export class CameraSystem {
     iso: 100,
     focusDistanceM: 12,
   };
+
+  private focusMode: FocusMode = 'AF';
+  private measuredFocusM: number | null = null;
+  private afAccum = 0;
+  private focusMeshes: THREE.Mesh[] = [];
+  private readonly tmpSphere = new THREE.Sphere();
+  private readonly tmpVec = new THREE.Vector3();
+  private focusTargetsAge = Infinity;
 
   private locations: CalellaLocation[] = [];
   private taggedLocationIds = new Set<string>();
@@ -388,7 +452,11 @@ export class CameraSystem {
     if (partial.shutterSpeedSec !== undefined) this.exposure.shutterSpeedSec = partial.shutterSpeedSec;
     if (partial.aperture !== undefined && caps.apertureManual) this.exposure.aperture = partial.aperture;
     if (partial.iso !== undefined && caps.isoManual) this.exposure.iso = partial.iso;
-    if (partial.focusDistanceM !== undefined && caps.manualFocus) this.exposure.focusDistanceM = partial.focusDistanceM;
+    if (partial.focusDistanceM !== undefined && caps.manualFocus) {
+      // Com a les rèflex amb «full-time manual»: tocar l'anell passa a MF.
+      this.exposure.focusDistanceM = partial.focusDistanceM;
+      this.focusMode = 'MF';
+    }
     this.clampExposureToCaps();
     this.applyExposureToRenderer();
     this.emitState();
@@ -401,7 +469,182 @@ export class CameraSystem {
     e.shutterSpeedSec = THREE.MathUtils.clamp(e.shutterSpeedSec, caps.shutterMinSec, caps.shutterMaxSec);
     if (!caps.apertureManual) e.aperture = 5.6;
     e.iso = caps.isoManual ? THREE.MathUtils.clamp(e.iso, 100, caps.isoMax) : 100;
-    if (!caps.manualFocus) e.focusDistanceM = 12;
+    // Sense enfocament manual, la càmera sempre fa AF (la distància la posa updateAutofocus).
+    if (!caps.manualFocus) this.focusMode = 'AF';
+    e.focusDistanceM = THREE.MathUtils.clamp(e.focusDistanceM, 0.5, FOCUS_INFINITY_M);
+  }
+
+  /** Canvia entre AF i MF (només càmeres amb enfocament manual). Torna el mode final. */
+  toggleFocusMode(): FocusMode {
+    if (!CAMERA_CAPS[this.activeCamera].manualFocus) return 'AF';
+    this.focusMode = this.focusMode === 'AF' ? 'MF' : 'AF';
+    if (this.focusMode === 'MF') {
+      // L'anell es queda on era l'AF, arrodonit al pas més proper.
+      const cur = this.exposure.focusDistanceM;
+      this.exposure.focusDistanceM = FOCUS_STEPS_M.reduce((best, v) =>
+        Math.abs(Math.log(v / cur)) < Math.abs(Math.log(best / cur)) ? v : best
+      );
+    } else {
+      this.afAccum = 1; // mesura de seguida
+    }
+    this.applyDepthOfField();
+    this.emitState();
+    return this.focusMode;
+  }
+
+  /**
+   * Autofocus i telèmetre: llança un raig des del centre del visor contra el món
+   * (8 cops per segon) i, en AF, porta l'enfocament a aquella distància amb una
+   * transició curta, com un motor d'enfocament. Torna la lectura per al HUD.
+   */
+  updateAutofocus(deltaSec: number): FocusReadout | null {
+    if (!this.isMounted) return null;
+    this.afAccum += deltaSec;
+    if (this.afAccum >= 1 / AF_RATE_HZ) {
+      this.afAccum = 0;
+      this.measuredFocusM = this.measureCenterDistance();
+    }
+    if (this.focusMode === 'AF') {
+      const target = THREE.MathUtils.clamp(this.measuredFocusM ?? FOCUS_INFINITY_M, 0.5, FOCUS_INFINITY_M);
+      const cur = this.exposure.focusDistanceM;
+      // Interpolació en escala logarítmica: de 2 m a 3 m costa el mateix que de 20 m a 30 m.
+      const k = 1 - Math.exp(-deltaSec * 14);
+      const next = Math.exp(Math.log(cur) + (Math.log(target) - Math.log(cur)) * k);
+      if (Math.abs(Math.log(next / cur)) > 0.002) {
+        this.exposure.focusDistanceM = next;
+        this.applyDepthOfField();
+      }
+    }
+    return this.getFocusReadout();
+  }
+
+  getFocusReadout(): FocusReadout {
+    return {
+      focusMode: this.focusMode,
+      focusDistanceM: this.exposure.focusDistanceM,
+      measuredFocusM: this.measuredFocusM,
+      subjectInFocus: this.isSubjectInFocus(),
+    };
+  }
+
+  private isSubjectInFocus(): boolean {
+    const d = this.measuredFocusM ?? FOCUS_INFINITY_M * 10;
+    const lensMm = Number.parseInt(this.activeLens, 10) || 50;
+    // Mòbil i compacta: sensor petit, tot nítid un cop l'AF ha arribat.
+    const aperture = CAMERA_CAPS[this.activeCamera].depthOfField > 0 ? this.exposure.aperture : 16;
+    const { near, far } = depthOfFieldLimits(lensMm, aperture, this.exposure.focusDistanceM);
+    return d >= near * 0.97 && d <= far * 1.03;
+  }
+
+  /**
+   * Distància (m) fins al primer objecte visible al centre del visor, o null.
+   *
+   * Rendiment (mòbil): un raig contra tota la ciutat costa ~11 ms, perquè les capes de
+   * terra de cada zona (asfalt, voreres, gespa…) són malles enormes que el raig travessa
+   * sempre. Per això: (1) el terra es mesura marxant sobre el relleu del nivell
+   * (getGroundHeight, gairebé gratuït); (2) la resta de malles es filtra per l'esfera
+   * englobant i s'ordena per distància, i es para tan aviat com cap altra pot ser més a prop.
+   */
+  private measureCenterDistance(): number | null {
+    // La llista de malles es refà de tant en tant (zones i esdeveniments van i vénen).
+    this.focusTargetsAge += 1;
+    if (this.focusTargetsAge > AF_RATE_HZ * 3) {
+      this.focusTargetsAge = 0;
+      this.refreshFocusMeshes();
+    }
+    const far = 600;
+    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.engine.camera);
+    const ray = this.raycaster.ray;
+    let best = this.marchGround(ray, far) ?? Infinity;
+
+    const candidates: Array<{ mesh: THREE.Mesh; entry: number }> = [];
+    for (const mesh of this.focusMeshes) {
+      if (!isVisibleInWorld(mesh)) continue;
+      const inst = mesh as THREE.InstancedMesh;
+      let local: THREE.Sphere | null;
+      if (inst.isInstancedMesh) {
+        if (!inst.boundingSphere) inst.computeBoundingSphere();
+        local = inst.boundingSphere;
+      } else {
+        if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+        local = mesh.geometry.boundingSphere;
+      }
+      if (!local) continue;
+      const sphere = this.tmpSphere.copy(local).applyMatrix4(mesh.matrixWorld);
+      const toCenter = this.tmpVec.subVectors(sphere.center, ray.origin);
+      const along = toCenter.dot(ray.direction);
+      const d2 = toCenter.lengthSq() - along * along;
+      const r2 = sphere.radius * sphere.radius;
+      if (d2 > r2) continue;
+      const entry = Math.max(0, along - Math.sqrt(r2 - d2));
+      if (entry > Math.min(best, far) || along + sphere.radius < 0.3) continue;
+      candidates.push({ mesh, entry });
+    }
+    candidates.sort((x, y) => x.entry - y.entry);
+
+    const prevNear = this.raycaster.near;
+    const prevFar = this.raycaster.far;
+    this.raycaster.near = 0.3;
+    this.raycaster.far = Math.min(best, far);
+    const hits: THREE.Intersection[] = [];
+    for (const c of candidates) {
+      if (c.entry >= best) break;
+      const bvh = bvhFor(c.mesh);
+      if (bvh) {
+        const d = raycastBvh(bvh, c.mesh, ray);
+        if (d !== null && d >= 0.3 && d < best) best = d;
+      } else {
+        hits.length = 0;
+        c.mesh.raycast(this.raycaster, hits);
+        for (const h of hits) if (h.distance < best && h.distance >= 0.3) best = h.distance;
+      }
+      this.raycaster.far = Math.min(best, far);
+    }
+    this.raycaster.near = prevNear;
+    this.raycaster.far = prevFar;
+    return Number.isFinite(best) && best <= far ? best : null;
+  }
+
+  /** Malles on pot enfocar l'AF, sense les capes de terra (les cobreix el relleu). */
+  private refreshFocusMeshes(): void {
+    const hasTerrain = !!this.loader?.getLevelData()?.terrain;
+    const meshes: THREE.Mesh[] = [];
+    for (const name of FOCUS_TARGET_NAMES) {
+      const root = this.engine.scene.getObjectByName(name);
+      root?.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        if (hasTerrain && isGroundLayer(m)) return;
+        meshes.push(m);
+      });
+    }
+    this.focusMeshes = meshes;
+  }
+
+  /** Primer punt on el raig toca el relleu del nivell (m), o null. */
+  private marchGround(ray: THREE.Ray, far: number): number | null {
+    const loader = this.loader;
+    if (!loader?.getLevelData()?.terrain) return null;
+    const o = ray.origin;
+    const d = ray.direction;
+    const below = (t: number) => o.y + d.y * t <= loader.getGroundHeight(o.x + d.x * t, o.z + d.z * t);
+    let prev = 0.3;
+    if (below(prev)) return prev;
+    while (prev < far) {
+      const t = Math.min(far, prev + THREE.MathUtils.clamp(prev * 0.03, 0.2, 4));
+      if (below(t)) {
+        let lo = prev;
+        let hi = t;
+        for (let i = 0; i < 8; i++) {
+          const mid = (lo + hi) / 2;
+          if (below(mid)) hi = mid;
+          else lo = mid;
+        }
+        return hi;
+      }
+      prev = t;
+    }
+    return null;
   }
 
   scanWithTelephoto(): CalellaLocation | null {
@@ -511,6 +754,9 @@ export class CameraSystem {
       targetedLocation: this.findTargetedOrNearestLocation(),
       taggedLocationIds: Array.from(this.taggedLocationIds),
       meterEv: this.computeMeterEv(),
+      focusMode: this.focusMode,
+      measuredFocusM: this.measuredFocusM,
+      subjectInFocus: this.isSubjectInFocus(),
     };
   }
 
@@ -544,15 +790,19 @@ export class CameraSystem {
   }
 
   /**
-   * Profunditat de camp real al visor (només càmeres amb enfocament manual):
-   * com més llarg l'objectiu i més oberta l'obertura, més desenfocat el que no és al pla de focus.
+   * Profunditat de camp real al visor (només la rèflex, sensor gran): el cercle de
+   * confusió d'un punt a distància d és  f² / (N·(s − f)) · |d − s| / d  (òptica de lent prima).
+   * Aquí es passa el primer factor relatiu a l'alçada del sensor i del quadre del visor:
+   * 85 mm a f/2.8 desenfoca molt el fons; 24 mm a f/11 ho deixa tot nítid.
    */
   private applyDepthOfField(): void {
     const caps = CAMERA_CAPS[this.activeCamera];
     const on = this.isMounted && caps.depthOfField > 0;
-    const lensMm = Number.parseInt(this.activeLens, 10) || 50;
-    const strength = caps.depthOfField * (lensMm / 50) ** 2 * (2.8 / this.exposure.aperture);
-    this.engine.postFx.setDepthOfField(on, this.exposure.focusDistanceM, strength);
+    const f = (Number.parseInt(this.activeLens, 10) || 50) / 1000;
+    const s = Math.max(this.exposure.focusDistanceM, f * 2);
+    const cocAtInfinity = (f * f) / (this.exposure.aperture * (s - f));
+    const cocFrameFraction = caps.depthOfField * (cocAtInfinity / SENSOR_HEIGHT_M) * this.viewfinderRect.h;
+    this.engine.postFx.setDepthOfField(on, s, cocFrameFraction);
   }
 
   private applyLensFov(): void {
@@ -643,4 +893,60 @@ export class CameraSystem {
   private emitState(): void {
     this.onStateChange?.(this.getState());
   }
+}
+
+/**
+ * BVH (three-mesh-bvh) per a les malles grans de la ciutat: les capes fusionades per zona
+ * (troncs, metall, LOD d'edificis…) fan milers de triangles i el raig les travessa senceres.
+ * Es construeix sense presses quan el navegador està lliure; mentrestant, raig normal.
+ * No es toca Mesh.prototype.raycast: la resta del joc continua igual.
+ */
+const BVH_MIN_TRIANGLES = 800;
+const bvhCache = new WeakMap<THREE.BufferGeometry, MeshBVH | 'pending'>();
+const bvhInverse = new THREE.Matrix4();
+const bvhRay = new THREE.Ray();
+const bvhPoint = new THREE.Vector3();
+
+function bvhFor(mesh: THREE.Mesh): MeshBVH | null {
+  if ((mesh as THREE.InstancedMesh).isInstancedMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return null;
+  const g = mesh.geometry;
+  const cached = bvhCache.get(g);
+  if (cached) return cached === 'pending' ? null : cached;
+  const tris = (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
+  if (tris < BVH_MIN_TRIANGLES) return null;
+  bvhCache.set(g, 'pending');
+  const build = () => {
+    try {
+      bvhCache.set(g, new MeshBVH(g));
+    } catch {
+      bvhCache.delete(g);
+    }
+  };
+  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (ric) ric(build, { timeout: 2000 });
+  else window.setTimeout(build, 50);
+  return null;
+}
+
+/** Primer impacte del raig (món) contra la malla amb BVH; distància en metres del món. */
+function raycastBvh(bvh: MeshBVH, mesh: THREE.Mesh, ray: THREE.Ray): number | null {
+  bvhInverse.copy(mesh.matrixWorld).invert();
+  bvhRay.copy(ray).applyMatrix4(bvhInverse);
+  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  const hit = bvh.raycastFirst(bvhRay, mat?.side ?? THREE.FrontSide);
+  if (!hit) return null;
+  bvhPoint.copy(hit.point).applyMatrix4(mesh.matrixWorld);
+  return bvhPoint.distanceTo(ray.origin);
+}
+
+/** Capes de terra de les zones (les substitueix el relleu del nivell, molt més barat). */
+const GROUND_LAYER_RE = /Asfalt|Terra|Herba|Gespa|Vorada|Cami|Pista|Sorra|Platja|Llamborda|Paviment|Ground|Beach/i;
+function isGroundLayer(m: THREE.Mesh): boolean {
+  const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+  return GROUND_LAYER_RE.test(mat?.name ?? '') || GROUND_LAYER_RE.test(m.name);
+}
+
+function isVisibleInWorld(obj: THREE.Object3D | null): boolean {
+  for (let o = obj; o; o = o.parent) if (!o.visible) return false;
+  return true;
 }
