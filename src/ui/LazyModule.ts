@@ -1,0 +1,70 @@
+/**
+ * Mòduls de càrrega diferida (code-splitting amb `import()` dinàmic).
+ *
+ * Els panells que no calen per començar a caminar (Full del personatge, Quadern, reproductor
+ * de música, laboratori, catàleg i interior de la botiga) viuen en fitxers JS a part. Així el
+ * primer fitxer que baixa el navegador és més petit i el joc arrenca abans. Quan el jugador
+ * ja és al carrer, `prefetchWhenIdle` els baixa en segon pla perquè obrir-los sigui instantani.
+ */
+export class Lazy<T> {
+  private value: T | null = null;
+  private pending: Promise<T> | null = null;
+
+  constructor(
+    private readonly factory: () => Promise<T>,
+    private readonly label = 'mòdul'
+  ) {}
+
+  /** El valor si ja s'ha carregat; si no, null (no dispara la càrrega). */
+  get current(): T | null {
+    return this.value;
+  }
+
+  /** Carrega el mòdul (un sol cop) i el retorna. */
+  load(): Promise<T> {
+    if (this.value) return Promise.resolve(this.value);
+    if (!this.pending) {
+      this.pending = this.factory().then(
+        (v) => {
+          this.value = v;
+          return v;
+        },
+        (err: unknown) => {
+          // Si falla (xarxa), deixem tornar-ho a provar el pròxim cop
+          this.pending = null;
+          throw err;
+        }
+      );
+    }
+    return this.pending;
+  }
+
+  /** Executa `fn` ara mateix si ja està carregat, o tan bon punt es carregui. */
+  with(fn: (v: T) => void): void {
+    if (this.value) {
+      fn(this.value);
+      return;
+    }
+    this.load().then(fn, (err: unknown) => console.warn(`No s'ha pogut carregar ${this.label}:`, err));
+  }
+}
+
+/** Precàrrega en segon pla quan el navegador estigui desocupat (sense frenar el primer fotograma). */
+export function prefetchWhenIdle(items: { load(): Promise<unknown> }[], delayMs = 2500): void {
+  const run = (): void => {
+    let i = 0;
+    const next = (): void => {
+      const item = items[i++];
+      if (!item) return;
+      item.load().catch(() => undefined).finally(() => idle(next));
+    };
+    next();
+  };
+  window.setTimeout(() => idle(run), delayMs);
+}
+
+function idle(fn: () => void): void {
+  const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (ric) ric(fn, { timeout: 3000 });
+  else window.setTimeout(fn, 200);
+}

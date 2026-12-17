@@ -1,4 +1,3 @@
-import './shop.css';
 import { COURSE_EXERCISES } from '../FotofilmHQ';
 import type { PlayerProfile } from '../types';
 import {

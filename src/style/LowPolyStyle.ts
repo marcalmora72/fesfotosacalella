@@ -56,6 +56,8 @@ export function registerNightEmissive(
   material: THREE.MeshStandardMaterial,
   intensities: { day?: number; dusk?: number; night?: number } = {}
 ): void {
+  // Idempotent: amb la càrrega per zones el mateix material compartit pot arribar diverses vegades
+  if (nightEmissives.some((e) => e.material === material)) return;
   nightEmissives.push({
     material,
     day: intensities.day ?? 0,
@@ -87,6 +89,8 @@ interface WetSurfaceEntry {
 const wetSurfaces: WetSurfaceEntry[] = [];
 
 export function registerWetSurface(material: THREE.MeshStandardMaterial): void {
+  // Idempotent: si es registrés amb el carrer ja mullat, es desaria el color fosc com a base
+  if (wetSurfaces.some((s) => s.material === material)) return;
   wetSurfaces.push({
     material,
     baseColor: material.color.clone(),
