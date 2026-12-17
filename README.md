@@ -22,7 +22,7 @@ fotofilm-calella-3d/
 │   │   └── locations.json        ← (locations-v2.json)
 │   ├── draco/                    ← (copiar els fitxers del descodificador Draco)
 │   └── models/
-│       └── calella_base.glb      ← (generat amb blender/build_calella_level.py)
+│       └── zones/                ← nivell per zones (generat amb npm run build:level)
 └── src/
     ├── main.ts                   ← (main-v10.ts)
     ├── types.ts                  ← (types-v6.ts)
@@ -90,13 +90,13 @@ npm run dev
 
 ---
 
-## 3. Generar la Calella 3D real des de Blender (`calella_base.glb`)
+## 3. Generar la Calella 3D real des de Blender (`public/models/zones/`)
 
-El nivell ja ve generat a `public/models/` (GLB amb Draco d'~1,3 MB + dades de joc). Per regenerar-lo:
+El nivell ja ve generat a `public/models/` (zones amb Draco + dades de joc). Per regenerar-lo:
 
 ```bash
 pip install bpy shapely pillow numpy        # Blender 5.x com a mòdul Python (o fes servir `blender --background --python`)
-npm run build:level                         # executa blender/build_calella_level.py i comprimeix amb Draco (gltf-transform)
+npm run build:level                         # blender/build_calella_level.py + blender/split_level_zones.mjs (zones i Draco)
 ```
 
 **Què fa `blender/build_calella_level.py`** (estil low-poly càlid: facetes planes, teules de terracota, façanes crema):
@@ -112,7 +112,10 @@ npm run build:level                         # executa blender/build_calella_leve
 
 | Fitxer | Contingut |
 | :--- | :--- |
-| `calella_base.glb` | Malla del nivell, dividida en blocs de 1.250 m per material (frustum culling), Draco. |
+| `zones/zone_<i>_<j>.gltf` | Zona de 1.250 m: terra, carrers, via, arbres, mar i caixes LOD dels edificis (Draco). |
+| `zones/zone_<i>_<j>_edificis.gltf` | Façanes i cobertes detallades de la zona, en cel·les de 312,5 m (Draco). |
+| `zones/zone_comu.gltf`, `zones/tex/` | Fanals del GLB (es carreguen d'entrada) i textures de façana compartides per totes les zones. |
+| `zones/zones.json` | Índex: rectangle de cada zona i cel·la LOD i mida dels fitxers. |
 | `calella_level.json` | Metadades: graella del terreny i de col·lisions, eix de la via R1 (`railPath`) i línia de costa (`coastline`) en coordenades Three.js. |
 | `calella_terrain.bin` | Alçades del terreny (Int16, cm). `CalellaLoader.getGroundHeight(x, z)`. |
 | `calella_collision.bin` | Màscara de bits (2 m) d'edificis, mar i via. `CalellaLoader.isBlocked(x, z)`. |
@@ -135,6 +138,9 @@ El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerCont
 
 Edificis, carrers, via, arbres, col·lisió (`calella_terrain.bin`) i el Far s'assenten automàticament sobre aquest relleu. Dependències extra del generador: `pip install scipy pyproj rasterio`. Sense la carpeta `relleu/` el generador torna al terreny procedural.
 
+**Càrrega per zones i LOD** (`src/world/CityZones.ts`): en arrencar només s'espera la zona on apareix el jugador (la de la seu, ~1,3 MB); la resta arriba en segon pla amb el joc ja en marxa, primer el terra i les caixes de totes les zones (lleuger) i els edificis detallats quan el jugador s'hi acosta. Cada cel·la de 312,5 m mostra els edificis detallats a menys de 300 m (comptant l'alçada de la càmera) i una caixa simple per edifici més enllà (un sol material amb color per vèrtex). El zoom del visor divideix la distància: amb el teleobjectiu des de Les Torretes o el Far el poble torna a sortir amb detall. Si no hi ha `zones/zones.json`, el joc encara llegeix el format antic `calella_base.glb`.
+
+**Edificis singulars més lleugers**: després de `blender/heroes/export_heroes.py` (i `reseat_heroes.py`) executa `node blender/heroes/optimize_heroes.mjs`: passa les textures a JPEG i treu les repetides (2,48 MB → 0,81 MB).
 **Carrers, fanals i zona blava** (`blender/street_furniture.py`, cridat des de `build_calella_level.py`): asfalt gris `#6A6C70`, voreres `#C2BDB3` i una vorada clara a la vora de cada calçada. Els fanals es col·loquen al generador, on es coneix l'amplada real de cada via: els de peu van a la vorera a 0,7 m de l'asfalt i mai dins de cap calçada; si no hi ha vorera, es pengen de la façana. Es desen a `public/data/street_lamps.json` (`spots`) i `src/world/StreetLamps.ts` els dibuixa tal qual. La **zona blava** és simulada (OSM no té l'aparcament al carrer de Calella): places en cordó de 2,2 × 5 m a la vora dels carrers urbans, fora de cruïlles, amb línies blaves, parquímetres i cotxes aparcats (que bloquegen el pas).
 
 L'script antic `blender/build_city_glb.py` es manté per a qui vulgui importar capes manualment amb Blosm/BlenderGIS.

@@ -26,6 +26,8 @@ python3 build_calella.py --input OUT/raw/calella_overture.geojson --coast OUT/ra
 for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3 $s.py --map OUT --geojson OUT/raw/calella_overture.geojson; done
 # 3. Exportació al joc (reprojecció a l'origen del joc i assentament sobre calella_terrain.bin)
 python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
+# 4. Textures a JPEG i sense repetits (2,48 MB → 0,81 MB): el joc arrenca abans
+node optimize_heroes.mjs
 ```
 
 Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el relleu real), n'hi ha prou de tornar a assentar els edificis sense regenerar-los: `python3 blender/heroes/reseat_heroes.py` (afegeix una translació vertical a cada grup del glTF).

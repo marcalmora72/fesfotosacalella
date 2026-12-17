@@ -1,6 +1,7 @@
 import { StreetLamps } from './world/StreetLamps';
 import { registerCityMaterials } from './style/LowPolyStyle';
-import { LowPolyWorld } from './style/LowPolyWorld';
+import type { LowPolyWorld } from './style/LowPolyWorld';
+import { Lazy, prefetchWhenIdle } from './ui/LazyModule';
 import * as THREE from 'three';
 import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
@@ -12,7 +13,7 @@ import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
 import { CarriletSystem } from './CarriletSystem';
-import { PhotoLab, DEFAULT_LAB_SETTINGS } from './PhotoLab';
+import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { PhotoEvaluator } from './PhotoEvaluator';
 import { NpcCrowdSystem } from './NpcCrowdSystem';
 import { ExhibitionsManager } from './ExhibitionsManager';
@@ -26,7 +27,6 @@ import {
 import { FotofilmOffice, OFFICE_INTERACTION_RADIUS_M } from './FotofilmOffice';
 import { isWithinArrival } from './world/ArrivalZones';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
-import { CharacterSheet } from './ui/CharacterSheet';
 import { GameHud, type HudObjective } from './ui/hud/GameHud';
 import { Viewfinder } from './ui/hud/Viewfinder';
 import { MapData, type MapPoi } from './ui/hud/MapData';
@@ -42,8 +42,6 @@ import { MOBILITY_MODES } from './mobility/MobilityModes';
 import { AudioSettingsStore } from './audio/AudioSettings';
 import { CitySoundscape } from './audio/CitySoundscape';
 import { SoundPanel } from './audio/SoundPanel';
-import { MusicPlayer } from './audio/MusicPlayer';
-import { FieldGuide } from './ui/guide/FieldGuide';
 import { pickFirstOutingLocation, suggestRoute } from './ui/guide/GuideRoutes';
 import { TutorialController } from './tutorial/TutorialController';
 import {
@@ -126,10 +124,19 @@ async function bootstrap(): Promise<void> {
   let lowPolyWorld: LowPolyWorld | null = null;
   let cityLampSources: THREE.Vector3[] = [];
   try {
-    const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
-    cityLampSources = registerCityMaterials(city);
+    // Ciutat per zones: només s'espera la zona de la seu; la resta arriba en segon pla
+    const spawnGuess = loader.getSpawnPosition();
+    const zones = await loader.loadCityZones(spawnGuess, (part) => {
+      cityLampSources.push(...registerCityMaterials(part));
+    });
+    if (!zones) {
+      // Nivell antic d'un sol fitxer
+      const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
+      cityLampSources = registerCityMaterials(city);
+    }
   } catch {
     console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.');
+    const { LowPolyWorld } = await import('./style/LowPolyWorld');
     lowPolyWorld = new LowPolyWorld(engine.scene, loader);
   }
   if (loader.hasCityMesh()) {
@@ -213,7 +220,8 @@ async function bootstrap(): Promise<void> {
 
   const npcCrowd = new NpcCrowdSystem(engine.scene, loader);
   const exhibitions = new ExhibitionsManager(engine.scene, loader);
-  const photoLab = new PhotoLab();
+  // Laboratori de revelat: només es baixa quan cal processar la primera foto
+  const photoLab = new Lazy(async () => new (await import('./PhotoLab')).PhotoLab(), 'el laboratori');
   const photoEvaluator = new PhotoEvaluator();
   const hq = new FotofilmHQ();
   const office = new FotofilmOffice(loader);
@@ -377,14 +385,19 @@ async function bootstrap(): Promise<void> {
   toolbar.appendChild(toggleStreetNamesBtn);
 
   // Panells flotants
-  const characterSheet = new CharacterSheet({
-    profile: playerProfile,
-    customization: customizationManager,
-    cameraSystem,
-    player,
-    hq,
-    onChanged: () => syncUi(),
-  });
+  // Full del personatge (C): fitxer JS a part, es baixa en obrir-lo o en segon pla
+  const characterSheet = new Lazy(
+    async () =>
+      new (await import('./ui/CharacterSheet')).CharacterSheet({
+        profile: playerProfile,
+        customization: customizationManager,
+        cameraSystem,
+        player,
+        hq,
+        onChanged: () => syncUi(),
+      }),
+    'el Full del personatge'
+  );
 
   const notebookPanel = document.createElement('aside');
   notebookPanel.style.cssText =
@@ -427,14 +440,18 @@ async function bootstrap(): Promise<void> {
   const audioSettings = new AudioSettingsStore();
   const soundPanel = new SoundPanel({ store: audioSettings, soundscape, openMusicApp: () => openMusicApp() });
   // App «Música» del mòbil del joc (Spotify); el reproductor sobreviu als redibuixos del mòbil
-  const musicPlayer = new MusicPlayer({
-    store: audioSettings,
-    soundscape,
-    toast: (msg) => hud.toast(msg),
-    onStateChange: () => {
-      if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
-    },
-  });
+  const musicPlayer = new Lazy(
+    async () =>
+      new (await import('./audio/MusicPlayer')).MusicPlayer({
+        store: audioSettings,
+        soundscape,
+        toast: (msg) => hud.toast(msg),
+        onStateChange: () => {
+          if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
+        },
+      }),
+    'el reproductor de música'
+  );
   const openMusicApp = (): void => {
     closePanels();
     activeMobileTab = 'music';
@@ -519,7 +536,7 @@ async function bootstrap(): Promise<void> {
       { id: 'photo', icon: '📷', label: 'Modo Foto', desc: 'Visor, dials i guies', key: 'F', action: () => cameraSystem.toggleCamera() },
       { id: 'character', icon: '🧑‍🎨', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'K', action: () => toggleCustomBtn.click() },
       { id: 'notebook', icon: '📔', label: 'Quadern', desc: 'Tasques i curs d\'enquadrament', key: 'Q', action: () => toggleNotebookBtn.click(), isActive: () => notebookPanel.style.display === 'block' },
-      { id: 'guide', icon: '🗒️', label: 'Quadern del fotògraf', desc: 'Una via proposada per a cada lloc', key: 'J', action: () => fieldGuide.toggle(true), isActive: () => fieldGuide.isOpen() },
+      { id: 'guide', icon: '🗒️', label: 'Quadern del fotògraf', desc: 'Una via proposada per a cada lloc', key: 'J', action: () => fieldGuide.with((g) => g.toggle(true)), isActive: () => fieldGuide.current?.isOpen() ?? false },
       { id: 'hq', icon: '🏛️', label: 'Oficina', desc: 'Entregues, botiga i comunitat', key: 'H', action: () => toggleHqBtn.click(), isActive: () => hqPanel.style.display === 'block' },
       { id: 'phone', icon: '📱', label: 'Mòbil', desc: 'Missatges, galeria, fotos i música', key: 'O', action: () => toggleMobileWebBtn.click(), isActive: () => mobileWebPanel.style.display === 'block' },
       { id: 'carrilet', icon: '🚌', label: 'Carrilet', desc: 'Viatja entre parades', key: 'B', action: () => toggleCarriletBtn.click(), isActive: () => carriletPanel.style.display === 'block' },
@@ -578,7 +595,7 @@ async function bootstrap(): Promise<void> {
     },
     onProfileChanged: () => {
       onProfileChanged();
-      characterSheet.refresh();
+      characterSheet.current?.refresh();
       if (hqPanel.style.display === 'block') renderHqPanel();
       syncUi();
     },
@@ -612,13 +629,17 @@ async function bootstrap(): Promise<void> {
     hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
     syncUi();
   };
-  const fieldGuide = new FieldGuide({
-    locations: catalog.locations,
-    stops: carrilet.getStops(),
-    onMarkOnMap: markLocationOnMap,
-    onReplayTutorial: () => tutorial?.restart(),
-    isPhotographed: (id) => photographedLocationIds.has(id),
-  });
+  const fieldGuide = new Lazy(
+    async () =>
+      new (await import('./ui/guide/FieldGuide')).FieldGuide({
+        locations: catalog.locations,
+        stops: carrilet.getStops(),
+        onMarkOnMap: markLocationOnMap,
+        onReplayTutorial: () => tutorial?.restart(),
+        isPhotographed: (id) => photographedLocationIds.has(id),
+      }),
+    'el Quadern del fotògraf'
+  );
   const hqLocation = catalog.locations.find((l) => l.isHQ) ?? null;
   const firstOuting = pickFirstOutingLocation(catalog.locations);
   const tutorialTarget = firstOuting ? mapData.pois.find((p) => p.id === firstOuting.id) : undefined;
@@ -640,7 +661,7 @@ async function bootstrap(): Promise<void> {
             openOffice: () => {
               if (hqPanel.style.display !== 'block') toggleHqBtn.click();
             },
-            openGuideAt: (id) => fieldGuide.openAt(id),
+            openGuideAt: (id) => fieldGuide.with((g) => g.openAt(id)),
             isTouch: () => document.body.classList.contains('is-touch'),
           },
           { get: () => profileStore.getTutorial(), set: (p) => profileStore.setTutorial(p) },
@@ -1172,7 +1193,7 @@ async function bootstrap(): Promise<void> {
         <button id="mob-tab-messages" style="flex:1;padding:5px;${activeMobileTab === 'messages' ? 'border:1px solid #f59e0b;' : ''}">💬 Missatges</button>
         <button id="mob-tab-gallery" style="flex:1;padding:5px;${activeMobileTab === 'gallery' ? 'border:1px solid #38bdf8;' : ''}">🖼️ Galeria</button>
         <button id="mob-tab-mine" style="flex:1;padding:5px;${activeMobileTab === 'mine' ? 'border:1px solid #38bdf8;' : ''}">📷 Meves</button>
-        <button id="mob-tab-music" title="Música (Spotify)" style="flex:0 0 auto;padding:5px 8px;${activeMobileTab === 'music' ? 'border:1px solid #1ed760;' : ''}${musicPlayer.isPlaying() ? 'color:#1ed760;' : ''}">🎵${musicPlayer.isPlaying() ? '•' : ''}</button>
+        <button id="mob-tab-music" title="Música (Spotify)" style="flex:0 0 auto;padding:5px 8px;${activeMobileTab === 'music' ? 'border:1px solid #1ed760;' : ''}${soundscape.isMusicPlaying() ? 'color:#1ed760;' : ''}">🎵${soundscape.isMusicPlaying() ? '•' : ''}</button>
       </div>
     `;
 
@@ -1261,7 +1282,15 @@ async function bootstrap(): Promise<void> {
       });
     } else if (activeMobileTab === 'music') {
       mobileWebPanel.innerHTML = tabs;
-      musicPlayer.renderInto(mobileWebPanel);
+      const mp = musicPlayer.current;
+      if (mp) mp.renderInto(mobileWebPanel);
+      else {
+        mobileWebPanel.insertAdjacentHTML('beforeend', '<p style="opacity:.7;margin:14px 4px">Obrint l’app de música…</p>');
+        // Quan arriba el mòdul, redibuixem només si el jugador encara és a la pestanya de música
+        musicPlayer.with(() => {
+          if (activeMobileTab === 'music' && mobileWebPanel.style.display === 'block') renderMobileWebPanel();
+        });
+      }
     } else {
       const own = getOwnEntries();
       mobileWebPanel.innerHTML = `
@@ -1563,7 +1592,7 @@ async function bootstrap(): Promise<void> {
   };
 
   toggleCustomBtn.addEventListener('click', () => {
-    characterSheet.toggle();
+    characterSheet.with((sheet) => sheet.toggle());
   });
 
   toggleNotebookBtn.addEventListener('click', () => {
@@ -1681,7 +1710,7 @@ async function bootstrap(): Promise<void> {
       labSettings.saturation = 1.15;
     }
 
-    photo.dataUrl = (await photoLab.processPhoto(photo, labSettings)).dataUrl;
+    photo.dataUrl = (await (await photoLab.load()).processPhoto(photo, labSettings)).dataUrl;
     photo.isEdited = false;
 
     await ownPhotosReady;
@@ -1810,7 +1839,7 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'Escape') hud.handleEscape();
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
     if (e.code === 'KeyU') toggleSoundPanel();
-    if (e.code === 'KeyJ') fieldGuide.toggle();
+    if (e.code === 'KeyJ') fieldGuide.with((g) => g.toggle());
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
@@ -1818,9 +1847,12 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  const cityZones = loader.getCityZones();
   let hudSyncAccum = 0;
   engine.onUpdate((deltaSec, elapsedSec) => {
     lowPolyWorld?.update(elapsedSec);
+    // Zones i LOD dels edificis: segons on mira la càmera (i el zoom del visor)
+    cityZones?.update(deltaSec, engine.camera);
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused || shop.isCatalogOpen());
     // Dins la botiga, la pluja, els fanals i el so ambient es calculen a la porta del carrer
@@ -1856,10 +1888,16 @@ async function bootstrap(): Promise<void> {
   syncUi();
   tutorial?.startIfNeeded();
   engine.start();
+  // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa
+  cityZones?.startBackground();
+
+  // Code-splitting: amb el jugador ja al carrer, baixem en segon pla els panells que viuen en
+  // fitxers JS a part (la botiga primer, perquè s'apareix just al davant de la seu).
+  prefetchWhenIdle([{ load: () => shop.loadModules() }, photoLab, characterSheet, fieldGuide]);
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, soundscape, soundPanel, musicPlayer, shop, tutorial, fieldGuide };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, shop, tutorial, fieldGuide };
   }
 }
 
