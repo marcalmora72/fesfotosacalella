@@ -28,6 +28,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import linemerge, unary_union
 
 import tree_species
+from street_furniture import LOT_NAMES
 
 # Colors nous (sRGB, rugositat, textura de façana, metall) — s'afegeixen a PALETTE
 PALETTE_EXTRA = {
@@ -220,6 +221,8 @@ class OsmLandscape:
         for _, tags, poly in self._way_polys(lambda t: t.get("amenity") == "parking"):
             if tags.get("parking") not in (None, "surface") or tags.get("building"):
                 continue
+            if tags.get("name", "").lower() in LOT_NAMES:
+                continue  # zona blava tancada del mercat: la dibuixa street_furniture.ParkingLot (asfalt en graella)
             drape("Asfalt", poly.difference(buildings_union).buffer(-0.2), 0.085)
             self.parking_union.append(poly)
             n_park += 1
@@ -389,6 +392,8 @@ class OsmLandscape:
             kind = tags.get("barrier")
             if kind not in ("wall", "fence", "retaining_wall") or len(pts) < 2:
                 continue
+            if tags.get("amenity") == "school":
+                continue  # mur perimetral d'escola: street_furniture.school_wall_lines el tira enrere de la calçada
             line = LineString(pts)
             cross = line.intersection(self.walk_lines)
             cut = gap

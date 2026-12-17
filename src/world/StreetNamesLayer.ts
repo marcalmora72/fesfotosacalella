@@ -40,7 +40,8 @@ const CANVAS_H = 128;
 export class StreetNamesLayer {
   readonly group = new THREE.Group();
   private labels: { mesh: THREE.Mesh; center: THREE.Vector2 }[] = [];
-  private enabled = false;
+  /** Visibles per defecte (l'usuari els vol sempre a la vista); la tecla N els amaga. */
+  private enabled = true;
   private suppressed = false;
   private refreshTimer = 0;
   private loaded = false;
@@ -72,6 +73,7 @@ export class StreetNamesLayer {
       }
     }
     this.loaded = true;
+    this.applyVisibility();
   }
 
   isEnabled(): boolean {

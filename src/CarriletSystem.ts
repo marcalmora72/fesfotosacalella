@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from './CalellaLoader';
+import { CARRILET_KERB_PLACEMENTS, type CarriletKerbPlacement } from './data/carriletStops.generated';
 
 export interface CarriletStop {
   id: string;
@@ -54,72 +55,21 @@ export const CARRILET_HOME_STOP_ID = 'parada_fabrica';
 const STORAGE_KEY = 'ffc_carrilet_parades_activades_v1';
 const EYE_HEIGHT_M = 1.68;
 
-const CALELLA_CARRILET_STOPS: CarriletStop[] = [
-  {
-    id: 'parada_fabrica',
-    name: 'Fàbrica Llobet-Guri (N-II)',
-    lat: 41.61761,
-    lon: 2.66137,
-    elevationM: 5,
-    description: 'Davant la seu de Foto-Film Calella i el Festimatge.',
-  },
-  {
-    id: 'parada_hospital',
-    name: 'Hospital de Calella (N-II)',
-    lat: 41.6151,
-    lon: 2.6566,
-    elevationM: 6,
-    description: 'Eix de la carretera N-II i rotonda d’accés oest.',
-  },
-  {
-    id: 'parada_parc_dalmau',
-    name: 'Parc Dalmau (Pati de l’Ós)',
-    lat: 41.6165,
-    lon: 2.658,
-    elevationM: 18,
-    description: 'Zona boscosa, pins centenaris i miradors interiors.',
-  },
-  {
-    id: 'parada_esglesia',
-    name: 'Plaça de l’Església (Nucli Antic)',
-    lat: 41.61375,
-    lon: 2.65833,
-    elevationM: 4,
-    description: 'Centre històric, sardanes, geganters i comerços.',
-  },
-  {
-    id: 'parada_estacio',
-    name: 'Estació R1 / Passeig Puigvert',
-    lat: 41.61319,
-    lon: 2.66256,
-    elevationM: 3,
-    description: 'Passeig marítim, La Fira, via R1 i Platja Gran.',
-  },
-  {
-    id: 'parada_garbi',
-    name: 'Platja de Garbí (Zona Hotelera)',
-    lat: 41.6102,
-    lon: 2.652,
-    elevationM: 3,
-    description: 'Passeig de les Roques, esports de platja i hotels.',
-  },
-  {
-    id: 'parada_far',
-    name: 'Far de Calella / Roca Grossa',
-    lat: 41.6075,
-    lon: 2.6462,
-    elevationM: 42,
-    description: 'Penya-segat del Far, cales i animals marins.',
-  },
-  {
-    id: 'parada_torretes',
-    name: 'Mirador de Les Torretes',
-    lat: 41.6089,
-    lon: 2.6425,
-    elevationM: 76,
-    description: 'Turó de Les Torretes i panoràmica completa de Calella.',
-  },
-];
+const KERB_BY_ID = new Map(CARRILET_KERB_PLACEMENTS.map((k) => [k.id, k]));
+
+/**
+ * Parades del Carrilet: les 14 del plànol oficial (Gestvia-Carrilet.pdf, ruta urbana), més la de la
+ * seu (Llobet-Guri) i la del Mercat Municipal. Totes surten de blender/carrilet_stops_src.json i són
+ * al voral d'un carrer per on passa el Carrilet (vegeu blender/build_carrilet_stops.py).
+ */
+const CALELLA_CARRILET_STOPS: CarriletStop[] = CARRILET_KERB_PLACEMENTS.map((k) => ({
+  id: k.id,
+  name: k.name,
+  lat: k.kerbLat,
+  lon: k.kerbLon,
+  elevationM: 0,
+  description: k.description,
+}));
 
 /**
  * Carrilet de Calella com a viatge ràpid:
@@ -134,6 +84,8 @@ export class CarriletSystem {
   private readonly stopsGroup = new THREE.Group();
   /** Posició de cada marquesina (a terra). */
   private readonly stopPositions = new Map<string, THREE.Vector3>();
+  /** Orientació de la marquesina (mira la calçada) de les parades amb voral generat. */
+  private readonly stopYaws = new Map<string, number>();
   /** Punt on baixa el jugador (alçada dels ulls) i orientació cap al carrer obert. */
   private readonly arrivalPoints = new Map<string, { pos: THREE.Vector3; yaw: number }>();
   private readonly activated = new Set<string>();
@@ -172,6 +124,7 @@ export class CarriletSystem {
     for (const [id, marker] of this.stopMarkers) {
       const p = this.stopPositions.get(id);
       if (p) marker.position.copy(p);
+      marker.rotation.y = this.stopYaws.get(id) ?? 0;
     }
   }
 
@@ -364,7 +317,10 @@ export class CarriletSystem {
       const ground = (x: number, z: number): number =>
         hasLevel ? this.loader.getGroundHeight(x, z) : this.groundSampler ? this.groundSampler(x, z) : local.y;
 
-      if (hasLevel) {
+      const kerb = KERB_BY_ID.get(stop.id);
+      if (kerb) {
+        this.placeOnKerb(stop.id, kerb, ground);
+      } else if (hasLevel) {
         let drop = this.loader.findStreetSpawn(new THREE.Vector3(local.x, 0, local.z), EYE_HEIGHT_M, 60, 3);
         if (this.loader.getClearance(drop.x, drop.z, 3) < 3) {
           // Carrers estrets: amplia la cerca abans de conformar-se amb un racó
@@ -397,6 +353,44 @@ export class CarriletSystem {
         });
       }
     }
+  }
+
+  /**
+   * Parada amb posició de voral generada (blender/build_carrilet_stops.py): la marquesina queda a la
+   * vorera mirant la calçada, alineada amb el carrer, i el jugador arriba al costat, mirant carrer avall.
+   * Si la màscara de col·lisions marca el punt com a ocupat (façana molt arran), s'acosta cap a la calçada.
+   */
+  private placeOnKerb(stopId: string, kerb: CarriletKerbPlacement, ground: (x: number, z: number) => number): void {
+    const local = this.loader.latLonToLocal(kerb.kerbLat, kerb.kerbLon, 0);
+    const toRoadX = -Math.sin(kerb.faceRoadYaw);
+    const toRoadZ = -Math.cos(kerb.faceRoadYaw);
+    let x = local.x;
+    let z = local.z;
+    // Primer s'acosta a la calçada; si continua ocupat (cotxe aparcat, façana arran), llisca pel voral
+    search: for (const along of [0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10]) {
+      for (let k = 0; k < 6; k++) {
+        const cx = local.x + kerb.roadDirX * along + toRoadX * 0.5 * k;
+        const cz = local.z + kerb.roadDirZ * along + toRoadZ * 0.5 * k;
+        if (!this.loader.isBlocked(cx, cz)) {
+          x = cx;
+          z = cz;
+          break search;
+        }
+      }
+    }
+    this.stopPositions.set(stopId, new THREE.Vector3(x, ground(x, z), z));
+    this.stopYaws.set(stopId, kerb.faceRoadYaw);
+    // Arribada: 3,5 m carrer avall per la vorera, fora de la marquesina
+    let ax = x + kerb.roadDirX * 3.5;
+    let az = z + kerb.roadDirZ * 3.5;
+    if (this.loader.isBlocked(ax, az)) {
+      ax = x - kerb.roadDirX * 3.5;
+      az = z - kerb.roadDirZ * 3.5;
+    }
+    this.arrivalPoints.set(stopId, {
+      pos: new THREE.Vector3(ax, ground(ax, az) + EYE_HEIGHT_M, az),
+      yaw: Math.atan2(-kerb.roadDirX, -kerb.roadDirZ),
+    });
   }
 
   /**
@@ -466,6 +460,7 @@ export class CarriletSystem {
       const stopGroup = new THREE.Group();
       stopGroup.name = `Carrilet_${stop.id}`;
       stopGroup.position.copy(pos);
+      stopGroup.rotation.y = this.stopYaws.get(stop.id) ?? 0;
 
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.2, 8), poleMat);
       pole.position.y = 1.6;
