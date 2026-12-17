@@ -7,8 +7,8 @@ import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
-import { CameraSystem } from './CameraSystem';
-import { CameraHud } from './ui/hud/CameraHud';
+import { CAMERA_CAPS, CameraSystem } from './CameraSystem';
+import { CameraHud, formatFocus } from './ui/hud/CameraHud';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
@@ -334,6 +334,7 @@ async function bootstrap(): Promise<void> {
       },
       onSelectLens: (lens) => selectLensFromViewfinder(lens),
       onExposure: (partial) => cameraSystem.updateExposure(partial),
+      onToggleFocusMode: () => toggleFocusMode(),
       onShutter: () => triggerCapture(),
       onOpenOptions: () => viewfinder.toggleSettings(),
       onDeliver: () => deliverPhotos(),
@@ -1743,7 +1744,21 @@ async function bootstrap(): Promise<void> {
     if (notebookPanel.style.display === 'block') renderNotebookPanel();
     if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
     syncUi();
+    // Confirmació visible: miniatura de la foto i quantes en queden per entregar.
+    if (cameraSystem.isViewfinderActive()) {
+      const pending = office.getStatus(player.position, playerProfile).pendingCount;
+      viewfinder.showCaptureThumb(photo.dataUrl, `✓ Desada · ${pending} per entregar${touchMode ? '' : ' (H)'}`);
+    }
   });
+
+  const toggleFocusMode = () => {
+    if (!CAMERA_CAPS[cameraSystem.getState().activeCamera].manualFocus) {
+      hud.toast('Aquesta càmera enfoca sola (AF)');
+      return;
+    }
+    const mode = cameraSystem.toggleFocusMode();
+    hud.toast(mode === 'AF' ? 'AF: enfoca el centre del visor' : 'MF: enfocament manual (◀ ▶ o − / +)');
+  };
 
   const triggerCapture = () => {
     const personCategory = npcCrowd.detectPersonCategoryInView(engine.camera);
@@ -1754,7 +1769,9 @@ async function bootstrap(): Promise<void> {
       personCategory,
       undefined,
       () => {
+        // Resposta immediata: cortina d'obturador i so (si l'àudio és actiu).
         viewfinder.flash();
+        soundscape.playShutter(cameraSystem.getState().exposure.shutterSpeedSec);
         syncUi();
       },
       livingSubjects,
@@ -1829,6 +1846,7 @@ async function bootstrap(): Promise<void> {
       viewfinder.toggleSettings();
     }
     // Dials de la càmera: R tria el dial, − / + l'ajusten (com la roda d'una rèflex).
+    if (cameraSystem.isViewfinderActive() && e.code === 'KeyZ') toggleFocusMode();
     if (cameraSystem.isViewfinderActive() && e.code === 'KeyR') {
       hud.toast(`Dial: ${cameraHud.dialLabel(cameraHud.cycleDial())}`);
     }
@@ -1874,6 +1892,12 @@ async function bootstrap(): Promise<void> {
     npcCrowd.update(deltaSec, paused);
     carrilet.update(player.position);
     const viewfinderOn = cameraSystem.isViewfinderActive();
+    // Autofocus i telèmetre del visor (raig al centre, 8 cops per segon).
+    const focus = cameraSystem.updateAutofocus(deltaSec);
+    if (focus) {
+      viewfinder.setFocusReadout(focus, formatFocus);
+      cameraHud.setFocusReadout(focus);
+    }
     streetNames.setSuppressed(viewfinderOn);
     streetNames.update(deltaSec, player.position);
     hud.update(deltaSec);

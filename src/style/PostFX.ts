@@ -84,6 +84,7 @@ export class PostFX {
   /** Profunditat de camp del visor (enfocament i obertura de la càmera rèflex). */
   private readonly bokehPass: BokehPass;
   private bloomAllowed = true;
+  private dofMaxBlur = 0.02;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -102,6 +103,15 @@ export class PostFX {
     // Desactivat per defecte: renderitza la profunditat un altre cop i només cal al visor.
     this.bokehPass = new BokehPass(scene, camera, { focus: 12, aperture: 0, maxblur: 0.012 });
     this.bokehPass.enabled = false;
+    // El BokehShader original desenfoca en proporció lineal a |d − focus| (el fons llunyà
+    // sempre acaba al màxim). Una lent real té un cercle de confusió ∝ |d − s| / d: el fons
+    // tendeix a un desenfocament finit i el primer pla es desfà de pressa.
+    const mat = this.bokehPass.materialBokeh;
+    mat.fragmentShader = mat.fragmentShader.replace(
+      'float factor = ( focus + viewZ );',
+      'float dist = max( -viewZ, 0.05 ); float factor = ( dist - focus ) / dist;'
+    );
+    mat.needsUpdate = true;
     this.composer.addPass(this.bokehPass);
 
     this.bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.5, 0.55, 0.9);
@@ -137,16 +147,32 @@ export class PostFX {
     u.vignette.value = s.vignette;
   }
 
+  /** Equips modestos: límit més baix del radi de desenfocament (menys mostres disperses). */
+  setLowPower(low: boolean): void {
+    this.dofMaxBlur = low ? 0.012 : 0.02;
+  }
+
   /**
-   * Profunditat de camp: `focusM` és la distància enfocada (m) i `strength` un factor
-   * relatiu (≈1 a 50 mm f/2.8). El desenfocament creix amb la distància al pla de focus.
+   * Profunditat de camp: `focusM` és la distància enfocada (m) i `cocFraction` el diàmetre
+   * del cercle de confusió d'un punt a l'infinit, en fracció de l'alçada de la pantalla.
+   * El shader el multiplica per |d − s| / d. Si no hi ha cap desenfocament visible,
+   * el pas s'apaga (estalvia el segon render de profunditat).
    */
-  setDepthOfField(enabled: boolean, focusM: number, strength: number): void {
-    this.bokehPass.enabled = enabled && strength > 0.001;
+  setDepthOfField(enabled: boolean, focusM: number, cocFraction: number): void {
     const u = this.bokehPass.uniforms as Record<string, THREE.IUniform>;
+    const aspect = (u.aspect?.value as number) || 1;
+    // El nucli del shader arriba a 0,4·dofblur (en UV d'amplada) i el radi és la meitat del diàmetre.
+    const aperture = cocFraction / (0.8 * aspect);
+    // Pitjor cas visible: el fons (factor 1) o un primer pla a ~1 m (factor (1 − s)/1).
+    const worst = aperture * Math.max(1, focusM - 1);
+    this.bokehPass.enabled = enabled && worst > 0.0006;
     u.focus.value = focusM;
-    u.aperture.value = 0.0005 * strength;
-    u.maxblur.value = Math.min(0.016, 0.003 + 0.004 * strength);
+    u.aperture.value = aperture;
+    u.maxblur.value = this.dofMaxBlur;
+  }
+
+  isDepthOfFieldActive(): boolean {
+    return this.bokehPass.enabled;
   }
 
   render(deltaSec: number, elapsedSec: number): void {

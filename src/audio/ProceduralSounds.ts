@@ -163,6 +163,24 @@ export function playClink(ctx: BaseAudioContext, out: AudioNode, when = ctx.curr
   });
 }
 
+/**
+ * Obturador: dos cops secs (cortina que obre i que tanca). `gapSec` és el temps entre
+ * tots dos, que creix amb la velocitat d'obturació (una llarga exposició se sent).
+ */
+export function playShutter(ctx: BaseAudioContext, out: AudioNode, when = ctx.currentTime, gapSec = 0.06): void {
+  const click = (t: number, level: number, freq: number) => {
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx, 'white');
+    const bp = makeFilter(ctx, 'bandpass', freq, 1.4);
+    const env = envelope(ctx, t, level, 0.001, 0.035);
+    chain(src, bp, env, out);
+    src.start(t, Math.random() * 2);
+    src.stop(t + 0.08);
+  };
+  click(when, 0.55, 3200);
+  click(when + gapSec, 0.4, 2300);
+}
+
 /** Passa sobre llamborda: cop curt de soroll greu. */
 export function playFootstep(ctx: BaseAudioContext, out: AudioNode, when = ctx.currentTime, level = 0.3): void {
   const src = ctx.createBufferSource();
