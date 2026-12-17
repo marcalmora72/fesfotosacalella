@@ -1,0 +1,288 @@
+[
+  {
+    "id": "parada_fabrica",
+    "street": [
+      "Avinguda del Parc"
+    ],
+    "anchor": [
+      41.617122,
+      2.6612334
+    ],
+    "sideRef": [
+      41.61761,
+      2.66137
+    ],
+    "font": "Avinguda del Parc (el carrer que puja a la botiga de la Llobet-Guri), 11 m des de la cantonada amb Sant Jaume (OSM, node 8870393648), voral de la fàbrica. Petició de l'usuari 2026-12-17.",
+    "name": "Fàbrica Llobet-Guri (Av. del Parc)",
+    "description": "Davant la seu de Foto-Film Calella i el Festimatge."
+  },
+  {
+    "id": "parada_mercat",
+    "street": [
+      "Carrer de Sant Jaume",
+      "Carrer Sant Jaume"
+    ],
+    "anchor": [
+      41.6160063,
+      2.6597433
+    ],
+    "sideRef": [
+      41.6161,
+      2.66021
+    ],
+    "font": "Sant Jaume, 14 m després de la cruïlla amb Sant Josep (OSM), voral del Mercat Municipal. Petició de l'usuari 2026-12-17.",
+    "name": "Mercat Municipal (Sant Jaume)",
+    "description": "Mercat Municipal i Plaça del Rei, a tocar del carrer de Sant Josep."
+  },
+  {
+    "id": "parada_estacio_jovara",
+    "name": "Estació R1 (C. de Jovara)",
+    "description": "Estació de Rodalies R1 i Passeig Manuel Puigvert.",
+    "anchor": [
+      41.6148531,
+      2.6648579
+    ],
+    "sideRef": [
+      41.615005,
+      2.66477
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=1735, y=1278 a 200 ppp), georeferenciat amb OSM.",
+    "street": [
+      "Carrer de Jovara"
+    ]
+  },
+  {
+    "id": "parada_estacio_clave",
+    "name": "Estació R1 (C. d’Anselm Clavé)",
+    "description": "Estació de Rodalies R1, Platja Gran i La Fira.",
+    "anchor": [
+      41.6144549,
+      2.6651473
+    ],
+    "sideRef": [
+      41.614533,
+      2.664951
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=1727, y=1334 a 200 ppp), georeferenciat amb OSM.",
+    "street": [
+      "Carrer d'Anselm Clavé"
+    ]
+  },
+  {
+    "id": "parada_rierany",
+    "name": "Rierany dels Frares",
+    "description": "Cap de línia a tocar de Pineda de Mar.",
+    "anchor": [
+      41.617914,
+      2.6695067
+    ],
+    "sideRef": [
+      41.617788,
+      2.669271
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=2220, y=1144 a 200 ppp), georeferenciat amb OSM.",
+    "street": [
+      "Avinguda Rierany dels Frares",
+      "Avinguda del Rierany dels Frares"
+    ]
+  },
+  {
+    "id": "parada_riera_capaspre",
+    "name": "Riera de Capaspre",
+    "description": "Parada principal del plànol: Riera de Capaspre.",
+    "anchor": [
+      41.6118355,
+      2.6548214
+    ],
+    "sideRef": [
+      41.611728,
+      2.654514
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=776, y=1261 a 200 ppp), georeferenciat amb OSM.",
+    "street": [
+      "Avinguda de la Riera de Capaspre"
+    ]
+  },
+  {
+    "id": "parada_roques_capaspre",
+    "name": "Passeig de les Roques (Capaspre)",
+    "description": "Front marítim a la desembocadura de la Riera de Capaspre.",
+    "anchor": [
+      41.6111778,
+      2.6538526
+    ],
+    "sideRef": [
+      41.61134,
+      2.653932
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=712, y=1282 a 200 ppp), georeferenciat amb OSM.",
+    "street": [
+      "Passeig de les Roques"
+    ]
+  },
+  {
+    "id": "parada_roques_garbi",
+    "name": "Passeig de les Roques (Garbí)",
+    "description": "Platja de Garbí i Passeig de les Roques.",
+    "anchor": [
+      41.6105717,
+      2.6517577
+    ],
+    "sideRef": [
+      41.610463,
+      2.651925
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=513, y=1303 a 200 ppp), georeferenciat amb OSM.",
+    "street": [
+      "Passeig de les Roques"
+    ]
+  },
+  {
+    "id": "parada_roques_oest",
+    "name": "Passeig de les Roques (Oest)",
+    "description": "Platja de les Roques, camí del Far.",
+    "anchor": [
+      41.6097438,
+      2.6483183
+    ],
+    "sideRef": [
+      41.609812,
+      2.648528
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=216, y=1252 a 200 ppp), georeferenciat amb OSM.",
+    "street": [
+      "Passeig de les Roques"
+    ]
+  },
+  {
+    "id": "parada_sant_jaume_oest",
+    "name": "Carrer de Sant Jaume (Oest)",
+    "description": "Zona hotelera, entrada oest per la N-II.",
+    "anchor": [
+      41.6127561,
+      2.6516845
+    ],
+    "sideRef": [
+      41.612909,
+      2.651591
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=602, y=1035 a 200 ppp), georeferenciat amb OSM.",
+    "street": [
+      "Carrer de Sant Jaume"
+    ]
+  },
+  {
+    "id": "parada_hotelera_1",
+    "name": "Zona Hotelera (rotonda oest)",
+    "description": "Rotonda de l’extrem oest de la ruta.",
+    "anchor": [
+      41.6109468,
+      2.6468208
+    ],
+    "sideRef": [
+      41.611013,
+      2.647018
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=154, y=1073 a 200 ppp), georeferenciat amb OSM. Carrer absent de l'OSM del nivell: posició directa del plànol.",
+    "fixed": true,
+    "dirTo": [
+      41.6110571,
+      2.6467971
+    ]
+  },
+  {
+    "id": "parada_hotelera_2",
+    "name": "Zona Hotelera 2",
+    "description": "Hotels del Garbí.",
+    "anchor": [
+      41.611248,
+      2.6503083
+    ],
+    "sideRef": [
+      41.611409,
+      2.650215
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=423, y=1144 a 200 ppp), georeferenciat amb OSM. Carrer absent de l'OSM del nivell: posició directa del plànol.",
+    "fixed": true,
+    "dirTo": [
+      41.6113428,
+      2.649997
+    ]
+  },
+  {
+    "id": "parada_hotelera_3",
+    "name": "Zona Hotelera 3",
+    "description": "Hotels del Garbí.",
+    "anchor": [
+      41.6118832,
+      2.6511249
+    ],
+    "sideRef": [
+      41.612037,
+      2.651212
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=531, y=1113 a 200 ppp), georeferenciat amb OSM. Carrer absent de l'OSM del nivell: posició directa del plànol.",
+    "fixed": true,
+    "dirTo": [
+      41.6120928,
+      2.6509919
+    ]
+  },
+  {
+    "id": "parada_hotelera_4",
+    "name": "Zona Hotelera 4",
+    "description": "Part alta de la zona hotelera.",
+    "anchor": [
+      41.6146418,
+      2.6513446
+    ],
+    "sideRef": [
+      41.614598,
+      2.65112
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=644, y=841 a 200 ppp), georeferenciat amb OSM. Carrer absent de l'OSM del nivell: posició directa del plànol.",
+    "fixed": true,
+    "dirTo": [
+      41.6144256,
+      2.6511727
+    ]
+  },
+  {
+    "id": "parada_hotelera_5",
+    "name": "Zona Hotelera 5",
+    "description": "Part alta de la zona hotelera.",
+    "anchor": [
+      41.6142836,
+      2.652578
+    ],
+    "sideRef": [
+      41.614444,
+      2.652479
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=744, y=905 a 200 ppp), georeferenciat amb OSM. Carrer absent de l'OSM del nivell: posició directa del plànol.",
+    "fixed": true,
+    "dirTo": [
+      41.6143839,
+      2.652264
+    ]
+  },
+  {
+    "id": "parada_hotelera_6",
+    "name": "Zona Hotelera 6",
+    "description": "Part alta de la zona hotelera.",
+    "anchor": [
+      41.6151471,
+      2.6524555
+    ],
+    "sideRef": [
+      41.615323,
+      2.652467
+    ],
+    "font": "Plànol Gestvia-Carrilet.pdf (parada a x=784, y=812 a 200 ppp), georeferenciat amb OSM. Carrer absent de l'OSM del nivell: posició directa del plànol.",
+    "fixed": true,
+    "dirTo": [
+      41.6153398,
+      2.6522343
+    ]
+  }
+]
