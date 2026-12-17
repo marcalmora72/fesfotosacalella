@@ -135,6 +135,8 @@ El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerCont
 
 Edificis, carrers, via, arbres, col·lisió (`calella_terrain.bin`) i el Far s'assenten automàticament sobre aquest relleu. Dependències extra del generador: `pip install scipy pyproj rasterio`. Sense la carpeta `relleu/` el generador torna al terreny procedural.
 
+**Carrers, fanals i zona blava** (`blender/street_furniture.py`, cridat des de `build_calella_level.py`): asfalt gris `#6A6C70`, voreres `#C2BDB3` i una vorada clara a la vora de cada calçada. Els fanals es col·loquen al generador, on es coneix l'amplada real de cada via: els de peu van a la vorera a 0,7 m de l'asfalt i mai dins de cap calçada; si no hi ha vorera, es pengen de la façana. Es desen a `public/data/street_lamps.json` (`spots`) i `src/world/StreetLamps.ts` els dibuixa tal qual. La **zona blava** és simulada (OSM no té l'aparcament al carrer de Calella): places en cordó de 2,2 × 5 m a la vora dels carrers urbans, fora de cruïlles, amb línies blaves, parquímetres i cotxes aparcats (que bloquegen el pas).
+
 L'script antic `blender/build_city_glb.py` es manté per a qui vulgui importar capes manualment amb Blosm/BlenderGIS.
 
 ---

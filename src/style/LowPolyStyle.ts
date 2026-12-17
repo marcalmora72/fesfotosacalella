@@ -107,7 +107,7 @@ export function setWetness(wetness: number): void {
 
 // ---------- Materials de calella_base.glb ----------
 
-const WET_CITY_MATERIALS = /Asfalt|Paviment|Terra_Urbana|Balast/;
+const WET_CITY_MATERIALS = /Asfalt|Paviment|Terra_Urbana|Balast|Vorada/;
 const LIGHT_CITY_MATERIALS = /Llum_Calida/;
 
 /**
