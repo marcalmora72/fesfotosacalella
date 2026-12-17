@@ -25,6 +25,7 @@ SINK = 0.4    # m que s'enfonsa la base per no deixar buits als pendents
 # marge (m) de la planta que amaga edificis genèrics; el mercat en necessita més perquè el bloc del
 # cadastre davant del frontó de llevant no coincideix amb la planta d'OSM
 HIDE_BUFFER = {"Mercat": 4.0}
+NO_FOOTPRINT = {"Heroi_FabricaEntrada"}
 
 def main():
     ap = argparse.ArgumentParser()
@@ -71,6 +72,8 @@ def main():
             if mat is not None: mat.name = f"Calella_Hero_{name}"
             out.add_geometry(m, node_name=f"Hero_{name}", geom_name=f"Hero_{name}")
         hull = MultiPoint(allv[:, [0, 2]].tolist()).convex_hull.buffer(HIDE_BUFFER.get(grp, 1.0), join_style=2).simplify(0.3)
+        if grp in NO_FOOTPRINT:   # annexos petits (porxo, escales): no amaguen res ni bloquegen
+            print(f"{grp:16s} {len(meshes):2d} peces (sense planta)"); continue
         # planta sòlida (per a les col·lisions): unió de les projeccions dels triangles no verticals
         tris = [Polygon(t) for _, m in meshes for t in m.triangles[:, :, [0, 2]] if Polygon(t).area > 0.01]
         solid = unary_union([t.buffer(0.05) for t in tris]).buffer(0.3, join_style=2).buffer(-0.25, join_style=2)
