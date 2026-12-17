@@ -1219,15 +1219,34 @@ PRIMS.update(drape_polygon=drape_polygon, ribbon=ribbon, box=box, cylinder=cylin
 # Abans hi havia una filera procedural de plàtans al costat de terra de la via: a OSM els plàtans
 # són al passeig, entre la via i la sorra (4 fileres).
 TREES = LANDSCAPE.osm_trees(PASSEIG_STRIP.buffer(3))  # (x, y, kind, scale)
-for _lat, _lon, _kind, _sc, _name in tree_species.SINGULARS:  # arbres singulars del catàleg AIL
-    _x, _y = ll2xy(_lat, _lon)
-    TREES.append((_x, _y, _kind, _sc))
-# Plaça de l'Església: a OSM no hi ha arbres però la plaça real en té (indicació de l'usuari)
-_sq = [p for t, p in way_polys(lambda t: t.get("place") == "square" and "Esgl" in t.get("name", ""))]
-if _sq:
-    _blocked_sq = unary_union([b[0].buffer(2.5) for b in buildings if b[0].distance(_sq[0]) < 30]
-                              + [h.buffer(5.0) for h in HERO_FOOTPRINTS if h.distance(_sq[0]) < 30])
-    TREES += LANDSCAPE.square_trees(_sq[0], _blocked_sq, tree_species.PLACA_ESGLESIA_SPECIES)
+# Arbres singulars del Catàleg d'Arbres d'Interès Local de Calella (2018), a l'alçada real.
+# Inclou les 3 oliveres de la plaça de l'Església (AIL09): a OSM la plaça no té arbres.
+_singular_block = unary_union([b[0].buffer(1.5) for b in buildings] + [h.buffer(2.0) for h in HERO_FOOTPRINTS] + [CORRIDOR])
+_n_sing = 0
+for _code, _name, _kind, _lat, _lon, _h, _count in tree_species.SINGULARS:
+    _x0, _y0 = ll2xy(_lat, _lon)
+    if not (T_MINX < _x0 < T_MAXX and T_MINY < _y0 < T_MAXY) or not LAND.buffer(-2).contains(Point(_x0, _y0)):
+        print(f"   {_code} {_name}: fora del nivell o al mar, descartat")
+        continue
+    _sc = tree_species.singular_scale(_kind, _h)
+    _spacing = max(4.0, 2.2 * _sc + 2.0)
+    _placed = []
+    for _k in range(_count):
+        _ang = 2 * math.pi * _k / max(_count, 1) + 0.4
+        _r = 0.0 if _count == 1 else _spacing * 0.6
+        _cand = Point(_x0 + math.cos(_ang) * _r, _y0 + math.sin(_ang) * _r)
+        # si cau dins d'un edifici (jardí mal georeferenciat), es busca el punt lliure més proper
+        if _singular_block.contains(_cand):
+            for _rr in np.arange(1.0, 14.0, 1.0):
+                _ok = [Point(_cand.x + math.cos(t) * _rr, _cand.y + math.sin(t) * _rr) for t in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
+                _ok = [q for q in _ok if not _singular_block.contains(q) and all(q.distance(o) > _spacing * 0.7 for o in _placed)]
+                if _ok:
+                    _cand = min(_ok, key=lambda q: q.distance(Point(_x0, _y0)))
+                    break
+        _placed.append(_cand)
+        TREES.append((_cand.x, _cand.y, _kind, _sc * rng.uniform(0.92, 1.0)))
+        _n_sing += 1
+print(f"   arbres singulars del catàleg AIL: {_n_sing}")
 for d in np.arange(10, bal.length, 22.0):
     p = bal.interpolate(d)
     q = pas_off.interpolate(pas_off.project(p))
@@ -1297,7 +1316,7 @@ print(f"   fanals: {len(FURN.lamps)} ({sum(1 for l in FURN.lamps if l['k'] == 'w
     [[round(b["x"], 1), round(-b["y"], 1), round(b["ang"], 2), b["car"]] for b in FURN.bays]), encoding="utf-8")  # depuració (x, z Three)
 
 # Pins i arbres als parcs, boscos i turons
-OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + PARKED_SOLIDS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70), LANDSCAPE.no_tree_zone(), PASSEIG_STRIP])
+OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + PARKED_SOLIDS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70), LANDSCAPE.no_tree_zone(), PASSEIG_STRIP] + [Point(t[0], t[1]).buffer(4.0) for t in TREES])
 
 
 def scatter(poly, n, kind):
