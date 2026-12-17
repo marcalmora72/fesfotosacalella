@@ -140,6 +140,12 @@ export class ShopController {
     return this.inside;
   }
 
+  /** Surt de la botiga al carrer (p. ex. abans de «Tornar a començar»). No fa res si ja ets fora. */
+  async leaveIfInside(): Promise<void> {
+    if (!this.inside || this.busy) return;
+    await this.exit();
+  }
+
   isCatalogOpen(): boolean {
     return this.catalog?.isOpen() ?? false;
   }

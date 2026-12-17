@@ -247,6 +247,9 @@ export interface GroupCaptureContext {
   groupCompanionAliases: string[];
 }
 
+/** Distància màxima (m) perquè un lloc compti com a motiu sense apuntar-lo exactament. */
+const SUBJECT_MAX_DIST_M = 120;
+
 export class CameraSystem {
   private readonly engine: Engine;
   private readonly player: PlayerController;
@@ -863,31 +866,71 @@ export class CameraSystem {
     if (!poiGroup) return null;
     this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.engine.camera);
     const hits = this.raycaster.intersectObjects(poiGroup.children, false);
-    const hitId = hits[0]?.object.userData?.locationId as string | undefined;
-    return hitId ? this.locations.find((l) => l.id === hitId) ?? null : null;
+    const hit = hits[0]?.object;
+    const hitId = hit?.userData?.locationId as string | undefined;
+    if (!hit || !hitId || !this.isPoiVisible(hit.position)) return null;
+    return this.locations.find((l) => l.id === hitId) ?? null;
   }
 
+  /**
+   * El lloc més proper (≤120 m) que de debò surt a la foto: dins del quadre horitzontal
+   * i sense cap altre edifici al mig. Si no n'hi ha cap, la foto és dels «Carrers de Calella».
+   */
   private findTargetedOrNearestLocation(): CalellaLocation | null {
     const aimed = this.findAimedLocation();
     if (aimed) return aimed;
     const poiGroup = this.engine.scene.getObjectByName('Calella_POI_Markers');
 
-    let closest: CalellaLocation | null = null;
-    let bestDistSq = 120 * 120;
     const p = this.player.position;
-
+    const candidates: { loc: CalellaLocation; poi: THREE.Object3D; distSq: number }[] = [];
     for (const loc of this.locations) {
       const poi = poiGroup?.children.find((c) => c.userData?.locationId === loc.id);
       if (!poi) continue;
       const dx = poi.position.x - p.x;
       const dz = poi.position.z - p.z;
       const distSq = dx * dx + dz * dz;
-      if (distSq < bestDistSq) {
-        bestDistSq = distSq;
-        closest = loc;
-      }
+      if (distSq < SUBJECT_MAX_DIST_M * SUBJECT_MAX_DIST_M) candidates.push({ loc, poi, distSq });
     }
-    return closest;
+    candidates.sort((a, b) => a.distSq - b.distSq);
+    for (const c of candidates) {
+      if (this.isPoiVisible(c.poi.position)) return c.loc;
+    }
+    return null;
+  }
+
+  /**
+   * Cert si el punt del lloc és dins del camp de visió horitzontal de la càmera i la línia
+   * de visió (en planta, sobre la màscara de col·lisions) no topa amb cap altre edifici abans
+   * d'arribar al del mateix lloc. Sense nivell carregat, només comprova el quadre.
+   */
+  private isPoiVisible(poiPos: THREE.Vector3): boolean {
+    const cam = this.engine.camera;
+    // Dins del quadre en horitzontal i davant de la càmera (l'alçada no compta: el marcador
+    // flota uns metres sobre el terreny)
+    const ndc = new THREE.Vector3(poiPos.x, cam.position.y, poiPos.z).project(cam);
+    if (ndc.z > 1 || Math.abs(ndc.x) > 1.05) return false;
+    const toPoi = new THREE.Vector3(poiPos.x - cam.position.x, 0, poiPos.z - cam.position.z);
+    const forward = new THREE.Vector3();
+    cam.getWorldDirection(forward);
+    forward.y = 0;
+    if (forward.lengthSq() > 1e-6 && toPoi.dot(forward) <= 0) return false;
+
+    const loader = this.loader;
+    if (!loader?.getLevelData()) return true;
+    const dist = toPoi.length();
+    if (dist < 1) return true;
+    // Recorre la línia de visió: un cop entra en zona bloquejada, ha de continuar bloquejada
+    // fins al punt del lloc (és el mateix edifici). Si torna a sortir a zona lliure, l'edifici
+    // que hem tocat primer era un altre i tapa el motiu.
+    const stepX = toPoi.x / dist;
+    const stepZ = toPoi.z / dist;
+    let enteredBlock = false;
+    for (let d = 0.5; d < dist; d += 0.5) {
+      const blocked = loader.isBlocked(cam.position.x + stepX * d, cam.position.z + stepZ * d);
+      if (blocked) enteredBlock = true;
+      else if (enteredBlock) return false;
+    }
+    return true;
   }
 
   private emitState(): void {

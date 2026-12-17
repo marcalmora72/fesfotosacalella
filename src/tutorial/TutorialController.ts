@@ -23,6 +23,8 @@ export interface TutorialHost {
   openMobilityPicker(): void;
   isMapOpen(): boolean;
   openMap(): void;
+  /** Cert si hi ha un panell lateral obert (Oficina…) que ocuparia el lloc de la nota. */
+  isSidePanelOpen?(): boolean;
   isViewfinderActive(): boolean;
   getPendingCount(): number;
   getDeliveredCount(): number;
@@ -137,7 +139,10 @@ export class TutorialController {
   /** Cridar a cada fotograma (és barat: només compara estat). */
   update(): void {
     if (!this.step) return;
-    this.card.classList.toggle('is-hidden', this.host.isViewfinderActive() || this.host.isMapOpen());
+    this.card.classList.toggle(
+      'is-hidden',
+      this.host.isViewfinderActive() || this.host.isMapOpen() || (this.host.isSidePanelOpen?.() ?? false)
+    );
     switch (this.step) {
       case 'mobilitat': {
         if (this.host.isMobilityPickerOpen()) this.pickerSeenOpen = true;
