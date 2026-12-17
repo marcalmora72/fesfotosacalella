@@ -105,7 +105,7 @@ export class LowPolyWorld {
   // ---------------------------------------------------------------------------
 
   private buildGround(): void {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.65 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0x78797c, roughness: 0.7 });
     registerWetSurface(mat);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(3600, 3000), mat);
     ground.name = 'Calella_Ground';
