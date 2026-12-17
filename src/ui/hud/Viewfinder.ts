@@ -12,9 +12,13 @@
  *
  * Només es mostra amb la càmera muntada: en exploració (V) no hi ha cap HUD de càmera.
  * La captura es retalla al quadre (CameraSystem.setViewfinderRect).
+ *
+ * Dins el quadre només hi ha el mínim: la retícula (que es torna verda quan el centre
+ * és nítid) amb la distància mesurada a sota, i, en disparar, la cortina de l'obturador
+ * i una miniatura breu de la foto desada.
  */
 import type { CompositionGuide } from '../../types';
-import type { CameraStateSnapshot, ViewfinderRect } from '../../CameraSystem';
+import type { CameraStateSnapshot, FocusReadout, ViewfinderRect } from '../../CameraSystem';
 
 export type VfMask = 'negre' | 'fosc';
 export type VfSize = 'gran' | 'complet';
@@ -105,6 +109,10 @@ export class Viewfinder {
   private readonly frame: HTMLDivElement;
   private readonly guideSvg: SVGSVGElement;
   private readonly reticle: HTMLDivElement;
+  private readonly dist: HTMLSpanElement;
+  private readonly curtain: HTMLDivElement;
+  private readonly shot: HTMLDivElement;
+  private shotTimer = 0;
   private readonly legend: HTMLDivElement;
   private readonly options: HTMLElement;
   private readonly optionsBody: HTMLDivElement;
@@ -124,7 +132,9 @@ export class Viewfinder {
     this.root.innerHTML = `
       <div class="vf-frame">
         <svg class="vf-guides" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
-        <div class="vf-reticle"><i></i><i></i><i></i><i></i><b></b></div>
+        <div class="vf-reticle"><i></i><i></i><i></i><i></i><b></b><span class="vf-dist"></span></div>
+        <div class="vf-curtain" aria-hidden="true"></div>
+        <div class="vf-shot" aria-live="polite"><img alt="" /><span></span></div>
       </div>
       <div class="vf-legend"></div>
       <aside class="vf-options" aria-label="Opcions del visor">
@@ -138,6 +148,9 @@ export class Viewfinder {
     this.frame = q<HTMLDivElement>('.vf-frame');
     this.guideSvg = q<SVGSVGElement>('.vf-guides');
     this.reticle = q<HTMLDivElement>('.vf-reticle');
+    this.dist = q<HTMLSpanElement>('.vf-dist');
+    this.curtain = q<HTMLDivElement>('.vf-curtain');
+    this.shot = q<HTMLDivElement>('.vf-shot');
     this.legend = q<HTMLDivElement>('.vf-legend');
     this.options = q<HTMLElement>('.vf-options');
     this.optionsBody = q<HTMLDivElement>('.vf-opt-body');
@@ -208,11 +221,34 @@ export class Viewfinder {
     return GUIDE_LABELS[guide];
   }
 
-  /** Petit flaix del marc en disparar. */
+  /** Cortina de l'obturador: un enfosquiment breu del quadre en disparar. */
   flash(): void {
-    this.frame.classList.remove('is-flash');
-    void this.frame.offsetWidth;
-    this.frame.classList.add('is-flash');
+    this.curtain.classList.remove('is-on');
+    void this.curtain.offsetWidth;
+    this.curtain.classList.add('is-on');
+  }
+
+  /** Miniatura de la foto acabada de desar, a la cantonada del quadre (2,6 s). */
+  showCaptureThumb(dataUrl: string, label: string): void {
+    const img = this.shot.querySelector('img') as HTMLImageElement;
+    img.src = dataUrl;
+    (this.shot.querySelector('span') as HTMLSpanElement).textContent = label;
+    this.shot.classList.remove('is-on');
+    void this.shot.offsetWidth;
+    this.shot.classList.add('is-on');
+    window.clearTimeout(this.shotTimer);
+    this.shotTimer = window.setTimeout(() => this.shot.classList.remove('is-on'), 2600);
+  }
+
+  /**
+   * Telèmetre a la retícula: distància real al centre del visor i confirmació
+   * d'enfocament (verd = nítid). En MF mostra també on és l'anell.
+   */
+  setFocusReadout(r: FocusReadout, format: (m: number | null) => string): void {
+    const measured = format(r.measuredFocusM);
+    const text = r.focusMode === 'MF' ? `${measured} · MF ${format(r.focusDistanceM)}` : measured;
+    if (this.dist.textContent !== text) this.dist.textContent = text;
+    this.reticle.classList.toggle('is-sharp', r.subjectInFocus);
   }
 
   update(state: CameraStateSnapshot): void {
@@ -301,6 +337,7 @@ export class Viewfinder {
       ['Roda · 1-4', 'Objectiu'],
       ['R', 'Canviar dial'],
       ['− / +', 'Ajustar dial'],
+      ['Z', 'AF / MF'],
       ['G', 'Guia'],
       ['C', 'Ajupir-se'],
       ['Tab', 'Opcions'],

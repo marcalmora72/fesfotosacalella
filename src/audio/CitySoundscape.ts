@@ -12,6 +12,7 @@ import {
   playFootstep,
   playGull,
   playRailClack,
+  playShutter,
   playThunder,
   playTrainHorn,
   startNoise,
@@ -218,6 +219,12 @@ export class CitySoundscape {
 
   isMusicPlaying(): boolean {
     return this.musicPlaying;
+  }
+
+  /** So de l'obturador en disparar (només si l'àudio està activat). */
+  playShutter(shutterSec: number): void {
+    if (!this.settings?.enabled || this.ctx.state !== 'running') return;
+    playShutter(this.ctx, this.listener.getInput(), this.ctx.currentTime, Math.min(0.9, Math.max(0.05, shutterSec + 0.04)));
   }
 
   /** Context d'àudio actiu (els navegadors exigeixen un gest de l'usuari). */

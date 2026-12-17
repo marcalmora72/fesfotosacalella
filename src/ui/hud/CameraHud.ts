@@ -1,19 +1,33 @@
 /**
  * HUD de càmera del Modo Foto: imita la interfície de cada cos de càmera i viu
  * FORA del quadre del visor (franja de dalt i franja de baix), per no tapar la imatge.
+ * Principi: el centre és per a la imatge; als marges, només el que es toca sovint.
  *
- *  - A dalt: quina càmera i quin objectiu portes, el lloc apuntat i les dreceres
- *    clau (H entregar fotos, Tab opcions, F sortir).
- *  - A baix: el panell propi de cada càmera
+ *  - A dalt: càmera i objectiu, lectura compacta (1/250 · f/5.6 · ISO 100 · 12 m),
+ *    exposímetre EV (subexposada / correcta / sobreexposada), el lloc apuntat i
+ *    les dreceres clau (H entregar fotos, Tab opcions, F sortir).
+ *  - A baix, sempre a mà: objectius, enfocament (AF/MF amb la distància real
+ *    mesurada al centre del visor) i el disparador.
+ *  - Calaix d'exposició (obturació, obertura, ISO i fotòmetre): obert per defecte a
+ *    l'escriptori, plegat al mòbil per no robar alçada al quadre. ☀ l'obre i el tanca.
+ *  - Cada càmera conserva la seva pell:
  *      · Mòbil: zoom en «×», exposició (☀) i la resta en AUTO, botó rodó blanc.
  *      · Compacta: pantalla LCD amb mode S, zoom W–T, obturació i ISO.
- *      · Rèflex: línia d'informació verda tipus visor òptic en mode M,
- *        fotòmetre −3…+3 i els quatre dials (obturació, obertura, ISO, enfocament).
+ *      · Rèflex: línia d'informació verda tipus visor òptic en mode M i fotòmetre −3…+3.
  *
- * Tots els valors es poden tocar amb clic (◀ ▶) o amb el teclat (R tria dial, − / + ajusta).
+ * Tots els valors es poden tocar amb clic (◀ ▶) o amb el teclat (R tria dial, − / + ajusta,
+ * Z alterna AF/MF).
  */
 import type { CameraTierId, LensId } from '../../types';
-import { CAMERA_CAPS, dialSteps, stepValue, type CameraStateSnapshot, type LensAvailability } from '../../CameraSystem';
+import {
+  CAMERA_CAPS,
+  FOCUS_INFINITY_M,
+  dialSteps,
+  stepValue,
+  type CameraStateSnapshot,
+  type FocusReadout,
+  type LensAvailability,
+} from '../../CameraSystem';
 import { formatShutterLong } from './Viewfinder';
 import type { Viewfinder } from './Viewfinder';
 
@@ -51,6 +65,8 @@ export interface CameraHudDeps {
   getSceneTags: () => string[];
   onSelectLens: (lens: LensId) => void;
   onExposure: (partial: { shutterSpeedSec?: number; aperture?: number; iso?: number; focusDistanceM?: number }) => void;
+  /** Alterna AF/MF (només rèflex). */
+  onToggleFocusMode: () => void;
   onShutter: () => void;
   onOpenOptions: () => void;
   onDeliver: () => void;
@@ -61,9 +77,19 @@ export function formatAperture(f: number): string {
   return `f/${Number.isInteger(f) ? f.toFixed(1) : String(f)}`.replace('f/11.0', 'f/11').replace('f/16.0', 'f/16');
 }
 
-function formatFocus(m: number): string {
-  return m >= 100 ? '∞' : `${String(m).replace('.', ',')} m`;
+export function formatFocus(m: number | null): string {
+  if (m === null || m >= FOCUS_INFINITY_M * 0.98) return '∞';
+  const v = m < 3 ? Math.round(m * 10) / 10 : m < 20 ? Math.round(m) : Math.round(m / 5) * 5;
+  return `${String(v).replace('.', ',')} m`;
 }
+
+/** Estat de l'exposímetre: ±0,7 EV es considera correcte (marge d'un RAW raonable). */
+export function evState(ev: number): 'under' | 'ok' | 'over' {
+  return ev < -0.7 ? 'under' : ev > 0.7 ? 'over' : 'ok';
+}
+const EV_LABEL = { under: 'Subexposada', ok: 'Correcta', over: 'Sobreexposada' } as const;
+
+const DRAWER_KEY = 'ffc.camhud.v1';
 
 export class CameraHud {
   private readonly top: HTMLDivElement;
@@ -73,6 +99,8 @@ export class CameraHud {
   private lastTopHtml = '';
   private lastBottomHtml = '';
   private visible = false;
+  /** Calaix d'exposició obert? (escriptori: sí per defecte; mòbil: plegat). */
+  private drawerOpen: boolean;
 
   constructor(
     private readonly deps: CameraHudDeps,
@@ -86,6 +114,7 @@ export class CameraHud {
     this.bottom.id = 'ffc-cam-hud';
     this.bottom.className = 'cam-hud';
     document.body.append(this.top, this.bottom);
+    this.drawerOpen = CameraHud.loadDrawer(!touchMode);
 
     this.top.addEventListener('click', (e) => this.onClick(e));
     this.bottom.addEventListener('click', (e) => this.onClick(e));
@@ -112,7 +141,44 @@ export class CameraHud {
 
   /** Mou el dial seleccionat un pas (−1 / +1). Torna false si la càmera no ho permet. */
   nudgeSelected(dir: 1 | -1): boolean {
+    if (this.selectedDial !== 'focus') this.setDrawer(true);
     return this.nudge(this.selectedDial, dir);
+  }
+
+  isDrawerOpen(): boolean {
+    return this.drawerOpen;
+  }
+
+  /** Obre o plega el calaix d'exposició (i ho recorda per a la propera vegada). */
+  setDrawer(open: boolean): void {
+    if (open === this.drawerOpen) return;
+    this.drawerOpen = open;
+    try {
+      localStorage.setItem(DRAWER_KEY, JSON.stringify({ drawer: open, touch: this.touchMode }));
+    } catch {
+      /* sense LocalStorage */
+    }
+    if (this.lastState) this.update(this.lastState);
+  }
+
+  /**
+   * Lectura d'enfocament en viu (8 cops per segon): només toca els textos que canvien,
+   * sense refer el HUD (així no es perden clics a mig moviment).
+   */
+  setFocusReadout(r: FocusReadout): void {
+    const s = this.lastState;
+    if (!s || !this.visible) return;
+    s.exposure.focusDistanceM = r.focusDistanceM;
+    s.focusMode = r.focusMode;
+    s.measuredFocusM = r.measuredFocusM;
+    s.subjectInFocus = r.subjectInFocus;
+    const text = formatFocus(r.focusDistanceM);
+    for (const el of this.queryAll('[data-live="focus"]')) {
+      if (el.textContent !== text) el.textContent = text;
+    }
+    for (const el of this.queryAll('[data-live="focus-state"]')) {
+      el.classList.toggle('is-sharp', r.subjectInFocus);
+    }
   }
 
   update(state: CameraStateSnapshot): void {
@@ -143,6 +209,23 @@ export class CameraHud {
   }
 
   // ---------------------------------------------------------------------------
+
+  /** Elements dels dos trossos del HUD (dalt i baix) que coincideixen amb el selector. */
+  private queryAll(sel: string): HTMLElement[] {
+    return [...this.top.querySelectorAll<HTMLElement>(sel), ...this.bottom.querySelectorAll<HTMLElement>(sel)];
+  }
+
+  private static loadDrawer(fallback: boolean): boolean {
+    try {
+      const raw = localStorage.getItem(DRAWER_KEY);
+      if (!raw) return fallback;
+      const v = JSON.parse(raw) as { drawer?: unknown; touch?: unknown };
+      // Escriptori i mòbil no comparteixen preferència (pantalles molt diferents).
+      return typeof v.drawer === 'boolean' && v.touch === !fallback ? v.drawer : fallback;
+    } catch {
+      return fallback;
+    }
+  }
 
   private reportInsets(): void {
     const top = this.visible ? this.top.offsetHeight + 6 : 0;
@@ -195,6 +278,8 @@ export class CameraHud {
     else if (act === 'options') this.deps.onOpenOptions();
     else if (act === 'deliver') this.deps.onDeliver();
     else if (act === 'exit') this.deps.onExit();
+    else if (act === 'drawer') this.setDrawer(!this.drawerOpen);
+    else if (act === 'focus-mode') this.deps.onToggleFocusMode();
   }
 
   private renderTop(s: CameraStateSnapshot): string {
@@ -204,14 +289,54 @@ export class CameraHud {
     const target = s.targetedLocation?.name;
     const tags = this.deps.getSceneTags();
     const key = (k: string) => `<kbd>${k}</kbd>`;
+    const e = s.exposure;
+    const ev = Math.max(-3, Math.min(3, s.meterEv));
+    const st = evState(ev);
+    const pos = ((ev + 3) / 6) * 100;
     return `
       <div class="cam-badge"><span class="cam-icon">${cam.icon}</span><b>${cam.name}</b><span class="cam-lens">${lens}${s.borrowedLens ? ' <em>prestat</em>' : ''}</span><span class="cam-mode">${CAMERA_CAPS[s.activeCamera].mode}</span></div>
+      <div class="cam-readout" title="Obturació · Obertura · ISO · Enfocament">
+        <span>${formatShutterLong(e.shutterSpeedSec)}</span><i>·</i><span>${formatAperture(e.aperture)}</span><i>·</i><span>ISO ${e.iso}</span><i>·</i><span data-live="focus">${formatFocus(e.focusDistanceM)}</span>
+      </div>
+      <div class="cam-ev is-${st}" title="Exposímetre: ${EV_LABEL[st]} (0 = correcta)">
+        <span class="cam-ev-scale"><i></i><i></i><i></i><b style="left:${pos}%"></b></span>
+        <span class="cam-ev-v">${ev > 0 ? '+' : ev < 0 ? '−' : '±'}${Math.abs(ev).toFixed(1).replace('.', ',')} EV</span>
+      </div>
       ${target || tags.length ? `<div class="cam-target">${target ?? ''}${tags.map((t) => `<span class="cam-tag">${t}</span>`).join('')}</div>` : ''}
       <div class="cam-keys">
-        <button type="button" data-act="deliver" title="Anar al taulell a entregar les fotos">${key('H')} Entregar fotos${pending ? ` <span class="cam-count">${pending}</span>` : ''}</button>
-        <button type="button" data-act="options" title="Opcions del visor">${key('Tab')} Opcions</button>
-        <button type="button" data-act="exit" title="Desmuntar la càmera">${key('F')} Sortir</button>
+        <button type="button" data-act="deliver" title="Anar al taulell a entregar les fotos">${key('H')} <span class="cam-key-l">Entregar</span><span class="cam-key-i" aria-hidden="true">📥</span>${pending ? ` <span class="cam-count">${pending}</span>` : ''}</button>
+        <button type="button" data-act="options" title="Opcions del visor (guia, format, contorn)">${key('Tab')} <span class="cam-key-l">Opcions</span><span class="cam-key-i" aria-hidden="true">⚙</span></button>
+        <button type="button" data-act="exit" title="Desmuntar la càmera">${key('F')} <span class="cam-key-l">Sortir</span><span class="cam-key-i" aria-hidden="true">✕</span></button>
       </div>`;
+  }
+
+  /**
+   * Control d'enfocament sempre visible: distància real (telèmetre) i, a la rèflex,
+   * AF/MF i ◀ ▶ per moure l'anell. El punt es torna verd quan el centre és nítid.
+   */
+  private focusControl(s: CameraStateSnapshot): string {
+    const manual = dialSteps(s.activeCamera, 'focus').length > 0;
+    const value = `<b data-live="focus">${formatFocus(s.exposure.focusDistanceM)}</b>`;
+    const dot = `<span class="cam-af-dot${s.subjectInFocus ? ' is-sharp' : ''}" data-live="focus-state" aria-hidden="true"></span>`;
+    if (!manual) {
+      return `<div class="cam-focus is-auto" title="Enfoca sol el que hi ha al centre del visor">${dot}<span class="cam-k">AF</span>${value}</div>`;
+    }
+    const sel = this.selectedDial === 'focus' ? ' is-sel' : '';
+    return `<div class="cam-focus${sel}" title="Enfocament: AF segueix el centre del visor; MF amb ◀ ▶ (Z alterna)">
+      ${dot}<button type="button" class="cam-af-mode" data-act="focus-mode" aria-label="Alternar AF / MF">${s.focusMode}</button>
+      <button type="button" data-act="step" data-dial="focus" data-dir="-1" aria-label="Enfocar més a prop">◀</button>${value}<button type="button" data-act="step" data-dial="focus" data-dir="1" aria-label="Enfocar més lluny">▶</button>
+    </div>`;
+  }
+
+  /** Botó del calaix d'exposició (☀ ▴ / ▾). */
+  private drawerButton(): string {
+    const open = this.drawerOpen;
+    return `<button type="button" class="cam-drawer-btn${open ? ' is-open' : ''}" data-act="drawer" aria-expanded="${open}" title="${open ? 'Plegar' : 'Obrir'} els ajustos d'exposició">☀<span class="cam-drawer-l"> Exposició</span> ${open ? '▾' : '▴'}</button>`;
+  }
+
+  /** Calaix (a sobre de la fila principal, perquè s'obri cap amunt) + fila principal. */
+  private layoutRows(drawerHtml: string, primaryHtml: string): string {
+    return `${this.drawerOpen ? `<div class="cam-row cam-drawer">${drawerHtml}</div>` : ''}<div class="cam-row cam-primary">${primaryHtml}</div>`;
   }
 
   /** Dial genèric: nom, ◀ valor ▶, o «AUTO» si la càmera no el deixa tocar. */
@@ -245,35 +370,33 @@ export class CameraHud {
 
   private renderPhone(s: CameraStateSnapshot): string {
     const e = s.exposure;
-    return `
-      <div class="cam-row cam-zoom">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}${this.lensHint()}</div>
-      <div class="cam-row cam-main">
-        <div class="cam-dials">
+    return this.layoutRows(
+      `<div class="cam-dials">
           ${this.dial(s, 'shutter', formatShutterLong(e.shutterSpeedSec), '☀ Exposició')}
           ${this.dial(s, 'aperture', '')}
           ${this.dial(s, 'iso', '')}
-          ${this.dial(s, 'focus', '', 'Enfocament')}
-        </div>
-        <div class="cam-mode-strip"><span>FOTO</span></div>
-        ${this.shutterButton()}
-      </div>`;
+        </div>`,
+      `<div class="cam-zoom">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}</div>${this.lensHint()}
+        ${this.focusControl(s)}
+        ${this.drawerButton()}
+        ${this.shutterButton()}`
+    );
   }
 
   private renderCompact(s: CameraStateSnapshot): string {
     const e = s.exposure;
-    return `
-      <div class="cam-lcd">
-        <div class="cam-row cam-lcd-top"><span class="cam-modedial">S</span><span class="cam-zoombar"><i>W</i>${this.lensButtons(s, (l) => l.replace('mm', ''))}<i>T</i></span>${this.lensHint()}<span class="cam-batt" aria-hidden="true"></span></div>
-        <div class="cam-row cam-main">
+    return `<div class="cam-lcd">${this.layoutRows(
+      `<span class="cam-modedial">S</span>
           <div class="cam-dials">
             ${this.dial(s, 'shutter', formatShutterLong(e.shutterSpeedSec))}
             ${this.dial(s, 'aperture', '')}
             ${this.dial(s, 'iso', String(e.iso))}
-            ${this.dial(s, 'focus', '', 'AF')}
-          </div>
-          ${this.shutterButton()}
-        </div>
-      </div>`;
+          </div><span class="cam-batt" aria-hidden="true"></span>`,
+      `<span class="cam-zoombar"><i>W</i>${this.lensButtons(s, (l) => l.replace('mm', ''))}<i>T</i></span>${this.lensHint()}
+          ${this.focusControl(s)}
+          ${this.drawerButton()}
+          ${this.shutterButton()}`
+    )}</div>`;
   }
 
   private renderReflex(s: CameraStateSnapshot): string {
@@ -281,18 +404,18 @@ export class CameraHud {
     const ev = Math.max(-3, Math.min(3, s.meterEv));
     const pos = ((ev + 3) / 6) * 100;
     const ticks = [-3, -2, -1, 0, 1, 2, 3].map((t) => `<i style="left:${((t + 3) / 6) * 100}%"></i>`).join('');
-    return `
-      <div class="cam-row cam-lenses"><span class="cam-k">Objectiu</span>${this.lensButtons(s, (l) => l.replace('mm', ' mm'))}${this.lensHint()}</div>
-      <div class="cam-row cam-main">
-        <span class="cam-modedial">M</span>
+    return this.layoutRows(
+      `<span class="cam-modedial">M</span>
         <div class="cam-dials">
           ${this.dial(s, 'shutter', formatShutterLong(e.shutterSpeedSec))}
           ${this.dial(s, 'aperture', formatAperture(e.aperture))}
-          <div class="cam-meter" title="Fotòmetre: 0 = exposició correcta"><div class="cam-meter-scale">${ticks}<b style="left:${pos}%"></b></div><span>${ev > 0 ? '+' : ''}${ev.toFixed(1).replace('.', ',')} EV</span></div>
+          <div class="cam-meter is-${evState(ev)}" title="Fotòmetre: 0 = exposició correcta"><div class="cam-meter-scale">${ticks}<b style="left:${pos}%"></b></div><span>${ev > 0 ? '+' : ev < 0 ? '−' : '±'}${Math.abs(ev).toFixed(1).replace('.', ',')} EV</span></div>
           ${this.dial(s, 'iso', String(e.iso))}
-          ${this.dial(s, 'focus', `MF ${formatFocus(e.focusDistanceM)}`)}
-        </div>
-        ${this.shutterButton()}
-      </div>`;
+        </div>`,
+      `<div class="cam-lenses">${this.lensButtons(s, (l) => l.replace('mm', ' mm'))}</div>${this.lensHint()}
+        ${this.focusControl(s)}
+        ${this.drawerButton()}
+        ${this.shutterButton()}`
+    );
   }
 }

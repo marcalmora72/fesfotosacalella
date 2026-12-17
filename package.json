@@ -12,7 +12,8 @@
     "build:lamps": "python blender/build_street_lamps.py"
   },
   "dependencies": {
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "three-mesh-bvh": "^0.10.1"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
