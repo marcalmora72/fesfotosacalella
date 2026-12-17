@@ -70,3 +70,9 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   **Provisional**: colors i posició de la torre (la fitxa no diu a quin costat és) fins tenir fotos.
 - Altres retocs de `polish_heroes.py`: cornisa del campanar de l'església tancada per sota (es veia com una llosa
   solta) i placa de l'Ajuntament Vell redibuixada (`ajuntaments.vell_texture`).
+- Localitzacions de patrimoni que es veien genèriques (`patrimoni_heroes.py`, s'executa després de
+  `polish_heroes.py`): cada edifici surt de la fitxa de patrimonicultural.diba.cat i de la parcel·la del Catastro
+  (taula `SPECS`: node de la fitxa, referència cadastral, carrer de la façana, alçada, coberta i pintor de la
+  façana). Les parets que donen al carrer porten la façana dibuixada; les mitgeres, color llis. Tanda 1
+  (2026-12-17): Ca l'Aleix Serra (96398), Cal Menuts (96517), Can Pedemonte / c. Sant Josep 16 (96340) i
+  Can Dalmau (96399). **Provisional** (columna `prov` de SPECS): colors i alçades de planta fins tenir fotos.
