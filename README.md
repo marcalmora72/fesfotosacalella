@@ -6,87 +6,62 @@ Videojoc d'exploració urbana i fotografia en 3a i 1a persona ambientat a una re
 
 ## 1. Estructura de carpetes i mapa de fitxers
 
-Descarrega del panell Studio només les **versions definitives** indicades a continuació i col·loca-les amb el nom final corresponent:
+Estructura real del repositori (els noms amb sufix de versió com `main-v10.ts` eren de la plantilla inicial i ja no s'usen):
 
 ```text
-fotofilm-calella-3d/
-├── CLAUDE.md                     ← (CLAUDE-v3.md)
-├── README.md                     ← (aquest fitxer)
-├── index.html                    ← (index-v2.html)
-├── package.json                  ← (package.json)
-├── tsconfig.json                 ← (crear amb el bloc de l'apartat 2)
-├── blender/
-│   └── build_city_glb.py         ← (build_city_glb.py)
+fesfotosacalella/
+├── CLAUDE.md, README.md, index.html, package.json, tsconfig.json, vite.config.ts
+├── .github/workflows/deploy.yml   ← publicació a GitHub Pages
+├── blender/                       ← generadors del nivell (Python + Node)
+│   ├── build_calella_level.py     ← nivell sencer (npm run build:level)
+│   ├── split_level_zones.mjs      ← divideix el nivell en zones amb Draco
+│   ├── catastro_inspire.py, terrain_real.py, osm_landscape.py, tree_species.py,
+│   │   street_furniture.py, facade_atlas.py   ← edificis, relleu, paisatge i façanes
+│   ├── build_photographer.py, build_street_lamps.py, build_street_names.py,
+│   │   build_carrilet_stops.py    ← protagonista, fanals, noms de carrers i parades
+│   ├── check_street_collisions.py ← comprova que cap carrer quedi tallat
+│   ├── heroes/                    ← edificis singulars (hero assets)
+│   └── data/                      ← OSM, Catastro, relleu i fonts
 ├── public/
-│   ├── data/
-│   │   └── locations.json        ← (locations-v2.json)
-│   ├── draco/                    ← (copiar els fitxers del descodificador Draco)
-│   └── models/
-│       └── zones/                ← nivell per zones (generat amb npm run build:level)
+│   ├── data/                      ← locations.json, street_lamps.json, street_names.json
+│   ├── draco/                     ← descodificador Draco
+│   └── models/                    ← calella_level.json, calella_terrain.bin, calella_collision.bin,
+│                                     calella_heroes.glb/.json, photographer.glb i zones/
+├── docs/                          ← dossiers, guia d'estil, referències i captures de cada canvi
 └── src/
-    ├── main.ts                   ← (main-v10.ts)
-    ├── types.ts                  ← (types-v6.ts)
-    ├── Engine.ts                 ← (Engine-v2.ts)
-    ├── CalellaLoader.ts          ← (CalellaLoader-v2.ts)
-    ├── PlayerController.ts       ← (PlayerController-v3.ts)
-    ├── CameraSystem.ts           ← (CameraSystem-v6.ts)
-    ├── EnvironmentController.ts  ← (EnvironmentController-v2.ts)
-    ├── PhotoEvaluator.ts         ← (PhotoEvaluator-v3.ts)
-    ├── FotofilmHQ.ts             ← (FotofilmHQ-v2.ts)
-    ├── CommunityGallery.ts       ← (CommunityGallery-v2.ts)
-    ├── MultiplayerBotsSystem.ts  ← (MultiplayerBotsSystem-v2.ts)
-    ├── CarriletSystem.ts         ← (CarriletSystem.ts)
-    ├── FotofilmOffice.ts         ← (FotofilmOffice.ts)
-    ├── LivingWorldEvents.ts      ← (LivingWorldEvents.ts)
-    ├── CustomizationManager.ts   ← (CustomizationManager.ts)
-    ├── PhotoLab.ts               ← (PhotoLab.ts)
-    ├── NpcCrowdSystem.ts         ← (NpcCrowdSystem.ts)
-    ├── ExhibitionsManager.ts     ← (ExhibitionsManager.ts)
-    └── AlbumView.ts              ← (AlbumView.ts)
+    ├── main.ts                    ← arrencada i lligam de tots els sistemes
+    ├── types.ts, vite-env.d.ts
+    ├── Engine.ts, CalellaLoader.ts, EnvironmentController.ts
+    ├── PlayerController.ts, TouchControls.ts, AvatarBuilder.ts, PhotographerModel.ts
+    ├── CameraSystem.ts, PhotoEvaluator.ts, PhotoLab.ts, PhotoLabSettings.ts
+    ├── PhotoStore.ts, ProfileStore.ts, AlbumView.ts, CustomizationManager.ts
+    ├── FotofilmHQ.ts, FotofilmOffice.ts, CommunityGallery.ts, ExhibitionsManager.ts
+    ├── NpcCrowdSystem.ts, MultiplayerBotsSystem.ts, LivingWorldEvents.ts, CarriletSystem.ts
+    ├── audio/                     ← so ambient i música (CitySoundscape, MusicPlayer…)
+    ├── mobility/                  ← a peu, corrent, bici i patinet
+    ├── shop/                      ← botiga de la Llobet-Guri i Catàleg Imprès
+    ├── style/                     ← estil low-poly, cel i postprocessat
+    ├── tutorial/                  ← tutorial de partida nova
+    ├── world/                     ← CityZones (zones i LOD), StreetLamps, StreetNamesLayer, ArrivalZones
+    └── ui/
+        ├── hud/                   ← GameHud, mapa (MapData, MapRenderer), Viewfinder, CameraHud
+        ├── guide/                 ← Quadern del fotògraf
+        └── CharacterSheet.ts, ScreenFade.ts, LazyModule.ts
 ```
-
-> **Documentació i art conceptual recomanats (fora de `src/`):**  
-> Pots desar `dossier-fotofilm-calella-3d.md`, `arquitectura-i-localitzacions-calella-3d.md`, `portada_fotofilm_calella_3d_v2.png` i les 4 il·lustracions conceptuals (`lloc_*.png`) dins una carpeta `docs/` perquè Claude Code tingui la referència visual i de disseny.
 
 ---
 
-## 2. Configuració inicial (`tsconfig.json` i Draco)
+## 2. Posar en marxa en local
 
-Crea un fitxer `tsconfig.json` a l'arrel del projecte amb aquest contingut:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "useDefineForClassFields": true,
-    "module": "ESNext",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "skipLibCheck": true,
-    "moduleResolution": "Bundler",
-    "allowImportingTsExtensions": true,
-    "isolatedModules": true,
-    "moduleDetection": "force",
-    "noEmit": true,
-    "strict": true
-  },
-  "include": ["src"]
-}
-```
-
-### Posar en marxa en local
+`tsconfig.json` i el descodificador Draco (`public/draco/`) ja són al repositori.
 
 ```bash
-npm install
+npm ci
+npm run dev        # servidor de desenvolupament
+npm run build      # comprovació de tipus (tsc) i compilació de producció
 ```
 
-1. **Descodificador Draco**: Copia la carpeta `node_modules/three/examples/jsm/libs/draco/` dins `public/draco/` perquè `CalellaLoader.ts` pugui descomprimir `calella_base.glb`.
-2. **Arrencar el servidor de desenvolupament**:
-
-```bash
-npm run dev
-```
-
-*(Si encara no has generat `public/models/calella_base.glb` des de Blender, el joc arrencarà igualment amb un entorn provisional amb totes les localitzacions de Calella perquè puguis provar totes les mecàniques.)*
+En mode desenvolupament hi ha `window.__ffc` a la consola per fer proves i captures automàtiques.
 
 ---
 
@@ -118,7 +93,7 @@ npm run build:level                         # blender/build_calella_level.py + b
 | `zones/zones.json` | Índex: rectangle de cada zona i cel·la LOD i mida dels fitxers. |
 | `calella_level.json` | Metadades: graella del terreny i de col·lisions, eix de la via R1 (`railPath`) i línia de costa (`coastline`) en coordenades Three.js. |
 | `calella_terrain.bin` | Alçades del terreny (Int16, cm). `CalellaLoader.getGroundHeight(x, z)`. |
-| `calella_collision.bin` | Màscara de bits (2 m) d'edificis, mar i via. `CalellaLoader.isBlocked(x, z)`. |
+| `calella_collision.bin` | Màscara de bits (1 m) d'edificis, mar i via. `CalellaLoader.isBlocked(x, z)`. |
 
 El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerController.setWorldQuery(loader)`. Els materials es diuen `Calella_<Nom>` (p. ex. `Calella_Llum_Calida`, `Calella_Facana_Crema`, `Calella_Mar`) perquè el sistema d'estil els pugui reconèixer (fanals i far que s'encenen de nit, paviment mullat...).
 
