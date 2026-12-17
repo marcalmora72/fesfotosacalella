@@ -147,6 +147,17 @@ export interface CalellaLocation {
   /** Punt interior de l'edifici (p. ex. sales del Festimatge) quan lat/lon marquen l'entrada exterior. */
   interiorLat?: number;
   interiorLon?: number;
+  /**
+   * Punt d'inici de la partida (només la seu): on apareix el jugador i cap a on mira.
+   * Coordenades WGS84 tretes d'OSM; vegeu `source`.
+   */
+  spawn?: {
+    lat: number;
+    lon: number;
+    faceLat?: number;
+    faceLon?: number;
+    source?: string;
+  };
   elevationM: number;
   /**
    * Radi d'arribada (m) al voltant del punt: les localitzacions són edificis, així que cal
