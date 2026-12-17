@@ -61,3 +61,12 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Policia Local i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
   `policia*.jpg/png` i la captura de mapa `policia local mapa.png` (no s'han copiat píxels). Model **provisional**:
   proporcions i colors aproximats; l'escala metàl·lica exterior encara no hi és.
+- Capella de Sant Elm (Sant Quirze i Santa Julita) i Can Bartrina (2026-12-17, `polish_heroes.py`, secció 5):
+  fitxes de patrimonicultural.diba.cat (capella, node 95907; Can Bartrina, node 95565) i plantes del Catastro
+  INSPIRE (refs 1670119DG7017S i 1670120DG7017S). Capella: nau única, façana a C. Francesc Bartrina amb portal
+  de mig punt dovellat, fornícula amb els sants, coronament esglaonat i espadanya; tres finestres de mig punt al
+  lateral de C. Jovara. Can Bartrina: PB + 1 pis, façana simètrica de 3 crugies amb portal dovellat, escuts,
+  finestra conopial i mènsules; esgrafiat de carreus; torre de 4 plantes amb terrat i mènsules de matacà.
+  **Provisional**: colors i posició de la torre (la fitxa no diu a quin costat és) fins tenir fotos.
+- Altres retocs de `polish_heroes.py`: cornisa del campanar de l'església tancada per sota (es veia com una llosa
+  solta) i placa de l'Ajuntament Vell redibuixada (`ajuntaments.vell_texture`).

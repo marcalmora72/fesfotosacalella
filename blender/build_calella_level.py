@@ -1102,26 +1102,39 @@ print("   façanes per tipologia:", ", ".join(f"{k} {v}" for k, v in sorted(FACA
 # ---------------------------------------------------------------------------
 print("[7/9] Edificis singulars…")
 HERO_FOOTPRINTS = []
+# Quan un edifici ja té model propi a calella_heroes.glb, la versió procedural d'aquí no es dibuixa
+# (només se'n desa la planta): abans el joc n'amagava les parets però en quedaven peces surant
+# (la llanterna del far, l'anella de la xemeneia, el barret de la torre de l'Escorxador...).
+HERO_NAMES = set()
+HERO_SOLID = {}
+if _hero_json_clip.exists():
+    for _f in json.loads(_hero_json_clip.read_text(encoding="utf-8")).get("footprints", []):
+        HERO_NAMES.add(_f["name"])
+        _ring = _f.get("solid") or _f.get("polygon")
+        if _ring and len(_ring) >= 3:
+            HERO_SOLID[_f["name"]] = Polygon([(x, -z) for x, z in _ring]).buffer(0)
 
 # Far de Calella
 fx, fy = FAR_XY
 fg = ground(fx, fy)
 face_sea = math.atan2(-0.6, 0.35)
-box("Far_Blanc", fx - 4, fy + 3, fg - 1, 15, 9, 6.0, rot=face_sea, top_mat="Terrat")
-box("Far_Blanc", fx - 4, fy + 3, fg + 5.0, 15.6, 9.6, 0.5, rot=face_sea)
-cylinder("Far_Blanc", fx, fy, fg - 1, fg + 19, 2.5, 1.9, sides=10)
-cylinder("Metall_Fosc", fx, fy, fg + 19, fg + 19.35, 3.0, 3.0, sides=10)
-cylinder("Llum_Calida", fx, fy, fg + 19.35, fg + 21.6, 1.5, 1.5, sides=10, top_mat=False)
-cylinder("Metall_Fosc", fx, fy, fg + 21.6, fg + 21.8, 1.75, 1.75, sides=10, top_mat=False)
-cone("Metall_Fosc", fx, fy, fg + 21.8, 1.5, 1.75, sides=10)
+if "Far" not in HERO_NAMES:
+  box("Far_Blanc", fx - 4, fy + 3, fg - 1, 15, 9, 6.0, rot=face_sea, top_mat="Terrat")
+  box("Far_Blanc", fx - 4, fy + 3, fg + 5.0, 15.6, 9.6, 0.5, rot=face_sea)
+  cylinder("Far_Blanc", fx, fy, fg - 1, fg + 19, 2.5, 1.9, sides=10)
+  cylinder("Metall_Fosc", fx, fy, fg + 19, fg + 19.35, 3.0, 3.0, sides=10)
+  cylinder("Llum_Calida", fx, fy, fg + 19.35, fg + 21.6, 1.5, 1.5, sides=10, top_mat=False)
+  cylinder("Metall_Fosc", fx, fy, fg + 21.6, fg + 21.8, 1.75, 1.75, sides=10, top_mat=False)
+  cone("Metall_Fosc", fx, fy, fg + 21.8, 1.5, 1.75, sides=10)
 HERO_FOOTPRINTS.append(Point(fx - 4, fy + 3).buffer(9))
 
 # Les Torretes (dues torres de telegrafia òptica)
 for k, (ox, oy, hh) in enumerate(((-18, 6, 13.0), (22, -4, 10.0))):
     tx_, ty_ = TORR_XY[0] + ox, TORR_XY[1] + oy
     tg = ground(tx_, ty_)
-    box("Pedra_Esglesia", tx_, ty_, tg - 1.5, 6.5, 6.5, hh + 1.5, rot=0.2 * k)
-    box("Pedra_Esglesia", tx_ + 1.4, ty_, tg + hh, 3.6, 6.5, 1.2, rot=0.2 * k)  # merlet trencat
+    if f"Torreta{k}" not in HERO_NAMES:
+        box("Pedra_Esglesia", tx_, ty_, tg - 1.5, 6.5, 6.5, hh + 1.5, rot=0.2 * k)
+        box("Pedra_Esglesia", tx_ + 1.4, ty_, tg + hh, 3.6, 6.5, 1.2, rot=0.2 * k)  # merlet trencat
     HERO_FOOTPRINTS.append(Point(tx_, ty_).buffer(4.6))
 
 # Campanar de l'Església de Santa Maria
@@ -1140,8 +1153,12 @@ if church is not None:
 
 # Xemeneia de la Fàbrica Llobet-Guri
 lx_, ly_ = LOC_XY["fabrica_llobet_guri"]
-llobet = min(buildings, key=lambda b: b[0].distance(Point(lx_, ly_)))
-chx, chy = llobet[0].centroid.x + 6, llobet[0].centroid.y + 14
+if "Fabrica" in HERO_SOLID:   # el volum genèric de la fàbrica ja no hi és: es pren la planta del hero
+    _fab_c = HERO_SOLID["Fabrica"].centroid
+    chx, chy = _fab_c.x + 6, _fab_c.y + 14
+else:
+    llobet = min(buildings, key=lambda b: b[0].distance(Point(lx_, ly_)))
+    chx, chy = llobet[0].centroid.x + 6, llobet[0].centroid.y + 14
 chg = ground(chx, chy)
 cylinder("Maó", chx, chy, chg - 1, chg + 3, 2.6, 2.6, sides=8)
 cylinder("Maó", chx, chy, chg + 3, chg + 38, 1.9, 1.15, sides=10)
@@ -1153,9 +1170,10 @@ for lid, dx_, dy_ in (("escorxador_municipal", 10, 8),):
     wx, wy = LOC_XY[lid]
     wx, wy = wx + dx_, wy + dy_
     wg = ground(wx, wy)
-    cylinder("Facana_Crema", wx, wy, wg - 1, wg + 17, 1.6, 1.4, sides=8)
-    cylinder("Facana_Ocre", wx, wy, wg + 17, wg + 21, 3.2, 3.2, sides=8)
-    cone("Teula", wx, wy, wg + 21, 1.8, 3.4, sides=8)
+    if "Heroi_Escorxador" not in HERO_NAMES:   # el hero ja porta la seva torre
+        cylinder("Facana_Crema", wx, wy, wg - 1, wg + 17, 1.6, 1.4, sides=8)
+        cylinder("Facana_Ocre", wx, wy, wg + 17, wg + 21, 3.2, 3.2, sides=8)
+        cone("Teula", wx, wy, wg + 21, 1.8, 3.4, sides=8)
     HERO_FOOTPRINTS.append(Point(wx, wy).buffer(3.4))
 
 # Caseta de treure barques (1918) a la Platja Gran: es col·loca sobre la sorra
@@ -1167,14 +1185,15 @@ cc = COAST.interpolate(COAST.project(cs))
 cbx, cby = cs.x + (cc.x - cs.x) * 0.45, cs.y + (cc.y - cs.y) * 0.45
 crot = math.atan2(cc.y - cs.y, cc.x - cs.x) + math.pi / 2
 cg = ground(cbx, cby)
-box("Facana_Blanc", cbx, cby, cg - 0.8, 11, 6.5, 4.6, rot=crot, uv_walls=False, top_mat=False)
 c_, s_ = math.cos(crot), math.sin(crot)
 P = lambda ax, ay, z: (cbx + ax * c_ - ay * s_, cby + ax * s_ + ay * c_, cg + z)
-add_face("Teula", [P(-5.9, -3.7, 3.8), P(5.9, -3.7, 3.8), P(5.9, 0, 6.0), P(-5.9, 0, 6.0)])
-add_face("Teula", [P(5.9, 3.7, 3.8), P(-5.9, 3.7, 3.8), P(-5.9, 0, 6.0), P(5.9, 0, 6.0)])
-add_face("Facana_Blanc", [P(-5.5, -3.25, 3.8), P(-5.5, 0, 5.8), P(-5.5, 3.25, 3.8)])
-add_face("Facana_Blanc", [P(5.5, 3.25, 3.8), P(5.5, 0, 5.8), P(5.5, -3.25, 3.8)])
-add_face("Maó", [P(-5.52, -1.2, 0), P(-5.52, 1.2, 0), P(-5.52, 1.2, 2.8), P(-5.52, -1.2, 2.8)])
+if "Heroi_Caseta" not in HERO_NAMES:   # el hero ja és la caseta
+    box("Facana_Blanc", cbx, cby, cg - 0.8, 11, 6.5, 4.6, rot=crot, uv_walls=False, top_mat=False)
+    add_face("Teula", [P(-5.9, -3.7, 3.8), P(5.9, -3.7, 3.8), P(5.9, 0, 6.0), P(-5.9, 0, 6.0)])
+    add_face("Teula", [P(5.9, 3.7, 3.8), P(-5.9, 3.7, 3.8), P(-5.9, 0, 6.0), P(5.9, 0, 6.0)])
+    add_face("Facana_Blanc", [P(-5.5, -3.25, 3.8), P(-5.5, 0, 5.8), P(-5.5, 3.25, 3.8)])
+    add_face("Facana_Blanc", [P(5.5, 3.25, 3.8), P(5.5, 0, 5.8), P(5.5, -3.25, 3.8)])
+    add_face("Maó", [P(-5.52, -1.2, 0), P(-5.52, 1.2, 0), P(-5.52, 1.2, 2.8), P(-5.52, -1.2, 2.8)])
 HERO_FOOTPRINTS.append(Polygon([P(-5.5, -3.25, 0)[:2], P(5.5, -3.25, 0)[:2], P(5.5, 3.25, 0)[:2], P(-5.5, 3.25, 0)[:2]]))
 
 # ---------------------------------------------------------------------------

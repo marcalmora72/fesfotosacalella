@@ -53,9 +53,12 @@ def vell_texture(w=18.0, h=10.0):
     d.line([cx, Y(3.4), cx, Y(0)], fill=(140, 20, 24), width=3)
     for yy in (0.8, 1.9, 2.8): d.rectangle([cx - X(0.7), Y(yy + 0.5), cx - X(0.1), Y(yy)], outline=(150, 22, 26), width=2); \
         d.rectangle([cx + X(0.1), Y(yy + 0.5), cx + X(0.7), Y(yy)], outline=(150, 22, 26), width=2)
-    # rètol [AJUNTAMENT VELL]
-    d.rectangle([X(0.79 * w), Y(1.95), X(0.995 * w), Y(1.45)], fill=(26, 24, 24))
-    d.text((X(0.8925 * w), Y(1.7)), "[ AJUNTAMENT VELL ]", font=K.font("FreeSans.ttf", 13), fill=(250, 250, 250), anchor="mm")
+    # placa «Ajuntament Vell» entre l'entrada de vidre i la porta vermella (abans quedava tallada a la vora)
+    px0, px1 = X(0.53 * w), X(0.62 * w)
+    d.rectangle([px0 - 3, Y(2.75) - 3, px1 + 3, Y(2.15) + 3], fill=(190, 182, 166))
+    d.rectangle([px0, Y(2.75), px1, Y(2.15)], fill=(236, 232, 222))
+    d.text(((px0 + px1) / 2, Y(2.58)), "AJUNTAMENT", font=K.font("DejaVuSerif.ttf", 11), fill=(90, 80, 66), anchor="mm")
+    d.text(((px0 + px1) / 2, Y(2.33)), "VELL", font=K.font("DejaVuSerif.ttf", 11), fill=(90, 80, 66), anchor="mm")
     # cornisa entre plantes
     d.rectangle([0, Y(4.3), W, Y(4.05)], fill=(230, 228, 220))
     # primer pis: balconeres amb balcó de ferro
