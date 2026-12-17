@@ -258,6 +258,8 @@ async function bootstrap(): Promise<void> {
   let lastCommunityNotice = '';
   let activeHqTab: 'office' | 'community' = 'office';
   let activeMobileTab: 'map' | 'messages' | 'gallery' | 'mine' | 'music' = 'map';
+  /** El jugador ha demanat tornar a baixar l'app de música després d'un error. */
+  let musicRetrying = false;
   let lastCarriletNotice = '';
   let selectedMapPhotoId: string | null = null;
   let lastGroupNotice = '';
@@ -564,6 +566,9 @@ async function bootstrap(): Promise<void> {
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
   });
+  // Si un panell de càrrega diferida no es pot baixar, avisem en lloc de quedar-nos esperant
+  Lazy.onLoadError = (label) =>
+    hud.toast(`⚠️ No s’ha pogut obrir ${label}. Si s’ha publicat una versió nova, recarrega la pàgina (el progrés és desat).`);
   // «Tornar a començar» (menú): porta el jugador al punt d'inici de la partida, amb fos a negre.
   // Només mou el jugador: tiquets, fotos, equip i tutorial es conserven.
   let returningToStart = false;
@@ -1312,13 +1317,31 @@ async function bootstrap(): Promise<void> {
     } else if (activeMobileTab === 'music') {
       mobileWebPanel.innerHTML = tabs;
       const mp = musicPlayer.current;
+      const redrawIfStillHere = () => {
+        if (activeMobileTab === 'music' && mobileWebPanel.style.display === 'block') renderMobileWebPanel();
+      };
       if (mp) mp.renderInto(mobileWebPanel);
-      else {
-        mobileWebPanel.insertAdjacentHTML('beforeend', '<p style="opacity:.7;margin:14px 4px">Obrint l’app de música…</p>');
-        // Quan arriba el mòdul, redibuixem només si el jugador encara és a la pestanya de música
-        musicPlayer.with(() => {
-          if (activeMobileTab === 'music' && mobileWebPanel.style.display === 'block') renderMobileWebPanel();
+      else if (musicPlayer.lastError && !musicRetrying) {
+        // No s'ha pogut baixar l'app: ho diem i deixem tornar-ho a provar o recarregar
+        mobileWebPanel.insertAdjacentHTML(
+          'beforeend',
+          `<div data-lazy-error style="margin:14px 4px;line-height:1.45;">
+            <p style="margin:0 0 8px;">No s’ha pogut obrir l’app de música.</p>
+            <p style="margin:0 0 10px;opacity:.75;font-size:12px;">Pot ser que s’hagi publicat una versió nova del joc. Recarregar la pàgina ho arregla; el progrés i les fotos queden desats.</p>
+            <button type="button" data-act="music-retry" style="margin-right:6px;">Tornar-ho a provar</button>
+            <button type="button" data-act="reload">Recarregar la pàgina</button>
+          </div>`
+        );
+        mobileWebPanel.querySelector('[data-act="music-retry"]')?.addEventListener('click', () => {
+          musicRetrying = true;
+          renderMobileWebPanel();
         });
+        mobileWebPanel.querySelector('[data-act="reload"]')?.addEventListener('click', () => location.reload());
+      } else {
+        musicRetrying = false;
+        mobileWebPanel.insertAdjacentHTML('beforeend', '<p style="opacity:.7;margin:14px 4px">Obrint l’app de música…</p>');
+        // Quan arriba el mòdul (o falla), redibuixem només si el jugador encara és a la pestanya
+        musicPlayer.with(redrawIfStillHere, redrawIfStillHere);
       }
     } else {
       const own = getOwnEntries();

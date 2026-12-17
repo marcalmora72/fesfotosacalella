@@ -7,8 +7,16 @@
  * ja és al carrer, `prefetchWhenIdle` els baixa en segon pla perquè obrir-los sigui instantani.
  */
 export class Lazy<T> {
+  /**
+   * Avís global quan un mòdul no es pot baixar (sense xarxa o, sobretot, perquè s'ha publicat
+   * una versió nova del joc i el fitxer antic ja no hi és). Abans només sortia a la consola i el
+   * panell es quedava esperant per sempre.
+   */
+  static onLoadError: ((label: string, err: unknown) => void) | null = null;
+
   private value: T | null = null;
   private pending: Promise<T> | null = null;
+  private error: unknown = null;
 
   constructor(
     private readonly factory: () => Promise<T>,
@@ -20,10 +28,16 @@ export class Lazy<T> {
     return this.value;
   }
 
+  /** L'últim error de càrrega (null si no n'hi ha hagut o si ja s'ha tornat a provar). */
+  get lastError(): unknown {
+    return this.error;
+  }
+
   /** Carrega el mòdul (un sol cop) i el retorna. */
   load(): Promise<T> {
     if (this.value) return Promise.resolve(this.value);
     if (!this.pending) {
+      this.error = null;
       this.pending = this.factory().then(
         (v) => {
           this.value = v;
@@ -32,6 +46,7 @@ export class Lazy<T> {
         (err: unknown) => {
           // Si falla (xarxa), deixem tornar-ho a provar el pròxim cop
           this.pending = null;
+          this.error = err;
           throw err;
         }
       );
@@ -40,12 +55,16 @@ export class Lazy<T> {
   }
 
   /** Executa `fn` ara mateix si ja està carregat, o tan bon punt es carregui. */
-  with(fn: (v: T) => void): void {
+  with(fn: (v: T) => void, onError?: (err: unknown) => void): void {
     if (this.value) {
       fn(this.value);
       return;
     }
-    this.load().then(fn, (err: unknown) => console.warn(`No s'ha pogut carregar ${this.label}:`, err));
+    this.load().then(fn, (err: unknown) => {
+      console.warn(`No s'ha pogut carregar ${this.label}:`, err);
+      Lazy.onLoadError?.(this.label, err);
+      onError?.(err);
+    });
   }
 }
 
