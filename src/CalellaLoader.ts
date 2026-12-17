@@ -349,7 +349,7 @@ export class CalellaLoader implements WorldQuery {
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
   }
 
-  /** Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara de 2 m). */
+  /** Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara d'1 m, vegeu calella_level.json). */
   isBlocked(x: number, z: number): boolean {
     const c = this.levelData?.collision;
     const bits = this.collisionBits;
@@ -470,9 +470,11 @@ export class CalellaLoader implements WorldQuery {
    * Cert si (x, z) és lliure i connecta amb una zona prou gran (carrers), no amb un pati tancat.
    * Fa un recorregut en amplada limitat sobre la màscara de col·lisions.
    */
-  private isOpenArea(x: number, z: number, minCells = 4000): boolean {
+  private isOpenArea(x: number, z: number, minArea = 16000): boolean {
     const c = this.levelData?.collision;
     if (!c || this.isBlocked(x, z)) return false;
+    // En cel·les, perquè no depengui de la resolució de la màscara (ara 1 m)
+    const minCells = Math.ceil(minArea / (c.cell * c.cell));
     const startCol = Math.floor((x - c.x0) / c.cell);
     const startRow = Math.floor((z - c.z0) / c.cell);
     const seen = new Set<number>([startRow * c.nx + startCol]);
