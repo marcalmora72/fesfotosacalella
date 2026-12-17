@@ -97,6 +97,9 @@ TYPOLOGIES: dict[str, Typology] = {
     "turistic": Typology("turistic", 4.2, ("Blanc",)),
     "contemporani": Typology("contemporani", 4.0, ("Blanc", "Crema")),
     "industrial": Typology("industrial", 4.5, ("Mao", "Crema")),
+    # Equipaments: s'assignen pels recintes d'OSM (amenity=hospital / school), no per l'any
+    "hospital": Typology("hospital", 4.2, ("Blanc",)),
+    "escola": Typology("escola", 4.4, ("Crema", "Ocre")),
 }
 
 UP_W, UP_H = 256, 256   # pisos: 4 crugies × 2 plantes
@@ -114,6 +117,9 @@ def classify(tags: dict, levels: int, rnd: random.Random) -> str:
     text = (tags.get("name", "") + tags.get("tourism", "") + tags.get("building", "")).lower()
     use = tags.get("catastro:use", "")
     year = int(tags.get("catastro:year", 0) or 0)
+    equip = tags.get("ffc:equipament", "")
+    if equip in ("hospital", "escola"):
+        return equip
     if use == "industrial" or tags.get("building") in ("industrial", "warehouse", "factory"):
         return "industrial"
     if "hotel" in text or tags.get("tourism") in ("hotel", "apartment"):
@@ -559,6 +565,67 @@ def draw_industrial(cv: Canvas, bw: float, upper: bool):
             cv.rect(cx - 0.02, 0, cx + 0.02, 2.75, hx("#2F3F31"))
 
 
+def draw_hospital(cv: Canvas, bw: float, upper: bool):
+    """Hospital: arrebossat blanc, finestres apaïsades seguides amb lames, faixes verd clar entre
+    plantes i, a peu de carrer, vestíbul de vidre amb marquesina i el rètol blau de la H."""
+    verd = hx("#8DBFA8")
+    cv.noise(0.008)
+    if upper:
+        for fl in range(2):
+            yb = fl * F
+            cv.rect(0, yb + 0.05, 4 * bw, yb + 0.45, verd)                       # faixa de forjat
+            cv.shade(0, yb + 0.45, 4 * bw, yb + 0.55, 0.92)
+            for b in range(4):
+                x0, x1 = b * bw + 0.35, (b + 1) * bw - 0.35
+                cv.window(x0, yb + 0.95, x1, yb + 2.45, cv.lit(0.6), frame=C["alumini"], frame_w=0.08)
+                cv.hlines(x0, yb + 1.9, x1, yb + 2.45, 0.11, C["alumini"])       # lames parasol
+                cv.vlines(x0, yb + 0.95, x1, yb + 1.9, (x1 - x0) / 3, C["alumini"], thick_px=2)
+    else:
+        cv.rect(0, 0, 4 * bw, 0.5, hx("#C9CFCB"))                                 # sòcol
+        # vestíbul de vidre de dues crugies
+        cv.window(0.4, 0, 2 * bw - 0.4, 2.55, cv.lit(0.9), frame=C["alumini_fosc"], frame_w=0.08)
+        cv.vlines(0.4, 0, 2 * bw - 0.4, 2.55, 1.2, C["alumini_fosc"], thick_px=2)
+        cv.rect(0.1, 2.6, 2 * bw - 0.1, 2.85, verd)                               # marquesina
+        cv.shade(0.2, 2.35, 2 * bw - 0.2, 2.6, 0.85)
+        # rètol de la H (blau dels hospitals) i finestres de consultes
+        hx0 = 2 * bw + 0.5
+        cv.rect(hx0, 1.2, hx0 + 0.9, 2.1, hx("#1F5FA8"))
+        cv.rect(hx0 + 0.2, 1.35, hx0 + 0.32, 1.95, C["blanc"])
+        cv.rect(hx0 + 0.58, 1.35, hx0 + 0.7, 1.95, C["blanc"])
+        cv.rect(hx0 + 0.2, 1.6, hx0 + 0.7, 1.72, C["blanc"])
+        for b in (2, 3):
+            x0, x1 = b * bw + (1.7 if b == 2 else 0.4), (b + 1) * bw - 0.4
+            cv.window(x0, 0.9, x1, 2.4, cv.lit(0.5), frame=C["alumini"], frame_w=0.08)
+
+
+def draw_escola(cv: Canvas, bw: float, upper: bool):
+    """Escola pública: finestrals grans de les aules amb fusteria blava i persiana enrotllable,
+    sòcol de color i portes de pati; sense balcons ni rètols de botiga."""
+    blau = hx("#3E78A8")
+    cv.noise(0.015, 0.01)
+    if upper:
+        for fl in range(2):
+            yb = fl * F
+            for b in range(4):
+                x0, x1 = b * bw + 0.45, (b + 1) * bw - 0.45
+                cv.window(x0, yb + 0.85, x1, yb + 2.55, cv.lit(0.35), frame=blau, frame_w=0.07)
+                cv.rect(x0, yb + 2.25, x1, yb + 2.55, C["persiana_pvc"])          # persiana mig pujada
+                cv.hlines(x0, yb + 2.25, x1, yb + 2.55, 0.08, C["persiana_pvc"] * 0.85)
+                cv.rect(x0 - 0.1, yb + 0.72, x1 + 0.1, yb + 0.85, C["pedra_clara"])  # ampit
+            cv.shade(0, yb + 2.95, 4 * bw, yb + 3.05, 0.92)
+    else:
+        cv.rect(0, 0, 4 * bw, 0.9, hx("#C8836A"))                                  # sòcol color teula
+        for b in range(4):
+            x0, x1 = b * bw + 0.45, (b + 1) * bw - 0.45
+            if b == 1:   # porta d'entrada del pati, de ferro blau
+                cv.rect(x0 - 0.1, 0, x1 + 0.1, 2.6, C["pedra_clara"])
+                cv.rect(x0, 0, x1, 2.5, blau)
+                cv.vlines(x0, 0, x1, 2.5, 0.18, blau * 0.75)
+            else:
+                cv.window(x0, 1.0, x1, 2.5, cv.lit(0.3), frame=blau, frame_w=0.07)
+                cv.vlines(x0, 1.0, x1, 2.5, 0.14, C["forja"])                    # reixa
+
+
 DRAW = {
     "antic": draw_antic,
     "modernista": draw_modernista,
@@ -567,6 +634,8 @@ DRAW = {
     "turistic": draw_turistic,
     "contemporani": draw_contemporani,
     "industrial": draw_industrial,
+    "hospital": draw_hospital,
+    "escola": draw_escola,
 }
 
 
