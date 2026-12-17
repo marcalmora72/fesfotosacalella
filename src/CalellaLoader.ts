@@ -563,6 +563,11 @@ export class CalellaLoader implements WorldQuery {
     if (!hq) {
       return new THREE.Vector3(0, 1.7, 0);
     }
+    // Punt d'inici explícit: plaça de Muriel Casals, davant la Policia Local i l'entrada de la seu
+    if (hq.spawn) {
+      const s = this.latLonToLocal(hq.spawn.lat, hq.spawn.lon, hq.elevationM);
+      return new THREE.Vector3(s.x, s.y + 1.7, s.z);
+    }
     const local = this.latLonToLocal(hq.lat, hq.lon, hq.elevationM);
     // lat/lon de la seu marquen l'entrada principal, a fora (escales de l'entrada del porxo blau, davant la Policia Local);
     // findStreetSpawn ajusta després al punt lliure més proper.
@@ -575,6 +580,49 @@ export class CalellaLoader implements WorldQuery {
       return new THREE.Vector3(local.x + (dx / len) * 12, local.y + 1.7, local.z + (dz / len) * 12);
     }
     return new THREE.Vector3(local.x, local.y + 1.7, local.z);
+  }
+
+  /**
+   * Orientació inicial (yaw, mateixa convenció que getOpenHeading) si la seu defineix cap a on
+   * ha de mirar el jugador en començar (Policia Local a l'esquerra, porxo de la seu a la dreta);
+   * si no, null.
+   */
+  getSpawnFacing(from: THREE.Vector3): number | null {
+    const hq = this.locations.find((loc) => loc.isHQ);
+    const s = hq?.spawn;
+    if (!hq || !s || s.faceLat === undefined || s.faceLon === undefined) return null;
+    // Mira entre la Policia Local (faceLat/faceLon) i l'entrada de la seu (lat/lon de la seu),
+    // perquè en la primera vista es vegin tots dos edificis de la plaça.
+    const unit = (lat: number, lon: number): [number, number] => {
+      const t = this.latLonToLocal(lat, lon);
+      const dx = t.x - from.x;
+      const dz = t.z - from.z;
+      const len = Math.hypot(dx, dz);
+      return len < 0.5 ? [0, 0] : [dx / len, dz / len];
+    };
+    const [px, pz] = unit(s.faceLat, s.faceLon);
+    const [ex, ez] = unit(hq.lat, hq.lon);
+    const dx = px + ex;
+    const dz = pz + ez;
+    if (Math.hypot(dx, dz) < 0.1) return null;
+    // getOpenHeading: direcció = (-sin(yaw), -cos(yaw))
+    return Math.atan2(-dx, -dz);
+  }
+
+  /**
+   * Col·loca el punt d'inici: si és lliure i té prou espai per a la càmera, el manté on és
+   * (p. ex. al mig d'una plaça petita); si no, busca el punt de carrer lliure més proper
+   * amb un radi curt perquè no s'allunyi de la plaça.
+   */
+  placeSpawn(pos: THREE.Vector3, eyeHeight = 1.7): THREE.Vector3 {
+    if (!this.levelData) return pos;
+    const hq = this.locations.find((loc) => loc.isHQ);
+    if (!hq?.spawn) return this.findStreetSpawn(pos, eyeHeight);
+    if (!this.isBlocked(pos.x, pos.z) && this.getClearance(pos.x, pos.z, 6) >= 2.5) {
+      pos.y = this.getGroundHeight(pos.x, pos.z) + eyeHeight;
+      return pos;
+    }
+    return this.findStreetSpawn(pos, eyeHeight, 25, 2.5);
   }
 
   /**

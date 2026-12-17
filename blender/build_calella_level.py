@@ -56,6 +56,8 @@ from catastro_inspire import load_catastro_parts  # noqa: E402
 from terrain_real import build_real_heights  # noqa: E402
 from street_furniture import StreetFurniture, build_parking_geometry  # noqa: E402
 import facade_atlas  # noqa: E402
+import tree_species  # noqa: E402
+from osm_landscape import OsmLandscape, PALETTE_EXTRA  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Rutes i configuració
@@ -141,6 +143,7 @@ PALETTE = {  # colors i rugositat de docs/guia_estil_blender_claude.md (secció 
     "Cotxe_Negre": ((0.12, 0.12, 0.13), 0.4, False, 0.3),
     "Cotxe_Groc": ((0.93, 0.74, 0.25), 0.4, False, 0.3),
 }
+PALETTE.update(PALETTE_EXTRA)  # paisatge i equipaments d'OSM (osm_landscape.py, tree_species.py)
 EMISSIVE = {"Llum_Calida": 2.0}  # guia: Emission Strength 1.5 - 2.5
 FACADE_MATS = ["Facana_Crema", "Facana_Ocre", "Facana_Rosa", "Facana_Blanc"]
 
@@ -402,6 +405,12 @@ for _, _d in RAIL_CROSSINGS:
 # Cala de Platja de les Roques (sota el Far)
 cove = Point(ll2xy(41.60695, 2.6461)).buffer(38).intersection(LAND.difference(LAND.buffer(-26)))
 BEACH = unary_union([BEACH, cove])
+# Límit real de la sorra (OSM natural=beach): entre la via i la sorra hi ha el Passeig Manuel
+# Puigvert amb els plàtans, no platja (blender/osm_landscape.py)
+PRIMS: dict = {}  # primitives de geometria per a osm_landscape (s'omplen més avall)
+LANDSCAPE = OsmLandscape(osm, WAYS, ll2xy, PRIMS, random.Random(1952))
+BEACH, PASSEIG_STRIP, BEACH_LAND_EDGE = LANDSCAPE.split_beach(BEACH, CORRIDOR)
+print(f"   platja (OSM): {LANDSCAPE.stats.get('platja_m2', 0):,} m², franja del passeig: {LANDSCAPE.stats.get('passeig_franja_m2', 0):,} m²")
 
 # ---------------------------------------------------------------------------
 # Localitzacions (alçades de referència)
@@ -787,7 +796,7 @@ hqx, hqy = LOC_XY[hq["id"]]
 keep_clear.append(Point(hqx, hqy - 18).buffer(14))  # punt d'aparició del jugador (z+18 a Three)
 keep_clear.append(Point(hqx, hqy - 6).buffer(10))
 BLOCKED_FOR_LOTS = unary_union(
-    [unary_union(lot_block_geoms).buffer(0.3), GREEN.buffer(2), CORRIDOR.buffer(6), CORRIDOR.buffer(24).intersection(Polygon([(-260, -600), (1000, -600), (1000, 600), (-260, 600)])), BEACH.buffer(8), LAND.exterior.buffer(25)]
+    [unary_union(lot_block_geoms).buffer(0.3), GREEN.buffer(2), CORRIDOR.buffer(6), CORRIDOR.buffer(24).intersection(Polygon([(-260, -600), (1000, -600), (1000, 600), (-260, 600)])), BEACH.buffer(8), PASSEIG_STRIP.buffer(4), LAND.exterior.buffer(25)]
     + [b[0].buffer(1.2) for b in buildings] + keep_clear
 )
 lot_tree_geoms: list[Polygon] = []
@@ -1119,7 +1128,8 @@ for lid, dx_, dy_ in (("escorxador_municipal", 10, 8),):
 # Caseta de treure barques (1918) a la Platja Gran: es col·loca sobre la sorra
 cbx, cby = LOC_XY["platja_gran_caseta_barques"]
 pt = Point(cbx, cby)
-cs = corr_sea_edge.interpolate(corr_sea_edge.project(pt))
+_sand_edge = BEACH_LAND_EDGE if BEACH_LAND_EDGE is not None else corr_sea_edge  # sobre la sorra real (OSM)
+cs = _sand_edge.interpolate(_sand_edge.project(pt))
 cc = COAST.interpolate(COAST.project(cs))
 cbx, cby = cs.x + (cc.x - cs.x) * 0.45, cs.y + (cc.y - cs.y) * 0.45
 crot = math.atan2(cc.y - cs.y, cc.x - cs.x) + math.pi / 2
@@ -1165,10 +1175,26 @@ if pas_off.distance(COAST) < bal.distance(COAST):
     pas_off = pas_off if pas_off.geom_type == "LineString" else max(pas_off.geoms, key=lambda g: g.length)
 drape_polygon("Paviment", bal.buffer(16.0, cap_style="flat").difference(CORRIDOR.buffer(0.3)), 0.16)
 
-TREES = []  # (x, y, kind, scale)
-for d in np.arange(4, pas_off.length, 9.0):
-    p = pas_off.interpolate(d)
-    TREES.append((p.x, p.y, "platan", rng.uniform(0.95, 1.15)))
+# Franja del passeig entre la via i la sorra (sauló sota els plàtans; els camins d'OSM hi van a sobre)
+drape_polygon("Sauló", PASSEIG_STRIP.difference(LANDSCAPE.equipment_union()).difference(ROADS_UNION), 0.05)
+
+# Primitives per a osm_landscape.py
+PRIMS.update(drape_polygon=drape_polygon, ribbon=ribbon, box=box, cylinder=cylinder, cone=cone,
+             add_face=add_face, ground=ground)
+
+# Arbres reals d'OSM (nodes natural=tree i fileres natural=tree_row) amb espècie (tree_species.py).
+# Abans hi havia una filera procedural de plàtans al costat de terra de la via: a OSM els plàtans
+# són al passeig, entre la via i la sorra (4 fileres).
+TREES = LANDSCAPE.osm_trees(PASSEIG_STRIP.buffer(3))  # (x, y, kind, scale)
+for _lat, _lon, _kind, _sc, _name in tree_species.SINGULARS:  # arbres singulars del catàleg AIL
+    _x, _y = ll2xy(_lat, _lon)
+    TREES.append((_x, _y, _kind, _sc))
+# Plaça de l'Església: a OSM no hi ha arbres però la plaça real en té (indicació de l'usuari)
+_sq = [p for t, p in way_polys(lambda t: t.get("place") == "square" and "Esgl" in t.get("name", ""))]
+if _sq:
+    _blocked_sq = unary_union([b[0].buffer(2.5) for b in buildings if b[0].distance(_sq[0]) < 30]
+                              + [h.buffer(5.0) for h in HERO_FOOTPRINTS if h.distance(_sq[0]) < 30])
+    TREES += LANDSCAPE.square_trees(_sq[0], _blocked_sq, tree_species.PLACA_ESGLESIA_SPECIES)
 for d in np.arange(10, bal.length, 22.0):
     p = bal.interpolate(d)
     q = pas_off.interpolate(pas_off.project(p))
@@ -1178,13 +1204,6 @@ for d in np.arange(10, bal.length, 22.0):
     box("Llum_Calida", lx2, ly2, g + 3.8, 0.42, 0.42, 0.55)
     cone("Metall_Fosc", lx2, ly2, g + 4.35, 0.35, 0.34, sides=4, rot=math.pi / 4)
 
-# Arbres en filera (OSM natural=tree_row)
-for wid, (tags, pts) in WAYS.items():
-    if tags.get("natural") == "tree_row" and len(pts) > 1:
-        line = LineString(pts)
-        for d in np.arange(3, line.length, 8.5):
-            p = line.interpolate(d)
-            TREES.append((p.x, p.y, "platan", rng.uniform(0.8, 1.05)))
 
 # Fanals al voral i zona blava (blender/street_furniture.py)
 print("   fanals i zona blava…")
@@ -1221,7 +1240,7 @@ print(f"   fanals: {len(FURN.lamps)} ({sum(1 for l in FURN.lamps if l['k'] == 'w
     [[round(b["x"], 1), round(-b["y"], 1), round(b["ang"], 2), b["car"]] for b in FURN.bays]), encoding="utf-8")  # depuració (x, z Three)
 
 # Pins i arbres als parcs, boscos i turons
-OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + PARKED_SOLIDS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70)])
+OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + PARKED_SOLIDS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70), LANDSCAPE.no_tree_zone(), PASSEIG_STRIP])
 
 
 def scatter(poly, n, kind):
@@ -1265,16 +1284,27 @@ def blob(mat, cx, cy, cz, sx, sy, sz, jitter=0.18):
         add_face(mat, [vs[a], vs[b], vs[c]])
 
 
+PRIMS["blob"] = blob
+TREE_COUNT = {}
 for x, y, kind, s in TREES:
     g = ground(x, y)
     if kind == "mix":
         kind = "pi" if rng.random() < 0.6 else "platan"
-    if kind == "platan":
-        cylinder("Tronc", x, y, g - 0.3, g + 4.2 * s, 0.32 * s, 0.24 * s, sides=5, top_mat=False)
-        blob("Fulla_Platan", x, y, g + 6.0 * s, 3.3 * s, 3.3 * s, 2.6 * s)
-    else:  # pi pinyer mediterrani
-        cylinder("Tronc", x, y, g - 0.3, g + 6.5 * s, 0.28 * s, 0.2 * s, sides=5, top_mat=False)
-        blob("Fulla_Pi", x, y, g + 7.4 * s, 3.6 * s, 3.6 * s, 1.5 * s, jitter=0.22)
+    TREE_COUNT[kind] = TREE_COUNT.get(kind, 0) + 1
+    tree_species.draw_tree(kind, x, y, g, s, PRIMS, rng)
+print(f"   arbres per espècie: {dict(sorted(TREE_COUNT.items(), key=lambda kv: -kv[1]))}")
+
+# Equipaments d'OSM: aparcaments, patis, pistes, parcs infantils, murs i tanques, escales,
+# entrades del Parc Dalmau i boques dels passos soterrats (blender/osm_landscape.py)
+_bunion = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS)
+LANDSCAPE.surfaces(_bunion)
+LANDSCAPE.pitches()
+LANDSCAPE.playgrounds()
+_dalmau_open = LANDSCAPE.parc_dalmau_entrances(PARC_DALMAU)
+LANDSCAPE.barriers(keep_open=_dalmau_open)
+LANDSCAPE.steps(ROAD_W)
+LANDSCAPE.underpass_portals(RAIL_CROSSINGS)
+print(f"   equipaments OSM: {LANDSCAPE.stats}")
 
 # Roques facetades al llarg del penya-segat del Capaspre
 rock_line = LineString([c for c in COAST.coords if -1700 < c[0] < -900])
@@ -1560,6 +1590,8 @@ for poly, _, _ in buildings:
 for p in HERO_FOOTPRINTS:
     draw_poly(p)
 for p in PARKED_SOLIDS:  # cotxes aparcats
+    draw_poly(p)
+for p in LANDSCAPE.solids:  # murs i tanques d'OSM (amb obertures a portes i camins)
     draw_poly(p)
 draw_poly(CORRIDOR.intersection(Polygon([(-260, -500), (1000, -500), (1000, 400), (-260, 400)])).buffer(-0.5).difference(RAIL_CROSS_UNION))  # la balustrada separa el passeig de la via, llevat dels passos
 # Reducció per franges (evita tenir tota la imatge sobremostrejada desempaquetada a memòria)
