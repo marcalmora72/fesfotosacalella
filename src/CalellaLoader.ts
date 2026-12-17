@@ -82,6 +82,7 @@ export class CalellaLoader implements WorldQuery {
   private cityZones: CityZones | null = null;
   /** Plantes dels edificis singulars: les parts de ciutat que arriben després també s'hi retallen. */
   private heroHidePolygons: [number, number][][] = [];
+  private heroFootprints: { name: string; polygon: [number, number][] }[] = [];
   private readonly styledCityMaterials = new WeakSet<THREE.Material>();
 
   constructor(scene: THREE.Scene, dracoDecoderPath = import.meta.env.BASE_URL + 'draco/') {
@@ -185,6 +186,7 @@ export class CalellaLoader implements WorldQuery {
         if (res.ok) {
           const data: { footprints: { name: string; polygon: [number, number][]; solid?: [number, number][] }[] } = await res.json();
           this.heroHidePolygons = data.footprints.map((f) => f.polygon);
+          this.heroFootprints = data.footprints.map((f) => ({ name: f.name, polygon: f.polygon }));
           if (this.cityMesh) this.hideCityBuildingsInside(this.heroHidePolygons, this.cityMesh);
           // Col·lisions: dins la zona amagada mana la planta real de l'edifici singular, no el bloc del cadastre
           this.heroCollision = data.footprints
@@ -509,6 +511,11 @@ export class CalellaLoader implements WorldQuery {
    * centrats a l'origen de Calella (Plaça de l'Església).
    * +X = Est, -Z = Nord (convenció Three.js).
    */
+  /** Plantes (x, z) dels edificis singulars carregats, amb el nom del hero asset. */
+  getHeroFootprints(): readonly { name: string; polygon: [number, number][] }[] {
+    return this.heroFootprints;
+  }
+
   latLonToLocal(lat: number, lon: number, elevationM = 0): LocalPosition {
     const dLat = (lat - this.origin.lat) * DEG_TO_RAD;
     const dLon = (lon - this.origin.lon) * DEG_TO_RAD;
