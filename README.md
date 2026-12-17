@@ -127,6 +127,14 @@ El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerCont
 
 `blender/catastro_inspire.py` llegeix `buildingpart.gml` (plantes sobre rasant de cada volum) i `building.gml` (any de construcció i ús), converteix d'UTM 31N (EPSG:25831) a lat/lon sense dependències i substitueix els edificis d'OSM que hi coincideixen (n'hereta el nom, p. ex. l'església). Dins el municipi s'apaga el farciment procedural i la façana es tria per l'època i l'ús reals ([docs/facanes.md](docs/facanes.md)). Comprovació ràpida: `python blender/catastro_inspire.py`. Atribució: «© Dirección General del Catastro».
 
+**Relleu real del terreny**: `blender/terrain_real.py` substitueix el terreny inventat per l'alçada real (graella de 10 m):
+
+- **Corbes de nivell MDT02** (pas de malla 2 m, corbes cada 5 m; CNIG/IGN i CCAA, CC BY 4.0) a `blender/data/relleu/mdt02_corbes_finestra1/2.geojson`, exportades de topoexport.com en EPSG:25831. Cobreixen el Capaspre (Far) i del nucli antic fins a la Platja Gran. Entre corbes s'interpola resolent l'equació de Laplace (rampes suaus, sense les terrasses planes d'un TIN).
+- **ALOS AW3D30** (© JAXA) a `blender/data/relleu/alos_aw3d30_calella.tif` per al nord (Parc Dalmau, Mas Salvador). És un model de superfície: se'n resta el biaix mesurat contra les corbes (~6 m) i se suavitza.
+- Fora d'aquestes zones (Les Torretes, extrems) es manté el terreny procedural, fos suaument a les vores; el mar i la línia de platja també.
+
+Edificis, carrers, via, arbres, col·lisió (`calella_terrain.bin`) i el Far s'assenten automàticament sobre aquest relleu. Dependències extra del generador: `pip install scipy pyproj rasterio`. Sense la carpeta `relleu/` el generador torna al terreny procedural.
+
 L'script antic `blender/build_city_glb.py` es manté per a qui vulgui importar capes manualment amb Blosm/BlenderGIS.
 
 ---
@@ -205,3 +213,4 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 - Xarxa viària, parcs i topònims: `© OpenStreetMap contributors (ODbL)`.
 - Geometria i alçades d'edificis: `Dirección General del Catastro (INSPIRE)`.
 - Model d'elevacions i ortofoto base: `Institut Cartogràfic i Geològic de Catalunya — ICGC (CC BY 4.0)` / `IGN-CNIG`.
+- Relleu del nivell: `MDT02 © CNIG / IGN i Comunitats Autònomes (CC BY 4.0)` i `ALOS World 3D 30 m © JAXA`.
