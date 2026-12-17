@@ -45,6 +45,11 @@ const CROUCH_SPEED = 2.4; // m/s
 const JUMP_VELOCITY = 5.4; // m/s
 const GRAVITY = 15.0; // m/s²
 const THIRD_PERSON_HEIGHT_OFFSET = 0.55;
+/** Càmera en 3a persona: distància mínima al cap, marge a les parets i al terra (m). */
+const CAMERA_MIN_DISTANCE = 0;
+const CAMERA_WALL_MARGIN = 0.35;
+const CAMERA_GROUND_MARGIN = 0.3;
+const CAMERA_PROBE_STEP = 0.2;
 /** Gravetat real (m/s²) per al pendent dels vehicles (la del salt és més forta per jugabilitat). */
 const EARTH_G = 9.81;
 /** Resistència de l'aire dels vehicles (m/s² per (m/s)²). */
@@ -97,6 +102,10 @@ export class PlayerController {
   private groundY = 0;
   private groundSampler: ((x: number, z: number) => number) | null = null;
   private worldQuery: WorldQuery | null = null;
+  /** Distància real de la càmera en 3a persona després d'apartar-la de parets i terra. */
+  private cameraBoomDistance = -1;
+  /** Temps (s) que el jugador porta dins d'una zona bloquejada (edifici, mar, via). */
+  private stuckInsideSec = 0;
   private isGrounded = true;
   private isCrouching = false;
   private currentEyeHeight = STAND_EYE_HEIGHT;
@@ -292,6 +301,8 @@ export class PlayerController {
     this.headingBearing = -yawRad;
     this.pitch = 0;
     this.isGrounded = true;
+    this.cameraBoomDistance = -1;
+    this.stuckInsideSec = 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -429,6 +440,36 @@ export class PlayerController {
       }
     }
     return hit;
+  }
+
+  /**
+   * Si el jugador ha quedat dins d'un edifici (aparició, teletransport o viatge ràpid),
+   * al cap d'un moment el treu al punt lliure més proper. Fa servir la consulta del món
+   * activa (carrer o interior de la botiga), així que no afecta els interiors.
+   */
+  private escapeIfInsideBlocked(deltaSec: number): void {
+    const q = this.worldQuery;
+    if (!q || !q.isBlocked(this.position.x, this.position.z)) {
+      this.stuckInsideSec = 0;
+      return;
+    }
+    this.stuckInsideSec += deltaSec;
+    if (this.stuckInsideSec < 0.4) return;
+    for (let r = 0.5; r <= 12; r += 0.5) {
+      const samples = Math.max(8, Math.ceil((2 * Math.PI * r) / 0.5));
+      for (let k = 0; k < samples; k++) {
+        const a = (k / samples) * Math.PI * 2;
+        const x = this.position.x + Math.cos(a) * r;
+        const z = this.position.z + Math.sin(a) * r;
+        if (q.isBlocked(x, z)) continue;
+        this.position.x = x;
+        this.position.z = z;
+        this.stuckInsideSec = 0;
+        this.cameraBoomDistance = -1;
+        return;
+      }
+    }
+    this.stuckInsideSec = 0; // massa endins: deixa que surti caminant, com abans
   }
 
   /** Gest de fer una foto en tercera persona (alça la càmera uns instants). */
@@ -580,6 +621,7 @@ export class PlayerController {
       this.horizontalSpeed = moveDir.length() * speed;
     }
 
+    this.escapeIfInsideBlocked(deltaSec);
     this.updateHeadingBearing(this.position.x - prevX, this.position.z - prevZ, deltaSec);
 
     if (this.groundSampler) {
@@ -689,12 +731,40 @@ export class PlayerController {
       this.camera.position.copy(this.position);
     } else {
       const backDir = new THREE.Vector3(0, 0, 1).applyEuler(euler);
-      const camPos = this.position
-        .clone()
-        .addScaledVector(backDir, this.thirdPersonDistance);
-      camPos.y += THIRD_PERSON_HEIGHT_OFFSET;
+      const pivot = this.position.clone();
+      pivot.y += THIRD_PERSON_HEIGHT_OFFSET;
+      const free = this.freeCameraDistance(pivot, backDir, this.thirdPersonDistance);
+      // S'acosta de cop (mai es veu a través d'una paret) i s'allunya a poc a poc (sense salts)
+      if (this.cameraBoomDistance < 0 || free < this.cameraBoomDistance) this.cameraBoomDistance = free;
+      else this.cameraBoomDistance += (free - this.cameraBoomDistance) * 0.12;
+      const camPos = pivot.addScaledVector(backDir, this.cameraBoomDistance);
+      if (this.groundSampler) {
+        camPos.y = Math.max(camPos.y, this.groundSampler(camPos.x, camPos.z) + CAMERA_GROUND_MARGIN);
+      }
       this.camera.position.copy(camPos);
     }
+  }
+
+  /**
+   * Distància lliure (m) des del cap (`pivot`) cap enrere fins a la primera paret, edifici
+   * o terra, menys un marge. Si el cap ja és dins d'una zona bloquejada, no limita les parets.
+   */
+  private freeCameraDistance(pivot: THREE.Vector3, backDir: THREE.Vector3, wanted: number): number {
+    const q = this.worldQuery;
+    const ground = this.groundSampler;
+    if (!q && !ground) return wanted;
+    const checkWalls = !!q && !q.isBlocked(pivot.x, pivot.z);
+    for (let d = CAMERA_PROBE_STEP; d <= wanted + CAMERA_WALL_MARGIN; d += CAMERA_PROBE_STEP) {
+      const x = pivot.x + backDir.x * d;
+      const y = pivot.y + backDir.y * d;
+      const z = pivot.z + backDir.z * d;
+      const hitWall = checkWalls && q!.isBlocked(x, z);
+      const hitGround = !!ground && y < ground(x, z) + CAMERA_GROUND_MARGIN;
+      if (hitWall || hitGround) {
+        return Math.max(CAMERA_MIN_DISTANCE, Math.min(wanted, d - CAMERA_WALL_MARGIN));
+      }
+    }
+    return wanted;
   }
 
   private updateAvatarVisibility(): void {

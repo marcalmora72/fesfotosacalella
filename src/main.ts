@@ -14,7 +14,7 @@ import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
 import { CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
-import { PhotoEvaluator } from './PhotoEvaluator';
+import { PhotoEvaluator, type EvaluationResult } from './PhotoEvaluator';
 import { NpcCrowdSystem } from './NpcCrowdSystem';
 import { ExhibitionsManager } from './ExhibitionsManager';
 import {
@@ -253,6 +253,8 @@ async function bootstrap(): Promise<void> {
   const archivedPhotos: PhotoMetadata[] = [];
   let activeCompetition: CompetitionType = 'arxiu_general';
   let lastOfficeNotice = '';
+  /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Oficina. */
+  let lastDeliveryDetail = '';
   let lastCommunityNotice = '';
   let activeHqTab: 'office' | 'community' = 'office';
   let activeMobileTab: 'map' | 'messages' | 'gallery' | 'mine' | 'music' = 'map';
@@ -654,6 +656,7 @@ async function bootstrap(): Promise<void> {
             isMobilityPickerOpen: () => mobilityPicker.isOpen(),
             openMobilityPicker: () => mobilityPicker.toggle(true),
             isMapOpen: () => hud.isMapOpen(),
+            isSidePanelOpen: () => hqPanel.style.display === 'block',
             openMap: () => hud.toggleMap(true),
             isViewfinderActive: () => cameraSystem.isViewfinderActive(),
             getPendingCount: () => office.getStatus(player.position, playerProfile).pendingCount,
@@ -1407,7 +1410,7 @@ async function bootstrap(): Promise<void> {
     const exBtn = notebookPanel.querySelector<HTMLButtonElement>('#btn-notebook-complete-ex');
     exBtn?.addEventListener('click', () => {
       const res = hq.completeCourseExercise(Number(exBtn.dataset.ex), playerProfile);
-      lastOfficeNotice = res.message;
+      lastOfficeNotice = res.message; lastDeliveryDetail = '';
       renderNotebookPanel();
       if (hqPanel.style.display === 'block') renderHqPanel();
       syncUi();
@@ -1492,6 +1495,7 @@ async function bootstrap(): Promise<void> {
             </button>
           </div>
           ${lastOfficeNotice ? `<div style="margin-top:6px;color:#fde68a;"><small>${lastOfficeNotice}</small></div>` : ''}
+          ${lastDeliveryDetail}
         </div>
       `;
 
@@ -1546,6 +1550,8 @@ async function bootstrap(): Promise<void> {
           savePendingPhotos();
         }
         lastOfficeNotice = res.message;
+        // L'Oficina avalua les fotos de la més antiga a la més nova (ordre invers de la llista)
+        lastDeliveryDetail = res.ok ? renderDeliveryBreakdown([...deliveredBatch].reverse(), res.results) : '';
         renderHqPanel();
         if (notebookPanel.style.display === 'block') renderNotebookPanel();
         if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
@@ -1575,7 +1581,7 @@ async function bootstrap(): Promise<void> {
       const exBtn = hqPanel.querySelector<HTMLButtonElement>('#btn-complete-ex');
       exBtn?.addEventListener('click', () => {
         const res = hq.completeCourseExercise(Number(exBtn.dataset.ex), playerProfile);
-        lastOfficeNotice = res.message;
+        lastOfficeNotice = res.message; lastDeliveryDetail = '';
         renderHqPanel();
         if (notebookPanel.style.display === 'block') renderNotebookPanel();
         syncUi();
@@ -1881,6 +1887,12 @@ async function bootstrap(): Promise<void> {
         waypoint = null;
       }
       syncHud();
+      // El motiu del visor depèn de cap on mires: es refresca mentre enquadres
+      if (viewfinderOn) {
+        const camState = cameraSystem.getState();
+        viewfinder.update(camState);
+        cameraHud.update(camState);
+      }
     }
     if (viewfinderOn !== document.body.classList.contains('viewfinder-on')) {
       document.body.classList.toggle('viewfinder-on', viewfinderOn);
@@ -1904,4 +1916,44 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-bootstrap().catch((err) => console.error('Error iniciant Fotofilm Calella 3D:', err));
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Llista de cada foto entregada amb els tiquets i els motius de la puntuació. */
+function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationResult[]): string {
+  const rows = results
+    .map((r, i) => {
+      const photo = photos[i];
+      const name = escapeHtml(shortName(photo?.locationName ?? 'Foto'));
+      const notes = r.summaryNotes.map((n) => `<li>${escapeHtml(n)}</li>`).join('');
+      return `<details class="ffc-delivery-item"${i === 0 ? ' open' : ''}>
+          <summary><strong>${name}</strong> · +${r.ticketsEarned} 🎟️</summary>
+          <ul style="margin:4px 0 0 16px;padding:0;">${notes}</ul>
+        </details>`;
+    })
+    .join('');
+  return rows ? `<div style="margin-top:6px;font-size:12px;line-height:1.35;">${rows}</div>` : '';
+}
+
+/** Pantalla d'error visible si el joc no arrenca (abans només sortia a la consola). */
+function showStartupError(err: unknown): void {
+  const detail = err instanceof Error ? err.message : String(err);
+  const box = document.createElement('div');
+  box.id = 'ffc-startup-error';
+  box.setAttribute('role', 'alert');
+  box.style.cssText =
+    'position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#0b0f17;color:#f1f5f9;font:15px/1.5 system-ui,sans-serif;padding:24px;';
+  box.innerHTML = `<div style="max-width:440px;text-align:center;">
+      <div style="font-size:20px;font-weight:700;margin-bottom:8px;">No s'ha pogut carregar Foto-Film Calella 3D</div>
+      <p style="margin:0 0 14px;color:#cbd5e1;">Comprova la connexió i torna-ho a provar. Si continua passant, el detall de sota ajuda a trobar-ne la causa.</p>
+      <button type="button" style="padding:8px 18px;border-radius:8px;border:0;background:#f59e0b;color:#111827;font-weight:700;cursor:pointer;">Tornar a carregar</button>
+      <pre style="margin-top:14px;white-space:pre-wrap;font-size:12px;color:#94a3b8;">${escapeHtml(detail)}</pre>
+    </div>`;
+  box.querySelector('button')?.addEventListener('click', () => location.reload());
+  document.body.appendChild(box);
+}
+
+bootstrap().catch((err) => {
+  console.error('Error iniciant Fotofilm Calella 3D:', err);
+  showStartupError(err);
+});
