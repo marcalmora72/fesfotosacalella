@@ -75,7 +75,8 @@ T_MINX, T_MAXX = -2000.0, 1650.0
 T_MINY, T_MAXY = -1200.0, 1800.0
 T_CELL = 10.0  # 10 m: prou detall per al relleu real sense disparar la mida del GLB
 
-COLL_CELL = 2.0           # resolució de la màscara de col·lisions
+COLL_CELL = 1.0           # resolució de la màscara de col·lisions (m)
+COLL_SS = 4               # sobremostreig: una cel·la és sòlida si el polígon en cobreix ≥ la meitat
 BUILDING_SINK_Z = -1.5    # enfonsar base d'edificis (pendents)
 FLOOR_H = 3.1
 TILE = 1250.0             # mida dels blocs (frustum culling + precisió Draco)
@@ -1272,12 +1273,16 @@ from PIL import Image, ImageDraw  # noqa: E402
 
 cw = int((T_MAXX - T_MINX) / COLL_CELL)
 ch = int((T_MAXY - T_MINY) / COLL_CELL)
-mask = Image.new("1", (cw, ch), 0)
+# Es dibuixa a COLL_SS× la resolució i cada cel·la queda sòlida només si el polígon en cobreix
+# la meitat o més. Abans (cel·la de 2 m i farciment de PIL, que hi inclou totes les cel·les que
+# toca la vora) els edificis s'engreixaven fins a 2 m i tancaven els carrers estrets del nucli
+# antic amb parets invisibles.
+mask = Image.new("1", (cw * COLL_SS, ch * COLL_SS), 0)
 dr = ImageDraw.Draw(mask)
 
 
 def to_px(x, y):
-    return ((x - T_MINX) / COLL_CELL, (T_MAXY - y) / COLL_CELL)
+    return ((x - T_MINX) / COLL_CELL * COLL_SS, (T_MAXY - y) / COLL_CELL * COLL_SS)
 
 
 def draw_poly(p, fill=1):
@@ -1292,11 +1297,19 @@ def draw_poly(p, fill=1):
 
 draw_poly(Polygon([(T_MINX - 10, T_MINY - 10), (T_MAXX + 10, T_MINY - 10), (T_MAXX + 10, T_MAXY + 10), (T_MINX - 10, T_MAXY + 10)]).difference(LAND.buffer(-1.5).union(BEACH)))
 for poly, _, _ in buildings:
-    draw_poly(poly.buffer(-0.25))
+    draw_poly(poly.buffer(-0.1))
 for p in HERO_FOOTPRINTS:
     draw_poly(p)
 draw_poly(CORRIDOR.intersection(Polygon([(-260, -500), (1000, -500), (1000, 400), (-260, 400)])).buffer(-0.5))  # la balustrada separa el passeig de la via
-bits = np.packbits(np.array(mask, dtype=np.uint8).ravel(), bitorder="little")
+# Reducció per franges (evita tenir tota la imatge sobremostrejada desempaquetada a memòria)
+ss_bits = np.frombuffer(mask.tobytes(), dtype=np.uint8).reshape(ch * COLL_SS, -1)
+solid = np.zeros((ch, cw), dtype=bool)
+for r0 in range(0, ch, 256):
+    r1 = min(ch, r0 + 256)
+    strip = np.unpackbits(ss_bits[r0 * COLL_SS:r1 * COLL_SS], axis=1, bitorder="big")[:, : cw * COLL_SS]
+    cover = strip.reshape(r1 - r0, COLL_SS, cw, COLL_SS).sum(axis=(1, 3))
+    solid[r0:r1] = cover * 2 >= COLL_SS * COLL_SS
+bits = np.packbits(solid.ravel(), bitorder="little")
 (PUBLIC_MODELS / "calella_collision.bin").write_bytes(bits.tobytes())
 
 meta = {
