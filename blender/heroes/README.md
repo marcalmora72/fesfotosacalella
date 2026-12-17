@@ -6,14 +6,15 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 
 | Edifici | Script |
 | --- | --- |
-| Mercat Municipal | `mercat_v2.py` |
+| Mercat Municipal | `mercat_v2.py` + `polish_heroes.py` (frontó del darrere) |
+| Can Saleta (Hostal Vell) | `polish_heroes.py` |
 | Església de Santa Maria i Sant Nicolau | `esglesia.py` |
 | Ajuntament i Ajuntament Vell (Pl. de l'Ajuntament) | `ajuntaments.py` |
 | Fàbrica Llobet-Guri | `fabrica.py` |
 | Far de Calella | `far.py` |
 | Les Torretes | `torretes.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
-| Teatre de l'Orfeó, Caseta de treure barques, Can Salvador de la Plaça, Torre Macaya, Els Filipinos, Escorxador i Torre de l'Aigua, Torre d'aigua del Mercat, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
+| Teatre de l'Orfeó, Caseta de treure barques, Can Salvador de la Plaça, Torre Macaya, Els Filipinos, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
 
@@ -26,9 +27,22 @@ python3 build_calella.py --input OUT/raw/calella_overture.geojson --coast OUT/ra
 for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3 $s.py --map OUT --geojson OUT/raw/calella_overture.geojson; done
 # 3. Exportació al joc (reprojecció a l'origen del joc i assentament sobre calella_terrain.bin)
 python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
-# 4. Textures a JPEG i sense repetits (2,48 MB → 0,81 MB): el joc arrenca abans
+# 4. Poliment sobre el GLB ja exportat (Mercat, Can Salvador, Can Saleta, treu la torre del Mercat)
+python3 polish_heroes.py
+# 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
+# 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
+npm run build:level
 ```
+
+`polish_heroes.py` treballa directament en coordenades del joc i es pot tornar a executar (treu el que
+havia afegit). Fa: frontó del darrere del Mercat sense arcada (l'arcada mira a la plaça del Primer
+d'Octubre / C. Sant Joan), treu la torre d'aigua que quedava al mig del carrer de Sant Jaume, façanes
+arrebossades de Can Salvador de la Plaça amb balcons de forja en volum, i Can Saleta (Hostal Vell) nova.
+
+**Edificis genèrics veïns**: el joc ja no amaga triangles solts dels edificis que toquen un hero (deixava
+cases amb cares buides). Ara `build_calella_level.py` treu el volum que queda sota el hero i retalla els
+veïns per la planta `solid` de `calella_heroes.json`; el joc només amaga el que cau sencer dins la planta.
 
 Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el relleu real), n'hi ha prou de tornar a assentar els edificis sense regenerar-los: `python3 blender/heroes/reseat_heroes.py` (afegeix una translació vertical a cada grup del glTF).
 
@@ -41,6 +55,9 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Segona tanda (`herois2.py`): Mapillary gairebé no té imatges útils d'aquests edificis; s'han modelat a partir de
   la planta d'OSM i de l'estil arquitectònic de cada un. La Torre d'aigua del Mercat es col·loca a les coordenades de
   l'inventari de la Diputació (41.61604, 2.66028), d'obra vista amb arcs lobulats segons la fitxa. El Mas Salvador es col·loca a les coordenades de l'inventari de patrimoni de la Diputació (41.62544, 2.64378), amb la torre de defensa.
+- Can Saleta i Can Salvador de la Plaça (2026-12-17, `polish_heroes.py`): descripcions de les fitxes de
+  patrimoni de la Diputació (patrimonicultural.diba.cat: Can Saleta, node 96129; Can Salvador, node 95563)
+  i plantes d'OSM. Colors i proporcions aproximats: **provisional** fins tenir fotos frontals.
 - Policia Local i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
   `policia*.jpg/png` i la captura de mapa `policia local mapa.png` (no s'han copiat píxels). Model **provisional**:
   proporcions i colors aproximats; l'escala metàl·lica exterior encara no hi és.
