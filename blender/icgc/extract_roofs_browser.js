@@ -9,7 +9,7 @@
 //      percentils d'alçària, pendent i orientació dominant de la coberta i color mitjà de l'ortofoto.
 // El resultat (JSON petit) es desa a blender/data/icgc/<bloc>_teulades.json.
 // Fonts: ICGC, Model d'alçàries LiDAR 1 m 2021-2023 i Ortofoto 25 cm 2025 (CC BY 4.0).
-async function extractRoofs(block, plantesUrl) {
+async function extractRoofs(block, plantesUrl, minPx = 25) {
   const P = await fetch(plantesUrl).then(r => r.json());
   const [xmin, ymin, xmax, ymax] = P.bbox;
   const W = Math.round(xmax - xmin), H = Math.round(ymax - ymin);
@@ -55,30 +55,38 @@ async function extractRoofs(block, plantesUrl) {
       const x = i + 0.5, y = yy + 0.5;
       if (!pip(x, y, r) || edge(x, y, r) < 0.8) continue;
       const j = H - 1 - yy; const v = at(i, j); hs.push(v);
+      if (edge(x, y, r) < 1.6) continue; // el gradient necessita veïns de la mateixa coberta
       const gx = (at(i + 1, j) - at(i - 1, j)) / 2, gy = (at(i, j - 1) - at(i, j + 1)) / 2; // y cap al nord
       const s = Math.hypot(gx, gy);
       if (s > 0.15 && s < 1.2) { const th = Math.atan2(gy, gx); c2 += Math.cos(2 * th); s2 += Math.sin(2 * th); sw++; asp.push(th); }
       if (s > 0.15) nsl++;
     }
-    let rr = 0, gg = 0, bl = 0, nc = 0;
+    const px = [];
     for (let yy = y0 * OS; yy <= y1 * OS + 1; yy++) for (let i = i0 * OS; i <= i1 * OS + 1; i++) {
       const x = (i + 0.5) / OS, y = (yy + 0.5) / OS;
       if (!pip(x, y, r) || edge(x, y, r) < 0.8) continue;
-      const k = ((H * OS - 1 - yy) * W * OS + i) * 4; rr += orto[k]; gg += orto[k + 1]; bl += orto[k + 2]; nc++;
+      const k = ((H * OS - 1 - yy) * W * OS + i) * 4; px.push([orto[k], orto[k + 1], orto[k + 2]]);
     }
+    // color de la coberta: mitjana del 70 % de píxels més clars (les ombres dels ampits i dels veïns enfosqueixen)
+    px.sort((a, b) => (b[0] + b[1] + b[2]) - (a[0] + a[1] + a[2]));
+    const lit = px.slice(0, Math.max(1, Math.ceil(px.length * 0.7)));
+    let rr = 0, gg = 0, bl = 0; const nc = px.length ? lit.length : 0;
+    for (const q of lit) { rr += q[0]; gg += q[1]; bl += q[2]; }
     hs.sort((a, b) => a - b);
     const axis = sw ? Math.atan2(s2, c2) / 2 : 0;   // direcció del pendent (eix), radians des de l'est
     const conc = sw ? Math.hypot(c2, s2) / sw : 0;   // 1 = dues aigües perfectes, 0 = sense eix
     let perp = 0; for (const th of asp) { const d = Math.abs(Math.cos(th - axis)); if (d < 0.5) perp++; }
     const f1 = v => Math.round(v * 10) / 10;
-    out.push([idx, hs.length, f1(pct(hs, 0.1)), f1(pct(hs, 0.25)), f1(pct(hs, 0.5)), f1(pct(hs, 0.9)), f1(pct(hs, 0.98)),
-      hs.length ? f1(nsl / hs.length * 100) : 0, Math.round(axis * 180 / Math.PI), f1(conc * 100), sw ? f1(perp / sw * 100) : 0,
+    if (hs.length < minPx) return; // volums petits: es queden amb les plantes del Catastro
+    out.push([idx, hs.length, f1(pct(hs, 0.1)), f1(pct(hs, 0.25)), f1(pct(hs, 0.5)), f1(pct(hs, 0.75)), f1(pct(hs, 0.9)),
+      sw, Math.round(axis * 180 / Math.PI), Math.round(conc * 100), sw ? Math.round(perp / sw * 100) : 0,
       nc ? Math.round(rr / nc) : -1, nc ? Math.round(gg / nc) : -1, nc ? Math.round(bl / nc) : -1]);
   });
   return {
     bloc: block, bbox: P.bbox, font: { alcaries: LAYER, ortofoto: ORTO_LAYER, llicencia: 'ICGC CC BY 4.0' },
     calibratge: { metres_per_gris: Math.round(A * 1e5) / 1e5, desplacament: Math.round(B * 1e3) / 1e3, mostres: n, error_max_m: Math.round(resid * 100) / 100, pixels_saturats: sat },
-    camps: ['idx', 'n_px', 'h_p10', 'h_p25', 'h_p50', 'h_p90', 'h_p98', 'pct_pendent', 'eix_pendent_graus', 'concentracio_eix', 'pct_perpendicular', 'r', 'g', 'b'],
+    camps: ['idx', 'n_px', 'h_p10', 'h_p25', 'h_p50', 'h_p75', 'h_p90', 'n_px_pendent', 'eix_pendent_graus', 'concentracio_eix', 'pct_perpendicular', 'r', 'g', 'b'],
+    min_px: minPx,
     volums: out,
   };
 }
