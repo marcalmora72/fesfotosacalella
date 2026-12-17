@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './shop.css';
 import type { CalellaLoader } from '../CalellaLoader';
 import type { CameraSystem } from '../CameraSystem';
 import type { CustomizationManager } from '../CustomizationManager';
@@ -18,8 +19,10 @@ import {
   type ComplementGroup,
   type ShopItemStatus,
 } from './ShopData';
-import { ShopCatalogView, type ShopActionResult } from './ShopCatalogView';
-import { ShopInterior, type ShopFocus, type ShopTarget } from './ShopInterior';
+// L'interior 3D i el catàleg imprès són fitxers JS a part (import() dinàmic): no calen per
+// arrencar el joc i es baixen en segon pla o, com a molt tard, durant el fos a negre d'entrar.
+import type { ShopActionResult, ShopCatalogView } from './ShopCatalogView';
+import type { ShopFocus, ShopInterior, ShopTarget } from './ShopInterior';
 
 export interface ShopControllerDeps {
   scene: THREE.Scene;
@@ -70,8 +73,11 @@ const SHORT_LABEL: Record<string, string> = {
  * `onProfileChanged` perquè ProfileStore les desi.
  */
 export class ShopController {
-  private readonly interior: ShopInterior;
-  private readonly catalog: ShopCatalogView;
+  private interior: ShopInterior | null = null;
+  private catalog: ShopCatalogView | null = null;
+  private modules: Promise<void> | null = null;
+  private readonly hqCenter: THREE.Vector3;
+  private timeOfDay: TimeOfDay | null = null;
   private readonly tip: HTMLDivElement;
   private readonly entrance: THREE.Vector3;
   private readonly entranceYaw: number;
@@ -84,12 +90,7 @@ export class ShopController {
 
   constructor(private readonly deps: ShopControllerDeps) {
     const hqCenter = this.findHqCenter();
-    const toTarget = (id: string): ShopTarget => ({ type: 'equipment', itemId: id, label: SHORT_LABEL[id] ?? id });
-    const equipment = EQUIPMENT_SHEETS.map((s) => toTarget(s.item.id));
-    const complements: ShopTarget[] = COMPLEMENT_GROUPS.flatMap((g) =>
-      g.options.map((o): ShopTarget => ({ type: 'complement', group: g.group, optionId: o.id, label: SHORT_LABEL[o.id] ?? o.label }))
-    );
-    this.interior = new ShopInterior(deps.scene, hqCenter, { equipment, complements });
+    this.hqCenter = hqCenter;
 
     const ent = this.findEntrance(hqCenter);
     this.entrance = ent.pos;
@@ -97,19 +98,40 @@ export class ShopController {
     this.entranceMarker = this.buildEntranceMarker();
     deps.scene.add(this.entranceMarker);
 
-    this.catalog = new ShopCatalogView({
-      getProfile: () => deps.profile,
-      buyEquipment: (id) => this.buyEquipment(id),
-      equipEquipment: (id) => this.equipEquipment(id),
-      buyOrEquipComplement: (group, id) => this.buyOrEquipComplement(group, id),
-      isEquipmentActive: (id) => this.isEquipmentActive(id),
-      onClose: () => this.updateHudActions(),
-    });
-
     this.tip = document.createElement('div');
     this.tip.className = 'shop-tip';
     document.body.appendChild(this.tip);
-    this.refreshTags();
+  }
+
+  /** Baixa i munta l'interior 3D i el catàleg (un sol cop). main.ts ho demana en segon pla. */
+  loadModules(): Promise<void> {
+    if (!this.modules) {
+      this.modules = Promise.all([import('./ShopInterior'), import('./ShopCatalogView')]).then(
+        ([{ ShopInterior }, { ShopCatalogView }]) => {
+          const toTarget = (id: string): ShopTarget => ({ type: 'equipment', itemId: id, label: SHORT_LABEL[id] ?? id });
+          const equipment = EQUIPMENT_SHEETS.map((s) => toTarget(s.item.id));
+          const complements: ShopTarget[] = COMPLEMENT_GROUPS.flatMap((g) =>
+            g.options.map((o): ShopTarget => ({ type: 'complement', group: g.group, optionId: o.id, label: SHORT_LABEL[o.id] ?? o.label }))
+          );
+          this.interior = new ShopInterior(this.deps.scene, this.hqCenter, { equipment, complements });
+          if (this.timeOfDay) this.interior.setTimeOfDay(this.timeOfDay);
+          this.catalog = new ShopCatalogView({
+            getProfile: () => this.deps.profile,
+            buyEquipment: (id) => this.buyEquipment(id),
+            equipEquipment: (id) => this.equipEquipment(id),
+            buyOrEquipComplement: (group, id) => this.buyOrEquipComplement(group, id),
+            isEquipmentActive: (id) => this.isEquipmentActive(id),
+            onClose: () => this.updateHudActions(),
+          });
+          this.refreshTags();
+        },
+        (err: unknown) => {
+          this.modules = null; // es podrà tornar a provar
+          throw err;
+        }
+      );
+    }
+    return this.modules;
   }
 
   // ------------------------------------------------------------------ API per a main.ts
@@ -119,7 +141,7 @@ export class ShopController {
   }
 
   isCatalogOpen(): boolean {
-    return this.catalog.isOpen();
+    return this.catalog?.isOpen() ?? false;
   }
 
   /** On és el jugador «a efectes del carrer» (pluja, fanals): a la porta quan és a dins. */
@@ -132,12 +154,23 @@ export class ShopController {
     if (this.deps.cameraSystem.getState().isMounted) this.deps.cameraSystem.toggleCamera();
     this.hideTip();
     this.deps.hud.setContextActions(null);
-    this.catalog.openAt(target);
+    if (this.catalog) {
+      this.catalog.openAt(target);
+      return;
+    }
+    this.loadModules().then(
+      () => this.catalog?.openAt(target),
+      (err: unknown) => {
+        console.warn("No s'ha pogut carregar el catàleg:", err);
+        this.deps.hud.toast('⚠️ No s’ha pogut obrir el catàleg. Torna-ho a provar.');
+        this.updateHudActions();
+      }
+    );
   }
 
   /** Tecla E: fa l'acció contextual si n'hi ha cap. Retorna fals si no hi havia res a fer. */
   interact(): boolean {
-    if (this.busy || this.catalog.isOpen()) return false;
+    if (this.busy || this.isCatalogOpen()) return false;
     if (this.deps.cameraSystem.getState().isMounted) return false;
     if (!this.inside) {
       if (!this.nearEntrance) return false;
@@ -157,12 +190,13 @@ export class ShopController {
   /** Quan el saldo o l'equip canvien des de fora (entregues, curs, Full del personatge). */
   onProfileUpdated(): void {
     this.refreshTags();
-    this.catalog.refresh();
+    this.catalog?.refresh();
     this.lastTipKey = '';
   }
 
   setTimeOfDay(tod: TimeOfDay): void {
-    this.interior.setTimeOfDay(tod);
+    this.timeOfDay = tod;
+    this.interior?.setTimeOfDay(tod);
   }
 
   /** Cridat cada fotograma. */
@@ -170,7 +204,7 @@ export class ShopController {
     this.markerTime += deltaSec;
     const ring = this.entranceMarker.getObjectByName('ring');
     if (ring) ring.scale.setScalar(1 + Math.sin(this.markerTime * 2.4) * 0.06);
-    if (this.busy || this.catalog.isOpen()) return;
+    if (this.busy || this.isCatalogOpen()) return;
 
     const { player, cameraSystem } = this.deps;
     const photoMode = cameraSystem.getState().isMounted;
@@ -185,7 +219,7 @@ export class ShopController {
     }
 
     const prev = this.focus;
-    this.focus = photoMode ? null : this.interior.getFocus(player.position, this.deps.camera);
+    this.focus = photoMode || !this.interior ? null : this.interior.getFocus(player.position, this.deps.camera);
     if (!sameFocus(prev, this.focus)) this.updateHudActions();
     this.updateTip();
   }
@@ -198,12 +232,24 @@ export class ShopController {
     this.deps.hud.setContextActions(null);
     fade.setLabel('Botiga Foto-Film Calella · Fàbrica Llobet-Guri');
     await fade.fadeOut();
-    this.interior.setVisible(true);
+    // Normalment ja s'ha baixat en segon pla; si no, s'acaba de baixar amb la pantalla en negre
+    try {
+      await this.loadModules();
+    } catch (err) {
+      console.warn("No s'ha pogut carregar l'interior de la botiga:", err);
+      await fade.fadeIn();
+      this.busy = false;
+      this.deps.hud.toast('⚠️ No s’ha pogut obrir la botiga. Torna-ho a provar.');
+      this.updateHudActions();
+      return;
+    }
+    const interior = this.interior!;
+    interior.setVisible(true);
     // A la botiga s'hi entra a peu (la bici o el patinet es queden a fora)
     if (player.getMobilityMode() !== 'a_peu') player.setMobilityMode('a_peu');
-    const entry = this.interior.getEntryPosition(EYE_HEIGHT);
+    const entry = interior.getEntryPosition(EYE_HEIGHT);
     player.teleportTo(entry.pos, entry.yaw);
-    player.setWorldQuery(this.interior.query);
+    player.setWorldQuery(interior.query);
     this.inside = true;
     this.nearEntrance = false;
     this.focus = null;
@@ -227,7 +273,7 @@ export class ShopController {
     out.y = this.deps.groundAt(out.x, out.z) + EYE_HEIGHT;
     player.teleportTo(out, this.entranceYaw + Math.PI);
     this.deps.restoreWorld();
-    this.interior.setVisible(false);
+    this.interior?.setVisible(false);
     this.inside = false;
     this.focus = null;
     await fade.fadeIn();
@@ -292,7 +338,7 @@ export class ShopController {
   }
 
   private refreshTags(): void {
-    this.interior.refreshTags((t) => this.targetStatus(t).kind === 'owned');
+    this.interior?.refreshTags((t) => this.targetStatus(t).kind === 'owned');
   }
 
   private targetStatus(t: ShopTarget): ShopItemStatus {
@@ -309,7 +355,7 @@ export class ShopController {
 
   private updateHudActions(): void {
     const { hud } = this.deps;
-    if (this.catalog.isOpen() || this.busy) return hud.setContextActions(null);
+    if (this.isCatalogOpen() || this.busy) return hud.setContextActions(null);
     const act = (label: string): HudContextAction => ({ key: 'E', label, onClick: () => this.interact() });
     if (!this.inside) {
       hud.setContextActions(this.nearEntrance ? [act('Entrar a la botiga')] : null);
