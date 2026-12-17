@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "build:level": "python blender/build_calella_level.py && npx --yes @gltf-transform/cli@4 draco blender/export/calella_base_raw.glb public/models/calella_base.glb --quantize-position 16",
+    "build:level": "python blender/build_calella_level.py && node blender/split_level_zones.mjs",
     "build:character": "python blender/build_photographer.py && npx --yes @gltf-transform/cli@4 resample blender/export/photographer_raw.glb blender/export/photographer_rs.glb && npx --yes @gltf-transform/cli@4 draco blender/export/photographer_rs.glb public/models/photographer.glb --quantize-position 14",
     "build:lamps": "python blender/build_street_lamps.py"
   },
@@ -15,7 +15,12 @@
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/three": "^0.170.0",
+    "draco3dgltf": "^1.5.9",
+    "sharp": "^0.35.6",
     "typescript": "^5.6.0",
     "vite": "^6.0.0"
   }

@@ -9,7 +9,7 @@ Execució (Blender headless o Blender com a mòdul Python):
 
 Després cal comprimir amb Draco (el mòdul `bpy` de PyPI no porta Draco):
 
-    npx @gltf-transform/cli draco blender/export/calella_base_raw.glb public/models/calella_base.glb
+    node blender/split_level_zones.mjs   (parteix en zones + Draco → public/models/zones/)
 
 o simplement `npm run build:level` (fa els dos passos).
 
@@ -24,7 +24,7 @@ Fonts de dades (blender/data/):
   * public/data/locations.json — catàleg de localitzacions (alçades de referència on no hi ha relleu real)
 
 Sortides:
-  * blender/export/calella_base_raw.glb  (sense comprimir)
+  * blender/export/calella_base_raw.glb  (sense comprimir; split_level_zones.mjs el parteix a public/models/zones/)
   * public/models/calella_level.json     (metadades: graella del terreny, col·lisions, via R1, costa)
   * public/models/calella_terrain.bin    (alçades Int16 en cm)
   * public/models/calella_collision.bin  (màscara de bits d'edificis i mar)
@@ -78,7 +78,9 @@ T_CELL = 10.0  # 10 m: prou detall per al relleu real sense disparar la mida del
 COLL_CELL = 2.0           # resolució de la màscara de col·lisions
 BUILDING_SINK_Z = -1.5    # enfonsar base d'edificis (pendents)
 FLOOR_H = 3.1
-TILE = 1250.0             # mida dels blocs (frustum culling + precisió Draco)
+TILE = 1250.0             # mida de les zones: cada bloc es desa en un fitxer GLB propi (càrrega per zones)
+LOD_SPLIT = 4             # cada zona es parteix en 4×4 cel·les d'edificis (312,5 m) per al LOD
+LOD_CELL = TILE / LOD_SPLIT
 
 rng = random.Random(1918)  # any de la Caseta de treure barques :)
 
@@ -147,15 +149,90 @@ class MeshBucket:
         self.uvs.append(uv)
 
 
-BUCKETS: dict[tuple[str, int, int], MeshBucket] = {}
+BUCKETS: dict[tuple[str, int, int, str], MeshBucket] = {}
+
+# Mentre es construeix un edifici genèric, totes les seves cares van a la cel·la LOD del seu
+# centre (així un edifici sencer es mostra o s'amaga alhora i no queda partit entre zones).
+BUILDING_ANCHOR: tuple[float, float] | None = None
+
+
+def lod_cell(x: float, y: float) -> tuple[int, int]:
+    return int(math.floor((x - T_MINX) / LOD_CELL)), int(math.floor((y - T_MINY) / LOD_CELL))
 
 
 def bucket(mat: str, x: float, y: float) -> MeshBucket:
-    key = (mat, int(math.floor((x - T_MINX) / TILE)), int(math.floor((y - T_MINY) / TILE)))
+    if BUILDING_ANCHOR is not None:
+        ci, cj = lod_cell(*BUILDING_ANCHOR)
+        key = (mat, ci // LOD_SPLIT, cj // LOD_SPLIT, f"{ci}_{cj}")
+    else:
+        key = (mat, int(math.floor((x - T_MINX) / TILE)), int(math.floor((y - T_MINY) / TILE)), "")
     b = BUCKETS.get(key)
     if b is None:
         b = BUCKETS[key] = MeshBucket()
     return b
+
+
+class LodBucket:
+    """Caixes simples (una per edifici) amb color per cara: es veuen de lluny en lloc del detall."""
+
+    def __init__(self):
+        self.verts: list[tuple[float, float, float]] = []
+        self.faces: list[tuple[int, ...]] = []
+        self.colors: list[tuple[float, float, float]] = []
+
+    def add_face(self, pts, rgb):
+        base = len(self.verts)
+        self.verts.extend(pts)
+        self.faces.append(tuple(range(base, base + len(pts))))
+        self.colors.append(rgb)
+
+
+LOD_BUCKETS: dict[tuple[int, int], LodBucket] = {}
+# Edificis pendents de convertir en LOD: (cel·la) → {(color paret, color coberta, alçada arrodonida): [(polígon, z0, z1)]}
+LOD_PENDING: dict[tuple[int, int], dict[tuple, list]] = {}
+LOD_STEP_Z = 2.5  # els veïns amb cobertes a ±1,25 m es fonen en un sol bloc
+
+
+def add_lod_box(poly, z0, z1, wall_rgb, top_rgb, cx, cy):
+    """Apunta un edifici per al LOD. Les cases veïnes del mateix color i alçada s'uneixen a
+    `build_lod_meshes` (les mitgeres desapareixen), així el LOD pesa i dibuixa molt menys."""
+    key = (top_rgb, round(z1 / LOD_STEP_Z))
+    LOD_PENDING.setdefault(lod_cell(cx, cy), {}).setdefault(key, []).append((poly, z0, z1, wall_rgb))
+
+
+def build_lod_meshes():
+    for cell, groups in LOD_PENDING.items():
+        lb = LOD_BUCKETS.setdefault(cell, LodBucket())
+        for (top_rgb, _), items in groups.items():
+            merged = unary_union([p.buffer(0.15, join_style="mitre") for p, _, _, _ in items])
+            z0 = min(it[1] for it in items)
+            z1 = max(it[2] for it in items)
+            # Cada tram de paret pren el color de l'edifici original més proper (varietat de façanes)
+            tree = STRtree([it[0] for it in items])
+            for g in (merged.geoms if hasattr(merged, "geoms") else [merged]):
+                if g.geom_type != "Polygon" or g.area < 6:
+                    continue
+                g = Polygon(g.exterior).simplify(1.0)  # sense patis: de lluny no es veuen
+                if g.geom_type != "Polygon" or g.is_empty:
+                    continue
+                ring = list(g.exterior.coords)[:-1]
+                if len(ring) < 3:
+                    continue
+                if not g.exterior.is_ccw:
+                    ring = ring[::-1]
+                n = len(ring)
+                for k in range(n):
+                    a, b = ring[k], ring[(k + 1) % n]
+                    if math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05:
+                        continue
+                    wall_rgb = items[int(tree.nearest(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)))][3]
+                    lb.add_face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], wall_rgb)
+                # Coberta triangulada (els polígons fosos poden ser còncaus)
+                for t in shapely.constrained_delaunay_triangles(g).geoms:
+                    c = list(t.exterior.coords)[:3]
+                    if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0:
+                        c = [c[0], c[2], c[1]]
+                    lb.add_face([(x, y, z1) for x, y in c], top_rgb)
 
 
 def add_face(mat, pts, uv=None):
@@ -802,6 +879,12 @@ def facade_walls(ring, z0, z1, g_min, typ, color, levels):
     return up_mat
 
 
+# Colors LOD (sRGB → lineal): la paret es fosqueja una mica per les finestres que no es veuen
+LOD_WALL_RGB = {c: tuple(srgb2lin(float(v) * 0.86) for v in rgb) for c, rgb in facade_atlas.WALLS.items()}
+LOD_TEULA = tuple(srgb2lin(c) for c in PALETTE["Teula"][0])
+LOD_TERRAT = tuple(srgb2lin(c) for c in PALETTE["Terrat"][0])
+LOD_PEDRA = tuple(srgb2lin(c) for c in PALETTE["Pedra_Esglesia"][0])
+
 for idx, (poly, levels, tags) in enumerate(buildings):
     poly = poly.simplify(0.35)
     if poly.geom_type != "Polygon" or poly.area < 6:
@@ -809,6 +892,7 @@ for idx, (poly, levels, tags) in enumerate(buildings):
     ring = list(poly.exterior.coords)[:-1]
     if len(ring) < 3:
         continue
+    BUILDING_ANCHOR = (poly.centroid.x, poly.centroid.y)
     gs = [ground(x, y) for x, y in ring]
     g_min, g_max = min(gs), max(gs)
     if levels is None:
@@ -844,6 +928,10 @@ for idx, (poly, levels, tags) in enumerate(buildings):
         color = colors[(idx * 7 + int(poly.centroid.x)) % len(colors)]
         FACADE_COUNT[typ] = FACADE_COUNT.get(typ, 0) + 1
         wall = facade_walls(ring, z0, z1, g_min, typ, color, levels)
+    # Versió LOD: caixa amb l'alçada mitjana de la coberta i el color de la façana
+    lod_top = z1 + (1.3 if hip else 0.6)
+    lod_wall = LOD_PEDRA if is_church else LOD_WALL_RGB.get(color, LOD_WALL_RGB["Crema"])
+    add_lod_box(Polygon(ring), z0, lod_top, lod_wall, LOD_TEULA if (hip or poly.interiors) else LOD_TERRAT, *BUILDING_ANCHOR)
     if poly.interiors:
         # Pati interior: parets mirant cap a dins i terrat triangulat amb forats
         for hole in poly.interiors:
@@ -871,6 +959,9 @@ for idx, (poly, levels, tags) in enumerate(buildings):
             a, b = rr[m], rr[(m + 1) % len(rr)]
             add_face("Teula", [(a[0], a[1], z1), (b[0], b[1], z1), (b[0], b[1], z1 + 0.6), (a[0], a[1], z1 + 0.6)])
 
+BUILDING_ANCHOR = None
+build_lod_meshes()
+print("   cel·les LOD amb edificis:", len(LOD_BUCKETS))
 print("   façanes per tipologia:", ", ".join(f"{k} {v}" for k, v in sorted(FACADE_COUNT.items(), key=lambda kv: -kv[1])))
 
 # ---------------------------------------------------------------------------
@@ -1233,10 +1324,11 @@ for name, (tex_path, glow_path) in facade_atlas.build_textures(EXPORT_DIR / "fac
 
 col = bpy.context.scene.collection
 tri_total = 0
-for (mat, ti, tj), b in sorted(BUCKETS.items()):
+for (mat, ti, tj, cell), b in sorted(BUCKETS.items()):
     if not b.faces:
         continue
-    me = bpy.data.meshes.new(f"{mat}_{ti}_{tj}")
+    suffix = f"{ti}_{tj}" + (f"_c{cell}" if cell else "")
+    me = bpy.data.meshes.new(f"{mat}_{suffix}")
     me.from_pydata(b.verts, [], b.faces)
     me.materials.append(MATS[mat])
     if any(uv is not None for uv in b.uvs):
@@ -1248,16 +1340,52 @@ for (mat, ti, tj), b in sorted(BUCKETS.items()):
     me.validate(clean_customdata=False)
     for p in me.polygons:
         p.use_smooth = False
-    ob = bpy.data.objects.new(f"Calella_{mat}_{ti}_{tj}", me)
+    ob = bpy.data.objects.new(f"Calella_{mat}_{suffix}", me)
+    # Metadades per al joc (glTF extras → userData de Three.js): zona del fitxer i cel·la LOD
+    # Els fanals del GLB van a un fitxer comú que es carrega d'entrada: el joc els fa servir per
+    # col·locar els llums de nit i per no duplicar-los amb els fanals dels carrers d'OSM
+    ob["ffc_zone"] = "comu" if mat == "Llum_Calida" else f"{ti}_{tj}"
+    if cell:
+        ob["ffc_cell"] = cell
+        ob["ffc_lod"] = "detail"
     col.objects.link(ob)
     tri_total += sum(len(p.vertices) - 2 for p in me.polygons)
 print(f"   objectes: {len(BUCKETS)}, triangles ≈ {tri_total:,}")
+
+# LOD: caixes amb color per vèrtex, un sol material per a tota la ciutat
+lod_mat = bpy.data.materials.new("Calella_LOD_Edificis")
+lod_mat.use_nodes = True
+lod_mat.use_backface_culling = True
+_bsdf = lod_mat.node_tree.nodes.get("Principled BSDF")
+_bsdf.inputs["Roughness"].default_value = 0.85
+_attr = lod_mat.node_tree.nodes.new("ShaderNodeVertexColor")
+_attr.layer_name = "Col"
+lod_mat.node_tree.links.new(_attr.outputs["Color"], _bsdf.inputs["Base Color"])
+lod_tris = 0
+for (ci, cj), lb in sorted(LOD_BUCKETS.items()):
+    ti, tj = ci // LOD_SPLIT, cj // LOD_SPLIT
+    me = bpy.data.meshes.new(f"LOD_{ci}_{cj}")
+    me.from_pydata(lb.verts, [], lb.faces)
+    me.materials.append(lod_mat)
+    ca = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER")
+    for poly, rgb in zip(me.polygons, lb.colors):
+        for loop_index in poly.loop_indices:
+            ca.data[loop_index].color = (*rgb, 1.0)
+    me.validate(clean_customdata=False)
+    ob = bpy.data.objects.new(f"Calella_LOD_Edificis_{ti}_{tj}_c{ci}_{cj}", me)
+    ob["ffc_zone"] = f"{ti}_{tj}"
+    ob["ffc_cell"] = f"{ci}_{cj}"
+    ob["ffc_lod"] = "far"
+    col.objects.link(ob)
+    lod_tris += sum(len(p.vertices) - 2 for p in me.polygons)
+print(f"   LOD: {len(LOD_BUCKETS)} cel·les, triangles ≈ {lod_tris:,}")
 
 raw_glb = EXPORT_DIR / "calella_base_raw.glb"
 bpy.ops.export_scene.gltf(
     filepath=str(raw_glb), export_format="GLB", export_yup=True, export_apply=True,
     export_lights=False, export_cameras=False, export_materials="EXPORT", export_normals=True,
-    export_texcoords=True, export_image_format="AUTO",
+    export_texcoords=True, export_image_format="AUTO", export_extras=True,
+    export_vertex_color="MATERIAL",
 )
 print(f"   GLB sense comprimir: {raw_glb} ({raw_glb.stat().st_size / 1e6:.1f} MB)")
 
@@ -1311,8 +1439,10 @@ meta = {
     "collision": {"url": "calella_collision.bin", "format": "bits_lsb_first", "x0": T_MINX, "z0": -T_MAXY, "cell": COLL_CELL, "nx": cw, "nz": ch},
     "railPath": [[round(x, 2), round(ground(x, y) + 0.45, 2), round(-y, 2)] for x, y in shapely.segmentize(rail_center, 25.0).coords],
     "coastline": [[round(x, 1), round(-y, 1)] for x, y in COAST.coords if T_MINX <= x <= T_MAXX],
-    "stats": {"buildings": len(buildings), "trees": len(TREES), "triangles": tri_total},
+    "stats": {"buildings": len(buildings), "trees": len(TREES), "triangles": tri_total, "lodTriangles": lod_tris},
+    # Zones (fitxers GLB) i cel·les LOD: blender/split_level_zones.mjs escriu zones/zones.json
+    "grid": {"x0": T_MINX, "y0": T_MINY, "tile": TILE, "lodSplit": LOD_SPLIT},
     "terrainSource": TERRAIN_INFO,
 }
 (PUBLIC_MODELS / "calella_level.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-print("Fet. Ara comprimeix amb Draco: npm run build:level")
+print("Fet. Ara parteix en zones i comprimeix amb Draco: node blender/split_level_zones.mjs (o npm run build:level)")

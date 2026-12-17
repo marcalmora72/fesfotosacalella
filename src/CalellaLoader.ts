@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
+import { CityZones } from './world/CityZones';
 import type {
   CalellaLocation,
   GeoCoord,
@@ -77,6 +78,11 @@ export class CalellaLoader implements WorldQuery {
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { hide: PolyBox; solid: PolyBox }[] = [];
   private cityMesh: THREE.Group | null = null;
+  /** Ciutat carregada per zones (null si el nivell és d'un sol fitxer). */
+  private cityZones: CityZones | null = null;
+  /** Plantes dels edificis singulars: les parts de ciutat que arriben després també s'hi retallen. */
+  private heroHidePolygons: [number, number][][] = [];
+  private readonly styledCityMaterials = new WeakSet<THREE.Material>();
 
   constructor(scene: THREE.Scene, dracoDecoderPath = import.meta.env.BASE_URL + 'draco/') {
     this.scene = scene;
@@ -107,7 +113,36 @@ export class CalellaLoader implements WorldQuery {
   }
 
   /**
-   * Carrega la malla base de Calella (.glb comprimit amb Draco) generada per build_city_glb.py.
+   * Carrega la ciutat per zones (public/models/zones/, vegeu src/world/CityZones.ts): espera només
+   * la zona on apareix el jugador i la resta arriba en segon pla. `onPart` rep cada part que arriba
+   * (p. ex. per registrar materials i fanals). Retorna null si no hi ha zones.json.
+   */
+  async loadCityZones(
+    spawn: { x: number; z: number },
+    onPart: (obj: THREE.Object3D) => void,
+    zonesUrl = import.meta.env.BASE_URL + 'models/zones/'
+  ): Promise<CityZones | null> {
+    const index = await CityZones.fetchIndex(zonesUrl);
+    if (!index) return null;
+    const zones = new CityZones(this.gltfLoader, zonesUrl, index);
+    zones.onPartLoaded((obj) => {
+      this.styleCityMaterials(obj);
+      if (this.heroHidePolygons.length > 0) this.hideCityBuildingsInside(this.heroHidePolygons, obj);
+      onPart(obj);
+    });
+    this.cityZones = zones;
+    this.cityMesh = zones.root;
+    this.scene.add(zones.root);
+    await zones.loadInitial(spawn.x, spawn.z);
+    return zones;
+  }
+
+  getCityZones(): CityZones | null {
+    return this.cityZones;
+  }
+
+  /**
+   * Carrega la malla base de Calella d'un sol fitxer (.glb amb Draco). Format antic, abans de les zones.
    */
   async loadCityMesh(glbUrl = import.meta.env.BASE_URL + 'models/calella_base.glb'): Promise<THREE.Group> {
     return new Promise((resolve, reject) => {
@@ -149,7 +184,8 @@ export class CalellaLoader implements WorldQuery {
         const res = await fetch(glbUrl.replace(/\.glb$/, '.json'));
         if (res.ok) {
           const data: { footprints: { name: string; polygon: [number, number][]; solid?: [number, number][] }[] } = await res.json();
-          this.hideCityBuildingsInside(data.footprints.map((f) => f.polygon));
+          this.heroHidePolygons = data.footprints.map((f) => f.polygon);
+          if (this.cityMesh) this.hideCityBuildingsInside(this.heroHidePolygons, this.cityMesh);
           // Col·lisions: dins la zona amagada mana la planta real de l'edifici singular, no el bloc del cadastre
           this.heroCollision = data.footprints
             .filter((f) => f.solid && f.solid.length >= 3)
@@ -169,9 +205,10 @@ export class CalellaLoader implements WorldQuery {
    * Treu de la malla base els triangles d'edificis (façanes, teulades, terrats) que tenen el centre o algun
    * vèrtex dins d'algun dels polígons (x, z) donats. Serveix per deixar lloc als edificis singulars.
    */
-  private hideCityBuildingsInside(polygons: [number, number][][]): void {
-    if (!this.cityMesh || polygons.length === 0) return;
-    const BUILDING_MAT = /^Calella_(Facana_|Terrat|Teula|Pedra_Esglesia|Far_Blanc|Maó)/;
+  private hideCityBuildingsInside(polygons: [number, number][][], root: THREE.Object3D): void {
+    if (polygons.length === 0) return;
+    // També les caixes LOD (es veuen de lluny) dels edificis genèrics
+    const BUILDING_MAT = /^Calella_(Facana_|Terrat|Teula|Pedra_Esglesia|Far_Blanc|Maó|LOD_Edificis)/;
     const boxes = polygons.map((poly) => {
       const xs = poly.map((p) => p[0]);
       const zs = poly.map((p) => p[1]);
@@ -189,10 +226,10 @@ export class CalellaLoader implements WorldQuery {
       }
       return false;
     };
-    this.cityMesh.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
     const v = new THREE.Vector3();
     const c = new THREE.Vector3();
-    this.cityMesh.traverse((child) => {
+    root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
       const mat = child.material as THREE.Material;
       if (!BUILDING_MAT.test(mat.name)) return;
@@ -227,7 +264,7 @@ export class CalellaLoader implements WorldQuery {
    */
   private styleCityMaterials(city: THREE.Object3D): void {
     const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Cami_Terra|Balast|Terra_Urbana)$/;
-    const seen = new Set<THREE.Material>();
+    const seen = this.styledCityMaterials;
     city.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
       const mat = child.material as THREE.MeshStandardMaterial;

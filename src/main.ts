@@ -124,8 +124,16 @@ async function bootstrap(): Promise<void> {
   let lowPolyWorld: LowPolyWorld | null = null;
   let cityLampSources: THREE.Vector3[] = [];
   try {
-    const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
-    cityLampSources = registerCityMaterials(city);
+    // Ciutat per zones: només s'espera la zona de la seu; la resta arriba en segon pla
+    const spawnGuess = loader.getSpawnPosition();
+    const zones = await loader.loadCityZones(spawnGuess, (part) => {
+      cityLampSources.push(...registerCityMaterials(part));
+    });
+    if (!zones) {
+      // Nivell antic d'un sol fitxer
+      const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
+      cityLampSources = registerCityMaterials(city);
+    }
   } catch {
     console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.');
     const { LowPolyWorld } = await import('./style/LowPolyWorld');
@@ -1839,9 +1847,12 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  const cityZones = loader.getCityZones();
   let hudSyncAccum = 0;
   engine.onUpdate((deltaSec, elapsedSec) => {
     lowPolyWorld?.update(elapsedSec);
+    // Zones i LOD dels edificis: segons on mira la càmera (i el zoom del visor)
+    cityZones?.update(deltaSec, engine.camera);
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused || shop.isCatalogOpen());
     // Dins la botiga, la pluja, els fanals i el so ambient es calculen a la porta del carrer
@@ -1877,6 +1888,8 @@ async function bootstrap(): Promise<void> {
   syncUi();
   tutorial?.startIfNeeded();
   engine.start();
+  // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa
+  cityZones?.startBackground();
 
   // Code-splitting: amb el jugador ja al carrer, baixem en segon pla els panells que viuen en
   // fitxers JS a part (la botiga primer, perquè s'apareix just al davant de la seu).
@@ -1884,7 +1897,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, soundscape, soundPanel, musicPlayer, shop, tutorial, fieldGuide };
+    (window as unknown as Record<string, unknown>).__ffc = { engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, shop, tutorial, fieldGuide };
   }
 }
 
