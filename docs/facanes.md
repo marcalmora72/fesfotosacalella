@@ -18,6 +18,10 @@ lleuger per al web.
 | `turistic` | 1960 – 1985 amb ≥ 4 plantes, hotels | blanc | balcons corredors, vidres corredissos, tendals | aparadors amb tendals a ratlles |
 | `contemporani` | ≥ 1986 | blanc, crema | finestres apaïsades, baranes de vidre | vestíbul de vidre i porta de garatge |
 | `industrial` | ús industrial | maó, crema | finestrals de quadrícula | portalons verds |
+| `hospital` | dins un recinte `amenity=hospital` d'OSM | blanc | finestres apaïsades amb lames, faixes verdes | vestíbul de vidre, marquesina i rètol blau de la H |
+| `escola` | dins un recinte `amenity=school` d'OSM | crema, ocre | finestrals d'aula amb fusteria blava | sòcol color teula, porta de pati de ferro |
+
+Els equipaments (hospital i escoles) passen per davant de l'any: abans l'Hospital Sant Jaume semblava un bloc de pisos.
 
 El Catastro posa l'any 1900 a les cases antigues sense data coneguda; per això ≤ 1900 compta com a
 casa de cós del nucli antic. Sense dades del Catastro, la tipologia surt de les plantes d'OSM.

@@ -882,6 +882,52 @@ for hw, line in road_lines_for_lots:
 print(f"   edificis OSM/geojson: {len(buildings)}, procedurals: {len(lots)}")
 buildings += lots
 
+# Equipaments: els volums dins d'un recinte d'hospital o d'escola d'OSM porten la textura d'equipament
+# (facade_atlas: «hospital», «escola») i no la d'habitatge que els tocaria per l'any del Catastro.
+EQUIP_AREAS = [("hospital", p) for _, p in way_polys(lambda t: t.get("amenity") == "hospital")] + \
+              [("escola", p) for _, p in way_polys(lambda t: t.get("amenity") == "school")]
+_equip_n = {"hospital": 0, "escola": 0}
+for _p, _lv, _tags in buildings:
+    _rp = _p.representative_point()
+    for _kind, _area in EQUIP_AREAS:
+        if _area.buffer(1.0).contains(_rp):
+            _tags["ffc:equipament"] = _kind
+            _equip_n[_kind] += 1
+            break
+print(f"   equipaments: {_equip_n['hospital']} volums d'hospital, {_equip_n['escola']} d'escola")
+
+# Edificis singulars (calella_heroes.json): el volum genèric que queda sota un hero asset es treu i
+# els veïns que el toquen es retallen per la planta del hero. Així cada casa veïna conserva totes
+# les parets (abans el joc n'amagava els triangles que entraven a la planta i quedaven cares buides).
+_hero_json_clip = PUBLIC_MODELS / "calella_heroes.json"
+if _hero_json_clip.exists():
+    _hero_solids = []
+    for _f in json.loads(_hero_json_clip.read_text(encoding="utf-8")).get("footprints", []):
+        _ring = _f.get("solid") or _f.get("polygon")
+        if _ring and len(_ring) >= 3:
+            _hero_solids.append(Polygon([(x, -z) for x, z in _ring]).buffer(0))
+    _hero_u = unary_union(_hero_solids)
+    _hero_clip = _hero_u.buffer(0.25, join_style=2)
+    _clipped, _dropped, _kept = 0, 0, []
+    for _p, _lv, _tags in buildings:
+        if not _p.intersects(_hero_clip):
+            _kept.append((_p, _lv, _tags))
+            continue
+        _ov = _p.intersection(_hero_u).area
+        if _ov > 0.4 * _p.area:
+            _dropped += 1
+            continue
+        _rest = _p.difference(_hero_clip)
+        if _rest.geom_type == "MultiPolygon":
+            _rest = max(_rest.geoms, key=lambda g: g.area)
+        if _rest.is_empty or _rest.geom_type != "Polygon" or _rest.area < 6:
+            _dropped += 1
+            continue
+        _kept.append((_rest, _lv, _tags))
+        _clipped += 1
+    buildings = _kept
+    print(f"   edificis singulars: {_dropped} volums genèrics trets, {_clipped} veïns retallats")
+
 church = next((b for b in buildings if "Santa Maria" in b[2].get("name", "")), None)
 roof_count = 0
 
@@ -1102,8 +1148,7 @@ cylinder("Maó", chx, chy, chg + 3, chg + 38, 1.9, 1.15, sides=10)
 cylinder("Metall_Fosc", chx, chy, chg + 38, chg + 39, 1.35, 1.35, sides=10)
 HERO_FOOTPRINTS.append(Point(chx, chy).buffer(2.8))
 
-# Torre d'aigua de l'Escorxador. La del Mercat ja és un hero asset (Heroi_TorreMercat): el dipòsit
-# provisional d'aquí quedava enmig del carrer de Sant Jaume i s'ha tret (2026-12-17).
+# Torre d'aigua de l'Escorxador. (La del Mercat es va treure: quedava al mig del carrer de Sant Jaume.)
 for lid, dx_, dy_ in (("escorxador_municipal", 10, 8),):
     wx, wy = LOC_XY[lid]
     wx, wy = wx + dx_, wy + dy_
