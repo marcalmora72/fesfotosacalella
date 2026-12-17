@@ -1,7 +1,7 @@
 {
   "metadata": {
     "project": "Fotofilm Calella 3D",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "origin": {
       "name": "Plaça de l'Església (Centre de referència)",
       "lat": 41.61375,
@@ -18,7 +18,8 @@
       "Dirección General del Catastro (INSPIRE)",
       "Institut Cartogràfic i Geològic de Catalunya - ICGC (CC BY 4.0)",
       "Instituto Geográfico Nacional - IGN / CNIG (PNOA)",
-      "Pobles de Catalunya, Viquipèdia, Mapes de Patrimoni Cultural (DIBA)"
+      "Pobles de Catalunya, Viquipèdia, Mapes de Patrimoni Cultural (DIBA)",
+      "Ajuntament de Calella – Arxiu Històric Municipal: Ruta dels Espais de Memòria (2022), senyalització del Memorial Democràtic"
     ]
   },
   "circuits": [
@@ -36,6 +37,11 @@
       "id": "litoral_natura",
       "name": "Litoral, Miradors i Entorn Natural",
       "badge": "Vigilant del Litoral i del Far"
+    },
+    {
+      "id": "memoria_democratica",
+      "name": "Ruta dels Espais de Memòria (Guerra Civil i postguerra)",
+      "badge": "Cronista de la Memòria"
     }
   ],
   "locations": [
@@ -1032,7 +1038,7 @@
     {
       "id": "refugi_antiaeri_parc_dalmau",
       "name": "Refugi Antiaeri del Parc Dalmau",
-      "circuit": "litoral_natura",
+      "circuit": "memoria_democratica",
       "address": "Parc Dalmau (accés inferior)",
       "lat": 41.61718,
       "lon": 2.65948,
@@ -1057,7 +1063,11 @@
         "plujos"
       ],
       "specialEvents": [],
-      "photoTips": "Exigeix càmera lluminosa o ISO alt per captar la galeria sense soroll excessiu."
+      "photoTips": "Exigeix càmera lluminosa o ISO alt per captar la galeria sense soroll excessiu.",
+      "sources": [
+        "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
+        "OpenStreetMap: node 11771052070 (plafó «Refugi Antiaeri del Parc»)"
+      ]
     },
     {
       "id": "mas_salvador_capaspre",
@@ -1088,6 +1098,143 @@
       ],
       "specialEvents": [],
       "photoTips": "Localització perifèrica de màxima recompensa per dificultat d'accés."
+    },
+    {
+      "id": "memoria_bombardeig_llobet_guri",
+      "name": "Memorial del bombardeig de la Llobet-Guri",
+      "circuit": "memoria_democratica",
+      "address": "Plaça de Muriel Casals i Couturier",
+      "lat": 41.617656,
+      "lon": 2.660747,
+      "elevationM": 12,
+      "arrivalRadiusM": 25,
+      "style": "Peça artística commemorativa (Jaume Font Barceló)",
+      "era": "Bombardeig d'abril de 1937",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol",
+        "plujos"
+      ],
+      "specialEvents": [],
+      "photoTips": "Peça de Jaume Font Barceló que recorda el bombardeig de la fàbrica tèxtil l'abril de 1937. Busca un enquadrament que la relacioni amb la façana de la Llobet-Guri al fons.",
+      "sources": [
+        "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
+        "OpenStreetMap: node 11771059771 (historic=memorial)"
+      ]
+    },
+    {
+      "id": "refugi_antiaeri_la_granja",
+      "name": "Refugi Antiaeri de la Granja",
+      "circuit": "memoria_democratica",
+      "address": "Carrer del Doctor Vivas, cantonada amb el carrer de la Indústria",
+      "lat": 41.61938,
+      "lon": 2.66304,
+      "elevationM": 15,
+      "arrivalRadiusM": 25,
+      "style": "Refugi antiaeri (galeries subterrànies)",
+      "era": "1936–1937",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Un dels tres refugis construïts a Calella durant la guerra. L'interior no és visitable: fotografia les dues boques tapiades al talús i el plafó del Memorial Democràtic.",
+      "sources": [
+        "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-185"
+      ]
+    },
+    {
+      "id": "monolit_barri_pequin",
+      "name": "Monòlit del bombardeig del Barri de Pequin",
+      "circuit": "memoria_democratica",
+      "address": "Carrer de la Riera, entre Sant Isidre i Colom",
+      "lat": 41.613284,
+      "lon": 2.656177,
+      "elevationM": 6,
+      "arrivalRadiusM": 25,
+      "style": "Monòlit i peça artística commemorativa",
+      "era": "Bombardeig de novembre de 1938",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Senyalització a peu de carrer sobre el bombardeig del novembre de 1938 al barri pescador de Pequin, amb llamborda commemorativa al terra. Ajup-te per llegir-la en contrapicat.",
+      "sources": [
+        "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
+        "OpenStreetMap: node 11771192769 («Ciutat Bombardejada (Guerra Civil)»)"
+      ]
+    },
+    {
+      "id": "mirador_lluis_companys",
+      "name": "Mirador Lluís Companys",
+      "circuit": "memoria_democratica",
+      "address": "Mirador Lluís Companys, s/n (accés per escales des del Passeig de les Roques)",
+      "lat": 41.60924,
+      "lon": 2.6473,
+      "elevationM": 16,
+      "arrivalRadiusM": 30,
+      "style": "Monòlit (1990) i faristol del Memorial Democràtic",
+      "era": "1990",
+      "difficulty": 3,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Monòlit dedicat al president Companys a l'inici de la Platja de Garbí, amb un faristol sobre les defenses de costa durant la Guerra Civil. Al capvespre el mar fa de fons.",
+      "sources": [
+        "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-179"
+      ]
     }
   ]
 }
