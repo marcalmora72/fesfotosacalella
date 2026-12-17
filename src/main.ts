@@ -152,8 +152,8 @@ async function bootstrap(): Promise<void> {
   }
 
   const spawnPos = loader.getSpawnPosition();
-  // Aparició al mig d'un carrer prop de la seu, mai dins o sota un edifici
-  loader.findStreetSpawn(spawnPos);
+  // Aparició a la plaça de davant la Policia Local i l'entrada de la seu, mai dins o sota un edifici
+  loader.placeSpawn(spawnPos);
   const player = new PlayerController(
     engine.scene,
     engine.camera,
@@ -170,7 +170,7 @@ async function bootstrap(): Promise<void> {
 
   if (loader.getLevelData()) {
     player.setWorldQuery(loader);
-    player.teleportTo(spawnPos, loader.getOpenHeading(spawnPos.x, spawnPos.z));
+    player.teleportTo(spawnPos, loader.getSpawnFacing(spawnPos) ?? loader.getOpenHeading(spawnPos.x, spawnPos.z));
   }
 
   const environment = new EnvironmentController(engine, loader);
@@ -1859,6 +1859,8 @@ async function bootstrap(): Promise<void> {
     // Dins la botiga, la pluja, els fanals i el so ambient es calculen a la porta del carrer
     const outdoorPos = shop.getOutdoorAnchor(player.position);
     environment.update(deltaSec, outdoorPos, paused);
+    // Far de la bici i del patinet: s'encén amb els fanals
+    player.setHeadlightLevel(environment.getLampLevel());
     soundscape.update(deltaSec, outdoorPos);
     shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);

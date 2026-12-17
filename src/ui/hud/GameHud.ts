@@ -214,6 +214,7 @@ export class GameHud {
         <span><i style="background:${CIRCUIT_COLORS.nucli_antic}"></i>${CIRCUIT_LABELS.nucli_antic}</span>
         <span><i style="background:${CIRCUIT_COLORS.modernisme_cultura}"></i>${CIRCUIT_LABELS.modernisme_cultura}</span>
         <span><i style="background:${CIRCUIT_COLORS.litoral_natura}"></i>${CIRCUIT_LABELS.litoral_natura}</span>
+        <span><i style="background:${CIRCUIT_COLORS.memoria_democratica}"></i>${CIRCUIT_LABELS.memoria_democratica}</span>
         <span><i class="sq" style="background:#F59E0B"></i>Parada Carrilet</span>
         <span><i style="background:#B85A3A;border-color:#fff7ed"></i>Fotofilm Calella</span>
         <span><i style="background:#7DD3FC"></i>Fotògrafs</span>

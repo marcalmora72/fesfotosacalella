@@ -25,8 +25,9 @@ const CIRCUIT_LABEL: Record<CircuitId, string> = {
   nucli_antic: 'Nucli Antic i places',
   modernisme_cultura: 'Modernisme i equipaments',
   litoral_natura: 'Litoral, miradors i natura',
+  memoria_democratica: 'Ruta dels Espais de Memòria',
 };
-const CIRCUIT_ORDER: CircuitId[] = ['nucli_antic', 'modernisme_cultura', 'litoral_natura'];
+const CIRCUIT_ORDER: CircuitId[] = ['nucli_antic', 'modernisme_cultura', 'litoral_natura', 'memoria_democratica'];
 const MOBILITY_LABEL: Record<RouteSuggestion['mobility'], string> = {
   a_peu: '🚶 A peu',
   bici: '🚲 Bici o patinet',
