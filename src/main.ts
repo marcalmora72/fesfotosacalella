@@ -376,7 +376,8 @@ async function bootstrap(): Promise<void> {
   const toggleStreetNamesBtn = document.createElement('button');
   toggleStreetNamesBtn.textContent = '🪧 Noms dels carrers (N)';
   toggleStreetNamesBtn.title = 'Mostra o amaga els noms dels carrers pintats al terra';
-  toggleStreetNamesBtn.setAttribute('aria-pressed', 'false');
+  toggleStreetNamesBtn.setAttribute('aria-pressed', String(streetNames.isEnabled()));
+  toggleStreetNamesBtn.classList.toggle('is-active', streetNames.isEnabled());
   toggleStreetNamesBtn.addEventListener('click', () => {
     const on = streetNames.toggle();
     toggleStreetNamesBtn.setAttribute('aria-pressed', String(on));
