@@ -25,6 +25,8 @@ export interface TutorialHost {
   openMap(): void;
   /** Cert si hi ha un panell lateral obert (Oficina…) que ocuparia el lloc de la nota. */
   isSidePanelOpen?(): boolean;
+  /** Cert si des d'on és el jugador es veu el lloc (cap edifici al mig). Sense, compta el radi. */
+  canSee?(place: { x: number; z: number }): boolean;
   isViewfinderActive(): boolean;
   getPendingCount(): number;
   getDeliveredCount(): number;
@@ -154,7 +156,7 @@ export class TutorialController {
         if (this.host.isMapOpen()) this.goTo('arribar');
         break;
       case 'arribar':
-        if (this.distanceTo(this.target) <= this.target.radiusM) this.goTo('foto');
+        if (this.distanceTo(this.target) <= this.target.radiusM && (this.host.canSee?.(this.target) ?? true)) this.goTo('foto');
         else this.renderLiveDistance();
         break;
       case 'foto':

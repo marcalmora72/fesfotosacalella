@@ -156,6 +156,8 @@ export interface CalellaLocation {
     lon: number;
     faceLat?: number;
     faceLon?: number;
+    /** Gir extra (graus) de la vista inicial respecte de la bisectriu Policia–entrada. */
+    faceYawOffsetDeg?: number;
     source?: string;
   };
   elevationM: number;

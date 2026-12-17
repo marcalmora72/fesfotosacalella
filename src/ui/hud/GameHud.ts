@@ -134,6 +134,8 @@ export class GameHud {
   private readonly menuOverlay: HTMLDivElement;
 
   private objective: HudObjective | null = null;
+  /** Comprovació extra d'arribada (p. ex. línia de visió); sense, n'hi ha prou amb el radi. */
+  private arrivalTest: ((o: HudObjective, player: { x: number; z: number }) => boolean) | null = null;
   private status: HudStatus | null = null;
   private mmAccum = 1;
   private streetAccum = 1;
@@ -154,7 +156,7 @@ export class GameHud {
       <div class="hud-stats"></div>
       <div class="hud-compass">
         <div class="hud-compass-tape glass"><canvas></canvas></div>
-        <div class="hud-objective glass"><span class="dia"></span><span class="txt"></span><span class="dist"></span></div>
+        <div class="hud-objective glass" title="Objectiu actual: el rombe ◆ el marca a la brúixola, al minimapa i al mapa (M)"><span class="dia"></span><span class="obj-tag">Objectiu</span><span class="txt"></span><span class="dist"></span></div>
       </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">Esc</span></button>
       <div class="hud-minimap" role="button" aria-label="Obrir el mapa (M)" title="Mapa de Calella (M)">
@@ -321,13 +323,19 @@ export class GameHud {
 
   private contextHandlers: HudContextAction[] = [];
 
-  toast(text: string): void {
+  /** Avís breu a dalt. `strong`: més gran i amb vora de color (pujar/baixar de la bici…). */
+  toast(text: string, opts: { strong?: boolean } = {}): void {
     const el = document.createElement('div');
-    el.className = 'hud-toast glass';
+    el.className = `hud-toast glass${opts.strong ? ' is-strong' : ''}`;
     el.textContent = text;
     this.toasts.appendChild(el);
     while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
     window.setTimeout(() => el.remove(), 4300);
+  }
+
+  /** Defineix la comprovació extra per dir «Hi ets» (vegeu `arrivalTest`). */
+  setArrivalTest(fn: ((o: HudObjective, player: { x: number; z: number }) => boolean) | null): void {
+    this.arrivalTest = fn;
   }
 
   isMapOpen(): boolean {
@@ -523,8 +531,19 @@ export class GameHud {
       const off = x < 8 || x > w - 8;
       x = Math.max(9, Math.min(w - 9, x));
       ctx.save();
-      ctx.globalAlpha = off ? 0.65 : 1;
+      ctx.globalAlpha = off ? 0.85 : 1;
       drawObjectiveDiamond(ctx, x, 7, 5.5);
+      if (off) {
+        // Fora de la brúixola: fletxa cap a on has de girar per trobar l'objectiu
+        const dir = x < w / 2 ? -1 : 1;
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.moveTo(x + dir * 9, h / 2 + 2);
+        ctx.lineTo(x + dir * 3, h / 2 - 2);
+        ctx.lineTo(x + dir * 3, h / 2 + 6);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -542,8 +561,10 @@ export class GameHud {
     if (!this.objective) return;
     const d = Math.hypot(this.objective.x - player.x, this.objective.z - player.z);
     const distEl = this.objectiveEl.querySelector('.dist') as HTMLElement;
-    const here = this.objective.radiusM !== undefined && d <= this.objective.radiusM;
-    const txt = here ? 'Hi ets' : formatDistance(d);
+    const inRadius = this.objective.radiusM !== undefined && d <= this.objective.radiusM;
+    // Dins del radi però amb un edifici al mig: encara no el veus, busca-li la vista
+    const sees = !inRadius || !this.arrivalTest || this.arrivalTest(this.objective, player);
+    const txt = inRadius ? (sees ? 'Hi ets' : 'A prop · busca’l') : formatDistance(d);
     if (distEl.textContent !== txt) distEl.textContent = txt;
   }
 

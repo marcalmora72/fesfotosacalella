@@ -10,7 +10,7 @@ export class ScreenFade implements CarriletTransition {
   private readonly durationMs: number;
   private readonly holdMs: number;
 
-  constructor(durationMs = 380, holdMs = 260) {
+  constructor(durationMs = 280, holdMs = 140) {
     this.durationMs = durationMs;
     this.holdMs = holdMs;
     this.el = document.createElement('div');

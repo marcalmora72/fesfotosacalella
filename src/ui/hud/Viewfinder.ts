@@ -18,6 +18,7 @@
  * i una miniatura breu de la foto desada.
  */
 import type { CompositionGuide } from '../../types';
+import { shortName } from './MapRenderer';
 import type { CameraStateSnapshot, FocusReadout, ViewfinderRect } from '../../CameraSystem';
 
 export type VfMask = 'negre' | 'fosc';
@@ -109,6 +110,8 @@ export class Viewfinder {
   private readonly frame: HTMLDivElement;
   private readonly guideSvg: SVGSVGElement;
   private readonly reticle: HTMLDivElement;
+  /** Rètol del motiu reconegut (el lloc que comptarà a la foto), a dalt del quadre. */
+  private readonly subject: HTMLDivElement;
   private readonly dist: HTMLSpanElement;
   private readonly curtain: HTMLDivElement;
   private readonly shot: HTMLDivElement;
@@ -135,6 +138,7 @@ export class Viewfinder {
         <div class="vf-reticle"><i></i><i></i><i></i><i></i><b></b><span class="vf-dist"></span></div>
         <div class="vf-curtain" aria-hidden="true"></div>
         <div class="vf-shot" aria-live="polite"><img alt="" /><span></span></div>
+        <div class="vf-subject" aria-live="polite"></div>
       </div>
       <div class="vf-legend"></div>
       <aside class="vf-options" aria-label="Opcions del visor">
@@ -151,6 +155,7 @@ export class Viewfinder {
     this.dist = q<HTMLSpanElement>('.vf-dist');
     this.curtain = q<HTMLDivElement>('.vf-curtain');
     this.shot = q<HTMLDivElement>('.vf-shot');
+    this.subject = q<HTMLDivElement>('.vf-subject');
     this.legend = q<HTMLDivElement>('.vf-legend');
     this.options = q<HTMLElement>('.vf-options');
     this.optionsBody = q<HTMLDivElement>('.vf-opt-body');
@@ -265,6 +270,12 @@ export class Viewfinder {
     this.guideSvg.innerHTML = renderGuideSvg(state.activeGuide, 'rgba(255,255,255,0.72)');
     this.reticle.style.display = o.reticle ? '' : 'none';
     this.reticle.style.setProperty('--vf-reticle', state.reticleColor || '#ffffff');
+    // Motiu reconegut: si hi ha un lloc a la vista, la foto comptarà per a aquest lloc
+    const name = state.targetedLocation ? shortName(state.targetedLocation.name) : '';
+    const subjectText = name ? `◆ ${name}` : 'Sense motiu reconegut';
+    if (this.subject.textContent !== subjectText) this.subject.textContent = subjectText;
+    this.subject.classList.toggle('is-found', !!name);
+    this.reticle.classList.toggle('has-subject', !!name);
     if (this.settingsOpen) this.renderOptions(state);
   }
 

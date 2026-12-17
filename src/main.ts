@@ -25,7 +25,7 @@ import {
   SOCIAL_LEAGUE_THEMES,
 } from './FotofilmHQ';
 import { FotofilmOffice, OFFICE_INTERACTION_RADIUS_M } from './FotofilmOffice';
-import { isWithinArrival } from './world/ArrivalZones';
+import { hasLineOfSight, isWithinArrival } from './world/ArrivalZones';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
 import { GameHud, type HudObjective } from './ui/hud/GameHud';
 import { Viewfinder } from './ui/hud/Viewfinder';
@@ -183,10 +183,13 @@ async function bootstrap(): Promise<void> {
     .load(cityLampSources)
     .then(() => environment.attachStreetLamps(streetLamps))
     .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
+  // Onatge sobre la línia de costa real del nivell (si n'hi ha); si no, l'entorn provisional
+  const levelCoast = loader.getLevelData()?.coastline;
+  if (levelCoast && levelCoast.length >= 2) environment.followCoastline(levelCoast, loader.getLevelData()?.seaLevel ?? 0);
   if (lowPolyWorld) {
     const world = lowPolyWorld;
     player.setGroundSampler((x, z) => world.heightAt(x, z));
-    environment.alignSeaToCoast(world.coast);
+    if (!levelCoast?.length) environment.alignSeaToCoast(world.coast);
     const far = loader.latLonToLocal(41.60807, 2.64642, 0);
     environment.setLighthouseHeight(world.heightAt(far.x, far.z) + 13.3);
   }
@@ -566,6 +569,10 @@ async function bootstrap(): Promise<void> {
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
   });
+  // «Hi ets» (HUD, tutorial i destins marcats): dins del radi i amb el lloc a la vista
+  const canSeeFromPlayer = (x: number, z: number): boolean =>
+    !loader.getLevelData() || hasLineOfSight(player.position.x, player.position.z, x, z, (qx, qz) => loader.isBlocked(qx, qz));
+  hud.setArrivalTest((o) => canSeeFromPlayer(o.x, o.z));
   // Si un panell de càrrega diferida no es pot baixar, avisem en lloc de quedar-nos esperant
   Lazy.onLoadError = (label) =>
     hud.toast(`⚠️ No s’ha pogut obrir ${label}. Si s’ha publicat una versió nova, recarrega la pàgina (el progrés és desat).`);
@@ -596,9 +603,14 @@ async function bootstrap(): Promise<void> {
   const mobilityPicker = new MobilityPicker(player);
   player.addMobilityListener((mode, reason) => {
     const m = MOBILITY_MODES[mode];
-    if (reason === 'photo_dismount') hud.toast('📷 Baixes i deixes el vehicle aparcat per fer fotos');
-    else if (reason === 'parked') hud.toast('🅿️ El vehicle ha quedat aparcat · torna-hi caminant per pujar-hi');
-    else hud.toast(`${m.icon} ${m.label}`);
+    const touch = document.body.classList.contains('is-touch');
+    if (reason === 'photo_dismount') hud.toast('📷 Baixes i deixes el vehicle aparcat per fer fotos', { strong: true });
+    else if (reason === 'parked') hud.toast('🅿️ El vehicle ha quedat aparcat · torna-hi caminant per pujar-hi', { strong: true });
+    else if (m.isVehicle) {
+      // Pujar a la bici o al patinet: avís visible amb els controls bàsics
+      const keys = touch ? 'joystick per pedalar i girar' : 'W endavant · A/D girar · S frenar · X canviar';
+      hud.toast(`${m.icon} Puges ${m.id === 'bici' ? 'a la bici' : 'al patinet'} · ${keys}`, { strong: true });
+    } else hud.toast(`${m.icon} ${m.label}`, { strong: reason === 'remount' });
   });
   // ---------------------------------------------------------------- Botiga de la Llobet-Guri
   // Vitrines 3D i Catàleg Imprès (dossier-botiga-seu-rdr2.md). Les compres passen per
@@ -687,6 +699,7 @@ async function bootstrap(): Promise<void> {
             openMobilityPicker: () => mobilityPicker.toggle(true),
             isMapOpen: () => hud.isMapOpen(),
             isSidePanelOpen: () => hqPanel.style.display === 'block',
+            canSee: (place) => canSeeFromPlayer(place.x, place.z),
             openMap: () => hud.toggleMap(true),
             isViewfinderActive: () => cameraSystem.isViewfinderActive(),
             getPendingCount: () => office.getStatus(player.position, playerProfile).pendingCount,
@@ -1794,7 +1807,8 @@ async function bootstrap(): Promise<void> {
     // Confirmació visible: miniatura de la foto i quantes en queden per entregar.
     if (cameraSystem.isViewfinderActive()) {
       const pending = office.getStatus(player.position, playerProfile).pendingCount;
-      viewfinder.showCaptureThumb(photo.dataUrl, `✓ Desada · ${pending} per entregar${touchMode ? '' : ' (H)'}`);
+      const subject = photo.locationId ? shortName(photo.locationName) : 'Carrers de Calella';
+      viewfinder.showCaptureThumb(photo.dataUrl, `✓ ${subject} · ${pending} per entregar${touchMode ? '' : ' (H)'}`);
     }
   });
 
@@ -1919,6 +1933,30 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  // Avís discret en entrar a la zona d'un lloc fotografiable (dins del radi i a la vista)
+  let currentZoneId: string | null = null;
+  const announceZone = () => {
+    if (cameraSystem.isViewfinderActive() || shop.isInside()) return;
+    const px = player.position.x;
+    const pz = player.position.z;
+    let inside: (typeof mapData.pois)[number] | null = null;
+    let bestD = Infinity;
+    for (const p of mapData.pois) {
+      if (p.kind !== 'location' && p.kind !== 'hq') continue;
+      const d = Math.hypot(p.x - px, p.z - pz);
+      if (d < bestD && isWithinArrival(px, pz, p.x, p.z, p.arrivalRadiusM) && canSeeFromPlayer(p.x, p.z)) {
+        bestD = d;
+        inside = p;
+      }
+    }
+    const id = inside?.id ?? null;
+    if (id === currentZoneId) return;
+    currentZoneId = id;
+    if (inside && inside.kind !== 'hq' && !tutorial?.isActive()) {
+      hud.toast(`📍 ${shortName(inside.name)} · ${touchMode ? 'botó de càmera' : 'F'} per fotografiar`);
+    }
+  };
+
   const cityZones = loader.getCityZones();
   let hudSyncAccum = 0;
   engine.onUpdate((deltaSec, elapsedSec) => {
@@ -1953,10 +1991,15 @@ async function bootstrap(): Promise<void> {
     if (hudSyncAccum > 0.75) {
       hudSyncAccum = 0;
       // Arribada a l'objectiu marcat (radi segons la mida del lloc) i nom del lloc on som
-      if (waypoint && isWithinArrival(player.position.x, player.position.z, waypoint.x, waypoint.z, waypoint.arrivalRadiusM)) {
+      if (
+        waypoint &&
+        isWithinArrival(player.position.x, player.position.z, waypoint.x, waypoint.z, waypoint.arrivalRadiusM) &&
+        canSeeFromPlayer(waypoint.x, waypoint.z)
+      ) {
         hud.toast(`✅ Has arribat a ${shortName(waypoint.name)}`);
         waypoint = null;
       }
+      announceZone();
       syncHud();
       // El motiu del visor depèn de cap on mires: es refresca mentre enquadres
       if (viewfinderOn) {

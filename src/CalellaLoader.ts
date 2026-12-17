@@ -605,8 +605,9 @@ export class CalellaLoader implements WorldQuery {
     const dx = px + ex;
     const dz = pz + ez;
     if (Math.hypot(dx, dz) < 0.1) return null;
-    // getOpenHeading: direcció = (-sin(yaw), -cos(yaw))
-    return Math.atan2(-dx, -dz);
+    // getOpenHeading: direcció = (-sin(yaw), -cos(yaw)). `faceYawOffsetDeg` gira la vista
+    // inicial (p. ex. perquè la façana de la seu no ocupi mitja pantalla)
+    return Math.atan2(-dx, -dz) + ((s.faceYawOffsetDeg ?? 0) * Math.PI) / 180;
   }
 
   /**
