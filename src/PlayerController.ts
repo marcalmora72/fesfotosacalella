@@ -45,6 +45,20 @@ const CROUCH_SPEED = 2.4; // m/s
 const JUMP_VELOCITY = 5.4; // m/s
 const GRAVITY = 15.0; // m/s²
 const THIRD_PERSON_HEIGHT_OFFSET = 0.55;
+/** Gravetat real (m/s²) per al pendent dels vehicles (la del salt és més forta per jugabilitat). */
+const EARTH_G = 9.81;
+/** Resistència de l'aire dels vehicles (m/s² per (m/s)²). */
+const AIR_DRAG = 0.0026;
+/** De baixada es pedala més lleuger: la velocitat de creuer creix un 15 % per cada 5 % de pendent. */
+const DESCENT_BOOST = 3;
+/** Velocitat màxima de baixada respecte a la d'esprint (límit de seguretat). */
+const MAX_DOWNHILL_OVERSPEED = 1.45;
+/** Distància (m) davant i darrere del vehicle on es mesura el pendent. */
+const SLOPE_PROBE = 1.5;
+/** Pendent màxim considerat (35 %): evita salts a les vores d'edificis o del terreny. */
+const MAX_RIDE_SLOPE = 0.35;
+/** Gir màxim de la càmera respecte al vehicle quan es mira al voltant amb el ratolí (rad). */
+const MAX_RIDE_LOOK = 2.6;
 
 export class PlayerController {
   public readonly position = new THREE.Vector3();
@@ -92,6 +106,13 @@ export class PlayerController {
   private vehicleSpeed = 0;
   private vehicleSteer = 0;
   private vehicleLean = 0;
+  /** Pendent suavitzat al llarg del rumb (positiu = pujada). */
+  private rideSlope = 0;
+  /**
+   * Gir de la càmera respecte al vehicle (rad). Muntat, el ratolí i el dit miren al
+   * voltant però no giren la bici: només el manillar (A/D) canvia el rumb.
+   */
+  private rideLookYaw = 0;
   private crankAngle = 0;
   private kickPhase = 0;
   private kicking = false;
@@ -221,7 +242,7 @@ export class PlayerController {
 
   /** Gir de càmera des de controls tàctils (radians). */
   addLookDelta(deltaYaw: number, deltaPitch: number): void {
-    this.yaw -= deltaYaw;
+    this.applyYawLook(deltaYaw);
     this.pitch = THREE.MathUtils.clamp(this.pitch - deltaPitch, -Math.PI / 2.2, Math.PI / 2.2);
   }
 
@@ -239,6 +260,7 @@ export class PlayerController {
     // un vehicle aparcat lluny no es pot recuperar
     this.clearParked();
     this.yaw = yawRad;
+    this.rideLookYaw = 0;
     this.headingBearing = -yawRad;
     this.pitch = 0;
     this.isGrounded = true;
@@ -275,6 +297,7 @@ export class PlayerController {
       this.clearParked();
     }
     const wasVehicle = this.mobilityConfig().isVehicle;
+    if (wasVehicle && !cfg.isVehicle) this.foldRideLook();
     this.mobility = mode;
     this.vehicleSpeed = wasVehicle && cfg.isVehicle ? this.vehicleSpeed : 0;
     if (cfg.isVehicle) {
@@ -329,6 +352,7 @@ export class PlayerController {
       pz = this.position.z;
     }
     this.parked = { mode, x: px, y: feetY, z: pz, yaw: this.yaw };
+    this.foldRideLook();
     this.vehicleSpeed = 0;
     this.mobility = 'a_peu';
     this.avatar.setRidePose(null);
@@ -415,16 +439,61 @@ export class PlayerController {
     if (riding) {
       // Vehicle: W accelera, S frena / enrere, A/D giren el manillar
       const max = input.run ? cfg.sprintSpeed : cfg.speed;
-      const target =
-        input.forward > 0.05 ? max * input.forward : input.forward < -0.05 ? -cfg.reverseSpeed : 0;
-      const braking = target < this.vehicleSpeed - 0.01 && this.vehicleSpeed > 0.2;
-      const rate = braking ? (input.forward < -0.05 ? cfg.brake : cfg.brake * 0.35) : cfg.accel;
-      this.vehicleSpeed += THREE.MathUtils.clamp(target - this.vehicleSpeed, -rate * deltaSec, rate * deltaSec);
-      if (Math.abs(this.vehicleSpeed) < 0.02 && target === 0) this.vehicleSpeed = 0;
+      const v0 = this.vehicleSpeed;
 
+      // Pendent real del terreny (MDT) al llarg del rumb, suavitzat perquè la graella no faci saltar
+      const rawSlope = this.sampleSlopeAlong(forwardVec);
+      this.rideSlope = THREE.MathUtils.lerp(this.rideSlope, rawSlope, Math.min(1, deltaSec * 4));
+      const slope = this.rideSlope;
+      // Component de la gravetat al llarg del rumb: negativa de pujada, positiva de baixada
+      const gravityAlong = (-EARTH_G * slope) / Math.sqrt(1 + slope * slope);
+      // Fregament (rodolar + aire): sempre en contra del moviment
+      const resist = cfg.rollingResistance + AIR_DRAG * v0 * v0;
+
+      let accel = 0;
+      if (input.forward > 0.05 && v0 >= -0.05) {
+        // Pedalar / impulsar-se. De pujada la velocitat de creuer baixa; de baixada
+        // per sobre de la de creuer el ciclista deixa de pedalar i la gravetat fa la resta.
+        const cruise =
+          ((max * input.forward) / (1 + cfg.climbPenalty * Math.max(0, slope))) *
+          (1 + DESCENT_BOOST * Math.max(0, -slope));
+        const drive = v0 < cruise ? cfg.accel * (1 - Math.max(0, v0) / cruise) + resist : 0;
+        accel = drive + gravityAlong - resist;
+      } else if (input.forward > 0.05) {
+        accel = cfg.brake; // anava enrere: primer s'atura
+      } else if (input.forward < -0.05 && v0 > 0.2) {
+        accel = -cfg.brake + gravityAlong - resist; // frenar (amb la gravetat a favor o en contra)
+      } else if (input.forward < -0.05) {
+        // Aturat: tirar enrere a poc a poc, amb els peus a terra
+        accel = THREE.MathUtils.clamp((-cfg.reverseSpeed - v0) * 4, -cfg.accel, cfg.accel);
+      } else if (Math.abs(v0) < 0.25) {
+        accel = 0; // aturat i sense prémer res: peu a terra, no rodola sol
+        this.vehicleSpeed = 0;
+      } else {
+        // Deixar anar W: roda per inèrcia; de baixada guanya velocitat, de pujada la perd
+        accel = gravityAlong - (resist + cfg.coastDecel) * Math.sign(v0);
+      }
+      if (input.forward >= -0.05 || v0 > 0.2) {
+        // El fregament no pot fer canviar el sentit de la marxa
+        const next = this.vehicleSpeed + accel * deltaSec;
+        this.vehicleSpeed = v0 > 0 && next < 0 && gravityAlong >= 0 ? 0 : next;
+      } else {
+        this.vehicleSpeed += accel * deltaSec;
+      }
+      this.vehicleSpeed = THREE.MathUtils.clamp(
+        this.vehicleSpeed,
+        -cfg.reverseSpeed * 1.5,
+        cfg.sprintSpeed * MAX_DOWNHILL_OVERSPEED
+      );
+
+      // Direcció amb radi de gir: el vehicle no gira sobre el seu eix. La curvatura
+      // (1/radi) depèn del manillar i el radi creix amb la velocitat (r ≥ v² / a_lat).
       this.vehicleSteer = THREE.MathUtils.lerp(this.vehicleSteer, input.strafe, Math.min(1, deltaSec * 6));
-      const turnGrip = THREE.MathUtils.clamp(Math.abs(this.vehicleSpeed) / 2.5, 0.25, 1);
-      this.yaw -= this.vehicleSteer * cfg.turnRate * turnGrip * deltaSec * Math.sign(this.vehicleSpeed || 1);
+      const speedAbs = Math.abs(this.vehicleSpeed);
+      const turnRadius = Math.max(cfg.minTurnRadius, (speedAbs * speedAbs) / cfg.maxLateralAccel);
+      const curvature = this.vehicleSteer / turnRadius;
+      // Gir = velocitat × curvatura: aturat no gira; endavant o enrere traça un arc
+      this.yaw -= curvature * this.vehicleSpeed * deltaSec;
 
       const hit = this.moveWithCollisions(
         forwardVec.x * this.vehicleSpeed * deltaSec,
@@ -433,9 +502,15 @@ export class PlayerController {
       if (hit) this.vehicleSpeed *= 0.35; // xoc suau: perd la velocitat
       this.horizontalSpeed = Math.hypot(this.position.x - prevX, this.position.z - prevZ) / Math.max(deltaSec, 1e-4);
 
-      // Inclinació a les corbes i animació (bieles i impuls del patinet)
-      const leanTarget = -this.vehicleSteer * THREE.MathUtils.clamp(Math.abs(this.vehicleSpeed) / cfg.speed, 0, 1) * 0.2;
+      // Inclinació a les corbes segons l'acceleració lateral real (v² / r)
+      const lateral = this.vehicleSpeed * this.vehicleSpeed * curvature;
+      const leanTarget = -THREE.MathUtils.clamp(Math.atan(lateral / EARTH_G), -0.45, 0.45);
       this.vehicleLean = THREE.MathUtils.lerp(this.vehicleLean, leanTarget, Math.min(1, deltaSec * 5));
+
+      // La càmera, si l'hem girat amb el ratolí, torna a poc a poc darrere el vehicle
+      if (speedAbs > 0.5) {
+        this.rideLookYaw *= Math.max(0, 1 - deltaSec * Math.min(2.5, speedAbs * 0.35));
+      }
       if (this.mobility === 'bici') {
         const pedalling = input.forward > 0.05 || this.vehicleSpeed > cfg.speed * 0.98;
         const gear = 2 * Math.PI * BIKE_GEOMETRY.wheelRadius * 2.6; // metres per volta de biela
@@ -558,7 +633,7 @@ export class PlayerController {
   }
 
   private syncCameraAndAvatar(): void {
-    const euler = new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ');
+    const euler = new THREE.Euler(this.pitch, this.yaw + this.rideLookYaw, 0, 'YXZ');
     this.camera.quaternion.setFromEuler(euler);
 
     const feetY = this.position.y - this.currentEyeHeight;
@@ -605,6 +680,32 @@ export class PlayerController {
     );
   }
 
+  /** Gir horitzontal de la mirada: a peu gira el personatge; muntat, només la càmera. */
+  private applyYawLook(deltaYaw: number): void {
+    if (this.mobilityConfig().isVehicle) {
+      this.rideLookYaw = THREE.MathUtils.clamp(this.rideLookYaw - deltaYaw, -MAX_RIDE_LOOK, MAX_RIDE_LOOK);
+    } else {
+      this.yaw -= deltaYaw;
+    }
+  }
+
+  /** En baixar del vehicle, el personatge queda mirant on mirava la càmera. */
+  private foldRideLook(): void {
+    this.yaw += this.rideLookYaw;
+    this.rideLookYaw = 0;
+    this.rideSlope = 0;
+  }
+
+  /** Pendent del terreny (alçada/distància) al llarg d'una direcció horitzontal unitària. */
+  private sampleSlopeAlong(dir: THREE.Vector3): number {
+    if (!this.groundSampler) return 0;
+    const { x, z } = this.position;
+    const ahead = this.groundSampler(x + dir.x * SLOPE_PROBE, z + dir.z * SLOPE_PROBE);
+    const behind = this.groundSampler(x - dir.x * SLOPE_PROBE, z - dir.z * SLOPE_PROBE);
+    const slope = (ahead - behind) / (2 * SLOPE_PROBE);
+    return Number.isFinite(slope) ? THREE.MathUtils.clamp(slope, -MAX_RIDE_SLOPE, MAX_RIDE_SLOPE) : 0;
+  }
+
   private readInput(): MovementInput {
     const forward =
       (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
@@ -643,7 +744,7 @@ export class PlayerController {
     window.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === null) return;
       const sensitivity = 0.0022;
-      this.yaw -= e.movementX * sensitivity;
+      this.applyYawLook(e.movementX * sensitivity);
       this.pitch = THREE.MathUtils.clamp(
         this.pitch - e.movementY * sensitivity,
         -Math.PI / 2.2,
