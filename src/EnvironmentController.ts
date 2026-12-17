@@ -236,6 +236,8 @@ export class EnvironmentController {
   private readonly envScene = new THREE.Scene();
   private readonly lampPositions: THREE.Vector3[] = [];
   private readonly lampLights: THREE.PointLight[] = [];
+  /** Nivell d'encesa dels llums de la ciutat (0 de dia, 0,65 capvespre, 1 nit). */
+  private lampLevel = 0;
   private lampAssignTimer = 0;
   private lampMeshes: THREE.Group | null = null;
   private readonly sunDir = new THREE.Vector3(0, 1, 0);
@@ -615,11 +617,17 @@ export class EnvironmentController {
     // Finestres, fanals i llanterna del far s'encenen de mica en mica
     setNightEmissiveBlend(look.wDay, look.wDusk, look.wNight);
     const lampLevel = look.wDusk * 0.65 + look.wNight;
+    this.lampLevel = lampLevel;
     for (const l of this.lampLights) l.intensity = LAMP_LIGHT_INTENSITY * lampLevel;
     this.streetLamps?.setLevel(lampLevel);
 
     if (refreshEnvMap) this.updateEnvironmentMap(look.envIntensity);
     else scene.environmentIntensity = look.envIntensity;
+  }
+
+  /** Nivell dels fanals (0 de dia, 1 de nit): el fan servir també el far de la bici. */
+  getLampLevel(): number {
+    return this.lampLevel;
   }
 
   /** Intensitat del sol abans de l'atenuació per núvols (interpolada). */

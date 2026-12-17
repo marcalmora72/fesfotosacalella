@@ -45,12 +45,14 @@ export const CIRCUIT_COLORS: Record<CircuitId, string> = {
   nucli_antic: '#E0B47A',
   modernisme_cultura: '#E07A55',
   litoral_natura: '#38BDF8',
+  memoria_democratica: '#C4B5FD',
 };
 
 export const CIRCUIT_LABELS: Record<CircuitId, string> = {
   nucli_antic: 'Nucli Antic',
   modernisme_cultura: 'Modernisme i Cultura',
   litoral_natura: 'Litoral i Miradors',
+  memoria_democratica: 'Espais de Memòria',
 };
 
 function classify(highway: string): StreetClass {
