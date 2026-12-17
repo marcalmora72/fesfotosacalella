@@ -22,7 +22,7 @@ import random
 
 import shapely
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import unary_union
+from shapely.ops import substring, unary_union
 from shapely.strtree import STRtree
 
 LIT_HIGHWAYS = {
@@ -42,6 +42,31 @@ WALL_BULB_Y = 4.72
 WALL_ARM_REACH = 0.72
 
 PARKING_HIGHWAYS = {"primary", "secondary", "tertiary", "unclassified", "residential"}
+
+# Correccions de l'usuari (2026-12-17) sobre on s'aparca de veritat a Calella. Noms en minúscules.
+NO_PARKING_STREETS = {"carrer de sant jaume"}          # la N-II: cap cotxe aparcat
+# Avinguda del Parc (tram de dalt, davant la comissaria i la Llobet-Guri, way 131301008): s'aparca a
+# l'altra vorera, la del parc, igual que al tram de baix (679916954), que ja ho feia.
+FLIP_PARKING_WAYS = {"131301008"}
+# Trams on el cordó d'aparcament va a l'altra vorera: (carrer, entre carrer A, i carrer B)
+FLIP_PARKING_SPANS = [("carrer de sant antoni", "carrer sant pere", "carrer de les animes")]
+# Parades del Carrilet al voral (src/data/carriletStops.generated.ts): sense cotxes a menys de 8 m
+CARRILET_STOPS_LATLON = [(41.617147, 2.661276), (41.615957, 2.659795)]
+STOP_CLEAR_R = 8.0
+
+# Aparcaments del mercat (zona blava tancada amb murets, transitable): noms d'OSM (amenity=parking)
+LOT_NAMES = {"parking mercat 2", "parking del mercat"}
+LOT_BAY_W, LOT_BAY_L, LOT_AISLE = 2.5, 5.0, 6.0
+LOT_WALL_H, LOT_WALL_T = 0.55, 0.3
+LOT_LAMP_EVERY = 5  # un fanal cada 5 places, a la mitjana entre dues fileres
+
+# Places amb fanals de peu al voltant (a més dels dels carrers)
+SQUARE_LAMP_NAMES = {"plaça de l'ajuntament"}
+SQUARE_LAMP_SPACING = 10.0
+
+# Murs de les escoles (OSM amenity=school amb barrier=wall)
+SCHOOL_WALL_H, SCHOOL_WALL_T = 2.3, 0.35
+WALL_MIN_HEIGHT_ABOVE_GROUND = 5.3  # un fanal de façana (bombeta a 4,7 m) necessita paret fins a aquí
 BAY_W, BAY_L = 2.2, 5.0
 CAR_COLORS = ["Cotxe_Blanc", "Cotxe_Blanc", "Cotxe_Gris", "Cotxe_Gris", "Cotxe_Vermell", "Cotxe_Blau", "Cotxe_Negre", "Cotxe_Groc"]
 
@@ -53,7 +78,8 @@ def _line_dir(a, b):
 
 
 class StreetFurniture:
-    def __init__(self, ways, osm_root, ll2xy, road_w, asphalt_geoms, paved_geoms, obstacles, corridor, land, ground, seed=1918):
+    def __init__(self, ways, osm_root, ll2xy, road_w, asphalt_geoms, paved_geoms, obstacles, corridor, land, ground, seed=1918,
+                 mount_walls=None, bounds=None):
         self.ways = ways
         self.road_w = road_w
         self.ground = ground
@@ -83,6 +109,15 @@ class StreetFurniture:
         self.lamps: list[dict] = []
         self.bays: list[dict] = []
         self._lamp_pts: list[tuple[float, float]] = []
+        self.ll2xy = ll2xy
+        # Façanes on es pot penjar un fanal: edificis realment dibuixats i prou alts (planta, cota del ràfec).
+        # Sense aquesta llista (compatibilitat) es fan servir tots els obstacles.
+        self.mount = mount_walls if mount_walls is not None else [(o, math.inf) for o in obstacles]
+        self.mount_tree = STRtree([m[0] for m in self.mount])
+        self.bounds = bounds  # (minx, miny, maxx, maxy) del terreny: cap fanal fora del mapa
+        self.no_lamp_zones = Polygon()  # aparcaments tancats: hi van els seus propis fanals
+        self.stops = [ll2xy(la, lo) for la, lo in CARRILET_STOPS_LATLON]
+        self.flip_zones = self._build_flip_zones()
 
     # -- utilitats ---------------------------------------------------------------
     def blocked(self, x, y, r=0.35):
@@ -119,7 +154,17 @@ class StreetFurniture:
     def _remember(self, x, y):
         self._grid.setdefault((int(x // 20), int(y // 20)), []).append((x, y))
 
+    def in_map(self, x, y):
+        if self.bounds is not None:
+            minx, miny, maxx, maxy = self.bounds
+            if not (minx + 5 < x < maxx - 5 and miny + 5 < y < maxy - 5):
+                return False
+        # a terra (o arran d'una façana, per als fanals de paret)
+        return bool(shapely.contains_xy(self.land, x, y)) or self.blocked(x, y, 0.6)
+
     def _add_lamp(self, kind, x, y, yaw, bx, by, osm=False):
+        if not self.in_map(x, y):
+            return False  # fora del terreny: es veia surant al buit
         g = self.ground(x, y)
         bulb_y = g + (POLE_BULB_Y if kind == "pole" else WALL_BULB_Y)
         # Coordenades Three.js: x = X, y = Z, z = -Y. yaw al voltant de +Y de Three.
@@ -130,6 +175,7 @@ class StreetFurniture:
             "osm": osm,
         })
         self._remember(x, y)
+        return True
 
     def sidewalk_ok(self, x, y):
         return (
@@ -137,6 +183,7 @@ class StreetFurniture:
             and not self.blocked(x, y, 0.35)
             and not shapely.contains_xy(self.corridor, x, y)
             and shapely.contains_xy(self.land, x, y)
+            and not shapely.contains_xy(self.no_lamp_zones, x, y)
         )
 
     # -- fanals ----------------------------------------------------------------
@@ -204,20 +251,58 @@ class StreetFurniture:
         # Vorera insuficient → fanal de façana
         if wall - edge < MIN_SIDEWALK + KERB_GAP or (pedestrian and wall < 5.5):
             wx, wy = cx + nx * (wall - 0.3), cy + ny * (wall - 0.3)
-            if self.too_close(wx, wy):
+            if self.too_close(wx, wy) or not self.mount_ok(wx, wy, nx, ny):
                 return False
             bx, by = wx - nx * WALL_ARM_REACH, wy - ny * WALL_ARM_REACH
             yaw = math.atan2(-nx, ny)  # el braç (+Z local) apunta cap a l'eix: (-nx, -ny) Blender → (-nx, +ny) Three
-            self._add_lamp("wall", wx, wy, yaw, bx, by)
-            return True
+            return self._add_lamp("wall", wx, wy, yaw, bx, by)
         off = (half * 0.9 if pedestrian else edge + KERB_GAP)
         if not math.isinf(wall):
             off = min(off, wall - 0.9) if pedestrian else off
         px, py = cx + nx * off, cy + ny * off
         if not self.sidewalk_ok(px, py) or self.too_close(px, py):
             return False
-        self._add_lamp("pole", px, py, math.atan2(nx, -ny), px, py)
+        return self._add_lamp("pole", px, py, math.atan2(nx, -ny), px, py)
+
+    def mount_ok(self, wx, wy, nx, ny):
+        """El braç del fanal ha de quedar enganxat a una façana dibuixada: la paret ha de continuar
+        0,7 m a banda i banda del suport (no una cantonada a l'aire) i ser més alta que la bombeta."""
+        tx, ty = -ny, nx
+        need = self.ground(wx, wy) + WALL_MIN_HEIGHT_ABOVE_GROUND
+        for sft in (-0.7, 0.0, 0.7):
+            px, py = wx + nx * 0.6 + tx * sft, wy + ny * 0.6 + ty * sft
+            ok = False
+            for i in self.mount_tree.query(Point(px, py)):
+                poly, top = self.mount[i]
+                if top >= need and shapely.contains_xy(poly, px, py):
+                    ok = True
+                    break
+            if not ok:
+                return False
         return True
+
+    # -- places amb fanals al voltant -------------------------------------------
+    def place_square_lamps(self, square_polys):
+        """Fanals de peu al voltant de les places indicades (p. ex. la de l'Ajuntament), a 1,6 m de les façanes."""
+        added = 0
+        free_obst = unary_union(self.obstacles).buffer(1.6) if self.obstacles else Polygon()
+        for sq in square_polys:
+            inner = sq.difference(free_obst).buffer(-0.2)
+            parts = inner.geoms if hasattr(inner, "geoms") else [inner]
+            for part in parts:
+                if part.is_empty or part.area < 40:
+                    continue
+                ring = part.exterior
+                d = SQUARE_LAMP_SPACING * 0.5
+                while d < ring.length:
+                    p = ring.interpolate(d)
+                    d += SQUARE_LAMP_SPACING
+                    if self.blocked(p.x, p.y, 0.4) or self.too_close(p.x, p.y, SQUARE_LAMP_SPACING * 0.8):
+                        continue
+                    c = part.centroid
+                    if self._add_lamp("pole", p.x, p.y, math.atan2(c.x - p.x, -(c.y - p.y)), p.x, p.y):
+                        added += 1
+        return added
 
     # -- zona blava --------------------------------------------------------------
     def place_parking(self):
@@ -227,17 +312,47 @@ class StreetFurniture:
                 continue
             if tags.get("bridge") == "yes" or tags.get("tunnel") == "yes" or tags.get("access") in ("no", "private"):
                 continue
+            name = tags.get("name", "").lower()
+            if name in NO_PARKING_STREETS:
+                continue
             half = self.road_w[hw] / 2
             sides = (1, -1) if self.road_w[hw] >= 9 else ((-1,) if tags.get("oneway") == "yes" else (1,))
+            flip_all = wid in FLIP_PARKING_WAYS and len(sides) == 1
+            zone = self.flip_zones.get(name) if len(sides) == 1 else None
+            cand = (sides[0], -sides[0]) if zone is not None else ((-sides[0],) if flip_all else sides)
             for a, b in zip(pts[:-1], pts[1:]):
                 ux, uy, L = _line_dir(a, b)
                 if L < BAY_L + 8:
                     continue
                 nx, ny = -uy, ux
-                for s in sides:
-                    self._bay_run(a, ux, uy, L, nx * s, ny * s, half, wid)
+                for s in cand:
+                    want = None
+                    if zone is not None:  # dins el tram: l'altra vorera; fora: la de sempre
+                        want = (lambda x, y, _s=s, _z=zone, _d=sides[0]: shapely.contains_xy(_z, x, y) == (_s != _d))
+                    self._bay_run(a, ux, uy, L, nx * s, ny * s, half, wid, want)
 
-    def _bay_run(self, a, ux, uy, L, nx, ny, half, wid):
+    def _build_flip_zones(self):
+        zones = {}
+        lines = {}
+        for wid, (tags, pts) in self.ways.items():
+            nm = tags.get("name", "").lower()
+            if len(pts) >= 2 and tags.get("highway"):
+                lines.setdefault(nm, []).append(LineString(pts))
+        for street, a_name, b_name in FLIP_PARKING_SPANS:
+            if street not in lines or a_name not in lines or b_name not in lines:
+                continue
+            ua, ub = unary_union(lines[a_name]), unary_union(lines[b_name])
+            for ln in lines[street]:
+                ia, ib = ln.intersection(ua), ln.intersection(ub)
+                if ia.is_empty or ib.is_empty:
+                    continue
+                ta, tb = sorted((ln.project(ia.centroid), ln.project(ib.centroid)))
+                seg = substring(ln, ta, tb)
+                z = seg.buffer(14.0, cap_style="flat")
+                zones[street] = z if street not in zones else zones[street].union(z)
+        return zones
+
+    def _bay_run(self, a, ux, uy, L, nx, ny, half, wid, want=None):
         off = half - BAY_W / 2 - 0.15
         start, end = 4.0, L - 4.0
         n = int((end - start) // BAY_L)
@@ -248,14 +363,19 @@ class StreetFurniture:
             ang = math.atan2(uy, ux)
             rect = Polygon([(cx + ux * dx + nx * dy, cy + uy * dx + ny * dy) for dx, dy in
                             ((-BAY_L / 2, -BAY_W / 2), (BAY_L / 2, -BAY_W / 2), (BAY_L / 2, BAY_W / 2), (-BAY_L / 2, BAY_W / 2))])
-            ok = self.asphalt.contains(rect.buffer(-0.1)) and not self.blocked(cx, cy, BAY_W / 2 + 0.2)
+            ok = (self.asphalt.contains(rect.buffer(-0.1)) and not self.blocked(cx, cy, BAY_W / 2 + 0.2)
+                  and not rect.intersects(self.no_lamp_zones))  # dins dels aparcaments tancats ja hi ha places
             if ok:  # fora de cruïlles: cap altre eix de carrer a menys de 7 m
                 for i in self.axis_tree.query(Point(cx, cy).buffer(7.0), predicate="intersects"):
                     if self.axes[i][0] != wid:
                         ok = False
                         break
-            if ok:
-                # Hi ha d'haver façanes a la vora: carrer urbà
+            if ok and want is not None:
+                ok = want(cx, cy)
+            if ok:  # parades del Carrilet al voral: deixar-les lliures
+                ok = all((cx - sx) ** 2 + (cy - sy) ** 2 > STOP_CLEAR_R ** 2 for sx, sy in self.stops)
+            if ok and want is None:
+                # Hi ha d'haver façanes a la vora: carrer urbà (als trams corregits a mà ja se sap que s'hi aparca)
                 ok = self.wall_distance(cx, cy, nx, ny, 14.0) < 14.0
             if ok:
                 run.append((cx, cy, ang, rect, (nx, ny)))
@@ -301,3 +421,208 @@ def build_parking_geometry(bays, add_face, box, ground, paint_mat="Pintura_Blava
             box("Metall_Fosc", mx, my, g, 0.28, 0.22, 1.15, rot=b["ang"])
             box(paint_mat, mx, my, g + 1.15, 0.34, 0.28, 0.32, rot=b["ang"])
     return solids
+
+
+# =============================================================================
+# Aparcaments tancats (zona blava del mercat) i murs d'escola
+# =============================================================================
+
+def osm_lot_polygons(ways, names=LOT_NAMES):
+    """Polígons dels aparcaments d'OSM (amenity=parking) amb els noms donats."""
+    out = []
+    for wid, (tags, pts) in ways.items():
+        if tags.get("amenity") == "parking" and tags.get("name", "").lower() in names and len(pts) >= 4 and pts[0] == pts[-1]:
+            p = Polygon(pts).buffer(0)
+            if not p.is_empty:
+                out.append((wid, tags.get("name"), p))
+    return out
+
+
+def osm_square_polygons(ways, names=SQUARE_LAMP_NAMES):
+    out = []
+    for wid, (tags, pts) in ways.items():
+        if tags.get("name", "").lower() in names and len(pts) >= 4 and pts[0] == pts[-1]:
+            out.append(Polygon(pts).buffer(0))
+    return out
+
+
+def LinearRingIsCCW(ring):
+    return shapely.is_ccw(ring)
+
+
+def _rect(cx, cy, ux, uy, half_l, half_w):
+    vx, vy = -uy, ux
+    return Polygon([(cx + ux * a + vx * b, cy + uy * a + vy * b) for a, b in
+                    ((-half_l, -half_w), (half_l, -half_w), (half_l, half_w), (-half_l, half_w))])
+
+
+class ParkingLot:
+    """Aparcament en superfície envoltat de murets, amb places en bateria, cotxes i fanals a la mitjana.
+
+    La graella de places s'orienta segons el carril d'OSM (service=parking_aisle) més llarg de dins,
+    i el carril queda sempre lliure perquè s'hi pugui circular amb la bici o el patinet. Els murets
+    s'obren on hi entra un carrer o un carril (accés de cotxes) i on hi arriba una vorera (vianants).
+    """
+
+    def __init__(self, furn: StreetFurniture, poly: Polygon, name: str, buildings_union):
+        self.furn, self.name = furn, name
+        self.poly = poly.difference(buildings_union.buffer(0.3)) if not buildings_union.is_empty else poly
+        if self.poly.geom_type == "MultiPolygon":
+            self.poly = max(self.poly.geoms, key=lambda g: g.area)
+        self.bays: list[dict] = []
+        self.walls: list[LineString] = []
+        self.lamps: list[tuple[float, float]] = []
+        self.aisles = []
+        self.entries = []  # (x, y, amplada) on el muret s'obre
+        self.dbg = {}
+        shapely.prepare(self.poly)
+
+    def plan(self, rng):
+        furn = self.furn
+        aisle_lines, street_buf, crossing = [], [], []
+        for wid, (tags, pts) in furn.ways.items():
+            hw = tags.get("highway")
+            if not hw or len(pts) < 2 or tags.get("area") == "yes":
+                continue
+            ln = LineString(pts)
+            if not ln.intersects(self.poly.buffer(2.0)):
+                continue
+            if tags.get("service") == "parking_aisle":
+                aisle_lines.append(ln)
+            elif hw in furn.road_w and hw not in ("path", "track"):
+                street_buf.append(ln.buffer(furn.road_w[hw] / 2 + 0.3, cap_style="flat"))
+            # accés: on el carril, el carrer o la vorera creua el contorn de l'aparcament
+            w = 6.5 if (tags.get("service") == "parking_aisle" or hw in PARKING_HIGHWAYS or hw == "service") else 2.6
+            crossing.append((ln, w))
+        streets = unary_union(street_buf) if street_buf else Polygon()
+        # Superfície útil: sense els carrers que la voregen (el muret va a la vora del carrer, no a dins)
+        area = self.poly.difference(streets) if not streets.is_empty else self.poly
+        if area.geom_type == "MultiPolygon":
+            area = max(area.geoms, key=lambda g: g.area)
+        self.area = area
+        for ln, w in crossing:  # el muret va pel contorn de la superfície útil: les obertures també
+            for ring in (self.poly.exterior, area.exterior):
+                cross = ln.intersection(ring)
+                for g in getattr(cross, "geoms", [cross]):
+                    if g.geom_type == "Point":
+                        self.entries.append((g.x, g.y, w))
+                    elif g.geom_type == "LineString":  # la via ressegueix el contorn: tot obert
+                        for c in g.coords:
+                            self.entries.append((c[0], c[1], w))
+        self.aisles = [a for a in aisle_lines]
+        aisle_free = unary_union([a.buffer(LOT_AISLE / 2, cap_style="flat") for a in aisle_lines]) if aisle_lines else Polygon()
+
+        # Places en bateria a banda i banda de cada carril d'OSM; després, fileres arran dels murets
+        # (mirant cap a dins) on encara hi ha lloc. El fanal va al darrere de cada filera (la mitjana).
+        inner = area.buffer(-(LOT_WALL_T + 0.35))
+        shapely.prepare(inner)
+        taken = []  # rectangles ja ocupats
+
+        def try_row(line, side, front, lamps=True):
+            """Fila de places perpendiculars a `line`, al costat `side`, començant a `front` m de l'eix."""
+            placed = []
+            d = 1.5 + LOT_BAY_W / 2
+            while d < line.length - 1.5 - LOT_BAY_W / 2:
+                p = line.interpolate(d)
+                q = line.interpolate(min(line.length, d + 0.5))
+                r = line.interpolate(max(0.0, d - 0.5))
+                tx, ty, _ = _line_dir((r.x, r.y), (q.x, q.y))
+                nx, ny = -ty * side, tx * side
+                cx, cy = p.x + nx * (front + LOT_BAY_L / 2), p.y + ny * (front + LOT_BAY_L / 2)
+                rect = _rect(cx, cy, nx, ny, LOT_BAY_L / 2, LOT_BAY_W / 2)
+                d += LOT_BAY_W
+                if not inner.contains(rect):
+                    self.dbg["fora"] = self.dbg.get("fora", 0) + 1
+                    continue
+                if rect.buffer(-0.05).intersects(aisle_free):
+                    self.dbg["carril"] = self.dbg.get("carril", 0) + 1
+                    continue
+                if any(rect.buffer(-0.05).intersects(t) for t in taken) or furn.blocked(cx, cy, 1.0):
+                    self.dbg["ocupat"] = self.dbg.get("ocupat", 0) + 1
+                    continue
+                taken.append(rect)
+                placed.append((cx, cy, nx, ny, rect, (p.x, p.y)))
+            for k, (cx, cy, nx, ny, rect, base) in enumerate(placed):
+                car = CAR_COLORS[rng.randrange(len(CAR_COLORS))] if rng.random() < 0.65 else None
+                self.bays.append({"x": cx, "y": cy, "ang": math.atan2(ny, nx), "rect": rect, "n": (nx, ny), "car": car,
+                                  "meter": False, "half": 0, "lot": True})
+                if lamps and k % LOT_LAMP_EVERY == 2:
+                    lx = base[0] + nx * (front + LOT_BAY_L + 0.45)
+                    ly = base[1] + ny * (front + LOT_BAY_L + 0.45)
+                    if inner.contains(Point(lx, ly)) and not aisle_free.contains(Point(lx, ly)):
+                        self.lamps.append((lx, ly))
+            return placed
+
+        for a in aisle_lines:
+            seg = a.intersection(self.poly)
+            for g in getattr(seg, "geoms", [seg]):
+                if g.geom_type != "LineString" or g.length < 6:
+                    continue
+                for side in (1, -1):
+                    try_row(g, side, LOT_AISLE / 2)
+        # Fileres arran del muret (cap a dins), on queda lloc
+        ring_in = area.buffer(-(LOT_WALL_T + 0.4)).exterior if area.buffer(-(LOT_WALL_T + 0.4)).geom_type == "Polygon" else None
+        if ring_in is not None:
+            ccw = LinearRingIsCCW(ring_in)
+            for p0, p1 in zip(ring_in.coords[:-1], ring_in.coords[1:]):
+                seg = LineString([p0, p1])
+                if seg.length < 8:
+                    continue
+                try_row(seg, 1 if ccw else -1, 0.05, lamps=False)
+        # Murets: contorn de la superfície útil, amb obertures als accessos
+        gaps = unary_union([Point(x, y).buffer(w / 2 + 0.5) for x, y, w in self.entries]) if self.entries else Polygon()
+        ring = area.exterior
+        wall_lines = ring.difference(gaps) if not gaps.is_empty else ring
+        wall_lines = wall_lines.difference(furn_buildings_buffer(furn))
+        for g in getattr(wall_lines, "geoms", [wall_lines]):
+            if g.geom_type == "LineString" and g.length > 1.0:
+                self.walls.append(g)
+        return self
+
+
+def furn_buildings_buffer(furn):
+    if not hasattr(furn, "_bld_buf"):
+        furn._bld_buf = unary_union(furn.obstacles).buffer(0.4) if furn.obstacles else Polygon()
+    return furn._bld_buf
+
+
+def lot_lamps_to_furniture(furn: StreetFurniture, lots):
+    n = 0
+    for lot in lots:
+        for x, y in lot.lamps:
+            if furn._add_lamp("pole", x, y, 0.0, x, y):
+                n += 1
+    return n
+
+
+def build_wall_geometry(lines, ribbon, height, thick, mat="Facana_Blanc", cap_mat="Vorada", sink=0.25, step=2.0):
+    """Mur continu al llarg de les línies; retorna els polígons que bloquegen (1 m d'ample com a mínim,
+    perquè la màscara de col·lisions d'1 m el registri)."""
+    solids = []
+    for ln in lines:
+        if ln.length < 0.5:
+            continue
+        ribbon(mat, ln, thick / 2, -sink, height=height + sink, step=step)
+        ribbon(cap_mat, ln, thick / 2 + 0.05, height, height=0.06, step=step)
+        solids.append(ln.buffer(max(0.55, thick / 2 + 0.2), cap_style="flat"))
+    return solids
+
+
+def school_wall_lines(ways, roads_union, buildings_union):
+    """Murs perimetrals de les escoles que OSM marca amb barrier=wall (Escola Pia: carrers de Sant Pere,
+    les Ànimes i Sant Antoni). El mur es tira 1,5 m enrere de la calçada (vorera) i se salta els
+    trams on l'edifici de l'escola ja fa de tanca."""
+    lines = []
+    for wid, (tags, pts) in ways.items():
+        if tags.get("amenity") != "school" or tags.get("barrier") != "wall" or len(pts) < 4:
+            continue
+        p = Polygon(pts).buffer(0)
+        yard = p.difference(roads_union.buffer(1.5)) if not roads_union.is_empty else p
+        if yard.geom_type == "MultiPolygon":
+            yard = max(yard.geoms, key=lambda g: g.area)
+        ring = yard.exterior.simplify(0.2)
+        wl = ring.difference(buildings_union.buffer(0.25)) if not buildings_union.is_empty else ring
+        for g in getattr(wl, "geoms", [wl]):
+            if g.geom_type == "LineString" and g.length > 1.0:
+                lines.append(g)
+    return lines

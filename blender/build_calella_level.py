@@ -54,7 +54,10 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from catastro_inspire import load_catastro_parts  # noqa: E402
 from terrain_real import build_real_heights  # noqa: E402
-from street_furniture import StreetFurniture, build_parking_geometry  # noqa: E402
+from street_furniture import (  # noqa: E402
+    StreetFurniture, build_parking_geometry, ParkingLot, osm_lot_polygons, osm_square_polygons,
+    lot_lamps_to_furniture, build_wall_geometry, school_wall_lines, LOT_WALL_H, LOT_WALL_T, SCHOOL_WALL_H, SCHOOL_WALL_T,
+)
 import facade_atlas  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -513,9 +516,13 @@ PAVED = {"living_street", "pedestrian", "footway", "cycleway", "steps"}
 road_geoms = {"Asfalt": [], "Paviment": [], "Cami_Terra": []}
 lot_block_geoms = []
 road_lines_for_lots = []
+# Vies d'OSM que al joc semblaven un carrer que no existeix (2026-12-17): la vorera del carrer de
+# Sant Joan entre Sant Jaume i l'avinguda del Parc, cartografiada a part, es dibuixava com un segon
+# carrer paral·lel que puja al costat del mercat.
+SKIP_ROAD_WAYS = {"679916951", "1268343798"}
 for wid, (tags, pts) in WAYS.items():
     hw = tags.get("highway")
-    if hw not in ROAD_W or len(pts) < 2:
+    if hw not in ROAD_W or len(pts) < 2 or wid in SKIP_ROAD_WAYS:
         continue
     closed = pts[0] == pts[-1] and tags.get("area") == "yes"
     if closed and len(pts) >= 4:
@@ -534,6 +541,10 @@ for wid, (tags, pts) in WAYS.items():
         road_geoms["Paviment"].append(geom)
     else:
         road_geoms["Cami_Terra"].append(geom)
+# Aparcaments tancats del mercat (zona blava): tot el terra és asfalt, sense gespa que hi traspuï
+LOT_POLYS = osm_lot_polygons(WAYS)
+for _wid, _nm, _lp in LOT_POLYS:
+    road_geoms["Asfalt"].append(_lp)
 # Places i zones de vianants (areas)
 for _, p in way_polys(lambda t: t.get("place") == "square" or t.get("highway") == "pedestrian" and t.get("area") == "yes"):
     road_geoms["Paviment"].append(p)
@@ -558,6 +569,22 @@ def drape_polygon(mat, geom, offset, max_seg=7.0):
             add_face(mat, [(x, y, ground(x, y) + offset) for x, y in c])
 
 
+def drape_polygon_grid(mat, geom, offset, cell=4.0):
+    """Com drape_polygon, però trossejat en una graella: les superfícies amples (aparcaments) segueixen
+    el relleu i el terreny (gespa) no hi traspua pel mig dels triangles grans."""
+    minx, miny, maxx, maxy = geom.bounds
+    x = math.floor(minx / cell) * cell
+    while x < maxx:
+        y = math.floor(miny / cell) * cell
+        while y < maxy:
+            piece = geom.intersection(Polygon([(x, y), (x + cell, y), (x + cell, y + cell), (x, y + cell)]))
+            if not piece.is_empty:
+                drape_polygon(mat, piece, offset, max_seg=cell)
+            y += cell
+        x += cell
+
+
+LOTS_UNION = unary_union([lp for _, _, lp in LOT_POLYS]) if LOT_POLYS else Polygon()
 for mat, geoms in road_geoms.items():
     if not geoms:
         continue
@@ -566,6 +593,10 @@ for mat, geoms in road_geoms.items():
         u = u.difference(ROADS_UNION)
     elif mat == "Asfalt":
         u = u.difference(unary_union(road_geoms["Paviment"]).buffer(0.05)) if road_geoms["Paviment"] else u
+        if not LOTS_UNION.is_empty:
+            _lots_u = u.intersection(LOTS_UNION)
+            u = u.difference(LOTS_UNION)
+            drape_polygon_grid(mat, _lots_u.simplify(0.1), OFFSET[mat])
     drape_polygon(mat, u.simplify(0.3), OFFSET[mat])
 
 # Vorada: franja clara i lleugerament elevada a la vora de l'asfalt (separa calçada i vorera)
@@ -750,7 +781,6 @@ if cat_parts:
     HERO_ZONES = unary_union([
         Point(FAR_XY).buffer(16),
         Point(TORR_XY).buffer(30),
-        Point(LOC_XY["mercat_municipal"][0] - 14, LOC_XY["mercat_municipal"][1] + 10).buffer(4),
         Point(LOC_XY["escorxador_municipal"][0] + 10, LOC_XY["escorxador_municipal"][1] + 8).buffer(4),
     ])
     cat_buildings = []
@@ -931,6 +961,7 @@ LOD_TEULA = tuple(srgb2lin(c) for c in PALETTE["Teula"][0])
 LOD_TERRAT = tuple(srgb2lin(c) for c in PALETTE["Terrat"][0])
 LOD_PEDRA = tuple(srgb2lin(c) for c in PALETTE["Pedra_Esglesia"][0])
 
+BUILDINGS_DRAWN = []  # (planta dibuixada, cota del ràfec més baix) per al mobiliari
 for idx, (poly, levels, tags) in enumerate(buildings):
     poly = poly.simplify(0.35)
     if poly.geom_type != "Polygon" or poly.area < 6:
@@ -955,6 +986,7 @@ for idx, (poly, levels, tags) in enumerate(buildings):
     height = 19.0 if is_church else levels * FLOOR_H + 0.5
     z0 = g_min + BUILDING_SINK_Z
     z1 = g_max + height
+    BUILDINGS_DRAWN.append((poly, g_min + height))  # fanals de façana: cal paret prou alta
     wall = "Pedra_Esglesia" if is_church else FACADE_MATS[(idx * 7 + int(poly.centroid.x)) % len(FACADE_MATS)]
     year = int(tags.get("catastro:year", 0) or 0)
     if not is_church and year:
@@ -1061,8 +1093,9 @@ cylinder("Maó", chx, chy, chg + 3, chg + 38, 1.9, 1.15, sides=10)
 cylinder("Metall_Fosc", chx, chy, chg + 38, chg + 39, 1.35, 1.35, sides=10)
 HERO_FOOTPRINTS.append(Point(chx, chy).buffer(2.8))
 
-# Torres d'aigua (Mercat i Escorxador)
-for lid, dx_, dy_ in (("mercat_municipal", -14, 10), ("escorxador_municipal", 10, 8)):
+# Torre d'aigua de l'Escorxador. La del Mercat ja és un hero asset (Heroi_TorreMercat): el dipòsit
+# provisional d'aquí quedava enmig del carrer de Sant Jaume i s'ha tret (2026-12-17).
+for lid, dx_, dy_ in (("escorxador_municipal", 10, 8),):
     wx, wy = LOC_XY[lid]
     wx, wy = wx + dx_, wy + dy_
     wg = ground(wx, wy)
@@ -1153,18 +1186,42 @@ if _hero_json.exists():
 _asph = unary_union(road_geoms["Asfalt"])
 if road_geoms["Paviment"]:
     _asph = _asph.difference(unary_union(road_geoms["Paviment"]).buffer(0.05))
+# Façanes on es pot penjar un fanal: només els edificis dibuixats que el joc no amaga sota un hero asset
+HERO_HIDE_POLYS = []
+if _hero_json.exists():
+    for f in json.loads(_hero_json.read_text(encoding="utf-8")).get("footprints", []):
+        if f.get("polygon") and len(f["polygon"]) >= 3:
+            HERO_HIDE_POLYS.append(Polygon([(x, -z) for x, z in f["polygon"]]).buffer(0))
+_hide_u = unary_union(HERO_HIDE_POLYS) if HERO_HIDE_POLYS else Polygon()
+MOUNT_WALLS = [(p, top) for p, top in BUILDINGS_DRAWN if _hide_u.is_empty or p.intersection(_hide_u).area < 1.0]
 FURN = StreetFurniture(
-    WAYS, osm, ll2xy, ROAD_W, [_asph], road_geoms["Paviment"],
+    {k: v for k, v in WAYS.items() if k not in SKIP_ROAD_WAYS}, osm, ll2xy, ROAD_W, [_asph], road_geoms["Paviment"],
     [b[0] for b in buildings] + HERO_FOOTPRINTS + HERO_JSON_POLYS, CORRIDOR, LAND, ground,
+    mount_walls=MOUNT_WALLS, bounds=(T_MINX, T_MINY, T_MAXX, T_MAXY),
 )
+# Aparcaments tancats del mercat: places en bateria, murets amb accessos i fanals a la mitjana
+_bld_u = unary_union([b[0] for b in buildings])
+LOTS = [ParkingLot(FURN, lp, nm, _bld_u).plan(random.Random(int(wid) % 9973)) for wid, nm, lp in LOT_POLYS]
+FURN.no_lamp_zones = unary_union([l.poly.buffer(0.5) for l in LOTS]) if LOTS else Polygon()
 FURN.place_parking()
-PARKED_SOLIDS = build_parking_geometry(FURN.bays, add_face, box, ground)
+PARKED_SOLIDS = build_parking_geometry(FURN.bays + [b for l in LOTS for b in l.bays], add_face, box, ground)
+PARKED_SOLIDS += build_wall_geometry([w for l in LOTS for w in l.walls], ribbon, LOT_WALL_H, LOT_WALL_T, mat="Vorada", cap_mat="Facana_Blanc")
+for l in LOTS:
+    print(f"   aparcament «{l.name}»: {len(l.bays)} places, {sum(1 for b in l.bays if b['car'])} cotxes, "
+          f"{len(l.walls)} trams de muret ({sum(w.length for w in l.walls):.0f} m), {len(l.entries)} accessos, {len(l.lamps)} fanals")
+# Murs de l'escola (Sant Pere / les Ànimes)
+_school_lines = school_wall_lines(WAYS, ROADS_UNION, _bld_u)
+PARKED_SOLIDS += build_wall_geometry(_school_lines, ribbon, SCHOOL_WALL_H, SCHOOL_WALL_T, mat="Facana_Crema", cap_mat="Vorada")
+print(f"   murs d'escola: {len(_school_lines)} trams, {sum(l.length for l in _school_lines):.0f} m")
 _lamp_existing = []  # fanals del Passeig (GLB) — calculats igual que a la balustrada
 for d in np.arange(10, bal.length, 22.0):
     _p = bal.interpolate(d)
     _q = pas_off.interpolate(pas_off.project(_p))
     _lamp_existing.append((_p.x + (_q.x - _p.x) * 0.15, _p.y + (_q.y - _p.y) * 0.15))
 _moved = FURN.place_lamps(_lamp_existing)
+_lot_lamps = lot_lamps_to_furniture(FURN, LOTS)
+_sq_lamps = FURN.place_square_lamps(osm_square_polygons(WAYS))
+print(f"   fanals afegits: {_lot_lamps} als aparcaments del mercat, {_sq_lamps} a les places")
 _sl_path = ROOT / "public" / "data" / "street_lamps.json"
 _sl = json.loads(_sl_path.read_text(encoding="utf-8")) if _sl_path.exists() else {"lamps": [], "streets": []}
 _sl["spots"] = FURN.lamps
@@ -1282,6 +1339,8 @@ for d in list(np.arange(0, L, 8.0)) + [L]:
 # ---------------------------------------------------------------------------
 print("[9/9] Malla del terreny, exportació i dades de joc…")
 URBAN = unary_union([b[0].buffer(18) for b in buildings]).buffer(-6)
+if not LOTS_UNION.is_empty:  # els aparcaments oberts també són terra urbà (sense gespa a les vores)
+    URBAN = URBAN.union(LOTS_UNION.buffer(12))
 for j in range(NY - 1):
     for i in range(NX - 1):
         v00 = (gx[i], gy[j], H[j, i]); v10 = (gx[i + 1], gy[j], H[j, i + 1])

@@ -134,8 +134,8 @@ async function bootstrap(): Promise<void> {
       const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
       cityLampSources = registerCityMaterials(city);
     }
-  } catch {
-    console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.');
+  } catch (err) {
+    console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.', err);
     const { LowPolyWorld } = await import('./style/LowPolyWorld');
     lowPolyWorld = new LowPolyWorld(engine.scene, loader);
   }
@@ -376,7 +376,8 @@ async function bootstrap(): Promise<void> {
   const toggleStreetNamesBtn = document.createElement('button');
   toggleStreetNamesBtn.textContent = '🪧 Noms dels carrers (N)';
   toggleStreetNamesBtn.title = 'Mostra o amaga els noms dels carrers pintats al terra';
-  toggleStreetNamesBtn.setAttribute('aria-pressed', 'false');
+  toggleStreetNamesBtn.setAttribute('aria-pressed', String(streetNames.isEnabled()));
+  toggleStreetNamesBtn.classList.toggle('is-active', streetNames.isEnabled());
   toggleStreetNamesBtn.addEventListener('click', () => {
     const on = streetNames.toggle();
     toggleStreetNamesBtn.setAttribute('aria-pressed', String(on));
