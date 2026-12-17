@@ -297,6 +297,31 @@ beach_poly = Polygon(
     + [c for c in corr_sea_edge.coords if -935 < c[0] < 1500][::-1]
 ).buffer(0)
 BEACH = beach_poly.difference(CORRIDOR.buffer(1.0)).intersection(LAND)
+# Passos per creuar la via (dades OSM, no inventats): carrers i camins que tallen una via
+# railway=rail. Inclou el pas a nivell (railway=level_crossing), els passos de vianants
+# (railway=crossing) i els passos soterrats (tunnel=yes). Al joc es creuen a nivell: s'obre la
+# col·lisió del corredor, es talla la balustrada i es pavimenta la franja sobre el balast.
+_RAIL_LINES = unary_union([LineString(pts) for t, pts in WAYS.values() if t.get("railway") == "rail" and len(pts) > 1])
+RAIL_CROSSINGS = []  # (franja Polygon, descripció)
+for _wid, (_t, _pts) in WAYS.items():
+    if len(_pts) < 2 or not _t.get("highway") or _t.get("bridge") or _t.get("access") in ("private", "no"):
+        continue
+    _ln = LineString(_pts)
+    if not _ln.intersects(_RAIL_LINES):
+        continue
+    _x = _ln.intersection(_RAIL_LINES)
+    _x = _x if _x.geom_type == "Point" else _x.centroid
+    if not CORRIDOR.buffer(2.0).contains(_x):
+        continue
+    _half = 2.5 if _t["highway"] not in ("footway", "path", "steps", "cycleway", "pedestrian") else 1.5
+    _strip = _ln.intersection(CORRIDOR.buffer(4.0)).buffer(_half, cap_style="flat").intersection(CORRIDOR.buffer(3.0))
+    if not _strip.is_empty:
+        _kind = "soterrat" if _t.get("tunnel") else "a nivell"
+        RAIL_CROSSINGS.append((_strip, f"{_t.get('highway')} {_wid} ({_kind}) x={_x.x:.0f} y={_x.y:.0f}"))
+RAIL_CROSS_UNION = unary_union([c for c, _ in RAIL_CROSSINGS]) if RAIL_CROSSINGS else Polygon()
+print(f"   Passos per creuar la via (OSM): {len(RAIL_CROSSINGS)}")
+for _, _d in RAIL_CROSSINGS:
+    print(f"      {_d}")
 # Cala de Platja de les Roques (sota el Far)
 cove = Point(ll2xy(41.60695, 2.6461)).buffer(38).intersection(LAND.difference(LAND.buffer(-26)))
 BEACH = unary_union([BEACH, cove])
@@ -478,6 +503,8 @@ drape_polygon("Vorada", _asph_all.buffer(0.35, join_style=2).difference(_asph_al
 # ---------------------------------------------------------------------------
 print("[5/9] Via del tren R1…")
 drape_polygon("Balast", CORRIDOR.intersection(LAND).buffer(-0.6), 0.22)
+if not RAIL_CROSS_UNION.is_empty:
+    drape_polygon("Paviment", RAIL_CROSS_UNION.intersection(LAND), 0.3)  # franja dels passos sobre la via
 
 
 def ribbon(mat, line: LineString, half_w: float, z_off: float, height: float = 0.0, step=6.0):
@@ -978,10 +1005,17 @@ print("[8/9] Passeig, arbres, roques i mar…")
 bal = corr_land_edge.offset_curve(-1.2 if corr_land_edge.offset_curve(-1.2).distance(COAST) > corr_land_edge.distance(COAST) else 1.2)
 bal = oriented(bal if bal.geom_type == "LineString" else max(bal.geoms, key=lambda g: g.length))
 bal = LineString([c for c in bal.coords if -260 < c[0] < 1000])
-ribbon("Facana_Blanc", bal, 0.22, 0.0, height=0.25, step=5.0)
-ribbon("Facana_Blanc", bal, 0.2, 0.95, height=0.14, step=5.0)
+_bal_gap = RAIL_CROSS_UNION.buffer(0.4) if not RAIL_CROSS_UNION.is_empty else Polygon()
+_bal_parts = bal.difference(_bal_gap) if not _bal_gap.is_empty else bal
+for _part in (_bal_parts.geoms if hasattr(_bal_parts, "geoms") else [_bal_parts]):
+    if _part.length < 1.0:
+        continue
+    ribbon("Facana_Blanc", _part, 0.22, 0.0, height=0.25, step=5.0)
+    ribbon("Facana_Blanc", _part, 0.2, 0.95, height=0.14, step=5.0)
 for d in np.arange(0, bal.length, 0.55):
     p = bal.interpolate(d)
+    if not _bal_gap.is_empty and _bal_gap.contains(p):
+        continue  # obertura de la balustrada en un pas per creuar la via
     g = ground(p.x, p.y)
     if int(d / 0.55) % 7 == 0:
         box("Facana_Blanc", p.x, p.y, g, 0.45, 0.45, 1.1, top_mat=False)
@@ -1354,7 +1388,7 @@ for p in HERO_FOOTPRINTS:
     draw_poly(p)
 for p in PARKED_SOLIDS:  # cotxes aparcats
     draw_poly(p)
-draw_poly(CORRIDOR.intersection(Polygon([(-260, -500), (1000, -500), (1000, 400), (-260, 400)])).buffer(-0.5))  # la balustrada separa el passeig de la via
+draw_poly(CORRIDOR.intersection(Polygon([(-260, -500), (1000, -500), (1000, 400), (-260, 400)])).buffer(-0.5).difference(RAIL_CROSS_UNION))  # la balustrada separa el passeig de la via, llevat dels passos
 # Reducció per franges (evita tenir tota la imatge sobremostrejada desempaquetada a memòria)
 ss_bits = np.frombuffer(mask.tobytes(), dtype=np.uint8).reshape(ch * COLL_SS, -1)
 solid = np.zeros((ch, cw), dtype=bool)
