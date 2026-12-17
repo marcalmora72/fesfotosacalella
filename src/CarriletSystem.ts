@@ -57,80 +57,19 @@ const EYE_HEIGHT_M = 1.68;
 
 const KERB_BY_ID = new Map(CARRILET_KERB_PLACEMENTS.map((k) => [k.id, k]));
 
-const CALELLA_CARRILET_STOPS: CarriletStop[] = [
-  {
-    id: 'parada_fabrica',
-    name: 'Fàbrica Llobet-Guri (N-II)',
-    lat: 41.61761,
-    lon: 2.66137,
-    elevationM: 5,
-    description: 'Davant la seu de Foto-Film Calella i el Festimatge.',
-  },
-  {
-    id: 'parada_mercat',
-    name: 'Mercat Municipal (Sant Jaume)',
-    lat: 41.6160063,
-    lon: 2.6597433,
-    elevationM: 5,
-    description: 'Mercat Municipal i Plaça del Rei, a tocar del carrer de Sant Josep.',
-  },
-  {
-    id: 'parada_hospital',
-    name: 'Hospital de Calella (N-II)',
-    lat: 41.6151,
-    lon: 2.6566,
-    elevationM: 6,
-    description: 'Eix de la carretera N-II i rotonda d’accés oest.',
-  },
-  {
-    id: 'parada_parc_dalmau',
-    name: 'Parc Dalmau (Pati de l’Ós)',
-    lat: 41.6165,
-    lon: 2.658,
-    elevationM: 18,
-    description: 'Zona boscosa, pins centenaris i miradors interiors.',
-  },
-  {
-    id: 'parada_esglesia',
-    name: 'Plaça de l’Església (Nucli Antic)',
-    lat: 41.61375,
-    lon: 2.65833,
-    elevationM: 4,
-    description: 'Centre històric, sardanes, geganters i comerços.',
-  },
-  {
-    id: 'parada_estacio',
-    name: 'Estació R1 / Passeig Puigvert',
-    lat: 41.61319,
-    lon: 2.66256,
-    elevationM: 3,
-    description: 'Passeig marítim, La Fira, via R1 i Platja Gran.',
-  },
-  {
-    id: 'parada_garbi',
-    name: 'Platja de Garbí (Zona Hotelera)',
-    lat: 41.6102,
-    lon: 2.652,
-    elevationM: 3,
-    description: 'Passeig de les Roques, esports de platja i hotels.',
-  },
-  {
-    id: 'parada_far',
-    name: 'Far de Calella / Roca Grossa',
-    lat: 41.6075,
-    lon: 2.6462,
-    elevationM: 42,
-    description: 'Penya-segat del Far, cales i animals marins.',
-  },
-  {
-    id: 'parada_torretes',
-    name: 'Mirador de Les Torretes',
-    lat: 41.6089,
-    lon: 2.6425,
-    elevationM: 76,
-    description: 'Turó de Les Torretes i panoràmica completa de Calella.',
-  },
-];
+/**
+ * Parades del Carrilet: les 14 del plànol oficial (Gestvia-Carrilet.pdf, ruta urbana), més la de la
+ * seu (Llobet-Guri) i la del Mercat Municipal. Totes surten de blender/carrilet_stops_src.json i són
+ * al voral d'un carrer per on passa el Carrilet (vegeu blender/build_carrilet_stops.py).
+ */
+const CALELLA_CARRILET_STOPS: CarriletStop[] = CARRILET_KERB_PLACEMENTS.map((k) => ({
+  id: k.id,
+  name: k.name,
+  lat: k.kerbLat,
+  lon: k.kerbLon,
+  elevationM: 0,
+  description: k.description,
+}));
 
 /**
  * Carrilet de Calella com a viatge ràpid:
@@ -427,9 +366,17 @@ export class CarriletSystem {
     const toRoadZ = -Math.cos(kerb.faceRoadYaw);
     let x = local.x;
     let z = local.z;
-    for (let k = 0; k < 6 && this.loader.isBlocked(x, z); k++) {
-      x += toRoadX * 0.5;
-      z += toRoadZ * 0.5;
+    // Primer s'acosta a la calçada; si continua ocupat (cotxe aparcat, façana arran), llisca pel voral
+    search: for (const along of [0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10]) {
+      for (let k = 0; k < 6; k++) {
+        const cx = local.x + kerb.roadDirX * along + toRoadX * 0.5 * k;
+        const cz = local.z + kerb.roadDirZ * along + toRoadZ * 0.5 * k;
+        if (!this.loader.isBlocked(cx, cz)) {
+          x = cx;
+          z = cz;
+          break search;
+        }
+      }
     }
     this.stopPositions.set(stopId, new THREE.Vector3(x, ground(x, z), z));
     this.stopYaws.set(stopId, kerb.faceRoadYaw);

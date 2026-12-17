@@ -95,8 +95,14 @@ def main():
     out = []
     for s in STOPS:
         ax, az = ll2xz(s["anchor"][0], s["anchor"][1])
-        best = None
-        for tags, pts in ways:
+        if s.get("fixed"):
+            # Carrer que no és a l'OSM del nivell: centre de calçada = ancoratge, direcció del plànol
+            dx, dz = ll2xz(s["dirTo"][0], s["dirTo"][1])
+            L = math.hypot(dx - ax, dz - az)
+            best = ((0.0, ax, az, (dx - ax) / L, (dz - az) / L), {"name": s["name"], "highway": "residential"})
+        else:
+            best = None
+        for tags, pts in ([] if s.get("fixed") else ways):
             if tags["name"] not in s["street"]:
                 continue
             r = nearest_on_polyline(pts, ax, az)
@@ -126,7 +132,9 @@ def main():
         yaw = math.atan2(-fx, -fz)
         out.append({
             "id": s["id"],
-            "street": tags["name"],
+            "name": s["name"],
+            "description": s["description"],
+            "street": tags["name"] if not s.get("fixed") else "",
             "highway": tags["highway"],
             "kerbLat": round(lat, 7),
             "kerbLon": round(lon, 7),
@@ -135,13 +143,13 @@ def main():
             "roadDirZ": round(tz, 4),
             "anchorDistM": round(d, 1),
         })
-        print(f"{s['id']:22s} {tags['name']:40s} {tags['highway']:13s} a {d:5.1f} m de l'ancoratge -> {lat:.6f}, {lon:.6f}")
+        print(f"{s['id']:24s} {tags['name']:40s} {tags['highway']:13s} a {d:5.1f} m de l'ancoratge -> {lat:.6f}, {lon:.6f}")
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("// Generat per blender/build_carrilet_stops.py a partir de blender/carrilet_stops_src.json i OSM.\n")
         f.write("// No editar a mà: canvia l'origen i torna a executar el script.\n\n")
-        f.write("export interface CarriletKerbPlacement {\n  id: string;\n  street: string;\n  highway: string;\n")
+        f.write("export interface CarriletKerbPlacement {\n  id: string;\n  name: string;\n  description: string;\n  /** Carrer OSM on s'ha enganxat (buit si la posició ve directament del plànol). */\n  street: string;\n  highway: string;\n")
         f.write("  kerbLat: number;\n  kerbLon: number;\n  /** Yaw (convenció PlayerController) mirant cap a la calçada. */\n")
         f.write("  faceRoadYaw: number;\n  roadDirX: number;\n  roadDirZ: number;\n  anchorDistM: number;\n}\n\n")
         f.write("export const CARRILET_KERB_PLACEMENTS: CarriletKerbPlacement[] = ")
