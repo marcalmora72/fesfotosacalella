@@ -59,6 +59,16 @@ function inPolyBox(b: PolyBox, x: number, z: number): boolean {
   return hit;
 }
 
+/** Tint càlid per color de façana (blender/facade_atlas.py): Ocre, Rosa, Crema i Blanc. */
+const FACADE_WARMTH: [RegExp, number][] = [
+  [/^Calella_Facana_.*_Ocre(_PB)?$/, 0xffd49a],
+  [/^Calella_Facana_.*_Rosa(_PB)?$/, 0xffbf9e],
+  [/^Calella_Facana_.*_Crema(_PB)?$/, 0xffecc0],
+  [/^Calella_Facana_(.*_)?Blanc(_PB)?$/, 0xfff6e6],
+  [/^Calella_Facana_Crema$/, 0xffecc0],
+  [/^Calella_LOD_Edificis$/, 0xffe2c0],
+];
+
 export class CalellaLoader implements WorldQuery {
   private readonly scene: THREE.Scene;
   private readonly gltfLoader: GLTFLoader;
@@ -278,6 +288,10 @@ export class CalellaLoader implements WorldQuery {
       if (mat.name === 'Calella_Paviment') applyWorldUv(child);
       if (seen.has(mat) || !mat.isMeshStandardMaterial) return;
       seen.add(mat);
+      // Façanes més càlides i saturades (fase 3, referència d'estil): el color del material
+      // multiplica la textura de l'atles, i les finestres i persianes fosques gairebé no canvien.
+      const warm = FACADE_WARMTH.find(([re]) => re.test(mat.name));
+      if (warm) mat.color.setHex(warm[1]);
       if (mat.name.startsWith('Calella_Facana_') && mat.emissiveMap) {
         registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.2 });
         mat.emissiveIntensity = 0;
