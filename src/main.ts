@@ -1,4 +1,5 @@
 import { StreetLamps } from './world/StreetLamps';
+import { StreetProps } from './world/StreetProps';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
 import { LandmarkTitle } from './ui/hud/LandmarkTitle';
@@ -184,6 +185,10 @@ async function bootstrap(): Promise<void> {
     .load(cityLampSources)
     .then(() => environment.attachStreetLamps(streetLamps))
     .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
+  // Bancs, papereres, jardineres, bicis aparcades i pilones (OSM, fase 3)
+  const streetProps = new StreetProps(loader);
+  engine.scene.add(streetProps.group);
+  streetProps.load().catch((err) => console.warn('No s\'ha pogut crear el mobiliari urbà:', err));
   // Onatge sobre la línia de costa real del nivell (si n'hi ha); si no, l'entorn provisional
   const levelCoast = loader.getLevelData()?.coastline;
   if (levelCoast && levelCoast.length >= 2) environment.followCoastline(levelCoast, loader.getLevelData()?.seaLevel ?? 0);
@@ -1742,6 +1747,11 @@ async function bootstrap(): Promise<void> {
       pendingPhotos: officeStatus.pendingCount,
       groupCount: multiplayerBots.getGroupMembers().length,
       atStopName: carriletStatus.atStop?.name ?? null,
+      cameraLabel: (() => {
+        const cs = cameraSystem.getState();
+        const short = { mobil_basic: 'Mòbil', compacta_bridge: 'Compacta', reflex_mirrorless: 'Rèflex' }[cs.activeCamera];
+        return `${short} · ${parseInt(cs.activeLens, 10)} mm`;
+      })(),
     });
     hud.setObjective(computeObjective(officeStatus.pendingCount));
   };
@@ -2037,7 +2047,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, shop, tutorial, fieldGuide };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, tutorial, fieldGuide };
   }
 }
 
