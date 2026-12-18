@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyWorldUv, getCobbleTexture } from './style/GroundTextures';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
@@ -273,6 +274,8 @@ export class CalellaLoader implements WorldQuery {
       const mat = child.material as THREE.MeshStandardMaterial;
       child.castShadow = !FLAT_NO_SHADOW.test(mat.name);
       child.receiveShadow = !/Calella_(Mar|Escuma)$/.test(mat.name);
+      // Llambordes (fase 3): coordenades de textura del món a cada malla de paviment
+      if (mat.name === 'Calella_Paviment') applyWorldUv(child);
       if (seen.has(mat) || !mat.isMeshStandardMaterial) return;
       seen.add(mat);
       if (mat.name.startsWith('Calella_Facana_') && mat.emissiveMap) {
@@ -285,6 +288,12 @@ export class CalellaLoader implements WorldQuery {
       } else if (mat.name === 'Calella_Llum_Calida') {
         registerNightEmissive(mat, { day: 0.3, dusk: 2.0, night: 2.5 });
       } else if (/Calella_(Asfalt|Paviment)$/.test(mat.name)) {
+        if (mat.name === 'Calella_Paviment') {
+          mat.map = getCobbleTexture();
+          // Pedra una mica més càlida que el gris del paviment llis d'abans
+          mat.color.setHex(0xe0c8a4);
+          mat.needsUpdate = true;
+        }
         registerWetSurface(mat);
       }
     });
