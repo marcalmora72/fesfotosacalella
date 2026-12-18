@@ -1,0 +1,406 @@
+{
+ "_font": "Generat per blender/build_landmarks.py (Catàleg AIL 2018, calella_heroes.json i OpenStreetMap ODbL). No editar a mà.",
+ "trees": [
+  {
+   "id": "AIL01",
+   "name": "Alzina de Capaspre",
+   "lat": 41.620338,
+   "lon": 2.650958
+  },
+  {
+   "id": "AIL02",
+   "name": "Alzines del Torrent del Raig",
+   "lat": 41.614882,
+   "lon": 2.651648
+  },
+  {
+   "id": "AIL03",
+   "name": "Alzina del Parc Dalmau",
+   "lat": 41.6173,
+   "lon": 2.659077
+  },
+  {
+   "id": "AIL04",
+   "name": "Suro de Can Gi Nu",
+   "lat": 41.630874,
+   "lon": 2.632821
+  },
+  {
+   "id": "AIL05",
+   "name": "Pi del parc Dalmau",
+   "lat": 41.616686,
+   "lon": 2.658696
+  },
+  {
+   "id": "AIL06",
+   "name": "Alzina de Can Sans",
+   "lat": 41.617421,
+   "lon": 2.645609
+  },
+  {
+   "id": "AIL07",
+   "name": "Pins de Can Patuel",
+   "lat": 41.615105,
+   "lon": 2.654167
+  },
+  {
+   "id": "AIL08",
+   "name": "Olivera Valldenguli",
+   "lat": 41.61341,
+   "lon": 2.647695
+  },
+  {
+   "id": "AIL09",
+   "name": "Oliveres de l'Església",
+   "lat": 41.613523,
+   "lon": 2.658281
+  },
+  {
+   "id": "AIL10",
+   "name": "Margalló de la Vila",
+   "lat": 41.613395,
+   "lon": 2.657393
+  },
+  {
+   "id": "AIL11",
+   "name": "Arbres de l'amor del Parc Dalmau",
+   "lat": 41.61674,
+   "lon": 2.658768
+  },
+  {
+   "id": "AIL12",
+   "name": "Garrofer del Parc Dalmau",
+   "lat": 41.618486,
+   "lon": 2.658098
+  },
+  {
+   "id": "AIL13",
+   "name": "Palmera datilera del Far",
+   "lat": 41.608307,
+   "lon": 2.646055
+  },
+  {
+   "id": "AIL14",
+   "name": "Palmera de Canàries del Far",
+   "lat": 41.608138,
+   "lon": 2.646524
+  },
+  {
+   "id": "AIL15",
+   "name": "Palmera dels Banys Suñé",
+   "lat": 41.612707,
+   "lon": 2.662354
+  },
+  {
+   "id": "AIL16",
+   "name": "Ombú de la Gavina",
+   "lat": 41.613624,
+   "lon": 2.664869
+  },
+  {
+   "id": "AIL17",
+   "name": "Om del Salicrú",
+   "lat": 41.619635,
+   "lon": 2.653867
+  },
+  {
+   "id": "AIL18",
+   "name": "Pollancre de Valldenguli",
+   "lat": 41.610693,
+   "lon": 2.648598
+  },
+  {
+   "id": "AIL19",
+   "name": "Àlber de Conrad Prat",
+   "lat": 41.618841,
+   "lon": 2.662478
+  },
+  {
+   "id": "AIL20",
+   "name": "Plàtan del Torrent de les Basses",
+   "lat": 41.60947,
+   "lon": 2.643468
+  },
+  {
+   "id": "AIL21",
+   "name": "Magnòlia de la Torre",
+   "lat": 41.613453,
+   "lon": 2.66193
+  },
+  {
+   "id": "AIL22",
+   "name": "Alzina de la Roser",
+   "lat": 41.616227,
+   "lon": 2.646996
+  },
+  {
+   "id": "AIL23",
+   "name": "Alzina de la Maria Dolors",
+   "lat": 41.616156,
+   "lon": 2.64708
+  },
+  {
+   "id": "AIL25",
+   "name": "Suro del Torrent de Comes",
+   "lat": 41.623509,
+   "lon": 2.651061
+  }
+ ],
+ "heroes": {
+  "Far": "Far de Calella",
+  "Torreta0": "Les Torretes",
+  "Torreta1": "Les Torretes",
+  "Heroi_MasSalvador": "Mas Salvador de Capaspre",
+  "Heroi_Escorxador": "Escorxador Municipal i Torre de l'Aigua",
+  "Esglesia": "Església de Santa Maria i Sant Nicolau",
+  "Ajuntament": "Ajuntament de Calella",
+  "Ajuntament_Vell": "Ajuntament Vell",
+  "Heroi_CanSalvador": "Can Salvador de la Plaça",
+  "Mercat": "Mercat Municipal",
+  "Fabrica": "Fàbrica Llobet-Guri",
+  "Heroi_Biblioteca": "Antiga Biblioteca Costa i Fornaguera",
+  "Heroi_Policia": "Policia Local",
+  "Heroi_Caseta": "Caseta de treure barques",
+  "Heroi_Macaya": "Torre Macaya",
+  "Heroi_Filipinos": "Els Filipinos",
+  "Heroi_SantAgusti": "Convent de Sant Agustí",
+  "Heroi_Orfeo": "Teatre de l'Orfeó Calellenc",
+  "Heroi_CanSaleta": "Hostal Vell (Can Saleta)",
+  "Heroi_SantElm": "Capella de Sant Elm",
+  "Heroi_CanBartrina": "Can Bartrina"
+ },
+ "places": [
+  {
+   "id": "osm:169815617",
+   "name": "Aparcament",
+   "kind": "aparcament",
+   "lat": 41.6119142,
+   "lon": 2.6585473,
+   "radius": 42.1
+  },
+  {
+   "id": "osm:210277975",
+   "name": "Pista poliesportiva",
+   "kind": "esport",
+   "lat": 41.6192116,
+   "lon": 2.6599165,
+   "radius": 37.6
+  },
+  {
+   "id": "osm:220455391",
+   "name": "Aparcament",
+   "kind": "aparcament",
+   "lat": 41.6204723,
+   "lon": 2.6680329,
+   "radius": 31.4
+  },
+  {
+   "id": "osm:243381589",
+   "name": "Aparcament La Muntanyeta",
+   "kind": "aparcament",
+   "lat": 41.6188206,
+   "lon": 2.6607271,
+   "radius": 33.2
+  },
+  {
+   "id": "osm:297206253",
+   "name": "Pista de bàsquet",
+   "kind": "esport",
+   "lat": 41.617687,
+   "lon": 2.6691217,
+   "radius": 28.5
+  },
+  {
+   "id": "osm:297233958",
+   "name": "Camp de Mar",
+   "kind": "esport",
+   "lat": 41.613963,
+   "lon": 2.6662917,
+   "radius": 48.1
+  },
+  {
+   "id": "osm:297331104",
+   "name": "Complex esportiu municipal Tomàs Claramunt",
+   "kind": "esport",
+   "lat": 41.6198609,
+   "lon": 2.6596287,
+   "radius": 105.5
+  },
+  {
+   "id": "osm:297841670",
+   "name": "Pista de bàsquet",
+   "kind": "esport",
+   "lat": 41.6165415,
+   "lon": 2.6623842,
+   "radius": 16.6
+  },
+  {
+   "id": "osm:297841671",
+   "name": "Camp de futbol",
+   "kind": "esport",
+   "lat": 41.6164687,
+   "lon": 2.6621587,
+   "radius": 22.9
+  },
+  {
+   "id": "osm:298584953",
+   "name": "Pista de bàsquet",
+   "kind": "esport",
+   "lat": 41.6163737,
+   "lon": 2.6575157,
+   "radius": 21.2
+  },
+  {
+   "id": "osm:298587440",
+   "name": "Pavelló Municipal d'Esports",
+   "kind": "esport",
+   "lat": 41.6161514,
+   "lon": 2.6586573,
+   "radius": 32.8
+  },
+  {
+   "id": "osm:299813713",
+   "name": "Parking del mercat",
+   "kind": "aparcament",
+   "lat": 41.6164001,
+   "lon": 2.6610165,
+   "radius": 35.9
+  },
+  {
+   "id": "osm:336915685",
+   "name": "Camp de futbol",
+   "kind": "esport",
+   "lat": 41.6197489,
+   "lon": 2.6547487,
+   "radius": 28.1
+  },
+  {
+   "id": "osm:435154254",
+   "name": "Parking Mercat 2",
+   "kind": "aparcament",
+   "lat": 41.6155808,
+   "lon": 2.6593165,
+   "radius": 34.0
+  },
+  {
+   "id": "osm:435157010",
+   "name": "Aparcament",
+   "kind": "aparcament",
+   "lat": 41.613936,
+   "lon": 2.6560539,
+   "radius": 27.7
+  },
+  {
+   "id": "osm:435164674",
+   "name": "Aparcament",
+   "kind": "aparcament",
+   "lat": 41.6150418,
+   "lon": 2.6559626,
+   "radius": 51.0
+  },
+  {
+   "id": "osm:442685758",
+   "name": "Camp de futbol",
+   "kind": "esport",
+   "lat": 41.6192367,
+   "lon": 2.6629822,
+   "radius": 15.4
+  },
+  {
+   "id": "osm:452358837",
+   "name": "Pista poliesportiva",
+   "kind": "esport",
+   "lat": 41.6125349,
+   "lon": 2.6566437,
+   "radius": 21.9
+  },
+  {
+   "id": "osm:652166579",
+   "name": "Aparcament",
+   "kind": "aparcament",
+   "lat": 41.6137095,
+   "lon": 2.665017,
+   "radius": 39.1
+  },
+  {
+   "id": "osm:797923960",
+   "name": "Aparcament",
+   "kind": "aparcament",
+   "lat": 41.6205931,
+   "lon": 2.6693526,
+   "radius": 23.0
+  },
+  {
+   "id": "osm:798079836",
+   "name": "Pista de bàsquet",
+   "kind": "esport",
+   "lat": 41.6231805,
+   "lon": 2.6670008,
+   "radius": 20.4
+  },
+  {
+   "id": "osm:1092807241",
+   "name": "Aparcament",
+   "kind": "aparcament",
+   "lat": 41.6158787,
+   "lon": 2.6585994,
+   "radius": 22.8
+  },
+  {
+   "id": "osm:1214099183",
+   "name": "Pàrquing de l'estació",
+   "kind": "aparcament",
+   "lat": 41.6143105,
+   "lon": 2.665628,
+   "radius": 43.6
+  },
+  {
+   "id": "osm:1291859213",
+   "name": "Camp de futbol",
+   "kind": "esport",
+   "lat": 41.6200882,
+   "lon": 2.6588992,
+   "radius": 54.3
+  },
+  {
+   "id": "osm:1291860811",
+   "name": "Aparcament gratuït Coromines",
+   "kind": "aparcament",
+   "lat": 41.6226032,
+   "lon": 2.6607903,
+   "radius": 35.2
+  },
+  {
+   "id": "osm:1413563769",
+   "name": "Aparcament",
+   "kind": "aparcament",
+   "lat": 41.6176592,
+   "lon": 2.6542969,
+   "radius": 69.1
+  },
+  {
+   "id": "soterrat0",
+   "name": "Pas soterrat sota la via",
+   "kind": "soterrat",
+   "lat": 41.6127359,
+   "lon": 2.6603962,
+   "radius": 14
+  },
+  {
+   "id": "soterrat1",
+   "name": "Pas soterrat sota la via",
+   "kind": "soterrat",
+   "lat": 41.6120938,
+   "lon": 2.6583766,
+   "radius": 14
+  },
+  {
+   "id": "osm:7399936592",
+   "name": "Estació de Calella · Rodalies R1",
+   "kind": "estacio",
+   "lat": 41.6147084,
+   "lon": 2.6665744,
+   "radius": 40
+  }
+ ]
+}

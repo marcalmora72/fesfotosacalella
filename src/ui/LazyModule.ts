@@ -14,6 +14,9 @@ export class Lazy<T> {
    */
   static onLoadError: ((label: string, err: unknown) => void) | null = null;
 
+  /** Temps màxim per baixar i crear el mòdul abans de donar-lo per fallit. */
+  static timeoutMs = 20_000;
+
   private value: T | null = null;
   private pending: Promise<T> | null = null;
   private error: unknown = null;
@@ -38,7 +41,13 @@ export class Lazy<T> {
     if (this.value) return Promise.resolve(this.value);
     if (!this.pending) {
       this.error = null;
-      this.pending = this.factory().then(
+      // Si la baixada no acaba mai (xarxa penjada, versió vella a la memòria cau), no deixem el
+      // panell esperant per sempre: passat el temps, compta com a error i es pot tornar a provar.
+      let timer = 0;
+      const timeout = new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error(`temps esgotat carregant ${this.label}`)), Lazy.timeoutMs);
+      });
+      this.pending = Promise.race([this.factory(), timeout]).finally(() => window.clearTimeout(timer)).then(
         (v) => {
           this.value = v;
           return v;

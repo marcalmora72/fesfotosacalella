@@ -10,3 +10,4 @@ blender/export/
 !.env.example
 __pycache__/
 blender/heroes/tex_polish/
+blender/heroes/tex_patrimoni/
