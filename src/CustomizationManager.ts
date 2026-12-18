@@ -24,7 +24,7 @@ export const DEFAULT_CHARACTER_CUSTOMIZATION: CharacterCustomization = {
   jacketColor: '#1e3a5f',
   shirtColor: '#e7e5e4',
   pantsColor: '#1e293b',
-  hat: 'cap',
+  hat: 'gorra', // fase 3: gorra de la referència d'estil (només perfils nous; es pot canviar al Full del personatge)
   glasses: 'cap',
   hasBackpack: true,
   backpackColor: '#6b5a3e',
