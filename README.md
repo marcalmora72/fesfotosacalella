@@ -105,6 +105,14 @@ El jugador camina sobre el terreny i no travessa edificis gràcies a `PlayerCont
 
 `blender/catastro_inspire.py` llegeix `buildingpart.gml` (plantes sobre rasant de cada volum) i `building.gml` (any de construcció i ús), converteix d'UTM 31N (EPSG:25831) a lat/lon sense dependències i substitueix els edificis d'OSM que hi coincideixen (n'hereta el nom, p. ex. l'església). Dins el municipi s'apaga el farciment procedural i la façana es tria per l'època i l'ús reals ([docs/facanes.md](docs/facanes.md)). Comprovació ràpida: `python blender/catastro_inspire.py`. Atribució: «© Dirección General del Catastro».
 
+**Alçàries, teulades i color de coberta reals per blocs (LiDAR ICGC)**: als blocs de `blender/data/icgc/blocs.json` (de moment el pilot `pilot_muriel_mercat`, Plaça de Muriel Casals → Mercat), cada volum del Catastro fa servir l'alçària del ràfec mesurada amb el model d'alçàries LiDAR 1 m 2021-2023 de l'ICGC, la forma de la coberta (terrat, dues aigües amb la carena orientada com la real, o quatre aigües) i el color del terrat o la teula de l'ortofoto 25 cm 2025 (6 colors de coberta, `blender/lidar_roofs.py`). Els volums petits sense prou mesura (< 25 m²) van amb terrat. Fora dels blocs, tot segueix igual (plantes del Catastro × 3,1 m). Per afegir un bloc nou:
+
+1. Afegeix-lo a `blender/data/icgc/blocs.json` (bbox en UTM 31N, EPSG:25831) i executa `python blender/icgc/export_footprints.py <bloc>`; puja el resultat al repo.
+2. En una pestanya oberta a https://geoserveis.icgc.cat/ (l'entorn de build al núvol no hi arriba), carrega `blender/icgc/extract_roofs_browser.js` a la consola i crida `await extractRoofs('<bloc>', '<URL raw de <bloc>_plantes.json>')`. Desa el resultat com a `blender/data/icgc/<bloc>_teulades.csv` (mateix format que el pilot).
+3. `npm run build:level` i `python blender/check_street_collisions.py`.
+
+Atribució: «ICGC, Model d'alçàries LiDAR 1 m 2021-2023 i Ortofoto 25 cm 2025 (CC BY 4.0)». Captures abans/ara a `docs/captures-teulades-lidar/`.
+
 **Relleu real del terreny**: `blender/terrain_real.py` substitueix el terreny inventat per l'alçada real (graella de 10 m):
 
 - **Corbes de nivell MDT02** (pas de malla 2 m, corbes cada 5 m; CNIG/IGN i CCAA, CC BY 4.0) a `blender/data/relleu/mdt02_corbes_finestra1/2.geojson`, exportades de topoexport.com en EPSG:25831. Cobreixen el Capaspre (Far) i del nucli antic fins a la Platja Gran. Entre corbes s'interpola resolent l'equació de Laplace (rampes suaus, sense les terrasses planes d'un TIN).
