@@ -55,6 +55,8 @@ export interface HudStatus {
   pendingPhotos: number;
   groupCount: number;
   atStopName: string | null;
+  /** Càmera i objectiu equipats, p. ex. «Rèflex · 50 mm» (cantonada superior dreta). */
+  cameraLabel?: string;
 }
 
 export interface GameHudOptions {
@@ -99,6 +101,17 @@ const SEASON_LABEL: Record<SeasonType, string> = {
 
 const PIN_SVG =
   '<svg viewBox="0 0 24 24" fill="#fff7ed"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>';
+
+/** Icones de línia de la barra d'accions (referència d'estil de la fase 3). */
+const svg = (d: string) =>
+  `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = {
+  photo: svg('<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/>'),
+  map: svg('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+  bike: svg('<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l-1.5-3H6M15 9l-1-3h2"/>'),
+  eye: svg('<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+};
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -156,7 +169,11 @@ export class GameHud {
       <div class="hud-stats"></div>
       <div class="hud-compass">
         <div class="hud-compass-tape glass"><canvas></canvas></div>
-        <div class="hud-objective glass" title="Objectiu actual: el rombe ◆ el marca a la brúixola, al minimapa i al mapa (M)"><span class="dia"></span><span class="obj-tag">Objectiu</span><span class="txt"></span><span class="dist"></span></div>
+      </div>
+      <div class="hud-objective" title="Objectiu actual: el rombe ◆ el marca a la brúixola, al minimapa i al mapa (M)">
+        <div class="obj-tag"><span class="dia"></span>Objectiu</div>
+        <div class="obj-main"><span class="txt"></span><span class="sep"> · </span><span class="dist"></span></div>
+        <div class="obj-sub"></div>
       </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">Esc</span></button>
       <div class="hud-minimap" role="button" aria-label="Obrir el mapa (M)" title="Mapa de Calella (M)">
@@ -164,10 +181,12 @@ export class GameHud {
         <div class="hud-mm-north">N</div>
         <div class="hud-mm-street glass"></div>
       </div>
-      <div class="hud-hints">
-        <button type="button" class="hud-hint glass" data-hint="map"><span class="hud-key">M</span>Mapa</button>
-        <button type="button" class="hud-hint glass" data-hint="view"><span class="hud-key">V</span>Vista</button>
-        <button type="button" class="hud-hint glass is-primary" data-hint="photo"><span class="hud-key">F</span>Modo Foto</button>
+      <div class="hud-hints glass">
+        <button type="button" class="hud-hint is-primary" data-hint="photo">${ICON.photo}<span class="lbl"><span class="hud-key">F</span>Foto</span></button>
+        <button type="button" class="hud-hint" data-hint="map">${ICON.map}<span class="lbl"><span class="hud-key">M</span>Mapa</span></button>
+        <button type="button" class="hud-hint" data-hint="ride">${ICON.bike}<span class="lbl"><span class="hud-key">X</span>Bici</span></button>
+        <button type="button" class="hud-hint" data-hint="view">${ICON.eye}<span class="lbl"><span class="hud-key">V</span>Vista</span></button>
+        <button type="button" class="hud-hint" data-hint="menu">${ICON.menu}<span class="lbl"><span class="hud-key">Esc</span>Menú</span></button>
       </div>
       <div class="hud-actions" aria-live="polite"></div>
       <button type="button" class="hud-photo-exit glass"><span class="hud-key">F</span>Sortir del Modo Foto</button>
@@ -193,6 +212,8 @@ export class GameHud {
     q('[data-hint="map"]').addEventListener('click', () => this.toggleMap(true));
     q('[data-hint="view"]').addEventListener('click', () => this.runMenuItem('view'));
     q('[data-hint="photo"]').addEventListener('click', () => opts.onPhotoMode());
+    q('[data-hint="ride"]').addEventListener('click', () => this.runMenuItem('mobility'));
+    q('[data-hint="menu"]').addEventListener('click', () => this.toggleMenu());
     q('.hud-photo-exit').addEventListener('click', () => opts.onPhotoMode());
 
     // Mapa gran
@@ -267,9 +288,11 @@ export class GameHud {
     this.status = s;
     this.locName.textContent = s.placeName;
     this.locSub.textContent = s.placeSub;
+    this.updateObjectiveSub();
     const chips: string[] = [
+      `<span class="hud-chip glass is-accent hud-chip-tickets" title="Tiquets"><span class="ic">🎟️</span>${s.tickets} tiquets</span>`,
+      ...(s.cameraLabel ? [`<span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats"><span class="ic">📷</span>${esc(s.cameraLabel)}</span>`] : []),
       `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
-      `<span class="hud-chip glass is-accent" title="Tiquets"><span class="ic">🎟️</span>${s.tickets}</span>`,
     ];
     if (s.pendingPhotos > 0) {
       chips.push(`<span class="hud-chip glass is-pulse" title="Fotos pendents d'entregar"><span class="ic">📷</span>${s.pendingPhotos} per entregar</span>`);
@@ -283,10 +306,19 @@ export class GameHud {
     }
   }
 
+  /** Línia petita sota l'objectiu: on ets i la franja del dia. */
+  private updateObjectiveSub(): void {
+    const s = this.status;
+    const sub = this.objectiveEl.querySelector('.obj-sub') as HTMLElement;
+    const txt = s ? `${s.placeSub === 'Calella · Maresme' ? s.placeName : s.placeSub} · ${TIME_LABEL[s.timeOfDay]}` : '';
+    if (sub.textContent !== txt) sub.textContent = txt;
+  }
+
   setObjective(obj: HudObjective | null): void {
     const changed = obj?.id !== this.objective?.id;
     this.objective = obj;
     this.objectiveEl.classList.toggle('is-on', !!obj);
+    this.root.classList.toggle('has-objective', !!obj);
     if (obj && changed) (this.objectiveEl.querySelector('.txt') as HTMLElement).textContent = obj.label;
     if (this.isMapOpen()) this.drawBigMap();
   }
@@ -438,7 +470,7 @@ export class GameHud {
   private drawMinimap(player: MapPlayer): void {
     const { w, h, ctx } = this.prepareCanvas(this.mmCanvas);
     if (!ctx || w === 0) return;
-    const radius = w / 2;
+    const radius = Math.min(w, h) / 2;
     // ~260 m de diàmetre a l'escriptori; una mica més ample al mòbil
     const scale = w / (w < 160 ? 300 : 260);
     const view: MapView = { cx: w / 2, cy: h / 2, x: player.x, z: player.z, scale, rotation: player.bearing };
@@ -468,10 +500,13 @@ export class GameHud {
     this.renderer.drawPlayerOnTop(ctx, view, player);
 
     // Indicador del nord a la vora del disc
+    // Sobre la vora del disc o, a la pantalla del mòbil (rectangle), sobre la vora del rectangle
     const ang = -player.bearing;
-    const r = radius - 1;
-    this.mmNorth.style.left = `${w / 2 + Math.sin(ang) * r}px`;
-    this.mmNorth.style.top = `${h / 2 - Math.cos(ang) * r}px`;
+    const sx = Math.sin(ang);
+    const cy = -Math.cos(ang);
+    const k = w === h ? radius - 1 : Math.min((w / 2 - 2) / Math.max(1e-6, Math.abs(sx)), (h / 2 - 2) / Math.max(1e-6, Math.abs(cy)));
+    this.mmNorth.style.left = `${w / 2 + sx * k}px`;
+    this.mmNorth.style.top = `${h / 2 + cy * k}px`;
     this.mmScale.textContent = `⌀ ${Math.round(w / scale)} m`;
   }
 

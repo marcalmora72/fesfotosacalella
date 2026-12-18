@@ -1747,6 +1747,11 @@ async function bootstrap(): Promise<void> {
       pendingPhotos: officeStatus.pendingCount,
       groupCount: multiplayerBots.getGroupMembers().length,
       atStopName: carriletStatus.atStop?.name ?? null,
+      cameraLabel: (() => {
+        const cs = cameraSystem.getState();
+        const short = { mobil_basic: 'Mòbil', compacta_bridge: 'Compacta', reflex_mirrorless: 'Rèflex' }[cs.activeCamera];
+        return `${short} · ${parseInt(cs.activeLens, 10)} mm`;
+      })(),
     });
     hud.setObjective(computeObjective(officeStatus.pendingCount));
   };
