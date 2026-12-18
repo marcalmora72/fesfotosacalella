@@ -1,6 +1,7 @@
 import { StreetLamps } from './world/StreetLamps';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
+import { LandmarkTitle } from './ui/hud/LandmarkTitle';
 import { Lazy, prefetchWhenIdle } from './ui/LazyModule';
 import * as THREE from 'three';
 import { Engine } from './Engine';
@@ -1957,6 +1958,13 @@ async function bootstrap(): Promise<void> {
     }
   };
 
+  // Nom sobreimprès 3 s en acostar-se a arbres AIL, edificis singulars, aparcaments, esports, estació, soterrats i parades
+  const landmarkTitle = new LandmarkTitle(hud.root, {
+    latLonToLocal: (lat, lon) => loader.latLonToLocal(lat, lon),
+    heroFootprints: () => loader.getHeroFootprints(),
+    canSee: (x, z) => canSeeFromPlayer(x, z),
+  });
+
   const cityZones = loader.getCityZones();
   let hudSyncAccum = 0;
   engine.onUpdate((deltaSec, elapsedSec) => {
@@ -2000,6 +2008,9 @@ async function bootstrap(): Promise<void> {
         waypoint = null;
       }
       announceZone();
+      const titleOff = cameraSystem.isViewfinderActive() || shop.isInside() || !!tutorial?.isActive() || hud.isMapOpen();
+      if (titleOff) landmarkTitle.hide();
+      landmarkTitle.update(player.position.x, player.position.z, titleOff);
       syncHud();
       // El motiu del visor depèn de cap on mires: es refresca mentre enquadres
       if (viewfinderOn) {
