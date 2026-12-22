@@ -9,7 +9,7 @@ import type { PlayerProfile } from '../types';
  * CustomizationManager.unlockOrEquipOption.
  */
 
-/** Estat d'una peça respecte al perfil: segell «Ja el tens», «Disponible» o «Et falten X tiquets». */
+/** Estat d'una peça respecte al perfil: segell «Ja el tens», «Disponible» o «Et falten X punts». */
 export type ShopItemStatus =
   | { kind: 'owned' }
   | { kind: 'available' }
@@ -126,7 +126,7 @@ const EXTRA: Record<string, Omit<EquipmentSheet, 'item'>> = {
     tagline: 'Retrat · Desenfocament de fons',
     unlocks: [
       'Desenfocament de fons (bokeh) en retrats',
-      'Màxima puntuació en retrats i models',
+      'Nota màxima en retrats i models',
       'Canvi directe amb la tecla 3 al visor',
     ],
     comparison: 'Més tancat que el 50 mm: aïlla el subjecte del fons.',
@@ -165,7 +165,7 @@ export function isEquipmentOwned(item: ShopItem, profile: PlayerProfile): boolea
     : profile.unlockedLenses.includes(item.targetId as PlayerProfile['unlockedLenses'][number]);
 }
 
-/** Estat d'una peça amb cost: ja comprada, assequible o quants tiquets falten. */
+/** Estat d'una peça amb cost: ja comprada, assequible o quants punts falten. */
 export function priceStatus(owned: boolean, costTickets: number, tickets: number): ShopItemStatus {
   if (owned) return { kind: 'owned' };
   if (tickets >= costTickets) return { kind: 'available' };
@@ -183,7 +183,7 @@ export function statusLabel(status: ShopItemStatus): string {
     case 'available':
       return 'Disponible';
     case 'missing':
-      return `Et falten ${status.missingTickets} tiquets`;
+      return `Et falten ${status.missingTickets} punts`;
   }
 }
 

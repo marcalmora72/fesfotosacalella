@@ -28,7 +28,7 @@
 .hud-loc-name { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
 .hud-loc-sub { font-size: 11px; color: var(--hud-muted); text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 
-/* Indicadors discrets: hora, clima, tiquets... */
+/* Indicadors discrets: hora, clima, punts... */
 .hud-stats { position: absolute; top: 72px; left: var(--hud-safe-l); display: flex; gap: 6px; flex-wrap: wrap; max-width: 40vw; }
 .hud-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .hud-chip .ic { font-size: 13px; }
@@ -176,10 +176,6 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
 .menu-title-row p { margin-top: 8px; color: var(--hud-muted); font-size: 13px; }
 .menu-progress-badge { display: flex; align-items: center; gap: 10px; color: var(--hud-muted); font-size: 11px; }
 .menu-progress-badge strong { color: #fff7ed; font-size: 11px; padding: 7px 10px; border: 1px solid rgba(253,230,190,.3); border-radius: 8px; background: rgba(15, 23, 42, .42); }
-.menu-status { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
-.menu-status-item { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; color: #f6e8d2; font-size: 11.5px; background: rgba(15,23,42,.38); border: 1px solid rgba(253,230,190,.13); border-radius: 999px; }
-.menu-status-item.is-accent { color: #fff7ed; background: rgba(184,90,58,.38); border-color: rgba(253,190,115,.45); }
-.menu-status-item.is-alert { color: #fde68a; border-color: rgba(250,204,21,.35); }
 .menu-content-modern { display: flex; flex-direction: column; gap: 20px; }
 .menu-section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
 .menu-section-head h3 { color: #fff7ed; font-size: 13px; font-weight: 800; letter-spacing: .04em; }
@@ -215,7 +211,7 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
   .menu-tile-label { font-size: 11.5px; }
   .menu-tile-desc { font-size: 10px; }
 }
-/* Panells existents (Quadern, Oficina, Carrilet...) amb la mateixa pell càlida */
+/* Panells existents (Quadern, Associació FFC, Carrilet...) amb la mateixa pell càlida */
 .ffc-panel { background: linear-gradient(165deg, rgba(48, 32, 21, 0.94), rgba(24, 16, 11, 0.95)) !important; border: 1px solid var(--hud-border-strong) !important; border-radius: 16px !important; box-shadow: 0 20px 50px rgba(8, 5, 3, 0.55) !important; color: var(--hud-text) !important; font-family: var(--hud-font) !important; top: 120px !important; animation: hud-in 0.25s ease; }
 .ffc-panel button { background: rgba(253,246,227,0.08); border-color: var(--hud-border); border-radius: 9px; }
 .ffc-panel button:hover { background: rgba(253,246,227,0.16); }
@@ -477,7 +473,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .hud-landmark[data-kind='arbre'] .hud-landmark-name { border-bottom-color: rgba(187, 247, 208, 0.6); }
 
 /* ---------- Fase 3: HUD com la referència d'estil ----------
-   Objectiu gran a dalt a l'esquerra (sense caixa, amb una línia daurada), tiquets i càmera a dalt
+   Objectiu gran a dalt a l'esquerra (sense caixa, amb una línia daurada), punts i càmera a dalt
    a la dreta, minimapa dins la pantalla d'un mòbil i barra d'accions amb icones a baix a la dreta. */
 .hud-objective { position: absolute; top: 18px; left: var(--hud-safe-l); display: none; flex-direction: column; gap: 2px; padding: 2px 0 2px 14px; border-left: 3px solid var(--hud-gold); max-width: min(460px, 38vw); text-shadow: 0 1px 2px rgba(0,0,0,0.65), 0 0 14px rgba(0,0,0,0.35); }
 .hud-objective.is-on { display: flex; animation: hud-in 0.4s ease; }
@@ -490,7 +486,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 #ffc-hud.has-objective .hud-loc { display: none; }
 
 @media (min-width: 901px) and (pointer: fine) {
-  /* Tiquets i càmera a dalt a la dreta; el menú passa a la barra d'accions */
+  /* Punts i càmera a dalt a la dreta; el menú passa a la barra d'accions */
   .hud-menu-btn { display: none; }
   .hud-stats { top: 14px; left: auto; right: var(--hud-safe-r); flex-direction: column; align-items: flex-end; max-width: 30vw; gap: 8px; }
   .hud-stats .hud-chip { font-size: 13px; padding: 7px 14px; }
@@ -845,7 +841,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 
 
-/* Menú de pausa Bento: personatge, habilitats i accessos ràpids. */
+/* Menú de pausa Bento (blocs a src/ui/screens.css). */
 #ffc-menu .menu-wrap-bento {
   align-items: center;
   justify-content: center;
@@ -863,69 +859,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   background: linear-gradient(145deg, rgba(28, 32, 38, .95), rgba(32, 20, 15, .95));
   box-shadow: 0 24px 80px rgba(0, 0, 0, .56), inset 0 1px 0 rgba(255,255,255,.08);
 }
-.menu-header-bento {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 2px 2px 16px;
-  border-bottom: 1px solid rgba(253, 230, 190, .18);
-}
-.menu-brand-lockup { display: flex; align-items: center; gap: 12px; }
-.menu-brand-camera {
-  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
-  color: #fff7ed; background: linear-gradient(145deg, #f8fafc, #94a3b8);
-  font-size: 23px; filter: grayscale(1); box-shadow: 0 6px 18px rgba(0,0,0,.24);
-}
-.menu-brand-title { color: #fff7ed; font-size: 18px; font-weight: 900; letter-spacing: .04em; }
-.menu-brand-sub { margin-top: 3px; color: #aeb6c4; font-size: 11px; letter-spacing: .08em; }
-.menu-return {
-  border: 1px solid rgba(226,232,240,.3); border-radius: 9px; padding: 10px 13px;
-  color: #f8fafc; background: rgba(15, 23, 42, .42); font: 800 11px var(--hud-font);
-  cursor: pointer; transition: background .16s ease, border-color .16s ease;
-}
-.menu-return:hover, .menu-return:focus-visible { outline: none; background: rgba(251,146,60,.22); border-color: #fb923c; }
-#ffc-menu .menu-status-bento { margin: 0; gap: 7px; }
-.menu-bento {
-  display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(250px, .8fr); gap: 14px;
-}
-.menu-character-panel {
-  min-width: 0; padding: 18px; border-radius: 17px; background: rgba(15, 23, 42, .38);
-  border-color: rgba(226,232,240,.16); box-shadow: none;
-}
-.menu-panel-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.menu-panel-title h2 { color: #fb923c; font-size: 15px; letter-spacing: .055em; }
-.menu-panel-title p { margin-top: 4px; color: #aeb6c4; font-size: 11px; }
-.menu-panel-kicker { color: #fbbf24; font-size: 10px; font-weight: 900; letter-spacing: .14em; }
-.menu-avatar-summary {
-  display: flex; align-items: center; gap: 12px; margin: 15px 0 13px; padding-bottom: 13px;
-  border-bottom: 1px solid rgba(226,232,240,.12);
-}
-.menu-avatar-mark {
-  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
-  color: #0f172a; background: linear-gradient(150deg, #7dd3fc, #f6b87b); font-size: 25px;
-}
-.menu-avatar-summary strong { display: block; color: #f8fafc; font-size: 17px; }
-.menu-avatar-summary span { display: block; margin-top: 3px; color: #aeb6c4; font-size: 11px; letter-spacing: .04em; }
-.menu-skill-list { display: grid; gap: 9px; }
-.menu-skill-card {
-  display: grid; grid-template-columns: 39px minmax(0, 1fr); gap: 11px; padding: 10px 11px;
-  border: 1px solid rgba(226,232,240,.12); border-radius: 12px; background: rgba(51, 65, 85, .27);
-}
-.menu-skill-icon {
-  display: grid; place-items: center; width: 39px; height: 39px; border-radius: 10px;
-  color: #fb923c; background: rgba(251,146,60,.13); border: 1px solid rgba(251,146,60,.55);
-  font-size: 21px; font-weight: 800;
-}
-.menu-skill-title-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
-.menu-skill-title-row strong { color: #f8fafc; font-size: 13px; }
-.menu-skill-title-row span { color: #fbbf24; font-size: 10px; font-weight: 800; white-space: nowrap; }
-.menu-skill-desc { margin-top: 2px; color: #c4cad4; font-size: 10.5px; }
-.menu-skill-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 7px; }
-.menu-skill-segment { height: 6px; border-radius: 99px; background: rgba(148,163,184,.3); }
-.menu-skill-segment.is-filled { background: linear-gradient(90deg, #fb923c, #fbbf24); box-shadow: 0 0 9px rgba(251,146,60,.22); }
-.menu-skill-value { margin-top: 4px; color: #fb923c; font-size: 10px; font-weight: 800; }
-.menu-bento-side { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .menu-bento-card {
   display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 7px; padding: 14px;
   border: 1px solid rgba(226,232,240,.16); border-radius: 15px; color: #f8fafc; text-align: left;
@@ -938,20 +871,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .menu-bento-card strong { color: #fb923c; font-size: 14px; letter-spacing: .04em; }
 .menu-bento-card > span:not(.menu-bento-card-head) { color: #c4cad4; font-size: 11px; line-height: 1.3; }
 .menu-bento-card em { margin-top: auto; color: #f8fafc; font-size: 11px; font-style: normal; font-weight: 800; }
-.menu-utility-bar {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; overflow: hidden;
-  border: 1px solid rgba(226,232,240,.13); border-radius: 13px; background: rgba(15, 23, 42, .35);
-}
-.menu-utility-btn {
-  position: relative; display: flex; min-height: 65px; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-  border: 0; border-right: 1px solid rgba(226,232,240,.13); color: #d7dde7; background: transparent;
-  font: 800 10px var(--hud-font); letter-spacing: .04em; cursor: pointer;
-}
-.menu-utility-btn:last-child { border-right: 0; }
-.menu-utility-btn:hover, .menu-utility-btn:focus-visible { outline: none; color: #fb923c; background: rgba(251,146,60,.1); }
-.menu-utility-icon { font-size: 21px; filter: grayscale(1) brightness(1.5); }
-.menu-utility-btn:hover .menu-utility-icon { filter: none; }
-.menu-utility-btn small { color: #fbbf24; font-size: 9px; }
 .menu-more-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; color: #8993a3; font-size: 10px; }
 .menu-more-row > span { margin-right: 3px; letter-spacing: .12em; font-weight: 900; }
 .menu-more-btn {
@@ -959,35 +878,8 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   background: rgba(51,65,85,.22); font: 600 10px var(--hud-font); cursor: pointer;
 }
 .menu-more-btn:hover, .menu-more-btn:focus-visible { outline: none; color: #fff7ed; border-color: #fb923c; }
-.menu-footer-bento { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 15px; color: #8993a3; font-size: 10px; }
-.menu-footer-bento > span { display: inline-flex; align-items: center; gap: 4px; }
-@media (max-width: 860px) {
-  #ffc-menu .menu-shell-bento { max-height: none; }
-  .menu-bento { grid-template-columns: 1fr; }
-  .menu-bento-side { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; }
-}
-@media (max-width: 620px) {
-  #ffc-menu .menu-wrap-bento { padding: 8px; }
-  #ffc-menu .menu-shell-bento { padding: 13px 11px 10px; border-radius: 16px; }
-  .menu-header-bento { align-items: flex-start; }
-  .menu-brand-camera { width: 34px; height: 34px; font-size: 18px; }
-  .menu-brand-title { font-size: 13px; }
-  .menu-brand-sub { font-size: 8px; }
-  .menu-return { padding: 8px 9px; font-size: 9px; }
-  .menu-character-panel { padding: 11px; }
-  .menu-panel-title p { display: none; }
-  .menu-panel-title h2 { font-size: 12px; }
-  .menu-bento-side { grid-template-columns: 1fr; }
-  .menu-utility-bar { grid-template-columns: repeat(3, 1fr); }
-  .menu-utility-btn { min-height: 59px; }
-  .menu-utility-btn:nth-child(3) { border-right: 0; }
-  .menu-utility-btn:nth-child(n+4) { border-top: 1px solid rgba(226,232,240,.13); }
-  .menu-skill-title-row strong { font-size: 11px; }
-  .menu-skill-desc, .menu-skill-value { font-size: 9px; }
-}
 
-
-/* Panells Bento compartits: Quadern, Oficina, transports, Configuració, Grup i Mòbil. */
+/* Panells Bento compartits: Quadern, Associació FFC, transports, Configuració, Grup i Mòbil. */
 .ffc-panel {
   background: linear-gradient(145deg, rgba(28,32,38,.96), rgba(32,20,15,.96)) !important;
   border: 1px solid rgba(253,186,116,.32) !important;
@@ -1040,7 +932,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .ffc-exit-actions .is-primary { background: linear-gradient(145deg,#c2410c,#9a3412); border-color: rgba(255,237,213,.42); }
 
 
-/* Oficina Foto-Film: composició de tres columnes segons la proposta visual. */
+/* Associació FFC: composició de tres columnes segons la proposta visual. */
 .ffc-panel:has(.office-layout) { overflow-x: hidden; }
 .office-header-bento { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:2px 2px 14px; border-bottom:1px solid rgba(226,232,240,.15); }
 .office-brand { display:flex; align-items:center; gap:10px; color:#f8fafc; font-size:19px; font-weight:900; letter-spacing:.04em; }

@@ -41,7 +41,7 @@ export interface CharacterSheetDeps {
   customization: CustomizationManager;
   cameraSystem: CameraSystem;
   player: PlayerController;
-  /** Es crida després de qualsevol canvi (tiquets, equip...) per refrescar el HUD. */
+  /** Es crida després de qualsevol canvi (punts, equip...) per refrescar el HUD. */
   onChanged?: () => void;
 }
 
@@ -350,7 +350,7 @@ export class CharacterSheet {
     this.deps.onChanged?.();
   }
 
-  /** Refresca el contingut si el full és obert (p. ex. després d'una compra a l'Oficina). */
+  /** Refresca el contingut si el full és obert (p. ex. després d'una compra a la Botiga). */
   refresh(): void {
     if (!this.isOpen) return;
     this.rebuildPreview();
@@ -538,7 +538,7 @@ export class CharacterSheet {
     if (digit) this.selectIdentity(IDENTITIES[Number(digit[1]) - 1].id);
     else if (e.code === 'KeyR') this.resetLook();
     else if (e.code === 'KeyF') this.randomLook();
-    else if (e.code === 'Enter' || e.code === 'KeyK' || e.code === 'KeyP') this.close();
+    else if (e.code === 'Enter') this.close();
     else return;
     e.preventDefault();
   }

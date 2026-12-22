@@ -129,7 +129,7 @@ export const SHOP_CATALOG: ShopItem[] = [
     kind: 'lens',
     targetId: '85mm',
     name: 'Objectiu Retrat 85 mm',
-    description: 'Desenfocament de fons (bokeh) i màxima puntuació en retrats i models.',
+    description: 'Desenfocament de fons (bokeh) i nota màxima en retrats i models.',
     costTickets: 95,
   },
   {
@@ -148,7 +148,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Director/a de Cine',
     objective: 'Explica una història visual amb metàfores en un màxim de 15 fotos.',
     rewardTickets: 20,
-    rewardSummary: '+20 🎟️ i Filtre UV Protector',
+    rewardSummary: '+20 punts i Filtre UV Protector',
     unlockFilter: 'uv_protector',
   },
   {
@@ -156,7 +156,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Horitzontal 0 – Vertical 1',
     objective: 'Compara un mateix motiu en format horitzontal i vertical.',
     rewardTickets: 20,
-    rewardSummary: '+20 🎟️ i Gorra Foto-Film',
+    rewardSummary: '+20 punts i Gorra Foto-Film',
     unlockCosmetic: 'gorra',
   },
   {
@@ -164,7 +164,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Fotògraf/a Inclòs/a',
     objective: 'Incorpora el teu personatge dins l’escena deixant aire de mirada.',
     rewardTickets: 25,
-    rewardSummary: '+25 🎟️ i Anell Vermell Pro',
+    rewardSummary: '+25 punts i Anell Vermell Pro',
     unlockCosmetic: 'vermell',
   },
   {
@@ -172,7 +172,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Dia de Neteja',
     objective: 'Elimina elements secundaris fins a deixar només el subjecte.',
     rewardTickets: 25,
-    rewardSummary: '+25 🎟️ i Acabat Plata Retro',
+    rewardSummary: '+25 punts i Acabat Plata Retro',
     unlockCosmetic: 'plata_retro',
   },
   {
@@ -180,7 +180,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Per Damunt i Per Sota',
     objective: 'Fes preses picades i contrapicades trencant l’altura dels ulls.',
     rewardTickets: 30,
-    rewardSummary: '+30 🎟️ i Guia d’Horitzó al visor',
+    rewardSummary: '+30 punts i Guia d’Horitzó al visor',
     unlockGuide: 'horizon',
   },
   {
@@ -188,7 +188,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Sessió amb 3 Objectes',
     objective: 'Aplica la regla dels imparells amb 3 elements similars.',
     rewardTickets: 25,
-    rewardSummary: '+25 🎟️ i Ulleres de Sol',
+    rewardSummary: '+25 punts i Ulleres de Sol',
     unlockCosmetic: 'ulleres_sol',
   },
   {
@@ -196,7 +196,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Equilibrant l’Escena',
     objective: 'Equilibra un subjecte principal amb un element secundari llunyà.',
     rewardTickets: 30,
-    rewardSummary: '+30 🎟️ i Para-sol de pètals',
+    rewardSummary: '+30 punts i Para-sol de pètals',
     unlockCosmetic: 'para_sol',
   },
   {
@@ -204,7 +204,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Cropping (Re-enquadrament)',
     objective: 'Prova diferents relacions d’aspecte (1:1, 3:2, 16:9) al laboratori.',
     rewardTickets: 30,
-    rewardSummary: '+30 🎟️ i Filtre Polaritzador (CPL)',
+    rewardSummary: '+30 punts i Filtre Polaritzador (CPL)',
     unlockFilter: 'polaritzador_cpl',
   },
   {
@@ -212,7 +212,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Punts d’Interès Enfrontats',
     objective: 'Aplica regla dels terços, simetria dinàmica o proporció àuria.',
     rewardTickets: 35,
-    rewardSummary: '+35 🎟️ i Guia Proporció Àuria',
+    rewardSummary: '+35 punts i Guia Proporció Àuria',
     unlockGuide: 'golden',
   },
   {
@@ -220,7 +220,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Emmarca Escenes',
     objective: 'Fes servir arcs, portes o branques del Parc Dalmau com a marc natural.',
     rewardTickets: 30,
-    rewardSummary: '+30 🎟️ i Boina Clàssica',
+    rewardSummary: '+30 punts i Boina Clàssica',
     unlockCosmetic: 'boina',
   },
   {
@@ -228,7 +228,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Omple l’Enquadrament',
     objective: 'Apropa’t o fes zoom per omplir tot el marc amb textures o detalls.',
     rewardTickets: 30,
-    rewardSummary: '+30 🎟️ i Anell Daurat',
+    rewardSummary: '+30 punts i Anell Daurat',
     unlockCosmetic: 'daurat',
   },
   {
@@ -236,7 +236,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Afegeix Profunditat',
     objective: 'Inclou un primer terme davant del fons per donar volum 3D.',
     rewardTickets: 35,
-    rewardSummary: '+35 🎟️ i Filtre ND (Densitat Neutra)',
+    rewardSummary: '+35 punts i Filtre ND (Densitat Neutra)',
     unlockFilter: 'nd_densitat_neutra',
   },
   {
@@ -244,7 +244,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'A la Recerca de l’Horitzó',
     objective: 'Situa l’horitzó del mar al centre, terç inferior i terç superior.',
     rewardTickets: 35,
-    rewardSummary: '+35 🎟️ i Anell Blau Mar',
+    rewardSummary: '+35 punts i Anell Blau Mar',
     unlockCosmetic: 'blau_mar',
   },
   {
@@ -252,7 +252,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Línies Principals',
     objective: 'Guia la mirada amb baranes, voreres o carrers cap a un punt fort.',
     rewardTickets: 35,
-    rewardSummary: '+35 🎟️ i Trípode plegat',
+    rewardSummary: '+35 punts i Trípode plegat',
     unlockCosmetic: 'tripode_plegat',
   },
   {
@@ -260,7 +260,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'El Repte Minimalista',
     objective: 'Fotografia un motiu deixant almenys un 70% d’espai negatiu.',
     rewardTickets: 40,
-    rewardSummary: '+40 🎟️ i Filtre Difusor Cinematogràfic',
+    rewardSummary: '+40 punts i Filtre Difusor Cinematogràfic',
     unlockFilter: 'difusor_cinematografic',
   },
   {
@@ -268,7 +268,7 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     title: 'Tensió Dinàmica',
     objective: 'Cerca diagonals i triangles estructurals per transmetre moviment.',
     rewardTickets: 50,
-    rewardSummary: '+50 🎟️, Simetria Dinàmica i Diploma d’Enquadrament',
+    rewardSummary: '+50 punts, Simetria Dinàmica i Diploma d’Enquadrament',
     unlockGuide: 'dynamic_symmetry',
   },
 ];
@@ -318,7 +318,7 @@ export class FotofilmHQ {
         return { ok: false, message: 'Ja tens aquesta càmera.' };
       }
       if (profile.tickets < item.costTickets) {
-        return { ok: false, message: `Et falten ${item.costTickets - profile.tickets} tiquets.` };
+        return { ok: false, message: `Et falten ${item.costTickets - profile.tickets} punts.` };
       }
       profile.tickets -= item.costTickets;
       profile.unlockedCameras.push(camId);
@@ -330,7 +330,7 @@ export class FotofilmHQ {
       return { ok: false, message: 'Ja tens aquest objectiu.' };
     }
     if (profile.tickets < item.costTickets) {
-      return { ok: false, message: `Et falten ${item.costTickets - profile.tickets} tiquets.` };
+      return { ok: false, message: `Et falten ${item.costTickets - profile.tickets} punts.` };
     }
     profile.tickets -= item.costTickets;
     profile.unlockedLenses.push(lensId);
@@ -370,7 +370,7 @@ export class FotofilmHQ {
   }
 
   /**
-   * Votació anònima de la comunitat (1 a 5 estrelles) que revaloritza els tiquets de la foto.
+   * Votació anònima de la comunitat (1 a 5 estrelles) que revaloritza els punts de la foto.
    */
   voteAnonymousPhoto(photo: PhotoMetadata, stars: 1 | 2 | 3 | 4 | 5): number {
     const prevCount = photo.communityVotesCount ?? 0;
