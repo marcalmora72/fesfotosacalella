@@ -17,6 +17,7 @@ import type {
 // jaqueta blau marí #1e3a5f, pantalons pissarra #1e293b i motxilla fotogràfica.
 export const DEFAULT_CHARACTER_CUSTOMIZATION: CharacterCustomization = {
   photographerName: 'Fotògraf/a',
+  gender: 'neutre',
   skinTone: '#f1c27d',
   hairStyle: 'curt',
   hairColor: '#5a3a22',
