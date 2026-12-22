@@ -20,6 +20,8 @@ export interface UiScreen {
   sub: string;
   /** Tecla directa (informativa). */
   key?: string;
+  /** Sense pestanya pròpia a la barra: marca la d'aquesta altra pantalla (p. ex. So dins de Configuració). */
+  navTab?: string;
   /** Panell petit: necessita el fons enfosquit comú (les altres pantalles ja porten el seu). */
   panel?: boolean;
   /** Obre la pantalla. Si es baixa en diferit, la promesa acaba quan ja és oberta o ha fallat. */
@@ -102,6 +104,7 @@ export class ScreenManager {
   register(screens: UiScreen[]): void {
     for (const s of screens) this.screens.set(s.id, s);
     this.tabs.innerHTML = [...this.screens.values()]
+      .filter((s) => !s.navTab)
       .map(
         (s) =>
           `<button type="button" class="nav-tab" data-screen="${s.id}" title="${s.label}${s.key ? ` (${s.key})` : ''}">${uiIcon(s.id)}<span>${s.short ?? s.label}</span></button>`
@@ -215,7 +218,7 @@ export class ScreenManager {
     const label = previous ? this.screens.get(previous)?.label : null;
     (this.backBtn.querySelector('.nav-back-lbl') as HTMLElement).textContent = label ? `Tornar: ${label}` : 'Tornar al joc';
     this.tabs.querySelectorAll<HTMLElement>('[data-screen]').forEach((tab) => {
-      const on = tab.dataset.screen === screen.id;
+      const on = tab.dataset.screen === (screen.navTab ?? screen.id);
       tab.classList.toggle('is-on', on);
       if (on) {
         tab.setAttribute('aria-current', 'page');

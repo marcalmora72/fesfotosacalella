@@ -987,7 +987,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 
 
-/* Panells Bento compartits: Quadern, Oficina, transports, Estacions, Grup i Mòbil. */
+/* Panells Bento compartits: Quadern, Oficina, transports, Configuració, Grup i Mòbil. */
 .ffc-panel {
   background: linear-gradient(145deg, rgba(28,32,38,.96), rgba(32,20,15,.96)) !important;
   border: 1px solid rgba(253,186,116,.32) !important;

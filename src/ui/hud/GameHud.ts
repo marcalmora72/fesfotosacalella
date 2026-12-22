@@ -883,14 +883,14 @@ export class GameHud {
       '</aside>',
       '</main>',
       '<nav class="menu-utility-bar" aria-label="Eines ràpides">',
-      renderUtility('events'),
+      renderUtility('settings'),
       renderUtility('mobility'),
       renderUtility('carrilet'),
       renderUtility('hq'),
       renderUtility('phone'),
       '</nav>',
       '<div class="menu-more-row"><span>ALTRES EINES</span>' +
-      ['character', 'guide', 'catalog', 'group', 'sound', 'streets', 'view', 'restart', 'exit'].map(renderMore).join('') +
+      ['streets', 'view', 'restart', 'exit'].map(renderMore).join('') +
       '</div>',
       '</div></div>',
     ].join('');

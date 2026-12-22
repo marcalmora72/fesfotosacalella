@@ -62,3 +62,8 @@ Implementat:
 - Aspecte comú a `src/ui/screens.css` (variables `--ui-*`). Una pantalla nova s'ha de registrar a `screens.register` de `main.ts`.
 
 Pendent de verificar amb navegador real: Esc amb el ratolí capturat (només s'ha simulat).
+
+## Tasca 8.3 — Configuració (2026-12-22)
+
+- «Estacions i clima» surt del menú de joc i passa a la pantalla nova **Configuració**, que també inclou «So i música» (tecla U).
+- La tecla E ja només serveix per a les accions de la botiga.
