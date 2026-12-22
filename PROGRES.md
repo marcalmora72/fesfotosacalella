@@ -30,6 +30,18 @@ Implementat:
 - L’Associació FFC mostra un resum de l'entrega després de revelar les fotos.
 - El resum inclou punts totals, tècnica mitjana i millor fotografia de la sèrie.
 
+## Tasca 6.3 — Equilibri de punts (2026-12-22)
+
+Implementat:
+
+- Una sola fórmula a `src/PhotoEvaluator.ts`: (20 + dificultat + moment únic) × novetat × enquadrament × llum × (1 + bonificacions). La foto original (+35 %) i el certamen se sumen, ja no es multipliquen.
+- `src/PhotoQuality.ts` valora l'enquadrament i la llum de cada foto, de 0,6 a 1,3, i en treu una nota de 0 a 10. Els valors ajustables són a `QUALITY_TUNING`.
+- Cada captura desa exposició, enfocament i posició del motiu. Les fotos antigues no en tenen i compten com a correctes.
+- L'Arxiu recorda les fotos entregades en recarregar la pàgina (`src/ArchiveHistory.ts`, sense imatges, fins a 5.000).
+- Repetir el mateix enquadrament paga 100 %, 30 %, 10 % i 0 %. És el mateix si és a menys de 10 m, amb un gir de menys de 20°, un zoom semblant i la mateixa hora, temps i estació.
+
+Pendent: les pràctiques del curs encara es cobren sense comprovar cap foto.
+
 ## Tasca 7.1 — Rendiment i publicació
 
 Implementat:
