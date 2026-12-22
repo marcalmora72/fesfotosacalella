@@ -684,51 +684,74 @@ def paint_escola(c, L, H, main, church=False, **kw):
 GREEN_TILE = (62, 124, 92)
 
 
+# Colors presos de les fotos de Street View de l'usuari (2017 i 2023): estuc crema clar, pedra grisa de les
+# cantonades i del sòcol, fusteria marró, ampits de ceràmica verda clara i ràfec marró.
+CARRILET_STUCCO = (238, 230, 206); CARRILET_STONE = (196, 190, 174); CARRILET_WOOD = (104, 70, 48)
+CARRILET_GREEN = (132, 196, 150); CARRILET_EAVE = (122, 82, 58)
+
+
+def _carrilet_common(c, L, H, plinth=.95):
+    c.rect(0, 0, L, plinth, CARRILET_STONE)                                        # sòcol de pedra
+    c.quoins(0, L, H - .55, c=CARRILET_STONE)                                      # cantonades dentades
+    c.rect(0, H - .45, L, H, CARRILET_EAVE)                                        # ràfec
+    for x in np.arange(.06, L, .3): c.rect(x, H - .62, x + .15, H - .45, CARRILET_EAVE)
+
+
+def _carrilet_window(c, cx, y0, y1, w, rail=False):
+    c.opening("mixt", cx, y0, y1, w, frame=CARRILET_WOOD, fw=.1, fill=(64, 58, 54))
+    for k in (1, 2): c.d.line([c.X(cx - w / 2), c.Y(y0 + (y1 - y0) * k / 3), c.X(cx + w / 2), c.Y(y0 + (y1 - y0) * k / 3)], fill=CARRILET_WOOD, width=2)
+    if rail: c.railing(cx - w / 2, cx + w / 2, y0, h=.75)
+    c.rect(cx - w / 2 - .2, y0 - .2, cx + w / 2 + .2, y0 - .06, CARRILET_GREEN)  # ampit de ceràmica verda
+
+
+def _oculus(c, cx, cy, w=.42, h=.24):
+    c.d.ellipse([c.X(cx - w / 2), c.Y(cy + h / 2), c.X(cx + w / 2), c.Y(cy - h / 2)], fill=(52, 46, 42))
+
+
 def paint_biblioteca(c, L, H, main, **kw):
     """Antiga Biblioteca Popular Costa i Fornaguera, avui Escola Bressol El Carrilet (fitxa 96402, Jeroni
-    Martorell, 1921-1923; biblioteca inaugurada el 1931). Cos central de dues plantes: a la planta baixa,
-    pòrtic de tres arcs de mig punt de pedra sobre fusts llisos amb reixa de forja entre els arcs i l'escut
-    de Calella en relleu sobre l'arc central; al pis, tres finestres d'arc mixtilini amb ampits de ceràmica
-    vidriada verda. Arrebossat i pintat, amb plafons de pedra a les cantonades i al sòcol."""
-    stone = (206, 192, 162)
-    c.rect(0, 0, L, .7, stone)                                                     # sòcol
-    for x0 in (0, L - .7): c.rect(x0, 0, x0 + .7, H - .5, stone)                   # plafons de cantonada
-    c.rect(0, H - .5, L, H, (220, 206, 178)); c.rect(0, H - .62, L, H - .5, STONE_D)   # cornisa
+    Martorell, 1921-1923; biblioteca inaugurada el 1931), segons la fitxa i les fotos de l'usuari. Cos central
+    de dues plantes: a la planta baixa, pòrtic de tres arcs de mig punt sobre columnes, amb reixes de forja
+    a dins dels arcs, emmarcat de pedra esglaonat i una finestra estreta d'arc a cada costat; l'escut de
+    Calella sobre l'arc central; al pis, tres finestres d'arc mixtilini de fusta amb ampit de ceràmica verda;
+    dos òculs ovals sota el ràfec; cantonades dentades de pedra."""
+    _carrilet_common(c, L, H)
     if not main:
-        for x in np.arange(2.0, L - 1.4, 3.2):
-            c.opening("mixt", x, 1.3, 3.0, 1.1, frame=stone, fw=.12)
-            c.rect(x - .7, 1.12, x + .7, 1.28, GREEN_TILE)
-            if H > 7: c.opening("mixt", x, 5.2, 6.9, 1.0, frame=stone, fw=.12); c.rect(x - .65, 5.02, x + .65, 5.18, GREEN_TILE)
+        for x in np.arange(2.2, L - 1.4, 3.6):
+            _carrilet_window(c, x, 1.5, 3.2, 1.2)
+            if H > 7: _carrilet_window(c, x, 5.6, 7.3, 1.1)
         return []
-    xs = [L / 2 - 3.3, L / 2, L / 2 + 3.3]
-    c.rect(xs[0] - 1.6, .7, xs[2] + 1.6, 4.3, (188, 172, 142))                     # fons del pòrtic
+    cx = L / 2
+    xs = [cx - 3.1, cx, cx + 3.1]
+    c.poly([(xs[0] - 1.9, .95), (xs[0] - 1.9, 3.9), (xs[0] - 1.4, 3.9), (xs[0] - 1.4, 4.35), (xs[2] + 1.4, 4.35),
+            (xs[2] + 1.4, 3.9), (xs[2] + 1.9, 3.9), (xs[2] + 1.9, .95)], CARRILET_STONE)   # emmarcat esglaonat
     for x in xs:
-        c.opening("round", x, .7, 3.1, 2.3, frame=stone, fw=.28, fill=(70, 62, 56))
-        c.rect(x - .9, .7, x + .9, 3.0, (92, 80, 70))                              # porta / vestíbul al fons
-    for x in (xs[0] + 1.65, xs[1] + 1.65):                                         # reixa de forja entre els arcs
-        c.railing(x - .25, x + .25, .7, h=2.2)
-    cx = xs[1]                                                                     # escut de Calella
-    c.poly([(cx - .45, 5.0), (cx + .45, 5.0), (cx + .45, 4.6), (cx, 4.25), (cx - .45, 4.6)], stone)
-    c.rect(cx - .3, 4.55, cx + .3, 4.9, (180, 60, 50))
-    c.rect(0, 4.4, L, 4.55, STONE_D)                                               # imposta entre plantes
-    for x in xs:
-        c.opening("mixt", x, 5.4, 7.4, 1.4, frame=stone, fw=.16)
-        c.rect(x - .95, 5.2, x + .95, 5.38, GREEN_TILE)                            # ampit de ceràmica verda
+        c.opening("round", x, .3, 2.55, 2.5, frame=CARRILET_STONE, fw=.18, fill=(118, 106, 88))    # porxo (ombra)
+        c.rect(x - .55, .3, x + .55, 2.5, CARRILET_WOOD)                           # portes al fons del porxo
+        c.railing(x - 1.15, x + 1.15, .3, h=1.55)                                  # reixa dins de l'arc
+    for x in (xs[0] + 1.55, xs[1] + 1.55):                                         # columnes
+        c.rect(x - .2, .3, x + .2, 2.55, (214, 208, 192)); c.rect(x - .3, 2.5, x + .3, 2.7, CARRILET_STONE)
+    for x in (cx - 5.9, cx + 5.9):                                                 # finestres estretes del costat
+        if 1.0 < x < L - 1.0:
+            c.opening("round", x, 1.5, 3.0, .6, frame=CARRILET_STONE, fw=.1, fill=(64, 58, 54))
+            c.rect(x - .45, 1.3, x + .45, 1.44, CARRILET_GREEN)
+    c.poly([(cx - .45, 5.15), (cx + .45, 5.15), (cx + .45, 4.75), (cx, 4.45), (cx - .45, 4.75)], CARRILET_STONE)   # escut
+    c.rect(cx - .28, 4.7, cx + .28, 5.05, (182, 170, 150))
+    for x in (cx - 3.9, cx, cx + 3.9):
+        _carrilet_window(c, x, 5.75, 7.55 + (.15 if x == cx else 0), 1.45)
+    for x in (cx - 5.0, cx + 5.0): _oculus(c, x, H - 1.05)
     return []
 
 
 def paint_biblioteca_ala(c, L, H, main, **kw):
-    """Ales d'una planta de l'antic grup escolar (avui Escola Bressol El Carrilet): la fitxa diu que les
-    finestres mixtilínies del pis es repeteixen als cossos laterals. Al cap de l'ala que dona a Sant Jaume,
-    un grup de tres finestres centrat (com al full de projecte de l'usuari); a la resta, una cada 3,2 m."""
+    """Ales d'una planta de l'antic grup escolar (avui Escola Bressol El Carrilet), segons les fotos: al cap
+    que dona a Sant Jaume, tres finestres grans d'arc mixtilini amb barana baixa de forja i ampit verd, i
+    dos òculs ovals sota el ràfec; a la resta de parets, una finestra cada 3,6 m."""
     if not main or L < 4.5: return paint_biblioteca(c, L, H, False)
-    stone = (206, 192, 162)
-    c.rect(0, 0, L, .7, stone)
-    for x0 in (0, L - .7): c.rect(x0, 0, x0 + .7, H - .5, stone)
-    c.rect(0, H - .5, L, H, (220, 206, 178)); c.rect(0, H - .62, L, H - .5, STONE_D)
-    for dx in (-1.45, 0, 1.45):
-        c.opening("mixt", L / 2 + dx, 1.3, 3.0, 1.1, frame=stone, fw=.12)
-    c.rect(L / 2 - 2.3, 1.1, L / 2 + 2.3, 1.28, GREEN_TILE)
+    _carrilet_common(c, L, H)
+    for dx in (-2.6, 0, 2.6):
+        _carrilet_window(c, L / 2 + dx, 1.3, 3.25, 1.55, rail=True)
+    for dx in (-3.2, 3.2): _oculus(c, L / 2 + dx, H - 1.0)
     return []
 
 
@@ -781,16 +804,18 @@ SPECS = [
          prov="tot el conjunt: un sol volum al rectangle exterior (sense claustres ni el cos baix de llevant), "
               "teulada de quatre vessants baixa; la façana de l'església va pintada al mig de la de Sant Pere; colors"),
     dict(name="Heroi_Biblioteca", fitxa=96402, ll=(41.61779, 2.66217), ref="1976601DG7017N", min_floors=2,
-         street="Carrer de Sant Jaume", H=9.4, roof="hip", rise=2.2, base=(234, 222, 196), roof_color=(184, 76, 46), paint=paint_biblioteca,
-         prov="colors i alçades; l'escut és simplificat"),
+         street="Carrer de Sant Jaume", H=9.4, roof="hip", rise=2.2, base=CARRILET_STUCCO, roof_color=(178, 84, 52), ov=.8, paint=paint_biblioteca,
+         prov="alçades (de les fotos, no mesurades); l'escut és simplificat"),
     dict(name="Heroi_BibliotecaAlaO", fitxa=96402, ll=(41.61779, 2.66217), ref="1976601DG7017N",
          pick=(41.617747, 2.662038), all_facades=True, tile=6.4, main_full=True,
-         street="Carrer de Sant Jaume", H=5.2, roof="hip", rise=1.4, base=(234, 222, 196), roof_color=(184, 76, 46), paint=paint_biblioteca_ala,
-         prov="ala d'una planta (escola): finestres i coberta suposades a partir del cos central"),
+         street="Carrer de Sant Jaume", H=5.2, roof="hip", rise=1.4, base=CARRILET_STUCCO, roof_color=(178, 84, 52), ov=.7, ridge_long=True, finial=True,
+         paint=paint_biblioteca_ala,
+         prov="les parets que no es veuen a les fotos (pati i darrere) i el cos baix amb pavelló del costat de llevant"),
     dict(name="Heroi_BibliotecaAlaE", fitxa=96402, ll=(41.61779, 2.66217), ref="1976601DG7017N",
          pick=(41.617902, 2.662295), all_facades=True, tile=6.4, main_full=True,
-         street="Carrer de Sant Jaume", H=5.2, roof="hip", rise=1.4, base=(234, 222, 196), roof_color=(184, 76, 46), paint=paint_biblioteca_ala,
-         prov="ala d'una planta (escola): finestres i coberta suposades a partir del cos central"),
+         street="Carrer de Sant Jaume", H=5.2, roof="hip", rise=1.4, base=CARRILET_STUCCO, roof_color=(178, 84, 52), ov=.7, ridge_long=True, finial=True,
+         paint=paint_biblioteca_ala,
+         prov="les parets que no es veuen a les fotos (pati i darrere) i el cos baix amb pavelló del costat de llevant"),
 ]
 
 
@@ -879,8 +904,22 @@ def build(spec, sc, foot):
         parts.append(flat_roof(poly, gy + H - .9, (176, 150, 120), f"{spec['name']}_terrat"))
     else:
         front = max(edges, key=lambda e: (e[6], e[2]))
-        parts.append(pitched_roof(poly, (front[0], front[1]), gy + H, spec["rise"], spec.get("roof_color", TILE), f"{spec['name']}_teulada",
-                                  hip=spec["roof"] == "hip"))
+        fdir = (front[0], front[1])
+        if spec.get("ridge_long"):   # ala llarga: el carener va de llarg encara que la façana sigui el cap curt
+            R = np.array(poly.minimum_rotated_rectangle.exterior.coords)[:3]
+            fdir = (R[0], R[1]) if np.linalg.norm(R[1] - R[0]) >= np.linalg.norm(R[2] - R[1]) else (R[1], R[2])
+        roof = pitched_roof(poly, fdir, gy + H, spec["rise"], spec.get("roof_color", TILE), f"{spec['name']}_teulada",
+                            hip=spec["roof"] == "hip", ov=spec.get("ov", .45))
+        parts.append(roof)
+        if spec.get("finial"):       # pinacle de terracota a l'extrem del carener que mira al carrer
+            fm = (front[0] + front[1]) / 2
+            top = min(roof.vertices[4:6], key=lambda v: np.hypot(v[0] - fm[0], v[2] - fm[1]))
+            for h0, h1, r in ((0, .3, .2), (.3, .75, .3), (.75, .95, .12), (.95, 1.25, .07)):
+                cyl = trimesh.creation.cylinder(radius=r, height=h1 - h0, sections=10)
+                cyl.apply_transform(trimesh.transformations.rotation_matrix(-math.pi / 2, [1, 0, 0]))
+                cyl.apply_translation([top[0], top[1] + (h0 + h1) / 2 - .05, top[2]])
+                cyl.visual = trimesh.visual.TextureVisuals(material=mat(f"{spec['name']}_pinacle", color=(176, 88, 58)))
+                parts.append(cyl)
     for i, p in enumerate(parts): sc.add_geometry(p, node_name=f"Hero_{spec['name']}_{i}", geom_name=f"Hero_{spec['name']}_{i}")
     for i, p in enumerate(merge_by_material(balc)):
         sc.add_geometry(p, node_name=f"Hero_{spec['name']}_balcons_{i}", geom_name=f"Hero_{spec['name']}_balcons_{i}")

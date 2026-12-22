@@ -85,5 +85,8 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   pintada al mig de la de Sant Pere. Antiga Biblioteca Costa i Fornaguera, avui Escola Bressol El Carrilet
   (96402): substitueix el `Heroi_Biblioteca` de `herois2.py` (un sol bloc de 7 m) per un cos central de dues
   plantes amb el pòrtic de tres arcs i dues ales d'una planta (`Heroi_BibliotecaAlaO/AlaE`, triades amb `pick`).
+  Façanes, colors i pinacles de terracota de les ales segons dues fotos de Street View de l'usuari (2017 i 2023),
+  que no es desen al repositori. Provisional: les parets que no surten a les fotos i el cos baix amb pavelló de llevant.
   Opcions noves de SPECS: `hull`, `pick`, `all_facades` (totes les parets amb façana), `street_d` (façana
-  reculada darrere un pati o un mur) i `px` (menys píxels per metre en façanes molt llargues).
+  reculada darrere un pati o un mur), `px` (menys píxels per metre en façanes molt llargues), `main_full`,
+  `roof_color`, `ov` (ràfec), `ridge_long` (carener al llarg d'una ala) i `finial` (pinacle a l'extrem del carener).
