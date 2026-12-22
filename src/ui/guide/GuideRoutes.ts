@@ -52,7 +52,7 @@ const WEATHER_LABEL: Record<string, string> = {
   temporal_llevant: 'amb llevant',
   boira_matinal: 'amb boira',
 };
-const LENS_LABEL: Record<LensId, string> = { '24mm': '24 mm', '50mm': '50 mm', '85mm': '85 mm', '200mm': '200 mm' };
+const LENS_LABEL: Record<LensId, string> = { '12mm': '12 mm', '18mm': '18 mm', '22mm': '22 mm', '24mm': '24 mm', '45mm': '45 mm', '50mm': '50 mm', '55mm': '55 mm', '85mm': '85 mm', '200mm': '200 mm' };
 
 /** Noms llegibles dels `specialEvents` del catàleg. */
 const EVENT_LABEL: Record<string, string> = {
