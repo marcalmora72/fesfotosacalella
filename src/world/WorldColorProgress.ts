@@ -10,6 +10,7 @@ type TintableMaterial = THREE.Material & {
 interface MaterialSnapshot {
   material: TintableMaterial;
   color: THREE.Color | null;
+  grayColor: THREE.Color | null;
   map: THREE.Texture | null | undefined;
   emissive: THREE.Color | null;
   emissiveMap: THREE.Texture | null | undefined;
@@ -20,11 +21,20 @@ interface TrackedMesh {
   bounds: THREE.Box3;
   snapshots: MaterialSnapshot[];
   revealed: boolean;
+  transition: { elapsed: number; duration: number } | null;
 }
 
 interface RevealedArea {
   point: THREE.Vector3;
   radius: number;
+  progress: number;
+}
+
+export interface RevealZone {
+  x: number;
+  z: number;
+  radius: number;
+  progress: number;
 }
 
 /**
@@ -57,12 +67,14 @@ export class WorldColorProgress {
         const snapshot: MaterialSnapshot = {
           material,
           color: material.color?.clone() ?? null,
+          grayColor: null,
           map: material.map,
           emissive: material.emissive?.clone() ?? null,
           emissiveMap: material.emissiveMap,
         };
         snapshots.push(snapshot);
         this.desaturate(material);
+        snapshot.grayColor = material.color?.clone() ?? null;
         return material;
       });
 
@@ -74,10 +86,11 @@ export class WorldColorProgress {
         bounds: new THREE.Box3().setFromObject(mesh),
         snapshots,
         revealed: false,
+        transition: null,
       };
       this.tracked.set(mesh, entry);
 
-      if (this.revealedAreas.some((area) => this.intersects(entry.bounds, area))) {
+      if (this.revealedAreas.some((area) => area.progress >= 1 && this.intersects(entry.bounds, area))) {
         this.restore(entry);
       }
     });
@@ -88,16 +101,61 @@ export class WorldColorProgress {
    * Si la zona encara no s'ha carregat, queda registrada i s'aplica quan arribi.
    */
   revealLocation(point: THREE.Vector3, radiusM = 42): number {
-    const area = { point: point.clone(), radius: radiusM };
+    const area = { point: point.clone(), radius: radiusM, progress: 1 };
     this.revealedAreas.push(area);
     let restored = 0;
 
     for (const entry of this.tracked.values()) {
-      if (entry.revealed || !this.intersects(entry.bounds, area)) continue;
+      if (!this.intersects(entry.bounds, area)) continue;
+      entry.transition = null;
+      if (entry.revealed) continue;
       this.restore(entry);
       restored += 1;
     }
     return restored;
+  }
+
+  /** Inicia una recuperació gradual. Només s'ha d'invocar quan el visor ja s'ha tancat. */
+  beginReveal(point: THREE.Vector3, radiusM = 42, durationSec = 1.35): void {
+    const area = { point: point.clone(), radius: radiusM, progress: 0 };
+    this.revealedAreas.push(area);
+    for (const entry of this.tracked.values()) {
+      if (entry.revealed || !this.intersects(entry.bounds, area)) continue;
+      entry.transition = { elapsed: 0, duration: durationSec };
+    }
+  }
+
+  update(deltaSec: number): void {
+    for (const area of this.revealedAreas) {
+      if (area.progress >= 1) continue;
+      area.progress = Math.min(1, area.progress + deltaSec / 1.35);
+    }
+    for (const entry of this.tracked.values()) {
+      if (!entry.transition || entry.revealed) continue;
+      entry.transition.elapsed = Math.min(entry.transition.duration, entry.transition.elapsed + deltaSec);
+      const progress = entry.transition.elapsed / entry.transition.duration;
+      for (const snapshot of entry.snapshots) {
+        const from = snapshot.grayColor;
+        const to = snapshot.color;
+        if (from && to && snapshot.material.color) {
+          snapshot.material.color.copy(from).lerp(to, progress);
+          snapshot.material.needsUpdate = true;
+        }
+      }
+      if (progress >= 1) {
+        entry.transition = null;
+        this.restore(entry);
+      }
+    }
+  }
+
+  getRevealZones(): RevealZone[] {
+    return this.revealedAreas.map((area) => ({
+      x: area.point.x,
+      z: area.point.z,
+      radius: area.radius,
+      progress: area.progress,
+    }));
   }
 
   private desaturate(material: TintableMaterial): void {
