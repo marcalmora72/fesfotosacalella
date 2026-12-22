@@ -75,7 +75,7 @@ export class WorldColorProgress {
         snapshots,
         revealed: false,
       };
-      this.tracked.set(object, entry);
+      this.tracked.set(mesh, entry);
 
       if (this.revealedAreas.some((area) => this.intersects(entry.bounds, area))) {
         this.restore(entry);
