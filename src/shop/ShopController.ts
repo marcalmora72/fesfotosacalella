@@ -121,6 +121,7 @@ export class ShopController {
             equipEquipment: (id) => this.equipEquipment(id),
             buyOrEquipComplement: (group, id) => this.buyOrEquipComplement(group, id),
             isEquipmentActive: (id) => this.isEquipmentActive(id),
+            getActiveCamera: () => this.deps.cameraSystem.getState().activeCamera,
             onClose: () => this.updateHudActions(),
           });
           this.refreshTags();
