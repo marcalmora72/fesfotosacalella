@@ -33,16 +33,28 @@ import type { Viewfinder } from './Viewfinder';
 
 export type DialId = 'shutter' | 'aperture' | 'iso' | 'focus';
 const DIAL_ORDER: DialId[] = ['shutter', 'aperture', 'iso', 'focus'];
-const LENSES: LensId[] = ['24mm', '50mm', '85mm', '200mm'];
+const LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 
 const CAMERA_NAMES: Record<CameraTierId, { icon: string; name: string }> = {
   mobil_basic: { icon: '📱', name: 'Mòbil bàsic' },
   compacta_bridge: { icon: '📷', name: 'Compacta / Bridge' },
-  reflex_mirrorless: { icon: '📸', name: 'Rèflex / Mirrorless' },
+  reflex_mirrorless: { icon: '📸', name: 'Rèflex Full Frame' },
+  reflex_4_3: { icon: '📸', name: 'Rèflex Micro 4/3' },
+  reflex_medium_format: { icon: '📸', name: 'Rèflex Mig Format' },
 };
 
 /** El mòbil parla en «augments» respecte de l'objectiu principal (24 mm = 1×). */
-const PHONE_ZOOM: Record<LensId, string> = { '24mm': '1×', '50mm': '2×', '85mm': '3,5×', '200mm': '8×' };
+const PHONE_ZOOM: Record<LensId, string> = {
+  '12mm': '0,5×',
+  '18mm': '0,75×',
+  '22mm': '0,9×',
+  '24mm': '1×',
+  '45mm': '1,8×',
+  '50mm': '2×',
+  '55mm': '2,3×',
+  '85mm': '3,5×',
+  '200mm': '8×',
+};
 
 const DIAL_NAMES: Record<DialId, string> = {
   shutter: 'Obturació',
@@ -55,6 +67,8 @@ const AUTO_REASON: Record<CameraTierId, string> = {
   mobil_basic: 'El mòbil ho decideix sol',
   compacta_bridge: 'La compacta ho ajusta sola (mode S)',
   reflex_mirrorless: '',
+  reflex_4_3: '',
+  reflex_medium_format: '',
 };
 
 export interface CameraHudDeps {
