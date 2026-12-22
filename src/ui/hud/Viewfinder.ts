@@ -226,6 +226,14 @@ export class Viewfinder {
     return GUIDE_LABELS[guide];
   }
 
+  /** Marca si el lloc enfocat ja té una fotografia pròpia a l'arxiu. */
+  setSubjectCompleted(done: boolean): void {
+    const value = done ? 'true' : 'false';
+    if (this.subject.dataset.completed === value) return;
+    this.subject.dataset.completed = value;
+    if (this.lastState) this.update(this.lastState);
+  }
+
   /** Cortina de l'obturador: un enfosquiment breu del quadre en disparar. */
   flash(): void {
     this.curtain.classList.remove('is-on');
@@ -272,9 +280,13 @@ export class Viewfinder {
     this.reticle.style.setProperty('--vf-reticle', state.reticleColor || '#ffffff');
     // Motiu reconegut: si hi ha un lloc a la vista, la foto comptarà per a aquest lloc
     const name = state.targetedLocation ? shortName(state.targetedLocation.name) : '';
-    const subjectText = name ? `◆ ${name}` : 'Sense motiu reconegut';
+    const completed = this.subject.dataset.completed === 'true';
+    const subjectText = name
+      ? `${completed ? '✓ Ja tens la foto ·' : '◆'} ${name}`
+      : 'Sense motiu reconegut';
     if (this.subject.textContent !== subjectText) this.subject.textContent = subjectText;
     this.subject.classList.toggle('is-found', !!name);
+    this.subject.classList.toggle('is-completed', completed && !!name);
     this.reticle.classList.toggle('has-subject', !!name);
     if (this.settingsOpen) this.renderOptions(state);
   }
