@@ -410,7 +410,7 @@ export class GameHud {
       document.exitPointerLock?.();
       this.renderMenu();
       this.menuOverlay.classList.add('is-open');
-      (this.menuOverlay.querySelector('.menu-tile') as HTMLElement | null)?.focus({ preventScroll: true });
+      (this.menuOverlay.querySelector('.menu-return, .menu-bento-card') as HTMLElement | null)?.focus({ preventScroll: true });
     } else {
       this.menuOverlay.classList.remove('is-open');
     }
@@ -805,89 +805,110 @@ export class GameHud {
 
   private renderMenu(): void {
     const s = this.status;
-    const statsHtml = s
-      ? `<div class="menu-status">
-          <span class="menu-status-item is-accent">🎟️ <b>${s.tickets}</b> tiquets</span>
-          <span class="menu-status-item">${TIME_ICON[s.timeOfDay]} ${TIME_LABEL[s.timeOfDay]}</span>
-          <span class="menu-status-item">${WEATHER_ICON[s.weather]} ${WEATHER_LABEL[s.weather]}</span>
-          ${s.pendingPhotos > 0 ? `<span class="menu-status-item is-alert">📷 ${s.pendingPhotos} per entregar</span>` : ''}
-        </div>`
-      : '';
-
-    const groups: { id: string; label: string; hint: string; ids: string[] }[] = [
-      { id: 'explore', label: 'Explora Calella', hint: 'Mou-te, orienta’t i fes fotos', ids: ['map', 'photo', 'carrilet', 'mobility', 'view'] },
-      { id: 'progress', label: 'Progrés i perfil', hint: 'Revisa les teves fites i equip', ids: ['character', 'notebook', 'guide', 'hq', 'phone', 'group'] },
-      { id: 'world', label: 'Món i ambient', hint: 'Configura la ciutat i l’experiència', ids: ['events', 'streets', 'sound'] },
-      { id: 'session', label: 'Partida', hint: 'Accions de la sessió actual', ids: ['restart', 'resume'] },
-    ];
     const itemById = new Map(this.opts.menu.map((m) => [m.id, m]));
-    const used = new Set<string>();
-    const renderItems = (ids: string[]): string =>
-      ids
-        .map((id) => {
-          const m = itemById.get(id);
-          if (!m) return '';
-          used.add(id);
-          const active = m.isActive?.() ? ' is-on' : '';
-          const primary = id === 'photo' || id === 'resume' ? ' is-primary' : '';
-          return `
-            <button type="button" class="menu-tile-modern${active}${primary}" data-menu="${m.id}">
-              <span class="menu-tile-icon" aria-hidden="true">${m.icon}</span>
-              <span class="menu-tile-copy">
-                <span class="menu-tile-label">${esc(m.label)}</span>
-                <span class="menu-tile-desc">${esc(m.desc)}</span>
-              </span>
-              ${m.key ? `<span class="hud-key menu-tile-key">${esc(m.key)}</span>` : ''}
-            </button>`;
-        })
-        .join('');
-    const grouped = groups
-      .map(
-        (group) => `
-          <section class="menu-section menu-section-${group.id}">
-            <div class="menu-section-head">
-              <div><h3>${group.label}</h3><span>${group.hint}</span></div>
-              <span class="menu-section-line"></span>
-            </div>
-            <div class="menu-grid-modern">${renderItems(group.ids)}</div>
-          </section>`
-      )
-      .join('');
-    const remaining = this.opts.menu.filter((m) => !used.has(m.id));
-    const remainingHtml = remaining.length
-      ? `
-        <section class="menu-section">
-          <div class="menu-section-head"><div><h3>Més opcions</h3><span>Altres eines del joc</span></div><span class="menu-section-line"></span></div>
-          <div class="menu-grid-modern">${renderItems(remaining.map((m) => m.id))}</div>
-        </section>`
+    const statsHtml = s
+      ? '<div class="menu-status menu-status-bento">' +
+        '<span class="menu-status-item is-accent">🎟️ <b>' + s.tickets + '</b> tiquets</span>' +
+        '<span class="menu-status-item">' + TIME_ICON[s.timeOfDay] + ' ' + TIME_LABEL[s.timeOfDay] + '</span>' +
+        '<span class="menu-status-item">' + WEATHER_ICON[s.weather] + ' ' + WEATHER_LABEL[s.weather] + '</span>' +
+        (s.pendingPhotos > 0
+          ? '<span class="menu-status-item is-alert">📷 ' + s.pendingPhotos + ' per entregar</span>'
+          : '') +
+        '</div>'
       : '';
-    const activeCount = this.opts.menu.filter((m) => m.isActive?.()).length;
 
-    this.menuOverlay.innerHTML = `
-      <div class="menu-wrap">
-        <div class="menu-shell">
-          <header class="menu-header-modern">
-            <div class="menu-kicker"><span class="menu-kicker-dot"></span> Foto-Film Calella <span class="menu-kicker-rule"></span> Menú de partida</div>
-            <div class="menu-title-row">
-              <div>
-                <h2>${esc(s?.placeName ?? 'Calella')}</h2>
-                <p>Tria una acció i continua explorant la ciutat.</p>
-              </div>
-              <div class="menu-progress-badge"><span>${activeCount} actives</span><strong>Esc</strong></div>
-            </div>
-            ${statsHtml}
-          </header>
-          <main class="menu-content-modern">${grouped}${remainingHtml}</main>
-          <footer class="menu-footer-modern">
-            <span><span class="hud-key">Esc</span> tanca</span>
-            <span><span class="hud-key">WASD</span> mou-te</span>
-            <span><span class="hud-key">Shift</span> corre</span>
-            <span><span class="hud-key">Ctrl</span> ajupir-se</span>
-            <span><span class="hud-key">Espai</span> saltar</span>
-          </footer>
-        </div>
-      </div>
-    `;
+    const skills = [
+      { icon: '◉', label: 'Ull de Fotògraf', desc: 'Detecció de patrimoni i detalls arquitectònics', level: 4, value: '+20 m d’abast' },
+      { icon: '◍', label: 'Pols Ferm', desc: 'Redueix el balanceig en zoom i la trepidació', level: 3, value: 'Estabilització +35%' },
+      { icon: '♧', label: 'Ciclista Urbà', desc: 'Major agilitat i velocitat per carrers estrets', level: 4, value: 'Velocitat +25%' },
+      { icon: '☀', label: 'Hora Daurada', desc: 'Control d’exposició i filtres al visor', level: 2, value: '+1,5 EV / filtres' },
+      { icon: '▣', label: 'Arxiver de Calella', desc: 'Multiplica els tiquets per fotos de col·lecció', level: 3, value: '+15% tiquets' },
+    ];
+    const skillHtml = skills
+      .map((skill) => {
+        const bars = Array.from({ length: 5 }, (_, i) =>
+          '<span class="menu-skill-segment' + (i < skill.level ? ' is-filled' : '') + '"></span>'
+        ).join('');
+        return (
+          '<article class="menu-skill-card">' +
+          '<div class="menu-skill-icon" aria-hidden="true">' + skill.icon + '</div>' +
+          '<div class="menu-skill-copy">' +
+          '<div class="menu-skill-title-row"><strong>' + skill.label + '</strong><span>NIVELL ' + skill.level + '/5</span></div>' +
+          '<div class="menu-skill-desc">' + skill.desc + '</div>' +
+          '<div class="menu-skill-bar" aria-label="Nivell ' + skill.level + ' de 5">' + bars + '</div>' +
+          '<div class="menu-skill-value">' + skill.value + '</div>' +
+          '</div></article>'
+        );
+      })
+      .join('');
+
+    const renderQuick = (id: string, title: string, metric: string): string => {
+      const m = itemById.get(id);
+      if (!m) return '';
+      return (
+        '<button type="button" class="menu-bento-card" data-menu="' + m.id + '">' +
+        '<span class="menu-bento-card-head"><span class="menu-bento-icon">' + m.icon + '</span>' +
+        '<span class="menu-bento-key">' + esc(m.key) + '</span></span>' +
+        '<strong>' + title + '</strong><span>' + esc(m.desc) + '</span>' +
+        '<em>' + metric + '</em></button>'
+      );
+    };
+
+    const renderUtility = (id: string): string => {
+      const m = itemById.get(id);
+      if (!m) return '';
+      return (
+        '<button type="button" class="menu-utility-btn" data-menu="' + m.id + '">' +
+        '<span class="menu-utility-icon">' + m.icon + '</span>' +
+        '<span>' + esc(m.label) + '</span>' +
+        (m.key ? '<small>' + esc(m.key) + '</small>' : '') +
+        '</button>'
+      );
+    };
+
+    const renderMore = (id: string): string => {
+      const m = itemById.get(id);
+      if (!m) return '';
+      return '<button type="button" class="menu-more-btn" data-menu="' + m.id + '">' + m.icon + ' ' + esc(m.label) + '</button>';
+    };
+
+    this.menuOverlay.innerHTML = [
+      '<div class="menu-wrap menu-wrap-bento">',
+      '<div class="menu-shell menu-shell-bento">',
+      '<header class="menu-header-bento">',
+      '<div class="menu-brand-lockup"><span class="menu-brand-camera">📷</span><div>',
+      '<div class="menu-brand-title">FOTO-FILM CALELLA 3D</div>',
+      '<div class="menu-brand-sub">MENÚ DE PAUSA · HABILITATS DEL PERSONATGE (K)</div>',
+      '</div></div>',
+      '<button type="button" class="menu-return" data-menu="resume">[ESC] TORNAR AL JOC</button>',
+      '</header>',
+      statsHtml,
+      '<main class="menu-bento">',
+      '<section class="menu-character-panel glass">',
+      '<div class="menu-panel-title"><div><h2>PERSONATGE (K) · HABILITATS</h2><p>Millora les capacitats del fotògraf/a mentre explores Calella.</p></div><span class="menu-panel-kicker">PROGRÉS</span></div>',
+      '<div class="menu-avatar-summary"><div class="menu-avatar-mark">🧑‍🎨</div><div><strong>AVATAR</strong><span>NIVELL 12 · EXPLORADOR/A DE CALELLA</span></div></div>',
+      '<div class="menu-skill-list">' + skillHtml + '</div>',
+      '</section>',
+      '<aside class="menu-bento-side">',
+      renderQuick('map', 'MAPA', this.objective ? 'OBJECTIU ACTIU' : 'EXPLORACIÓ LLIURE'),
+      renderQuick('photo', 'MODO FOTO', s && s.pendingPhotos > 0 ? s.pendingPhotos + ' FOTOS PER ENTREGAR' : 'VISOR PREPARAT'),
+      renderQuick('notebook', 'QUADERN', 'TASQUES I ENQUADRAMENT'),
+      '</aside>',
+      '</main>',
+      '<nav class="menu-utility-bar" aria-label="Eines ràpides">',
+      renderUtility('events'),
+      renderUtility('mobility'),
+      renderUtility('carrilet'),
+      renderUtility('hq'),
+      renderUtility('phone'),
+      '</nav>',
+      '<div class="menu-more-row"><span>ALTRES EINES</span>' +
+      renderMore('guide') + renderMore('group') + renderMore('streets') + renderMore('sound') + renderMore('restart') +
+      '</div>',
+      '<footer class="menu-footer-bento"><span><span class="hud-key">K</span> habilitats</span><span><span class="hud-key">P</span> personatge</span><span><span class="hud-key">WASD</span> mou-te</span><span><span class="hud-key">Esc</span> torna al joc</span></footer>',
+      '</div></div>',
+    ].join('');
+
     this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-menu]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.toggleMenu(false);
