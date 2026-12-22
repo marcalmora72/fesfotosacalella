@@ -260,7 +260,8 @@ export class MapRenderer {
       if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) continue;
       const selected = opts.selectedPoiId === p.id;
       drawPoiIcon(ctx, p, sx, sy, selected ? r * 1.35 : r);
-      if (opts.labels && (selected || p.isHero || p.kind === 'hq' || view.scale > 1.6) && p.kind !== 'carrilet') {
+      const isMemorial = p.circuit === 'memoria_democratica';
+      if (opts.labels && (selected || p.isHero || isMemorial || p.kind === 'hq' || view.scale > 1.6) && p.kind !== 'carrilet') {
         ctx.font = `700 ${selected ? 13 : 11}px system-ui, -apple-system, "Segoe UI", sans-serif`;
         const label = shortName(p.name);
         ctx.lineWidth = 3.5;
