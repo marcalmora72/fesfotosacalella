@@ -37,15 +37,33 @@ export type ExhibitionType = 'la_fira' | 'festimatge' | null;
 
 export type CompositionGuide = 'none' | 'thirds' | 'golden' | 'dynamic_symmetry' | 'horizon';
 
-export type HairStyle = 'curt' | 'llarg' | 'recollit' | 'rapat';
+export type HairStyle = 'curt' | 'llarg' | 'recollit' | 'rapat' | 'cua' | 'trena';
 
-export type HatStyle = 'cap' | 'gorra' | 'barret_sol' | 'boina' | 'caputxa';
+export type HatStyle =
+  | 'cap'
+  | 'gorra'
+  | 'gorra_girada'
+  | 'gorra_bicolor'
+  | 'gorra_plana'
+  | 'beanie'
+  | 'barret_sol'
+  | 'boina'
+  | 'caputxa';
 
-export type TopStyle = 'jaqueta' | 'armilla' | 'dessuadora';
+export type TopStyle = 'explorador' | 'armilla' | 'parca' | 'jaqueta' | 'dessuadora';
+
+export type BagStyle = 'trekking' | 'bandolera' | 'sac' | 'cap';
+
+export type PantsStyle = 'cargo' | 'curts' | 'llargs';
+
+export type ShoeStyle = 'botes' | 'vambes';
+
+/** Disseny del cos de la càmera (només aspecte: les prestacions són les de la càmera equipada). */
+export type CameraBodyStyle = 'classica' | 'compacta_retro' | 'analogica' | 'moderna';
 
 export type GlassesStyle = 'cap' | 'ulleres_vista' | 'ulleres_sol';
 
-export type AvatarPose = 'neutre' | 'somriure' | 'pensatiu' | 'salutacio';
+export type AvatarPose = 'neutre' | 'somriure' | 'pensatiu' | 'salutacio' | 'camera_a_punt';
 
 export type CharacterGender = 'masculi' | 'femeni' | 'neutre';
 
@@ -75,16 +93,21 @@ export interface CharacterCustomization {
   topStyle: TopStyle;
   jacketColor: string;
   shirtColor: string;
+  pantsStyle: PantsStyle;
   pantsColor: string;
+  shoes: ShoeStyle;
+  shoeColor: string;
   hat: HatStyle;
+  hatColor: string;
   glasses: GlassesStyle;
-  hasBackpack: boolean;
+  bag: BagStyle;
   backpackColor: string;
   strapColor: string;
   pose: AvatarPose;
 }
 
 export interface GearCustomization {
+  cameraStyle: CameraBodyStyle;
   cameraFinish: CameraFinish;
   gripColor: string;
   accessory: CameraAccessory;

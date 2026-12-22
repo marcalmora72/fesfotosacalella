@@ -28,6 +28,7 @@ import {
   FotofilmHQ,
   SHOP_CATALOG,
   SOCIAL_LEAGUE_THEMES,
+  BADGE_LABELS,
 } from './FotofilmHQ';
 import { FotofilmOffice, OFFICE_INTERACTION_RADIUS_M } from './FotofilmOffice';
 import { hasLineOfSight, isWithinArrival } from './world/ArrivalZones';
@@ -645,7 +646,6 @@ async function bootstrap(): Promise<void> {
         customization: customizationManager,
         cameraSystem,
         player,
-        hq,
         onChanged: () => syncUi(),
       }),
     'el Full del personatge'
@@ -1835,7 +1835,8 @@ async function bootstrap(): Promise<void> {
         '</section>',
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
         '<div class="office-summary-card"><strong>📥 PER ENTREGAR</strong><b>' + officeStatus.pendingCount + (officeStatus.pendingCount === 1 ? ' foto' : ' fotos') + '</b><small>Es revelen i es valoren en entregar-les al taulell.</small></div>',
-        '<div class="office-summary-card"><strong>📸 PROGRÉS FOTOGRÀFIC</strong><b>' + playerProfile.deliveredPhotosCount + ' fotos entregades</b><small>' + playerProfile.badges.length + ' insígnies · ' + ownedEquipment + '/' + SHOP_CATALOG.length + ' equip</small></div>',
+        '<div class="office-summary-card"><strong>📸 PROGRÉS FOTOGRÀFIC</strong><b>' + playerProfile.deliveredPhotosCount + ' fotos entregades</b><small>' + playerProfile.badges.length + ' insígnies · ' + ownedEquipment + '/' + SHOP_CATALOG.length + ' equip</small>' +
+          (playerProfile.badges.length ? '<small>' + playerProfile.badges.map((b) => BADGE_LABELS[b] ?? b).join(' · ') + '</small>' : '') + '</div>',
         '</aside></div>',
       ].join('');
  

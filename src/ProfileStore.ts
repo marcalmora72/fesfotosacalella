@@ -22,12 +22,12 @@
 import type {
   BadgeId,
   CameraTierId,
-  CharacterCustomization,
   CompositionGuide,
   GearCustomization,
   LensId,
   PlayerProfile,
 } from './types';
+import { readCharacter } from './CustomizationManager';
 
 /** Versió actual del format desat. Si canvia l'estructura, puja-la i afegeix una migració a `migrate()`. */
 export const PROFILE_SAVE_VERSION = 1;
@@ -124,13 +124,7 @@ function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
         ]
       : [...defaults.completedCourseExercises],
     godModeUnlocked: typeof r.godModeUnlocked === 'boolean' ? r.godModeUnlocked : defaults.godModeUnlocked,
-    character: (() => {
-      const character = mergeStrings<CharacterCustomization>(defaults.character, r.character);
-      if (character.gender !== 'masculi' && character.gender !== 'femeni' && character.gender !== 'neutre') {
-        character.gender = defaults.character.gender;
-      }
-      return character;
-    })(),
+    character: readCharacter(r.character, defaults.character),
     gear: mergeStrings<GearCustomization>(defaults.gear, r.gear),
   };
 }

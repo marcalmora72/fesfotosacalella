@@ -140,7 +140,7 @@ npm run build:character         # genera i comprimeix public/models/photographer
 ```
 
 * **Esquelet i animacions**: `Idle`, `Walk`, `Run`, `Crouch`, `CrouchWalk`, `Jump`, `Photo` (alça la càmera a l'ull), `Wave` (posat «salutació») i `Think` (posat «pensatiu»).
-* **Peces personalitzables com a malles separades**: `Top_Jaqueta` / `Top_Armilla` / `Top_Dessuadora`, `Hair_*`, `Hat_*`, `Glasses_*`, `Face_Mouth` / `Face_Smile`, `Backpack`, `Tripod`, `Strap`.
+* **Peces personalitzables com a malles separades**: `Top_*`, `Pants_*`, `Shoes_*`, `Hair_*`, `Hat_*`, `Glasses_*`, `Face_*`, bosses, `Tripod` i `Strap`; les que canvien amb el cos porten sufix `_m`, `_f` o `_n`.
 * **Materials amb nom fix** (`M_Jacket`, `M_Pants`, `M_Skin`, `M_Hair`, `M_Backpack`...) que `src/PhotographerModel.ts` recoloreix segons el Full del personatge.
 * La càmera equipable (cos, objectiu, filtre, para-sol, flaix) continua generada per codi (`buildCameraMesh`) i s'enganxa a l'os `Camera` (o a la mà dreta si és el mòbil). Mentre el GLB carrega es mostra l'avatar procedural d'`AvatarBuilder.ts`.
 

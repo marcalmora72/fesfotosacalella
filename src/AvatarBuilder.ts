@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type {
   CameraTierId,
   CharacterCustomization,
@@ -66,6 +67,109 @@ export function disposeObject(root: THREE.Object3D): void {
   });
 }
 
+const smoothMat = (color: THREE.ColorRepresentation, roughness = 0.8, metalness = 0) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+/**
+ * Cos de la càmera segons el disseny triat. `finish` pinta les tapes metàl·liques i `leather`
+ * (color del grip) el folre. L'objectiu l'afegeix buildCameraMesh, igual per a tots.
+ */
+function buildCameraBody(
+  group: THREE.Group,
+  gear: GearCustomization,
+  isReflex: boolean,
+  finish: THREE.Material,
+  leather: THREE.Material,
+  accent: THREE.Material,
+  glass: THREE.Material
+): { width: number; height: number; topY: number } {
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, r = 0.005) => {
+    const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), m);
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    return mesh;
+  };
+  const knob = (radius: number, h: number, x: number, y: number, m: THREE.Material, z = 0.004) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, h, 16), m);
+    mesh.position.set(x, y + h / 2, z);
+    group.add(mesh);
+    return mesh;
+  };
+  const mount = (radius: number, m: THREE.Material) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.014, 24), m);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.z = -0.036;
+    group.add(mesh);
+  };
+  const style = gear.cameraStyle;
+
+  if (style === 'compacta_retro') {
+    // Telemètrica petita: cos folrat, tapa metàl·lica, finestretes i flaix integrat
+    const w = 0.142, h = 0.088;
+    box(w, h, 0.052, 0, 0, 0, leather, 0.014);
+    box(w + 0.002, 0.026, 0.054, 0, h / 2 - 0.013, 0, finish, 0.01);
+    box(w + 0.002, 0.010, 0.054, 0, -h / 2 + 0.005, 0, finish, 0.005);
+    box(0.030, 0.015, 0.006, 0.040, h / 2 - 0.013, -0.027, new THREE.MeshStandardMaterial({ color: 0xf5f1e6, roughness: 0.3 }), 0.002);
+    box(0.020, 0.012, 0.006, -0.004, h / 2 - 0.013, -0.027, glass, 0.002);
+    knob(0.009, 0.007, -0.048, h / 2, accent);
+    knob(0.013, 0.008, -0.020, h / 2, finish);
+    mount(0.038, finish);
+    return { width: w, height: h, topY: h / 2 };
+  }
+
+  if (style === 'analogica') {
+    // Telemètrica de rodet: tapa esglaonada, palanca d'arrossegament i maneta de rebobinat
+    const w = 0.176, h = 0.104;
+    box(w, h, 0.056, 0, 0, 0, leather, 0.016);
+    box(w + 0.002, 0.028, 0.058, 0, h / 2 - 0.014, 0, finish, 0.01);
+    box(0.100, 0.012, 0.054, 0.006, h / 2 + 0.004, 0, finish, 0.004);
+    box(w + 0.002, 0.012, 0.058, 0, -h / 2 + 0.006, 0, finish, 0.005);
+    box(0.026, 0.015, 0.006, 0.040, h / 2 - 0.006, -0.029, glass, 0.002);
+    box(0.012, 0.012, 0.006, -0.026, h / 2 - 0.006, -0.029, glass, 0.002);
+    knob(0.013, 0.013, 0.070, h / 2, finish);
+    box(0.024, 0.004, 0.006, 0.070, h / 2 + 0.016, 0.004, accent, 0.0015);
+    knob(0.013, 0.010, -0.058, h / 2, finish);
+    knob(0.006, 0.014, -0.058, h / 2, accent);
+    box(0.036, 0.005, 0.010, -0.076, h / 2 + 0.006, 0.018, finish, 0.002);
+    mount(0.050, finish);
+    return { width: w, height: h, topY: h / 2 + 0.010 };
+  }
+
+  if (style === 'classica') {
+    // Rèflex dels setanta: folre de pell, tapes metàl·liques, pentaprisma i dials
+    const w = isReflex ? 0.184 : 0.164, h = isReflex ? 0.108 : 0.096;
+    box(w, h, 0.058, 0, 0, 0, leather, 0.012);
+    box(w + 0.002, 0.026, 0.060, 0, h / 2 - 0.013, 0, finish, 0.008);
+    box(w + 0.002, 0.014, 0.060, 0, -h / 2 + 0.007, 0, finish, 0.005);
+    const prism = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.050, 0.034, 4), finish);
+    prism.rotation.y = Math.PI / 4;
+    prism.position.set(0, h / 2 + 0.015, -0.002);
+    group.add(prism);
+    box(0.034, 0.018, 0.010, 0, h / 2 + 0.010, -0.032, finish, 0.004);
+    knob(0.015, 0.012, 0.066, h / 2, finish);
+    knob(0.014, 0.012, -0.052, h / 2, finish);
+    knob(0.007, 0.011, -0.076, h / 2, accent);
+    box(0.006, 0.026, 0.006, -0.058, 0, -0.031, finish, 0.002);
+    mount(isReflex ? 0.052 : 0.044, finish);
+    return { width: w, height: h, topY: h / 2 + 0.032 };
+  }
+
+  // Moderna: cos negre o del color de l'acabat, amb empunyadura
+  const w = isReflex ? 0.18 : 0.14, h = isReflex ? 0.12 : 0.09;
+  box(w, h, 0.07, 0, 0, 0, finish, 0.012);
+  // El fotògraf mira cap a -Z: la seva dreta és +X
+  box(0.046, h * 0.98, 0.094, w / 2 - 0.02, -0.001, -0.004, leather, 0.014);
+  if (isReflex) {
+    const prism = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.052, 0.040, 4), finish);
+    prism.rotation.y = Math.PI / 4;
+    prism.position.set(0, h / 2 + 0.016, 0);
+    group.add(prism);
+  }
+  knob(0.010, 0.010, w / 2 - 0.022, h / 2, accent, -0.018);
+  knob(0.014, 0.010, w / 2 - 0.045, h / 2, leather, 0.014);
+  return { width: w, height: h, topY: h / 2 + (isReflex ? 0.036 : 0) };
+}
+
 export function buildCameraMesh(
   gear: GearCustomization,
   tier: CameraTierId,
@@ -98,51 +202,37 @@ export function buildCameraMesh(
   }
 
   const isReflex = tier === 'reflex_mirrorless' || tier === 'reflex_4_3' || tier === 'reflex_medium_format';
-  const bodyWidth = isReflex ? 0.18 : 0.14;
-  const bodyHeight = isReflex ? 0.12 : 0.09;
-
-  const body = new THREE.Mesh(new THREE.BoxGeometry(bodyWidth, bodyHeight, 0.08), bodyMat);
-  group.add(body);
-
-  // Grip a la dreta del fotògraf (x negativa des del punt de vista de la càmera)
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.045, bodyHeight * 1.02, 0.095), gripMat);
-  grip.position.x = -bodyWidth / 2 + 0.022;
-  group.add(grip);
-
-  // Visor / pentaprisma
-  if (isReflex) {
-    const prism = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.045, 4), bodyMat);
-    prism.rotation.y = Math.PI / 4;
-    prism.position.set(0, bodyHeight / 2 + 0.02, 0);
-    group.add(prism);
-  }
-
-  // Botó d'obturació
-  const shutter = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.012, 8), ringMat);
-  shutter.position.set(-bodyWidth / 2 + 0.025, bodyHeight / 2 + 0.006, -0.01);
-  group.add(shutter);
+  const { topY } = buildCameraBody(group, gear, isReflex, bodyMat, gripMat, ringMat, glassMat);
 
   // Objectiu amb longitud real segons focal
   const lensLen = LENS_LENGTH_M[lens];
-  const barrelRadius = isReflex ? 0.045 : 0.036;
+  const compact = gear.cameraStyle === 'compacta_retro';
+  const barrelRadius = compact ? 0.031 : isReflex ? 0.045 : 0.037;
   const barrel = new THREE.Mesh(
-    new THREE.CylinderGeometry(barrelRadius, barrelRadius, lensLen, 10),
-    mat(0x1c1917, 0.45, 0.35)
+    new THREE.CylinderGeometry(barrelRadius, barrelRadius, lensLen, 20),
+    smoothMat(0x1c1917, 0.45, 0.35)
   );
   barrel.rotation.x = Math.PI / 2;
   barrel.position.z = -0.04 - lensLen / 2;
   group.add(barrel);
 
   const accentRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(barrelRadius + 0.003, barrelRadius + 0.003, 0.014, 10),
+    new THREE.CylinderGeometry(barrelRadius + 0.003, barrelRadius + 0.003, 0.014, 20),
     ringMat
   );
   accentRing.rotation.x = Math.PI / 2;
   accentRing.position.z = -0.04 - lensLen * 0.72;
   group.add(accentRing);
 
+  // Anell platejat a la boca de l'objectiu (dissenys clàssics)
+  if (gear.cameraStyle !== 'moderna') {
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(barrelRadius * 0.91, barrelRadius * 0.1, 6, 24), smoothMat(0xcfcac0, 0.3, 0.6));
+    lip.position.z = -0.04 - lensLen;
+    group.add(lip);
+  }
+
   const frontGlass = new THREE.Mesh(
-    new THREE.CylinderGeometry(barrelRadius * 0.82, barrelRadius * 0.82, 0.004, 12),
+    new THREE.CylinderGeometry(barrelRadius * 0.82, barrelRadius * 0.82, 0.004, 20),
     glassMat
   );
   frontGlass.rotation.x = Math.PI / 2;
@@ -182,7 +272,7 @@ export function buildCameraMesh(
     group.add(hood);
   } else if (gear.accessory === 'flash_extern') {
     const flashBase = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.04), mat(0x1c1917, 0.5));
-    flashBase.position.set(0, bodyHeight / 2 + (isReflex ? 0.055 : 0.02), 0);
+    flashBase.position.set(0, topY + 0.012, 0);
     const flashHead = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.05), mat(0x292524, 0.5));
     flashHead.position.set(0, flashBase.position.y + 0.035, -0.005);
     const flashLens = new THREE.Mesh(
@@ -213,7 +303,7 @@ export function buildPhotographerAvatar(
   const skinMat = mat(c.skinTone, 0.65);
   const hairMat = mat(c.hairColor, 0.85);
   const strapMat = mat(c.strapColor, 0.8);
-  const shoeMat = mat(0x292524, 0.9);
+  const shoeMat = mat(c.shoeColor, 0.9);
 
   // Cames i sabates
   const legGeo = new THREE.CapsuleGeometry(0.1, 0.55, 2, 6);
@@ -256,7 +346,7 @@ export function buildPhotographerAvatar(
     kangaroo.position.set(0, 0.9, -0.225);
     target.add(kangaroo);
   } else {
-    // Jaqueta: cremallera central
+    // Jaquetes i parca: cremallera central
     const zip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.5, 0.02), mat(0x78716c, 0.4, 0.5));
     zip.position.set(0, 1.05, -0.235);
     target.add(zip);
@@ -338,23 +428,27 @@ export function buildPhotographerAvatar(
   }
 
   // Barrets i caputxa
-  if (c.hat === 'gorra') {
+  const hatMat = mat(c.hatColor, 0.88);
+  if (c.hat.startsWith('gorra') || c.hat === 'beanie') {
     const crown = new THREE.Mesh(
       new THREE.SphereGeometry(0.192, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5),
-      jacketMat
+      hatMat
     );
     crown.position.y = 1.67;
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.16), jacketMat);
-    visor.position.set(0, 1.68, -0.2);
-    target.add(crown, visor);
+    target.add(crown);
+    if (c.hat !== 'beanie') {
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.16), hatMat);
+      visor.position.set(0, 1.68, c.hat === 'gorra_girada' ? 0.2 : -0.2);
+      target.add(visor);
+    }
   } else if (c.hat === 'barret_sol') {
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.02, 10), strapMat);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.02, 10), hatMat);
     brim.position.y = 1.72;
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.12, 10), strapMat);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.12, 10), hatMat);
     top.position.y = 1.78;
     target.add(brim, top);
   } else if (c.hat === 'boina') {
-    const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.07, 10), mat(0x44403c, 0.9));
+    const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.07, 10), hatMat);
     beret.position.set(0.02, 1.77, 0);
     beret.rotation.z = -0.12;
     target.add(beret);
@@ -395,7 +489,7 @@ export function buildPhotographerAvatar(
   }
 
   // Motxilla fotogràfica amb solapa, butxaques i tirants
-  if (c.hasBackpack) {
+  if (c.bag === 'trekking' || c.bag === 'sac') {
     const packMat = mat(c.backpackColor, 0.9);
     const packDark = mat(new THREE.Color(c.backpackColor).multiplyScalar(0.75), 0.9);
     const pack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.2), packMat);
