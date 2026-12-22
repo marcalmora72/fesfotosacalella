@@ -47,7 +47,40 @@ const WOOD = new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.92 }
 const ROOF = new THREE.MeshStandardMaterial({ color: 0x3f2a1d, roughness: 0.95 });
 const WALL = new THREE.MeshStandardMaterial({ color: 0xe7c59f, roughness: 0.82 });
 const POOL_BLUE = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.18, metalness: 0.08 });
+const POOL_FASCIA = new THREE.MeshStandardMaterial({ color: 0x0757a6, roughness: 0.62, metalness: 0.08 });
+const POOL_FRAME = new THREE.MeshStandardMaterial({ color: 0x8c949d, roughness: 0.5, metalness: 0.35 });
+const POOL_TILE_COLORS = [0x9a4f2f, 0xb66b3e, 0x7d3f27, 0xc07b4a, 0x8d5a39].map(
+  (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.02 })
+);
+const POOL_GLASS = new THREE.MeshStandardMaterial({
+  color: 0x9ed9e8,
+  roughness: 0.14,
+  metalness: 0.18,
+  transparent: true,
+  opacity: 0.48,
+  depthWrite: false,
+});
+const POOL_CONCRETE = new THREE.MeshStandardMaterial({ color: 0xb9b7ae, roughness: 0.94 });
 const SERVICE_RED = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.68 });
+
+function poolSignMaterial(label: string, width = 640, height = 128): THREE.MeshBasicMaterial {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.MeshBasicMaterial({ color: 0x0757a6 });
+  ctx.fillStyle = '#0757a6';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '700 44px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, width / 2, height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return new THREE.MeshBasicMaterial({ map: texture, transparent: true });
+}
 const MEMORIAL_STONE = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.74 });
 const MEMORIAL_METAL = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.46, metalness: 0.45 });
 
@@ -140,22 +173,94 @@ export class WorldCorrections {
   }
 
   private addPoolComplex(): void {
+    // Referència visual: pavelló llarg de vidre, franja blava, mosaic marró,
+    // escales amples i entrada frontal de la Piscina Municipal Dory Strobl.
     const p = this.local([41.6120, 2.6436], 0.05);
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(18, 0.3, 28), WALL);
-    deck.name = 'WorldCorrection_PiscinaMunicipal_Deck';
-    deck.position.copy(p);
-    deck.receiveShadow = true;
-    const water = new THREE.Mesh(new THREE.BoxGeometry(12, 0.12, 20), POOL_BLUE);
-    water.name = 'WorldCorrection_PiscinaMunicipal_Water';
-    water.position.set(p.x, p.y + 0.22, p.z + 1);
-    const building = new THREE.Mesh(new THREE.BoxGeometry(10, 4.5, 7), WALL);
-    building.name = 'WorldCorrection_PiscinaMunicipal_Building';
-    building.position.set(p.x - 4, p.y + 2.35, p.z - 10);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(7.5, 2.2, 4), ROOF);
-    roof.name = 'WorldCorrection_PiscinaMunicipal_Roof';
-    roof.position.set(p.x - 4, p.y + 5.7, p.z - 10);
-    roof.rotation.y = Math.PI / 4;
-    this.group.add(deck, water, building, roof);
+    const center = new THREE.Vector3(p.x - 4, p.y, p.z - 10);
+    const addBox = (
+      name: string,
+      size: [number, number, number],
+      position: [number, number, number],
+      material: THREE.Material
+    ): THREE.Mesh => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.name = name;
+      mesh.position.set(...position);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      return mesh;
+    };
+
+    addBox('WorldCorrection_PiscinaMunicipal_Deck', [38, 0.24, 25], [p.x, p.y + 0.02, p.z], POOL_CONCRETE);
+    addBox('WorldCorrection_PiscinaMunicipal_Water', [22, 0.12, 12], [p.x + 2, p.y + 0.22, p.z + 4], POOL_BLUE);
+
+    const width = 30;
+    const depth = 11;
+    const frontZ = center.z - depth / 2;
+
+    addBox('WorldCorrection_PiscinaMunicipal_TileBase', [width, 2.8, depth], [center.x, center.y + 1.45, center.z], POOL_TILE_COLORS[0]);
+    addBox('WorldCorrection_PiscinaMunicipal_BlueFascia', [width + 0.25, 0.7, depth + 0.25], [center.x, center.y + 5.15, center.z], POOL_FASCIA);
+    addBox('WorldCorrection_PiscinaMunicipal_Roof', [width + 0.5, 0.32, depth + 0.5], [center.x, center.y + 5.62, center.z], POOL_FASCIA);
+
+    const glassW = 2.55;
+    const glassH = 2.45;
+    for (let i = 0; i < 10; i += 1) {
+      const x = center.x - width / 2 + 1.6 + i * glassW;
+      addBox('WorldCorrection_PiscinaMunicipal_FrontGlass_' + (i + 1), [glassW - 0.10, glassH, 0.08], [x, center.y + 3.55, frontZ - 0.04], POOL_GLASS);
+      addBox('WorldCorrection_PiscinaMunicipal_FrontMullion_' + (i + 1), [0.09, glassH + 0.18, 0.16], [x + glassW / 2 - 0.05, center.y + 3.55, frontZ - 0.12], POOL_FRAME);
+    }
+    addBox('WorldCorrection_PiscinaMunicipal_FrontTopFrame', [width, 0.12, 0.16], [center.x, center.y + 4.82, frontZ - 0.12], POOL_FRAME);
+    addBox('WorldCorrection_PiscinaMunicipal_FrontBottomFrame', [width, 0.14, 0.16], [center.x, center.y + 2.28, frontZ - 0.12], POOL_FRAME);
+
+    for (const side of [-1, 1]) {
+      const x = center.x + side * (width / 2 + 0.04);
+      for (let i = 0; i < 4; i += 1) {
+        const z = frontZ + 1.6 + i * 2.35;
+        addBox('WorldCorrection_PiscinaMunicipal_SideGlass_' + side + '_' + (i + 1), [0.08, glassH, 2.22], [x, center.y + 3.55, z], POOL_GLASS);
+        addBox('WorldCorrection_PiscinaMunicipal_SideMullion_' + side + '_' + (i + 1), [0.16, glassH + 0.18, 0.09], [x + side * 0.08, center.y + 3.55, z + 1.16], POOL_FRAME);
+      }
+    }
+
+    for (let i = 0; i < 12; i += 1) {
+      const x = center.x - width / 2 + 1.25 + i * 2.45;
+      addBox(
+        'WorldCorrection_PiscinaMunicipal_Mosaic_' + (i + 1),
+        [2.2, 2.45, 0.07],
+        [x, center.y + 1.48, frontZ - 0.08],
+        POOL_TILE_COLORS[i % POOL_TILE_COLORS.length]
+      );
+    }
+
+    const doorX = center.x + 5.4;
+    addBox('WorldCorrection_PiscinaMunicipal_EntryGlass', [3.8, 2.25, 0.10], [doorX, center.y + 1.48, frontZ - 0.12], POOL_GLASS);
+    addBox('WorldCorrection_PiscinaMunicipal_EntryFrameL', [0.12, 2.5, 0.18], [doorX - 1.9, center.y + 1.48, frontZ - 0.18], POOL_FRAME);
+    addBox('WorldCorrection_PiscinaMunicipal_EntryFrameR', [0.12, 2.5, 0.18], [doorX + 1.9, center.y + 1.48, frontZ - 0.18], POOL_FRAME);
+    addBox('WorldCorrection_PiscinaMunicipal_EntryFrameTop', [3.95, 0.12, 0.18], [doorX, center.y + 2.68, frontZ - 0.18], POOL_FRAME);
+
+    for (let i = 0; i < 5; i += 1) {
+      addBox(
+        'WorldCorrection_PiscinaMunicipal_Step_' + (i + 1),
+        [19 - i * 1.3, 0.28, 0.95],
+        [center.x - 2, center.y + 0.14 + i * 0.27, frontZ - 0.75 - i * 0.88],
+        POOL_CONCRETE
+      );
+    }
+
+    const natacio = addBox(
+      'WorldCorrection_PiscinaMunicipal_Sign_ClubNatacio',
+      [6.8, 0.68, 0.05],
+      [center.x - 8.2, center.y + 2.08, frontZ - 0.14],
+      poolSignMaterial('CLUB NATACIO CALELLA')
+    );
+    natacio.rotation.y = Math.PI;
+    const municipal = addBox(
+      'WorldCorrection_PiscinaMunicipal_Sign_Piscina',
+      [5.8, 0.58, 0.05],
+      [center.x + 6.0, center.y + 2.98, frontZ - 0.17],
+      poolSignMaterial('PISCINA MUNICIPAL')
+    );
+    municipal.rotation.y = Math.PI;
   }
 
   private addBungalows(): void {
