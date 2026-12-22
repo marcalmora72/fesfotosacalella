@@ -719,8 +719,17 @@ def paint_biblioteca(c, L, H, main, **kw):
 
 def paint_biblioteca_ala(c, L, H, main, **kw):
     """Ales d'una planta de l'antic grup escolar (avui Escola Bressol El Carrilet): la fitxa diu que les
-    finestres mixtilínies del pis es repeteixen als cossos laterals."""
-    return paint_biblioteca(c, L, H, False)
+    finestres mixtilínies del pis es repeteixen als cossos laterals. Al cap de l'ala que dona a Sant Jaume,
+    un grup de tres finestres centrat (com al full de projecte de l'usuari); a la resta, una cada 3,2 m."""
+    if not main or L < 4.5: return paint_biblioteca(c, L, H, False)
+    stone = (206, 192, 162)
+    c.rect(0, 0, L, .7, stone)
+    for x0 in (0, L - .7): c.rect(x0, 0, x0 + .7, H - .5, stone)
+    c.rect(0, H - .5, L, H, (220, 206, 178)); c.rect(0, H - .62, L, H - .5, STONE_D)
+    for dx in (-1.45, 0, 1.45):
+        c.opening("mixt", L / 2 + dx, 1.3, 3.0, 1.1, frame=stone, fw=.12)
+    c.rect(L / 2 - 2.3, 1.1, L / 2 + 2.3, 1.28, GREEN_TILE)
+    return []
 
 
 SPECS = [
@@ -772,15 +781,15 @@ SPECS = [
          prov="tot el conjunt: un sol volum al rectangle exterior (sense claustres ni el cos baix de llevant), "
               "teulada de quatre vessants baixa; la façana de l'església va pintada al mig de la de Sant Pere; colors"),
     dict(name="Heroi_Biblioteca", fitxa=96402, ll=(41.61779, 2.66217), ref="1976601DG7017N", min_floors=2,
-         street="Carrer de Sant Jaume", H=9.4, roof="hip", rise=2.2, base=(234, 222, 196), paint=paint_biblioteca,
+         street="Carrer de Sant Jaume", H=9.4, roof="hip", rise=2.2, base=(234, 222, 196), roof_color=(184, 76, 46), paint=paint_biblioteca,
          prov="colors i alçades; l'escut és simplificat"),
     dict(name="Heroi_BibliotecaAlaO", fitxa=96402, ll=(41.61779, 2.66217), ref="1976601DG7017N",
-         pick=(41.617747, 2.662038), all_facades=True, tile=6.4,
-         street="Carrer de Sant Jaume", H=5.2, roof="hip", rise=1.4, base=(234, 222, 196), paint=paint_biblioteca_ala,
+         pick=(41.617747, 2.662038), all_facades=True, tile=6.4, main_full=True,
+         street="Carrer de Sant Jaume", H=5.2, roof="hip", rise=1.4, base=(234, 222, 196), roof_color=(184, 76, 46), paint=paint_biblioteca_ala,
          prov="ala d'una planta (escola): finestres i coberta suposades a partir del cos central"),
     dict(name="Heroi_BibliotecaAlaE", fitxa=96402, ll=(41.61779, 2.66217), ref="1976601DG7017N",
-         pick=(41.617902, 2.662295), all_facades=True, tile=6.4,
-         street="Carrer de Sant Jaume", H=5.2, roof="hip", rise=1.4, base=(234, 222, 196), paint=paint_biblioteca_ala,
+         pick=(41.617902, 2.662295), all_facades=True, tile=6.4, main_full=True,
+         street="Carrer de Sant Jaume", H=5.2, roof="hip", rise=1.4, base=(234, 222, 196), roof_color=(184, 76, 46), paint=paint_biblioteca_ala,
          prov="ala d'una planta (escola): finestres i coberta suposades a partir del cos central"),
 ]
 
@@ -851,7 +860,7 @@ def build(spec, sc, foot):
         if spec.get("church") == "west" and street:
             west = [e for e in edges if e[5] and e[4][0] < -.7]
             ch = bool(west) and (P is max(west, key=lambda e: e[2])[0])
-        Lc = L if (not tile or ch or L < tile) else tile
+        Lc = L if (not tile or ch or L < tile or (main and spec.get("main_full"))) else tile
         c = Canvas(Lc, H, spec["base"], seed=k * 7 + len(spec["name"]))
         kw = {}
         if main and spec.get("street2"):   # cantonada: l'extrem de la façana més a prop del segon carrer
@@ -870,7 +879,7 @@ def build(spec, sc, foot):
         parts.append(flat_roof(poly, gy + H - .9, (176, 150, 120), f"{spec['name']}_terrat"))
     else:
         front = max(edges, key=lambda e: (e[6], e[2]))
-        parts.append(pitched_roof(poly, (front[0], front[1]), gy + H, spec["rise"], TILE, f"{spec['name']}_teulada",
+        parts.append(pitched_roof(poly, (front[0], front[1]), gy + H, spec["rise"], spec.get("roof_color", TILE), f"{spec['name']}_teulada",
                                   hip=spec["roof"] == "hip"))
     for i, p in enumerate(parts): sc.add_geometry(p, node_name=f"Hero_{spec['name']}_{i}", geom_name=f"Hero_{spec['name']}_{i}")
     for i, p in enumerate(merge_by_material(balc)):
