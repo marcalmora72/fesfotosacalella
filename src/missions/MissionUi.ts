@@ -19,10 +19,10 @@ export function rollText(left: number, camera: CameraTierId): string {
 }
 
 function shotListHtml(ctl: MissionController, mission: Mission): string {
-  const items = ctl.getShots(mission).map(({ shot, delivered, ready }) => {
+  const items = ctl.getShots(mission).map(({ shot, delivered, ready, placeName }) => {
     const state = delivered ? 'is-done' : ready ? 'is-ready' : '';
     const note = delivered ? 'entregada' : ready ? 'feta' : '';
-    return `<li class="${state}"><i>${state ? '✓' : ''}</i><span>${esc(shot.label)}</span>${note ? `<em>${note}</em>` : ''}</li>`;
+    return `<li class="${state}"><i>${state ? '✓' : ''}</i><span>${esc(placeName ?? shot.label)}</span>${note ? `<em>${note}</em>` : ''}</li>`;
   });
   if (mission.extra) {
     const met = ctl.isExtraMet(mission);
@@ -33,17 +33,23 @@ function shotListHtml(ctl: MissionController, mission: Mission): string {
 
 // ----------------------------------------------------------------------------- Quadern
 
-export function missionCardsHtml(ctl: MissionController): string {
-  return ctl
+export function missionCardsHtml(
+  ctl: MissionController,
+  /** Té el jugador l'equip que demana la missió? */
+  hasGear: (mission: Mission) => boolean
+): string {
+  const active = ctl.getActive();
+  const cards = ctl
     .getMissions()
     .map((m) => {
-      const { status } = ctl.store.getProgress(m.id);
+      const { status, delivered } = ctl.store.getProgress(m.id);
+      const paused = status === 'available' && Object.keys(delivered).length > 0;
       const ready = status === 'accepted' && ctl.isReady(m);
-      const state = status === 'claimed' ? 'Cobrada' : ready ? 'A punt per validar' : status === 'accepted' ? 'Acceptada' : 'Disponible';
+      const state = status === 'claimed' ? 'Cobrada' : ready ? 'A punt per validar' : status === 'accepted' ? 'En curs' : paused ? 'En pausa' : 'Disponible';
       const extra = m.extra ? ` <small>+${m.extra.rewardPoints} amb l’extra</small>` : '';
       const actions =
         status === 'available'
-          ? `<button type="button" class="mission-btn is-primary" data-mission-accept="${m.id}">Acceptar</button>`
+          ? `<button type="button" class="mission-btn is-primary" data-mission-accept="${m.id}">${paused ? 'Reprendre' : 'Acceptar'}</button>`
           : status === 'accepted'
             ? `<button type="button" class="mission-btn" data-mission-map="${m.id}">Marcar al mapa</button>`
             : '';
@@ -51,11 +57,16 @@ export function missionCardsHtml(ctl: MissionController): string {
         <header><div><small>Missió · ${esc(m.client)}</small><strong>${esc(m.title)}</strong></div><b>${state}</b></header>
         <p>${esc(m.brief)}</p>
         ${shotListHtml(ctl, m)}
+        ${m.gearNote && status !== 'claimed' && !hasGear(m) ? `<p class="mission-gear">🔒 ${esc(m.gearNote)} La trobaràs al catàleg de l’Associació FFC.</p>` : ''}
         <footer><span>+${m.rewardPoints} punts${extra}</span>${actions}</footer>
         ${ready ? '<p class="mission-next">Porta les fotos a l’Associació FFC per revelar-les i cobrar.</p>' : ''}
       </article>`;
     })
     .join('');
+  const note = active
+    ? '<small class="mission-note">Només es pot fer una missió alhora. Si n’acceptes una altra, aquesta queda en pausa i no perds res del que hagis entregat.</small>'
+    : '';
+  return `${note}<div class="mission-list">${cards}</div>`;
 }
 
 // ----------------------------------------------------------------------------- Visor
@@ -150,7 +161,7 @@ export function darkroomHtml(ctl: MissionController, ctx: DarkroomContext, pendi
           const more = ctl.getCandidates(mission, s.id).length;
           return `<div class="roll-slot ${delivered || photo ? 'is-ready' : ''}">
             ${photo ? `<img src="${photo.dataUrl}" alt="" />` : `<i>${delivered ? '✓' : '?'}</i>`}
-            <span>${esc(s.label)}<small>${delivered ? 'Ja entregada' : photo ? 'Compleix' : 'Encara falta'}</small></span>
+            <span>${esc((mission.distinctPlaces && photo?.locationName) || s.label)}<small>${delivered ? 'Ja entregada' : photo ? 'Compleix' : 'Encara falta'}</small></span>
             ${!delivered && more > 1 ? `<button type="button" data-roll-cycle="${s.id}">Canviar (${more})</button>` : ''}
           </div>`;
         })

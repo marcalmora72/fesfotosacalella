@@ -28,14 +28,18 @@ export interface Mission {
   title: string;
   client: string;
   brief: string;
-  /** Lloc on porta el mapa. */
-  locationId: string;
+  /** Lloc on porta el mapa. Sense cap, val qualsevol lloc del catàleg i el mapa porta al més proper que falta. */
+  locationId?: string;
+  /** Cada foto ha de ser d'un lloc del catàleg diferent. */
+  distinctPlaces?: boolean;
   shots: MissionShot[];
   /** Objectiu opcional: l'ha de complir almenys una de les fotos de la missió. */
   extra?: { label: string; conditions: ShotConditions; rewardPoints: number };
   rewardPoints: number;
   /** Càmera més senzilla amb què es pot completar. */
   minCamera: CameraTierId;
+  /** Equip que cal, si el mòbil del principi no n'hi ha prou. */
+  gearNote?: string;
 }
 
 export type MissionStatus = 'available' | 'accepted' | 'claimed';
@@ -48,12 +52,14 @@ export interface MissionProgress {
 
 export interface DeliveredShot {
   photoId: string;
+  placeId?: string;
+  placeName?: string;
   extraMet: boolean;
 }
 
 export type PhotoFacts = Pick<
   PhotoMetadata,
-  'id' | 'locationId' | 'lens' | 'timeOfDay' | 'weather' | 'personCategory' | 'isEdited'
+  'id' | 'locationId' | 'locationName' | 'lens' | 'timeOfDay' | 'weather' | 'personCategory' | 'isEdited'
 >;
 
 export const EMPTY_PROGRESS: MissionProgress = { status: 'available', delivered: {} };
@@ -73,6 +79,22 @@ export function openShots(mission: Mission, progress: MissionProgress): MissionS
   return mission.shots.filter((s) => !progress.delivered[s.id]);
 }
 
+/** Llocs que la missió ja té entregats. */
+export function deliveredPlaces(progress: MissionProgress): Set<string> {
+  return new Set(Object.values(progress.delivered).flatMap((d) => d.placeId ?? []));
+}
+
+/** Compleix la foto una demanda, sabent quins llocs ja ha fet servir la missió? */
+export function fitsShot(
+  mission: Mission,
+  shot: MissionShot,
+  photo: PhotoFacts,
+  usedPlaces: ReadonlySet<string>
+): boolean {
+  if (mission.distinctPlaces && (!photo.locationId || usedPlaces.has(photo.locationId))) return false;
+  return meetsConditions(photo, shot.conditions);
+}
+
 /**
  * Tria una foto per a cada foto demanada que falta. A igualtat, prefereix la que compleix
  * l'extra; si no, la primera de la llista. Cap foto no serveix per a dues demandes.
@@ -80,18 +102,22 @@ export function openShots(mission: Mission, progress: MissionProgress): MissionS
 export function suggestAssignment(
   mission: Mission,
   progress: MissionProgress,
-  photos: readonly PhotoFacts[]
+  photos: readonly PhotoFacts[],
+  /** Llocs ocupats per fotos triades a mà. */
+  takenPlaces: Iterable<string> = []
 ): Record<string, string> {
   const out: Record<string, string> = {};
   if (progress.status !== 'accepted') return out;
   const used = new Set<string>();
+  const places = new Set([...deliveredPlaces(progress), ...takenPlaces]);
   for (const shot of openShots(mission, progress)) {
-    const valid = photos.filter((p) => !used.has(p.id) && meetsConditions(p, shot.conditions));
+    const valid = photos.filter((p) => !used.has(p.id) && fitsShot(mission, shot, p, places));
     const extra = mission.extra;
     const pick = (extra && valid.find((p) => meetsConditions(p, extra.conditions))) ?? valid[0];
     if (!pick) continue;
     out[shot.id] = pick.id;
     used.add(pick.id);
+    if (pick.locationId) places.add(pick.locationId);
   }
   return out;
 }
@@ -117,15 +143,18 @@ export function deliverToMission(
 
   const delivered = { ...progress.delivered };
   const used = new Set(Object.values(delivered).map((d) => d.photoId));
+  const places = deliveredPlaces(progress);
   const acceptedShots: string[] = [];
   for (const shot of openShots(mission, progress)) {
     const photo = photos.find((p) => p.id === assignment[shot.id]);
-    if (!photo || used.has(photo.id) || !meetsConditions(photo, shot.conditions)) continue;
+    if (!photo || used.has(photo.id) || !fitsShot(mission, shot, photo, places)) continue;
     delivered[shot.id] = {
       photoId: photo.id,
+      ...(photo.locationId ? { placeId: photo.locationId, placeName: photo.locationName } : {}),
       extraMet: !!mission.extra && meetsConditions(photo, mission.extra.conditions),
     };
     used.add(photo.id);
+    if (photo.locationId) places.add(photo.locationId);
     acceptedShots.push(shot.id);
   }
   const completed = mission.shots.every((s) => delivered[s.id]);

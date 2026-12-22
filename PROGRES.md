@@ -89,6 +89,19 @@ Implementat (fase 2 del bucle de joc):
 
 Pendent: les pràctiques 2 (vertical), 3 (autoretrat) i 8 (retalls) tenen un exercici provisional, perquè el joc encara no té aquestes eines.
 
+## Tasca 6.6 — Arxiver i quatre missions (2026-12-22)
+
+Implementat (fase 3 del bucle de joc):
+
+- Habilitat «Arxiver de Calella»: +5, 10, 15, 20 i 25 % de punts, un sol cop dins de `(1 + bonificacions)`. Valors a `ARCHIVIST_BONUS` (`src/skills/SkillLogic.ts`).
+- En disparar, el visor diu quants punts val la foto (`≈ 112 punts`), comptant les que ja esperen. Es cobren en entregar.
+- El tren i el feix del Far compten pel moment de la foto (`PhotoMetadata.moment`), no pel de l'entrega.
+- Els tres reptes ara són missions, i cada foto ha de ser d'un lloc diferent: Ruta patrimonial (3 llocs, 120 → 90 punts), Llum de Calella (2 al capvespre, 90 → 70) i Mirada detallista (2 amb 85 o 200 mm, 110 → 80).
+- Una missió alhora: en acceptar-ne una altra, l'anterior queda en pausa i conserva el que s'hi ha entregat.
+- Els reptes ja cobrats consten com a missions cobrades (`LEGACY_CHALLENGE_MISSION` a `src/missions/missions.ts`).
+
+Pendent: provar-ho en un mòbil real i amb una partida antiga real. Un repte complet que no s'havia cobrat s'ha de tornar a fer com a missió.
+
 ## Tasca 7.1 — Rendiment i publicació
 
 Implementat:

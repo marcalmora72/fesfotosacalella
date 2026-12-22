@@ -9,8 +9,10 @@ import {
   reconcileRoll,
   type MissionProgress,
 } from './MissionLogic';
+import { LEGACY_CHALLENGE_MISSION } from './missions';
 
 const STORAGE_KEY = 'ffc_missions_v1';
+const LEGACY_CLAIMED_KEY = 'fotofilm_calella_phase6_claimed_v1';
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -23,7 +25,12 @@ function sanitizeProgress(raw: unknown): MissionProgress {
   if (isRecord(raw.delivered)) {
     for (const [shotId, d] of Object.entries(raw.delivered)) {
       if (isRecord(d) && typeof d.photoId === 'string') {
-        delivered[shotId] = { photoId: d.photoId, extraMet: d.extraMet === true };
+        delivered[shotId] = {
+          photoId: d.photoId,
+          extraMet: d.extraMet === true,
+          ...(typeof d.placeId === 'string' ? { placeId: d.placeId } : {}),
+          ...(typeof d.placeName === 'string' ? { placeName: d.placeName } : {}),
+        };
       }
     }
   }
@@ -36,6 +43,11 @@ export class MissionStore {
   private readonly sessionIds = new Set<string>();
 
   constructor() {
+    this.load();
+    this.importLegacyClaims();
+  }
+
+  private load(): void {
     try {
       const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
       if (!isRecord(raw)) return;
@@ -47,6 +59,20 @@ export class MissionStore {
       }
     } catch (err) {
       console.warn('[MissionStore] No s’ha pogut llegir l’estat de les missions.', err);
+    }
+  }
+
+  /** Els reptes ja cobrats abans que fossin missions consten com a cobrats. */
+  private importLegacyClaims(): void {
+    try {
+      const raw: unknown = JSON.parse(localStorage.getItem(LEGACY_CLAIMED_KEY) ?? '[]');
+      if (!Array.isArray(raw)) return;
+      for (const id of raw) {
+        const missionId = typeof id === 'string' ? LEGACY_CHALLENGE_MISSION[id] : undefined;
+        if (missionId) this.progress[missionId] = { status: 'claimed', delivered: {} };
+      }
+    } catch (err) {
+      console.warn('[MissionStore] No s’han pogut llegir els reptes cobrats.', err);
     }
   }
 

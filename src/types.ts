@@ -258,7 +258,7 @@ export interface CompositionReading {
 }
 
 /** Habilitats que ja tenen efecte al joc. */
-export type SkillId = 'ull_fotograf';
+export type SkillId = 'ull_fotograf' | 'arxiver';
 
 export interface PhotoMetadata {
   id: string;
@@ -291,6 +291,8 @@ export interface PhotoMetadata {
   opticalFilter?: OpticalFilterType;
   cameraFinish?: CameraFinish;
   competition?: CompetitionType;
+  /** Què passava en disparar: el tren i el feix del Far compten pel moment de la foto, no de l'entrega. */
+  moment?: { isTrainPassing: boolean; isLighthouseBeamVisible: boolean };
   courseExerciseId?: number;
   /** Les fotos antigues no en tenen. */
   quality?: PhotoQualityReading;

@@ -5,6 +5,8 @@
 import type { PhotoMetadata } from '../types';
 import {
   deliverToMission,
+  deliveredPlaces,
+  fitsShot,
   meetsConditions,
   openShots,
   suggestAssignment,
@@ -20,6 +22,8 @@ export interface MissionShotView {
   delivered: boolean;
   /** Hi ha una foto feta (revelada o no) que ja compleix. */
   ready: boolean;
+  /** Lloc de la foto que la cobreix, si la missió deixa triar-lo. */
+  placeName: string | null;
 }
 
 export class MissionController {
@@ -39,21 +43,32 @@ export class MissionController {
     return MISSIONS.find((m) => this.store.getProgress(m.id).status === 'accepted') ?? null;
   }
 
+  /** Accepta una missió. Només n'hi ha una en curs: l'anterior queda en pausa i conserva el que s'hi ha entregat. */
   accept(missionId: string): Mission | null {
     const mission = MISSIONS.find((m) => m.id === missionId);
     if (!mission || this.store.getProgress(missionId).status !== 'available') return null;
-    this.store.setProgress(missionId, { status: 'accepted', delivered: {} });
+    const current = this.getActive();
+    if (current) {
+      this.store.setProgress(current.id, { ...this.store.getProgress(current.id), status: 'available' });
+    }
+    this.store.setProgress(missionId, { ...this.store.getProgress(missionId), status: 'accepted' });
     return mission;
   }
 
   getShots(mission: Mission): MissionShotView[] {
     const progress = this.store.getProgress(mission.id);
-    const assignment = this.assignmentFor(mission, this.getPending());
-    return mission.shots.map((shot) => ({
-      shot,
-      delivered: !!progress.delivered[shot.id],
-      ready: !!assignment[shot.id],
-    }));
+    const pending = this.getPending();
+    const assignment = this.assignmentFor(mission, pending);
+    return mission.shots.map((shot) => {
+      const delivered = progress.delivered[shot.id];
+      const photo = pending.find((p) => p.id === assignment[shot.id]);
+      return {
+        shot,
+        delivered: !!delivered || progress.status === 'claimed',
+        ready: !!photo,
+        placeName: mission.distinctPlaces ? (delivered?.placeName ?? photo?.locationName ?? null) : null,
+      };
+    });
   }
 
   /** Cert si, amb les fotos fetes, la missió ja es pot anar a cobrar. */
@@ -61,29 +76,43 @@ export class MissionController {
     return this.getShots(mission).every((s) => s.delivered || s.ready);
   }
 
-  isExtraMet(mission: Mission): boolean {
+  isExtraMet(mission: Mission, photos: readonly PhotoMetadata[] = this.getPending()): boolean {
     const extra = mission.extra;
     if (!extra) return false;
     if (Object.values(this.store.getProgress(mission.id).delivered).some((d) => d.extraMet)) return true;
-    const ids = Object.values(this.assignmentFor(mission, this.getPending()));
-    return this.getPending().some((p) => ids.includes(p.id) && meetsConditions(p, extra.conditions));
+    const ids = Object.values(this.assignmentFor(mission, photos));
+    return photos.some((p) => ids.includes(p.id) && meetsConditions(p, extra.conditions));
   }
 
   /** La missió en curs encara necessita fotos d'aquest lloc? */
   needsPhotoOf(locationId: string | null | undefined): boolean {
     const mission = this.getActive();
     if (!mission || !locationId) return false;
+    if (mission.distinctPlaces) return !this.isReady(mission) && !this.getUsedPlaces(mission).has(locationId);
     return this.getShots(mission).some(
       (s) => !s.delivered && !s.ready && s.shot.conditions.locationId === locationId
     );
   }
 
-  /** Foto demanada per la missió que ha quedat coberta amb aquesta captura. */
+  /** Llocs que la missió ja té coberts, amb fotos entregades o per entregar. */
+  getUsedPlaces(mission: Mission): Set<string> {
+    const places = deliveredPlaces(this.store.getProgress(mission.id));
+    const ids = new Set(Object.values(this.assignmentFor(mission, this.getPending())));
+    for (const p of this.getPending()) if (p.locationId && ids.has(p.id)) places.add(p.locationId);
+    return places;
+  }
+
+  /** Foto demanada que aquesta captura acaba de cobrir. Una repetició que no aporta res no compta. */
   getShotCoveredBy(photoId: string): MissionShot | null {
     const mission = this.getActive();
     if (!mission) return null;
-    const assignment = this.assignmentFor(mission, this.getPending());
-    return mission.shots.find((s) => assignment[s.id] === photoId) ?? null;
+    const pending = this.getPending();
+    const assignment = this.assignmentFor(mission, pending);
+    const shot = mission.shots.find((s) => assignment[s.id] === photoId);
+    if (!shot) return null;
+    const before = pending.filter((p) => p.id !== photoId);
+    const covers = Object.keys(assignment).length > Object.keys(this.assignmentFor(mission, before)).length;
+    return covers || this.isExtraMet(mission) !== this.isExtraMet(mission, before) ? shot : null;
   }
 
   // --------------------------------------------------------------------------- Revelat i tria
@@ -115,7 +144,9 @@ export class MissionController {
     const shot = mission.shots.find((s) => s.id === shotId);
     if (!shot) return [];
     const taken = Object.entries(this.getAssignment(mission)).filter(([id]) => id !== shotId).map(([, p]) => p);
-    return this.getSelected().filter((p) => !taken.includes(p.id) && meetsConditions(p, shot.conditions));
+    const places = deliveredPlaces(this.store.getProgress(mission.id));
+    for (const p of this.getSelected()) if (p.locationId && taken.includes(p.id)) places.add(p.locationId);
+    return this.getSelected().filter((p) => !taken.includes(p.id) && fitsShot(mission, shot, p, places));
   }
 
   /** Passa a la candidata següent d'una demanda. */
@@ -142,15 +173,18 @@ export class MissionController {
   private assignmentFor(mission: Mission, photos: readonly PhotoMetadata[]): Record<string, string> {
     const progress = this.store.getProgress(mission.id);
     const manual: Record<string, string> = {};
+    const places = deliveredPlaces(progress);
     if (progress.status === 'accepted') {
       for (const shot of openShots(mission, progress)) {
         const id = this.chosen.get(`${mission.id}/${shot.id}`);
         const photo = photos.find((p) => p.id === id);
-        if (photo && meetsConditions(photo, shot.conditions)) manual[shot.id] = photo.id;
+        if (!photo || Object.values(manual).includes(photo.id) || !fitsShot(mission, shot, photo, places)) continue;
+        manual[shot.id] = photo.id;
+        if (photo.locationId) places.add(photo.locationId);
       }
     }
     const used = new Set(Object.values(manual));
     const rest = { ...mission, shots: mission.shots.filter((s) => !manual[s.id]) };
-    return { ...suggestAssignment(rest, progress, photos.filter((p) => !used.has(p.id))), ...manual };
+    return { ...suggestAssignment(rest, progress, photos.filter((p) => !used.has(p.id)), places), ...manual };
   }
 }

@@ -27,6 +27,7 @@ import type {
   GearCustomization,
   LensId,
   PlayerProfile,
+  SkillId,
 } from './types';
 import { readCharacter } from './CustomizationManager';
 
@@ -106,7 +107,8 @@ function mergeStrings<T extends object>(defaults: T, raw: unknown): T {
 /** Els desats d'abans de les habilitats no en tenen: comencen al nivell 0. */
 function readSkills(raw: unknown, defaults: PlayerProfile['skills']): PlayerProfile['skills'] {
   const r = isRecord(raw) ? raw : {};
-  return { ull_fotograf: Math.min(SKILL_MAX_LEVEL, pickNonNegativeInt(r.ull_fotograf, defaults.ull_fotograf)) };
+  const level = (id: SkillId) => Math.min(SKILL_MAX_LEVEL, pickNonNegativeInt(r[id], defaults[id]));
+  return { ull_fotograf: level('ull_fotograf'), arxiver: level('arxiver') };
 }
 
 /** Construeix un perfil vàlid a partir de dades desconegudes, partint dels valors per defecte. */

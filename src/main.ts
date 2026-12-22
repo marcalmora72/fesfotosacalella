@@ -13,7 +13,7 @@ import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
-import { CAMERA_CAPS, CameraSystem } from './CameraSystem';
+import { CAMERA_CAPS, CameraSystem, lensAvailability } from './CameraSystem';
 import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
@@ -22,7 +22,7 @@ import { CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { MissionController } from './missions/MissionController';
 import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, rollText, rollUnit } from './missions/MissionUi';
-import { ROLL_CAPACITY } from './missions/MissionLogic';
+import { ROLL_CAPACITY, type Mission } from './missions/MissionLogic';
 import { CourseController } from './course/CourseController';
 import { courseCardHtml, courseStepsHtml } from './course/CourseUi';
 import { PhotographerEye } from './skills/PhotographerEye';
@@ -92,7 +92,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   unlockedCosmetics: [],
   badges: [],
   completedCourseExercises: [],
-  skills: { ull_fotograf: 0 },
+  skills: { ull_fotograf: 0, arxiver: 0 },
   godModeUnlocked: false,
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
   gear: { ...DEFAULT_GEAR_CUSTOMIZATION },
@@ -131,49 +131,6 @@ const LIVING_LABELS: Record<LivingSubjectType, string> = {
   focs_artificials: '🎆 Focs Artificials',
   tirada_xarxa: '🎣 Tirada de Xarxa',
 };
-
-type Phase6ChallengeId = 'patrimoni' | 'capvespre' | 'detall';
-
-interface Phase6Challenge {
-  id: Phase6ChallengeId;
-  icon: string;
-  title: string;
-  objective: string;
-  target: number;
-  rewardTickets: number;
-  rewardLabel: string;
-}
-
-const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
-  {
-    id: 'patrimoni',
-    icon: '🏛️',
-    title: 'Ruta patrimonial',
-    objective: 'Fotografia 3 localitzacions diferents de Calella.',
-    target: 3,
-    rewardTickets: 120,
-    rewardLabel: '+120 punts',
-  },
-  {
-    id: 'capvespre',
-    icon: '🌇',
-    title: 'Llum de Calella',
-    objective: 'Aconsegueix 2 fotografies fetes al capvespre.',
-    target: 2,
-    rewardTickets: 90,
-    rewardLabel: '+90 punts',
-  },
-  {
-    id: 'detall',
-    icon: '🔭',
-    title: 'Mirada detallista',
-    objective: 'Fes 2 fotografies amb un teleobjectiu de 85 mm o 200 mm.',
-    target: 2,
-    rewardTickets: 110,
-    rewardLabel: '+110 punts',
-  },
-];
-
 
 // Fase 8: la versió visible es llegeix de src/gameVersion.ts.
 function setPreloadProgress(progress: number, label: string): void {
@@ -381,140 +338,6 @@ async function bootstrap(): Promise<void> {
   let lastCarriletNotice = '';
   let selectedMapPhotoId: string | null = null;
   let lastGroupNotice = '';
-  let lastPhase6Notice = '';
-
-  const PHASE6_CLAIMED_STORAGE_KEY = 'fotofilm_calella_phase6_claimed_v1';
-  const phase6Claimed = new Set<string>(
-    (() => {
-      try {
-        const raw = localStorage.getItem(PHASE6_CLAIMED_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
-      } catch {
-        return [];
-      }
-    })()
-  );
-
-  const getPhase6Photos = (): PhotoMetadata[] => {
-    const byId = new Map<string, PhotoMetadata>();
-    for (const photo of [...office.getPendingPhotos(), ...album.getPhotos()]) {
-      byId.set(photo.id, photo);
-    }
-    return [...byId.values()];
-  };
-
-  const getPhase6Progress = (challenge: Phase6Challenge): number => {
-    const photos = getPhase6Photos();
-    if (challenge.id === 'patrimoni') {
-      return new Set(
-        photos
-          .filter((photo) => photo.locationId || photo.locationName)
-          .map((photo) => photo.locationId ?? 'name:' + photo.locationName)
-      ).size;
-    }
-    if (challenge.id === 'capvespre') {
-      return photos.filter((photo) => photo.timeOfDay === 'capvespre').length;
-    }
-    return photos.filter((photo) => photo.lens === '85mm' || photo.lens === '200mm').length;
-  };
-
-  const savePhase6Claims = (): void => {
-    try {
-      localStorage.setItem(PHASE6_CLAIMED_STORAGE_KEY, JSON.stringify([...phase6Claimed]));
-    } catch {
-      // Si el navegador bloqueja localStorage, la sessió continua funcionant en memòria.
-    }
-  };
-
-  const claimPhase6Challenge = (id: Phase6ChallengeId): string => {
-    const challenge = PHASE6_CHALLENGES.find((item) => item.id === id);
-    if (!challenge) return 'Repte no trobat.';
-    if (phase6Claimed.has(id)) return 'Aquest repte ja està cobrat.';
-    const progress = getPhase6Progress(challenge);
-    if (progress < challenge.target) {
-      return 'Encara no està complet: ' + progress + '/' + challenge.target + '.';
-    }
-    phase6Claimed.add(id);
-    playerProfile.tickets += challenge.rewardTickets;
-    savePhase6Claims();
-    onProfileChanged();
-    return '🏆 ' + challenge.title + ' completat: ' + challenge.rewardLabel;
-  };
-
-  const getPhase6MapTarget = (_challenge: Phase6Challenge): MapPoi | null => {
-    const next = catalog.locations.find(
-      (location) => !location.isHQ && !photographedLocationIds.has(location.id)
-    );
-    if (!next) return null;
-    const existing = mapData.pois.find((poi) => poi.id === next.id);
-    if (existing) return existing;
-    // Fallback perquè el botó funcioni encara que street_names.json trigui a arribar.
-    const point = loader.latLonToLocal(next.lat, next.lon, 0);
-    return {
-      id: next.id,
-      name: next.name,
-      x: point.x,
-      z: point.z,
-      kind: 'location',
-      circuit: next.circuit,
-      isHero: next.isHeroAsset,
-      location: next,
-      stop: null,
-      arrivalRadiusM: next.arrivalRadiusM ?? 35,
-    };
-  };
-
-  const renderPhase6ChallengeCards = (compact = false): string => {
-    const claimedCount = PHASE6_CHALLENGES.filter((challenge) => phase6Claimed.has(challenge.id)).length;
-    const cards = PHASE6_CHALLENGES.map((challenge) => {
-      const progress = Math.min(challenge.target, getPhase6Progress(challenge));
-      const percent = Math.round((progress / challenge.target) * 100);
-      const claimed = phase6Claimed.has(challenge.id);
-      const ready = progress >= challenge.target && !claimed;
-      const mapTarget = claimed ? null : getPhase6MapTarget(challenge);
-      const mapAction = mapTarget
-        ? '<button data-phase6-map="' + mapTarget.id + '" class="phase6-map">📍 Marcar al mapa</button>'
-        : '';
-      return [
-        '<article class="phase6-challenge-card ' + (claimed ? 'is-claimed' : ready ? 'is-ready' : '') + '">',
-        '<div class="phase6-challenge-top"><span class="phase6-challenge-icon">' + challenge.icon + '</span>',
-        '<div><strong>' + challenge.title + '</strong><small>' + challenge.objective + '</small></div>',
-        '<b>' + (claimed ? 'COBRAT' : progress + '/' + challenge.target) + '</b></div>',
-        '<div class="phase6-progress"><i style="width:' + percent + '%"></i></div>',
-        '<div class="phase6-challenge-bottom"><span>' + challenge.rewardLabel + '</span>',
-        claimed
-          ? '<span class="phase6-status">✓ Recompensa cobrada</span>'
-          : '<div class="phase6-actions">' + mapAction +
-            '<button data-phase6-claim="' + challenge.id + '" class="phase6-claim" ' + (ready ? '' : 'disabled') + '>' +
-            (ready ? 'Cobrar recompensa' : 'Continua fotografiant') + '</button></div>',
-        '</div></article>',
-      ].join('');
-    }).join('');
-
-    return [
-      '<section class="phase6-challenges ' + (compact ? 'is-compact' : '') + '">',
-      '<div class="phase6-heading"><div><strong>📸 REPTES FOTOGRÀFICS</strong><small>Objectius actius de la tasca 6 · compten les fotos pendents i les de l’àlbum.</small></div>',
-      '<span>' + claimedCount + '/' + PHASE6_CHALLENGES.length + ' cobrats</span></div>',
-      lastPhase6Notice ? '<div class="phase6-notice">' + lastPhase6Notice + '</div>' : '',
-      '<div class="phase6-challenge-grid">' + cards + '</div></section>',
-    ].join('');
-  };
-
-  const bindPhase6ChallengeActions = (container: HTMLElement, refresh: () => void): void => {
-    container.querySelectorAll<HTMLButtonElement>('[data-phase6-map]').forEach((button) => {
-      button.addEventListener('click', () => {
-        markLocationOnMap(button.dataset.phase6Map!);
-      });
-    });
-    container.querySelectorAll<HTMLButtonElement>('[data-phase6-claim]').forEach((button) => {
-      button.addEventListener('click', () => {
-        lastPhase6Notice = claimPhase6Challenge(button.dataset.phase6Claim as Phase6ChallengeId);
-        refresh();
-        syncUi();
-      });
-    });
-  };
 
   const syncWorldWithEnv = () => {
     const env = environment.getState();
@@ -990,16 +813,46 @@ async function bootstrap(): Promise<void> {
         )
       : null;
 
+  /** On porta el mapa una missió: el seu lloc o, si es pot triar, el més proper que encara no hi compta. */
+  const getMissionTarget = (mission: Mission): MapPoi | null => {
+    if (mission.locationId) return mapData.pois.find((p) => p.id === mission.locationId) ?? null;
+    const used = missions.getUsedPlaces(mission);
+    const distance = (p: MapPoi) => Math.hypot(p.x - player.position.x, p.z - player.position.z);
+    const open = mapData.pois.filter((p) => p.kind === 'location' && !used.has(p.id));
+    const fresh = open.filter((p) => !photographedLocationIds.has(p.id));
+    return (fresh.length ? fresh : open).reduce<MapPoi | null>((a, b) => (a && distance(a) <= distance(b) ? a : b), null);
+  };
+
+  const markMissionTarget = (mission: Mission): void => {
+    const target = getMissionTarget(mission);
+    if (target) markLocationOnMap(target.id);
+  };
+
+  /** El destí marcat ja és de la missió: deixa de tapar-ne l'objectiu. */
+  const isMissionPlaceDone = (mission: Mission, placeId: string): boolean =>
+    placeId === mission.locationId || (!mission.locationId && missions.getUsedPlaces(mission).has(placeId));
+
+  const hasMissionGear = (mission: Mission): boolean =>
+    mission.shots.every((s) => {
+      const lenses = s.conditions.lenses;
+      return (
+        !lenses ||
+        playerProfile.unlockedCameras.some((camera) =>
+          lenses.some((lens) => lensAvailability(camera, lens, playerProfile.unlockedLenses, null).ok)
+        )
+      );
+    });
+
   /** La missió en curs mana, tret que el jugador hagi marcat un altre lloc al mapa. */
   const computeMissionObjective = (): HudObjective | null => {
     const mission = missions.getActive();
-    if (!mission || (waypoint && waypoint.id !== mission.locationId)) return null;
+    if (!mission || (waypoint && !isMissionPlaceDone(mission, waypoint.id))) return null;
     const ready = missions.isReady(mission);
-    const poi = mapData.pois.find((p) => (ready ? p.kind === 'hq' : p.id === mission.locationId));
+    const poi = ready ? mapData.pois.find((p) => p.kind === 'hq') : getMissionTarget(mission);
     if (!poi) return null;
     return {
       id: `missio_${mission.id}_${ready ? 'entrega' : 'fotos'}`,
-      label: ready ? 'Revela a l’Associació FFC' : mission.title,
+      label: ready ? 'Revela a l’Associació FFC' : mission.locationId ? mission.title : shortName(poi.name),
       x: poi.x,
       z: poi.z,
       radiusM: ready ? OFFICE_INTERACTION_RADIUS_M : poi.arrivalRadiusM,
@@ -1716,7 +1569,7 @@ async function bootstrap(): Promise<void> {
         <span>🏅 ${playerProfile.badges.length}</span>
       </div>
 
-      ${missionCardsHtml(missions)}
+      ${missionCardsHtml(missions, hasMissionGear)}
 
       <div style="margin-bottom:10px;padding:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
         <strong>👀 Comunitat i Mapa OpenStreetMap</strong><br/>
@@ -1740,8 +1593,6 @@ async function bootstrap(): Promise<void> {
         }</small>
       </div>
 
-      ${renderPhase6ChallengeCards()}
-
       ${courseCardHtml(course)}
 
       <details>
@@ -1762,22 +1613,17 @@ async function bootstrap(): Promise<void> {
       renderMobileWebPanel();
     });
 
-    bindPhase6ChallengeActions(notebookPanel, () => {
-      renderNotebookPanel();
-      if (hqPanel.style.display === 'block') renderHqPanel();
-    });
-
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-accept]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const mission = missions.accept(btn.dataset.missionAccept!);
-        if (mission) markLocationOnMap(mission.locationId);
+        if (mission) markMissionTarget(mission);
         renderNotebookPanel();
       })
     );
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-map]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const mission = missions.getMissions().find((m) => m.id === btn.dataset.missionMap);
-        if (mission) markLocationOnMap(mission.locationId);
+        if (mission) markMissionTarget(mission);
       })
     );
 
@@ -1868,7 +1714,6 @@ async function bootstrap(): Promise<void> {
         '</aside>',
         '<section class="office-contracts"><div class="office-section-head"><div><h3>ENCÀRRECS I CONTRACTES DE PATRIMONI</h3><p>Completa els objectius fotogràfics i cobra les recompenses.</p></div><span class="office-section-kicker">PATRIMONI</span></div>',
         deliverySection,
-        renderPhase6ChallengeCards(true),
         '<div class="office-contract-panel"><div class="office-contract-toolbar"><strong>Certamen actiu</strong><div>' + compButtons + '</div></div>',
         (playerProfile.isMember && activeCompetition === 'lliga_social'
           ? '<div class="office-notice">Tema Lliga Social: <b>' + randomLeagueTheme.title + '</b> — ' + randomLeagueTheme.rule + '</div>'
@@ -1908,9 +1753,10 @@ async function bootstrap(): Promise<void> {
           if (outcome?.completed) {
             playerProfile.tickets += outcome.points;
             missionNotice = `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${outcome.extraMet ? ' (extra inclòs)' : ''}.`;
-            if (waypoint?.id === outcome.mission.locationId) waypoint = null;
+            if (waypoint && isMissionPlaceDone(outcome.mission, waypoint.id)) waypoint = null;
           } else if (outcome?.acceptedShots.length) {
-            missionNotice = `<br/>Missió «${outcome.mission.title}»: foto acceptada. Encara en falta alguna.`;
+            const n = outcome.acceptedShots.length;
+            missionNotice = `<br/>Missió «${outcome.mission.title}»: ${n === 1 ? '1 foto acceptada' : `${n} fotos acceptades`}. Encara no és completa.`;
           }
           for (const p of deliveredBatch) {
             communityGallery.publishOwnPhoto(p);
@@ -1924,11 +1770,6 @@ async function bootstrap(): Promise<void> {
         if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
         syncUi();
       };
-
-      bindPhase6ChallengeActions(hqPanel, () => {
-        renderHqPanel();
-        if (notebookPanel.style.display === 'block') renderNotebookPanel();
-      });
 
       bindDarkroom(hqPanel, missions, {
         onDevelop: () => {
@@ -2172,6 +2013,13 @@ async function bootstrap(): Promise<void> {
   });
   profileStore.startAutoSave();
 
+  /** Punts que valdria la foto si s'entregués ara, després de les que ja esperen. Es cobren en entregar. */
+  const estimatePoints = (photo: PhotoMetadata): number => {
+    const location = catalog.locations.find((l) => l.id === photo.locationId) ?? null;
+    const before = [...archive.getRecords(), ...[...office.getPendingPhotos()].reverse()];
+    return photoEvaluator.evaluatePhoto(photo, location, before, playerProfile, photo.moment).ticketsEarned;
+  };
+
   cameraSystem.setOnPhotoCaptured(async (photo) => {
     const wasAlreadyPhotographed = Boolean(photo.locationId && photographedLocationIds.has(photo.locationId));
     if (photo.locationId) {
@@ -2180,6 +2028,11 @@ async function bootstrap(): Promise<void> {
       if (!wasAlreadyPhotographed) pendingColorReveals.add(photo.locationId);
     }
     photo.competition = activeCompetition;
+    const env = environment.getState();
+    photo.moment = {
+      isTrainPassing: env.isTrainPassing,
+      isLighthouseBeamVisible: env.timeOfDay === 'nit' || env.timeOfDay === 'capvespre',
+    };
     missions.store.addToRoll(photo.id);
 
     const labSettings = { ...DEFAULT_LAB_SETTINGS };
@@ -2192,6 +2045,7 @@ async function bootstrap(): Promise<void> {
     photo.isEdited = false;
 
     await Promise.all([ownPhotosReady, cameraSystem.whenMeasured(photo)]);
+    const estimate = estimatePoints(photo);
     office.addPendingPhoto(photo);
     void savePendingPhotos();
 
@@ -2220,8 +2074,11 @@ async function bootstrap(): Promise<void> {
       const pending = office.getStatus(player.position, playerProfile).pendingCount;
       const subject = photo.locationId ? shortName(photo.locationName) : 'Carrers de Calella';
       const missionShot = missions.getShotCoveredBy(photo.id);
-      const captureState = missionShot ? `✓ Missió: ${missionShot.label}` : wasAlreadyPhotographed ? '⚠️ Ja tens aquest repte' : '✓ Repte nou completat';
-      viewfinder.showCaptureThumb(photo.dataUrl, `${captureState} · ${subject} · ${pending} per entregar${touchMode ? '' : ' (H)'}`);
+      const captureState = missionShot
+        ? `✓ Missió: ${missions.getActive()?.distinctPlaces ? subject : missionShot.label}`
+        : `${wasAlreadyPhotographed ? 'Ja hi tenies foto' : photo.locationId ? '✓ Lloc nou' : '✓ Foto feta'}: ${subject}`;
+      const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
+      viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${pending} per entregar${touchMode ? '' : ' (H)'}\n${captureState}`);
     }
   });
 
@@ -2249,7 +2106,7 @@ async function bootstrap(): Promise<void> {
       photographedLocationIds.has(targetBeforeCapture.id) &&
       !missions.needsPhotoOf(targetBeforeCapture.id)
     ) {
-      hud.toast(`⚠️ Ja tens la foto de ${shortName(targetBeforeCapture.name)}. La pots repetir, però no la confonguis amb un repte pendent.`, { strong: true });
+      hud.toast(`⚠️ Ja tens la foto de ${shortName(targetBeforeCapture.name)}. Si la repeteixes igual, val menys.`, { strong: true });
     }
     multiplayerBots.notifyPlayerShutter();
     cameraSystem.capturePhoto(

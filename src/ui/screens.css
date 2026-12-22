@@ -77,7 +77,6 @@ body.panel-open #ffc-screen-backdrop { display: block; }
 .ffc-panel button:disabled { opacity: 0.5; }
 .ffc-panel [data-pin-id] { min-height: 0; border-radius: 50% !important; }
 .ffc-panel .ffc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; align-items: start; }
-.ffc-panel[data-panel='phone'] .phase6-challenge-grid { grid-template-columns: 1fr; }
 .office-tabs { align-items: center; padding-top: 0 !important; }
 .office-tabs .office-head-status { margin-left: auto; }
 
