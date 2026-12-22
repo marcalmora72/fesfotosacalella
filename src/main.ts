@@ -200,7 +200,7 @@ async function bootstrap(): Promise<void> {
   const loader = new CalellaLoader(engine.scene);
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
   setPreloadProgress(24, 'Carregant els llocs fotogràfics…');
-  const colorProgress = new WorldColorProgress();
+  const colorProgress = new WorldColorProgress(loader.getPlayableBounds());
 
   let lowPolyWorld: LowPolyWorld | null = null;
   let cityLampSources: THREE.Vector3[] = [];
