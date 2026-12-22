@@ -34,7 +34,7 @@ export const STORY_PAGES: readonly (readonly StoryLine[])[] = [
     { text: '—Però la càmera no funciona. El disparador no baixa —dius tu.', kind: 'say' },
     { text: '—De moment, fes servir el teu mòbil. Només et caldrà portar-les aquí.', kind: 'say' },
     { text: '—I a què faig fotos?', kind: 'say' },
-    { text: '—Al que creguis interessant. La vila és com tu la veus.', kind: 'say' },
+    { text: '—Al que creguis interessant. Calella és com tu la veus.', kind: 'say' },
   ],
   [
     { text: 'El soci et dona unes propostes.' },
@@ -46,5 +46,5 @@ export const STORY_PAGES: readonly (readonly StoryLine[])[] = [
 export const STORY_REMINDERS: readonly string[] = [
   "Un lloc s'esborra quan ningú no se'l mira.",
   'Vint-i-tres fotos. En falta una.',
-  'La vila és com tu la veus.',
+  'Calella és com tu la veus.',
 ];
