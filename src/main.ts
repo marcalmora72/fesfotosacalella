@@ -59,7 +59,7 @@ import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
 import { AudioSettingsStore } from './audio/AudioSettings';
-import { GAME_VERSION_RULE, GAME_VERSION_TEXT } from './gameVersion';
+import { GAME_VERSION_TEXT } from './gameVersion';
 import { CitySoundscape } from './audio/CitySoundscape';
 import { SoundPanel } from './audio/SoundPanel';
 import { TutorialController } from './tutorial/TutorialController';
@@ -182,7 +182,7 @@ function setPreloadProgress(progress: number, label: string): void {
   const percent = document.getElementById('ffc-preload-percent');
   const version = document.getElementById('ffc-preload-version');
   const value = Math.max(0, Math.min(100, Math.round(progress)));
-  if (version) version.textContent = GAME_VERSION_TEXT + ' · ' + GAME_VERSION_RULE;
+  if (version) version.textContent = GAME_VERSION_TEXT;
   introStory.setProgress(value);
   if (text) text.textContent = label;
   if (percent) percent.textContent = String(value) + '%';
