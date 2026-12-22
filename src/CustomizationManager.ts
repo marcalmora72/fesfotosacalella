@@ -1,41 +1,97 @@
 import type {
   AvatarPose,
+  BagStyle,
+  CameraBodyStyle,
   CameraAccessory,
   CameraFinish,
   CharacterCustomization,
+  CharacterGender,
   GearCustomization,
   GlassesStyle,
   HairStyle,
   HatStyle,
+  PantsStyle,
+  ShoeStyle,
   TopStyle,
   LensRingColor,
   OpticalFilterType,
   PlayerProfile,
 } from './types';
 
-// Valors per defecte segons la guia d'estil oficial (full_personatge_protagonista):
-// jaqueta blau marí #1e3a5f, pantalons pissarra #1e293b i motxilla fotogràfica.
+/** Tot el que canvia l'aspecte d'una identitat (el nom del fotògraf/a és comú a les tres). */
+export type CharacterLook = Omit<CharacterCustomization, 'photographerName' | 'gender'>;
+
+/** Aspecte inicial de cada identitat, segons la maqueta de personalització (personatge.jpeg). */
+export const IDENTITY_LOOKS: Record<CharacterGender, CharacterLook> = {
+  masculi: {
+    skinTone: '#efb994',
+    hairStyle: 'curt',
+    hairColor: '#231c1a',
+    topStyle: 'explorador',
+    jacketColor: '#a9713a',
+    shirtColor: '#ece8e1',
+    pantsStyle: 'cargo',
+    pantsColor: '#5b5648',
+    shoes: 'botes',
+    shoeColor: '#7a4526',
+    hat: 'gorra',
+    hatColor: '#2f5f9e',
+    glasses: 'cap',
+    bag: 'trekking',
+    backpackColor: '#8a7a3e',
+    strapColor: '#4f3122',
+    pose: 'neutre',
+  },
+  femeni: {
+    skinTone: '#efb994',
+    hairStyle: 'trena',
+    hairColor: '#231c1a',
+    topStyle: 'explorador',
+    jacketColor: '#3f7a52',
+    shirtColor: '#b8653f',
+    pantsStyle: 'cargo',
+    pantsColor: '#6b6250',
+    shoes: 'botes',
+    shoeColor: '#8a4f2a',
+    hat: 'gorra_bicolor',
+    hatColor: '#c8602c',
+    glasses: 'cap',
+    bag: 'trekking',
+    backpackColor: '#b04a2a',
+    strapColor: '#4a2c22',
+    pose: 'neutre',
+  },
+  neutre: {
+    skinTone: '#efb994',
+    hairStyle: 'curt',
+    hairColor: '#231c1a',
+    topStyle: 'explorador',
+    jacketColor: '#a9713a',
+    shirtColor: '#ece8e1',
+    pantsStyle: 'cargo',
+    pantsColor: '#7a7148',
+    shoes: 'botes',
+    shoeColor: '#8a4f2a',
+    hat: 'gorra_plana',
+    hatColor: '#7d6440',
+    glasses: 'cap',
+    bag: 'trekking',
+    backpackColor: '#77713f',
+    strapColor: '#4f3122',
+    pose: 'neutre',
+  },
+};
+
 export const DEFAULT_CHARACTER_CUSTOMIZATION: CharacterCustomization = {
   photographerName: 'Fotògraf/a',
   gender: 'neutre',
-  skinTone: '#f1c27d',
-  hairStyle: 'curt',
-  hairColor: '#5a3a22',
-  topStyle: 'jaqueta',
-  jacketColor: '#1e3a5f',
-  shirtColor: '#e7e5e4',
-  pantsColor: '#1e293b',
-  hat: 'gorra', // fase 3: gorra de la referència d'estil (només perfils nous; es pot canviar al Full del personatge)
-  glasses: 'cap',
-  hasBackpack: true,
-  backpackColor: '#6b5a3e',
-  strapColor: '#7c2d12',
-  pose: 'neutre',
+  ...IDENTITY_LOOKS.neutre,
 };
 
 export const DEFAULT_GEAR_CUSTOMIZATION: GearCustomization = {
-  cameraFinish: 'negre_classic',
-  gripColor: '#1c1917',
+  cameraStyle: 'classica',
+  cameraFinish: 'plata_retro',
+  gripColor: '#4a2c1d',
   accessory: 'cap',
   opticalFilter: 'cap',
   lensRing: 'negre_mate',
@@ -51,6 +107,7 @@ export interface CosmeticOption<T extends string = string> {
 
 export const SKIN_TONES: { id: string; label: string }[] = [
   { id: '#fde2c4', label: 'Clar' },
+  { id: '#efb994', label: 'Rosat' },
   { id: '#f1c27d', label: 'Mediterrani' },
   { id: '#d89b65', label: 'Torrat' },
   { id: '#9c6644', label: 'Fosc' },
@@ -58,29 +115,63 @@ export const SKIN_TONES: { id: string; label: string }[] = [
 ];
 
 export const HAIR_STYLES: CosmeticOption<HairStyle>[] = [
-  { id: 'curt', label: 'Curt clàssic', costTickets: 0 },
-  { id: 'llarg', label: 'Llarg', costTickets: 0 },
+  { id: 'curt', label: 'Cabell curt', costTickets: 0 },
+  { id: 'cua', label: 'Cua de cavall', costTickets: 0 },
+  { id: 'trena', label: 'Trena', costTickets: 0 },
+  { id: 'llarg', label: 'Cabell llarg', costTickets: 0 },
   { id: 'recollit', label: 'Recollit', costTickets: 0 },
   { id: 'rapat', label: 'Rapat', costTickets: 0 },
 ];
 
 export const HAT_STYLES: CosmeticOption<HatStyle>[] = [
-  { id: 'cap', label: 'Sense barret', costTickets: 0 },
-  { id: 'gorra', label: 'Gorra urbana', costTickets: 0 },
-  { id: 'barret_sol', label: 'Barret de sol (Platja)', costTickets: 15 },
-  { id: 'boina', label: 'Boina de fotògraf', costTickets: 25 },
+  { id: 'gorra_girada', label: 'Gorra girada', costTickets: 0 },
+  { id: 'gorra', label: 'Gorra clàssica', costTickets: 0 },
+  { id: 'beanie', label: 'Gorro de punt', costTickets: 0 },
+  { id: 'gorra_plana', label: 'Gorra plana', costTickets: 0 },
+  { id: 'gorra_bicolor', label: 'Gorra bicolor', costTickets: 0 },
   { id: 'caputxa', label: 'Caputxa posada', costTickets: 0 },
+  { id: 'barret_sol', label: 'Barret de sol', costTickets: 15 },
+  { id: 'boina', label: 'Boina', costTickets: 25 },
+  { id: 'cap', label: 'Sense barret', costTickets: 0 },
 ];
 
 export const TOP_STYLES: CosmeticOption<TopStyle>[] = [
-  { id: 'jaqueta', label: 'Jaqueta', costTickets: 0 },
-  { id: 'armilla', label: 'Armilla de fotògraf', costTickets: 0, description: 'Butxaques per a targetes i filtres.' },
-  { id: 'dessuadora', label: 'Dessuadora', costTickets: 10, description: 'Per a les matinades de llevant.' },
+  { id: 'explorador', label: "Jaqueta d'explorador", costTickets: 0 },
+  { id: 'armilla', label: 'Armilla multibutxaques', costTickets: 0 },
+  { id: 'parca', label: 'Parca impermeable', costTickets: 0 },
+  { id: 'jaqueta', label: 'Jaqueta esportiva', costTickets: 0 },
+  { id: 'dessuadora', label: 'Dessuadora', costTickets: 10 },
+];
+
+export const BAG_STYLES: CosmeticOption<BagStyle>[] = [
+  { id: 'trekking', label: 'Motxilla de trekking', costTickets: 0 },
+  { id: 'bandolera', label: 'Bossa bandolera', costTickets: 0 },
+  { id: 'sac', label: 'Sac lleuger', costTickets: 0 },
+  { id: 'cap', label: 'Sense bossa', costTickets: 0 },
+];
+
+export const PANTS_STYLES: CosmeticOption<PantsStyle>[] = [
+  { id: 'cargo', label: 'Pantalons cargo', costTickets: 0 },
+  { id: 'curts', label: 'Pantalons curts', costTickets: 0 },
+  { id: 'llargs', label: 'Pantalons rectes', costTickets: 0 },
+];
+
+export const SHOE_STYLES: CosmeticOption<ShoeStyle>[] = [
+  { id: 'botes', label: 'Botes de muntanya', costTickets: 0 },
+  { id: 'vambes', label: 'Vambes', costTickets: 0 },
+];
+
+/** Només canvia l'aspecte: zoom, soroll i controls depenen de la càmera equipada. */
+export const CAMERA_STYLES: CosmeticOption<CameraBodyStyle>[] = [
+  { id: 'classica', label: 'Rèflex clàssica', costTickets: 0 },
+  { id: 'compacta_retro', label: 'Compacta retro', costTickets: 0 },
+  { id: 'analogica', label: 'Analògica de rodet', costTickets: 0 },
+  { id: 'moderna', label: 'Moderna', costTickets: 0 },
 ];
 
 /** Paletes càlides (estil low-poly de la portada) per als selectors de color. */
 export const CLOTHING_PALETTE: string[] = [
-  '#8a7a55', '#6b5a3e', '#a16207', '#7c2d12', '#b45309', '#9a3412',
+  '#a9713a', '#7a7148', '#8a7a55', '#6b5a3e', '#a16207', '#7c2d12', '#b45309', '#9a3412',
   '#3f6212', '#365314', '#1e3a5f', '#1e293b', '#0e7490', '#3b4a5a', '#44403c',
   '#1c1917', '#e7e5e4', '#fde68a', '#be123c',
 ];
@@ -98,13 +189,14 @@ export const GLASSES_STYLES: CosmeticOption<GlassesStyle>[] = [
 export const AVATAR_POSES: CosmeticOption<AvatarPose>[] = [
   { id: 'neutre', label: 'Neutre', costTickets: 0 },
   { id: 'somriure', label: 'Somriure', costTickets: 0 },
-  { id: 'pensatiu', label: 'Enquadrant', costTickets: 0 },
+  { id: 'camera_a_punt', label: 'Càmera a les mans', costTickets: 0 },
+  { id: 'pensatiu', label: 'Pensatiu', costTickets: 0 },
   { id: 'salutacio', label: 'Salutació', costTickets: 0 },
 ];
 
 export const CAMERA_FINISHES: CosmeticOption<CameraFinish>[] = [
   { id: 'negre_classic', label: 'Negre Clàssic', costTickets: 0 },
-  { id: 'plata_retro', label: 'Plata Retro', costTickets: 20 },
+  { id: 'plata_retro', label: 'Plata Retro', costTickets: 0 },
   { id: 'titani_pro', label: 'Titani Pro', costTickets: 45 },
   { id: 'edicio_festimatge', label: 'Edició Festimatge (Or)', costTickets: 80 },
 ];
@@ -131,9 +223,112 @@ export const OPTICAL_FILTERS: CosmeticOption<OpticalFilterType>[] = [
   { id: 'difusor_cinematografic', label: 'Difusor Cinematogràfic', costTickets: 45, description: 'Suavitza els fanals nocturns i el capvespre.' },
 ];
 
+/** Els quatre colors ràpids de cada bloc, com a la maqueta; la resta, al selector de color. */
+export const QUICK_COLORS = {
+  hatColor: ['#2f5f9e', '#2a2725', '#c99a2e', '#c8602c', '#7d6440'],
+  hairColor: ['#231c1a', '#5a3a22', '#c08a4a', '#a8a29e', '#9f3a1f'],
+  jacketColor: ['#a9713a', '#9a9070', '#1e3a5f', '#a63a2a', '#3f7a52'],
+  shirtColor: ['#ece8e1', '#2a2725', '#b8653f', '#6f8f9c', '#c99a2e'],
+  backpackColor: ['#77713f', '#b04a2a', '#1e3a5f', '#2a2725', '#8b6b43'],
+  strapColor: ['#4f3122', '#2a2725', '#a9713a', '#a63a2a', '#77713f'],
+  pantsColor: ['#7a7148', '#5b5648', '#1e293b', '#a58a5c', '#2a2725'],
+  shoeColor: ['#8a4f2a', '#2a2725', '#6b6250', '#ece8e1', '#a63a2a'],
+  gripColor: ['#4a2c1d', '#1c1917', '#7c2d12', '#6b5a3e', '#1e3a5f'],
+  reticleColor: ['#ffffff', '#fbbf24', '#f87171', '#4ade80', '#38bdf8'],
+} as const satisfies Record<string, readonly string[]>;
+
+/** Aspecte per defecte d'abans del 22-12-2026: qui no l'havia tocat estrena el nou. */
+const PREVIOUS_DEFAULT: Record<string, unknown> = {
+  skinTone: '#f1c27d',
+  hairStyle: 'curt',
+  hairColor: '#5a3a22',
+  topStyle: 'jaqueta',
+  jacketColor: '#1e3a5f',
+  shirtColor: '#e7e5e4',
+  pantsColor: '#1e293b',
+  hat: 'gorra',
+  glasses: 'cap',
+  hasBackpack: true,
+  backpackColor: '#6b5a3e',
+  strapColor: '#7c2d12',
+};
+
+const GENDERS: CharacterGender[] = ['masculi', 'femeni', 'neutre'];
+const VALID_STYLES: Partial<Record<keyof CharacterLook, CosmeticOption[]>> = {
+  hairStyle: HAIR_STYLES,
+  hat: HAT_STYLES,
+  topStyle: TOP_STYLES,
+  bag: BAG_STYLES,
+  pantsStyle: PANTS_STYLES,
+  shoes: SHOE_STYLES,
+  glasses: GLASSES_STYLES,
+  pose: AVATAR_POSES,
+};
+
+/** Llegeix un aspecte desat (també dels formats antics) i omple o corregeix el que falti. */
+export function readLook(raw: unknown, base: CharacterLook): CharacterLook {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...base };
+  const r = raw as Record<string, unknown>;
+  const isOld = !('bag' in r) && 'hasBackpack' in r;
+  if (isOld && Object.entries(PREVIOUS_DEFAULT).every(([k, v]) => r[k] === v)) {
+    return { ...base, pose: readLook({ pose: r.pose }, base).pose };
+  }
+  const out = { ...base } as Record<string, string>;
+  if (isOld) {
+    // El model antic: pantalons rectes, sabates baixes i barret del color de la jaqueta o la corretja
+    out.bag = r.hasBackpack === false ? 'cap' : 'trekking';
+    out.pantsStyle = 'llargs';
+    out.shoes = 'vambes';
+    out.shoeColor = '#2a2725';
+    const hatColor = r.hat === 'barret_sol' ? r.strapColor : r.hat === 'boina' ? '#44403c' : r.jacketColor;
+    if (typeof hatColor === 'string') out.hatColor = hatColor;
+  }
+  for (const key of Object.keys(base) as (keyof CharacterLook)[]) {
+    const v = r[key];
+    if (typeof v !== 'string') continue;
+    const styles = VALID_STYLES[key];
+    if (styles ? styles.some((o) => o.id === v) : /^#[0-9a-f]{6}$/i.test(v)) out[key] = v;
+  }
+  return out as unknown as CharacterLook;
+}
+
+/** Personatge complet i vàlid a partir de dades desades de qualsevol versió. */
+export function readCharacter(raw: unknown, fallback: CharacterCustomization): CharacterCustomization {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const gender = GENDERS.includes(r.gender as CharacterGender) ? (r.gender as CharacterGender) : fallback.gender;
+  const base = gender === fallback.gender ? fallback : IDENTITY_LOOKS[gender];
+  return {
+    photographerName: typeof r.photographerName === 'string' ? r.photographerName : fallback.photographerName,
+    gender,
+    ...readLook(raw, lookOf(base)),
+  };
+}
+
+export function lookOf(c: CharacterLook | CharacterCustomization): CharacterLook {
+  const look = {} as Record<string, string>;
+  for (const key of Object.keys(IDENTITY_LOOKS.neutre) as (keyof CharacterLook)[]) look[key] = c[key];
+  return look as unknown as CharacterLook;
+}
+
 const STORAGE_KEY = 'fotofilm_calella_customization_v1';
 
 export class CustomizationManager {
+  /** Cada identitat recorda el seu vestuari: la targeta ensenya exactament el que et posaràs. */
+  private readonly wardrobe = new Map<CharacterGender, CharacterLook>();
+
+  getIdentityLook(gender: CharacterGender, profile: PlayerProfile): CharacterLook {
+    if (gender === profile.character.gender) return lookOf(profile.character);
+    return { ...(this.wardrobe.get(gender) ?? IDENTITY_LOOKS[gender]) };
+  }
+
+  switchIdentity(gender: CharacterGender, profile: PlayerProfile): void {
+    if (gender === profile.character.gender) return;
+    const next = this.getIdentityLook(gender, profile);
+    this.wardrobe.set(profile.character.gender, lookOf(profile.character));
+    Object.assign(profile.character, next, { gender });
+    this.save(profile);
+  }
+
   loadSaved(profile: PlayerProfile): void {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -142,12 +337,17 @@ export class CustomizationManager {
         character?: Partial<CharacterCustomization>;
         gear?: Partial<GearCustomization>;
         unlockedCosmetics?: string[];
+        wardrobe?: Record<string, unknown>;
       };
       if (parsed.character) {
-        profile.character = { ...profile.character, ...parsed.character };
+        profile.character = readCharacter(parsed.character, profile.character);
       }
       if (parsed.gear) {
         profile.gear = { ...profile.gear, ...parsed.gear };
+      }
+      for (const g of GENDERS) {
+        const saved = parsed.wardrobe?.[g];
+        if (saved) this.wardrobe.set(g, readLook(saved, IDENTITY_LOOKS[g]));
       }
       if (Array.isArray(parsed.unlockedCosmetics)) {
         profile.unlockedCosmetics = Array.from(
@@ -167,6 +367,7 @@ export class CustomizationManager {
           character: profile.character,
           gear: profile.gear,
           unlockedCosmetics: profile.unlockedCosmetics,
+          wardrobe: Object.fromEntries(this.wardrobe),
         })
       );
     } catch {
