@@ -626,6 +626,7 @@ async function bootstrap(): Promise<void> {
       }
       syncUi();
     },
+    onMapZoom: () => tutorial.notify('zoom'),
     getCarriletTravel: (stopId) => {
       const check = carrilet.canTravel(player.position, stopId);
       return { activated: carrilet.isActivated(stopId), canTravel: check.ok, reason: check.message };
@@ -837,7 +838,18 @@ async function bootstrap(): Promise<void> {
         const dir = engine.camera.getWorldDirection(new THREE.Vector3());
         return Math.atan2(dir.x, -dir.z);
       },
+      getScreenAnchor: () => {
+        const cam = engine.camera;
+        const toY = (p: THREE.Vector3): number => ((1 - p.project(cam).y) / 2) * window.innerHeight;
+        const dir = cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+        const horizonY = toY(cam.position.clone().addScaledVector(dir, 200));
+        const box = player.getViewMode() === 'first_person' ? null : player.position.clone().setY(player.position.y + 0.3);
+        return { headY: box ? toY(box) : null, horizonY };
+      },
       isRiding: () => MOBILITY_MODES[player.getMobilityMode()].isVehicle,
+      isJumping: () => player.isJumping(),
+      isCrouching: () => player.isCrouched(),
+      getView: () => player.getViewMode(),
       isPlaceVisible: (place) => canSeeFromPlayer(place.x, place.z),
       getPlace: getTutorialPlace,
       bringTo: async (id) => {

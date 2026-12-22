@@ -19,9 +19,15 @@ export interface TutorialPlace {
 export interface TutorialHost {
   isTouch(): boolean;
   getPlayerXZ(): { x: number; z: number };
+  /** Alçada a la pantalla (px) de dalt del cap del protagonista, si es veu, i de l'horitzó. */
+  getScreenAnchor(): { headY: number | null; horizonY: number };
   /** Rumb de la càmera (radians). */
   getBearing(): number;
   isRiding(): boolean;
+  isJumping(): boolean;
+  isCrouching(): boolean;
+  /** Primera o tercera persona. */
+  getView(): string;
   isPlaceVisible(place: TutorialPlace): boolean;
   getPlace(id: TutorialPlace['id']): TutorialPlace;
   /** Porta el jugador davant d'un lloc, amb fos a negre. */
@@ -67,9 +73,9 @@ export interface StepProgress {
   ridden: number;
   /** Gir acumulat de la càmera (radians). */
   turned: number;
-  /** Accions vistes: `notify()`, tecles (`key:Space`), botons tàctils (`act:jump`) i `click`. */
+  /** Accions fetes durant el pas: les de `notify()` i `click`. */
   seen: ReadonlySet<string>;
-  base: { delivered: number; pending: number; look: string; weather: string; guide: string };
+  base: { delivered: number; pending: number; look: string; weather: string; guide: string; view: string };
 }
 
 export interface TutorialStep {
@@ -97,8 +103,10 @@ export interface TutorialStep {
   click?: string;
   /** Només explica: s'acaba amb el botó «Entesos». */
   info?: boolean;
-  /** Si no es compleix en arribar-hi, el pas se salta (funcions que encara no hi són). */
-  when?: () => boolean;
+  /** Pantalla que ha de ser oberta: si no ho és, primer es demana obrir-la. */
+  screen?: { id: string; name: string; key: string };
+  /** S'ha de fer a peu: damunt d'un vehicle no se salta ni s'ajup. */
+  onFoot?: boolean;
   done?: (h: TutorialHost, p: StepProgress) => boolean;
 }
 
@@ -115,6 +123,7 @@ export interface TutorialChapter {
 export type KeyText = (key: string, touch: string) => string;
 
 const MENU = '.hud-menu-btn, [data-hint="menu"]';
+const HQ_SCREEN = { id: 'hq', name: 'Associació FFC', key: 'H' };
 const nav = (id: string): string => `[data-menu="${id}"], .nav-tab[data-screen="${id}"]`;
 const shotStep = (id: string, title: string, lens: '24mm' | '50mm', what: string): TutorialStep => ({
   id,
@@ -173,7 +182,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'missio',
         title: 'Accepta la missió',
-        text: () => 'En Quim, de l’<strong>Associació Foto-Film Calella (FFC)</strong>, necessita dues fotos del Mercat. Prem <strong>Acceptar</strong> a «El Mercat per a l’Arxiu».',
+        text: () => 'Un soci de l’<strong>Associació Foto-Film Calella (FFC)</strong> necessita dues fotos de l’edifici del Mercat. Prem <strong>Acceptar</strong> a «El Mercat per a l’Arxiu».',
         allow: ['notebook'],
         free: '[data-mission-accept="mercat_arxiu"]',
         mark: '[data-mission-accept="mercat_arxiu"]',
@@ -208,7 +217,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'tornar',
         title: 'Torna a l’Associació FFC',
-        text: () => 'Mira: el Mercat ha recuperat el color. Segueix el <strong>◆</strong> fins a la fàbrica Llobet-Guri i <strong>creua la porta</strong> sota el rètol «Associació».',
+        text: () => 'Segueix el <strong>◆</strong> fins a la fàbrica Llobet-Guri i <strong>creua la porta</strong> sota el rètol «Associació».',
         allow: ['door'],
         world: true,
         viewfinder: false,
@@ -300,16 +309,30 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'planol',
         title: 'Obre el plànol',
-        text: (_h, k) => `Prem ${k('P', 'el minimapa')}. Els llocs grisos encara no els has fotografiat; els de color, sí.`,
+        text: (_h, k) => `Prem ${k('P', 'el minimapa')}. Hi veuràs on ets i els llocs que pots fotografiar.`,
         allow: ['map'],
         outdoors: true,
         mark: `.hud-minimap, ${nav('map')}`,
         done: (h) => h.getScreen() === 'map',
       },
       {
+        id: 'zoom',
+        title: 'Fes zoom al plànol',
+        text: (h, k) =>
+          h.getScreen() !== 'map'
+            ? `Torna a obrir el plànol amb ${k('P', 'el minimapa')}.`
+            : h.isTouch()
+              ? 'Obre o tanca <strong>dos dits</strong> damunt del plànol, o toca <strong>+</strong> i <strong>−</strong>. Per moure’l, arrossega’l amb un dit.'
+              : `Gira la ${k('Rodeta', '')} damunt del plànol, o prem els botons <strong>+</strong> i <strong>−</strong>. Per moure’l, arrossega’l amb el ratolí.`,
+        allow: ['map'],
+        outdoors: true,
+        mark: `.map-zoom button, .hud-minimap, ${nav('map')}`,
+        done: (_h, p) => p.seen.has('zoom'),
+      },
+      {
         id: 'marcar',
         title: 'Marca un destí',
-        text: (_h, k) => `Toca qualsevol lloc del plànol i prem <strong>◆ Marcar objectiu</strong>. El rombe t’hi guiarà. El plànol s’obre amb ${k('P', 'el minimapa')}.`,
+        text: (_h, k) => `Toca un dels cercles del plànol i prem <strong>◆ Marcar objectiu</strong>. El rombe t’hi guiarà. El plànol s’obre amb ${k('P', 'el minimapa')}.`,
         allow: ['map'],
         outdoors: true,
         mark: '[data-card="wp"]',
@@ -322,7 +345,8 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         world: true,
         viewfinder: false,
         mark: '.tc-btn[data-act="jump"]',
-        done: (_h, p) => p.seen.has('key:Space') || p.seen.has('act:jump'),
+        onFoot: true,
+        done: (h) => h.isJumping(),
       },
       {
         id: 'ajupir',
@@ -331,7 +355,8 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         world: true,
         viewfinder: false,
         mark: '.tc-btn[data-act="crouch"]',
-        done: (_h, p) => p.seen.has('key:ControlLeft') || p.seen.has('key:ControlRight') || p.seen.has('act:crouch'),
+        onFoot: true,
+        done: (h) => h.isCrouching(),
       },
       {
         id: 'vehicle',
@@ -438,6 +463,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         text: () => 'Al mig, el <strong>revelat</strong> i l’entrega. Més avall, el <strong>certamen</strong> on van les fotos, el <strong>curs</strong> i les <strong>habilitats</strong>. A l’esquerra et pots fer <strong>soci o sòcia</strong> per entrar a la Lliga Social.',
         allow: ['hq', 'door'],
         free: 'summary, #hq-tab-office',
+        screen: HQ_SCREEN,
         info: true,
       },
       {
@@ -447,7 +473,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         allow: ['hq', 'door'],
         free: '[data-skill-up], summary, #hq-tab-office',
         mark: '[data-skill-up]',
-        when: () => document.querySelector('[data-skill-up]') !== null,
+        screen: HQ_SCREEN,
         info: true,
       },
       {
@@ -533,15 +559,13 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         world: true,
         viewfinder: false,
         mark: '[data-hint="view"], .tc-btn[data-act="view"]',
-        done: (_h, p) => p.seen.has('key:KeyV') || p.seen.has('act:view') || p.seen.has('hint:view'),
+        done: (h, p) => h.getView() !== p.base.view,
       },
       {
         id: 'curs',
         title: 'El curs, al Quadern',
-        text: (h, k) =>
-          h.getScreen() === 'notebook'
-            ? 'A més de les missions, hi ha el <strong>curs</strong> de 16 pràctiques. Cadascuna demana fotos fetes per tu i dona punts, i algunes desbloquegen guies per al visor.'
-            : `Obre el Quadern amb ${k('Q', 'el menú ☰')}.`,
+        text: () => 'A més de les missions, hi ha el <strong>curs</strong> de 16 pràctiques. Cadascuna demana fotos fetes per tu i dona punts, i algunes desbloquegen guies per al visor.',
+        screen: { id: 'notebook', name: 'Quadern', key: 'Q' },
         allow: ['notebook'],
         free: 'summary',
         mark: nav('notebook'),
@@ -620,6 +644,13 @@ export function findDetour(step: TutorialStep, h: TutorialHost, k: KeyText): Det
   }
   if (step.world && h.getScreen()) {
     return { title: 'Torna al joc', text: `Prem ${k('Esc', 'el botó de dalt a la dreta')} fins que tornis a ser al carrer.`, mark: '.nav-back' };
+  }
+  if (step.screen && h.getScreen() !== step.screen.id) {
+    const { id, name, key } = step.screen;
+    return { title: `Obre «${name}»`, text: `Prem ${k(key, `el menú ☰ → ${name}`)}.`, allow: [id], mark: `${MENU}, ${nav(id)}` };
+  }
+  if (step.onFoot && h.isRiding()) {
+    return { title: 'Baixa del vehicle', text: `Prem ${k('B', 'el botó del costat del joystick')} i tria <strong>A peu</strong>.`, allow: ['mobility', 'vehicle'], mark: '.tc-mobility, .mp-card[data-mode="a_peu"]' };
   }
   if (step.outdoors && h.isInsideOffice()) {
     return { title: 'Surt al carrer', text: 'Ets dins de l’Associació. Torna a creuar la porta per sortir.', allow: ['door'] };

@@ -315,6 +315,15 @@ export class PlayerController {
   // Desplaçament
   // ---------------------------------------------------------------------------
 
+  /** Ara mateix és a l'aire, saltant? */
+  isJumping(): boolean {
+    return !this.isGrounded;
+  }
+
+  isCrouched(): boolean {
+    return this.isCrouching;
+  }
+
   getMobilityMode(): MobilityMode {
     return this.mobility;
   }

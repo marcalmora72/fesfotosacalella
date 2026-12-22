@@ -1,7 +1,7 @@
 /* Missatge del tutorial. Colors i vores: variables --ui-* de screens.css.
-   Quatre llocs (data-layout): center, top, bar (amb un menú obert) i side (dins el visor). */
+   Quatre llocs (data-layout): center, compact, bar (amb un menú obert) i side (dins el visor). */
 #ffc-tutorial {
-  position: fixed; z-index: 76; display: none; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  position: fixed; z-index: 76; display: none; left: 50%; top: var(--tut-bottom, 50%); transform: translate(-50%, -100%);
   width: min(480px, calc(100vw - 32px)); padding: 20px 24px 18px; overflow: hidden;
   border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-window); box-shadow: var(--ui-shadow);
   color: var(--ui-text); font: 15.5px/1.5 var(--hud-font, system-ui, sans-serif); text-align: center;
@@ -41,10 +41,10 @@ body.is-touch #ffc-tutorial button kbd { display: none; }
 @keyframes tut-in { from { opacity: 0; } }
 @keyframes tut-shake { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
 
-/* A dalt, un cop el jugador ja s'hi ha posat: sota la brúixola */
-#ffc-tutorial[data-layout='top'] { top: 92px; transform: translate(-50%, 0); width: min(430px, calc(100vw - 32px)); padding: 11px 18px 12px; font-size: 14px; line-height: 1.4; }
-#ffc-tutorial[data-layout='top'] h3 { margin: 2px 0; font-size: 17px; }
-#ffc-tutorial[data-layout='top'] .tut-actions { margin-top: 6px; }
+/* Petit, un cop el jugador ja s'hi ha posat */
+#ffc-tutorial[data-layout='compact'] { width: min(430px, calc(100vw - 32px)); padding: 11px 18px 12px; font-size: 14px; line-height: 1.4; }
+#ffc-tutorial[data-layout='compact'] h3 { margin: 2px 0; font-size: 17px; }
+#ffc-tutorial[data-layout='compact'] .tut-actions { margin-top: 6px; }
 
 /* Amb un menú obert: franja sota la barra. Les pantalles baixen perquè --nav-h en mesura el total. */
 body.tut-on.ui-open { --nav-only: 58px; --tut-bar: 62px; --nav-h: calc(var(--nav-only) + var(--tut-bar)); }
@@ -80,10 +80,10 @@ body.tut-on.ui-open #ffc-nav { height: var(--nav-only); }
   #ffc-tutorial { padding: 13px 18px; font-size: 14px; line-height: 1.4; width: min(430px, calc(100vw - 32px)); }
   #ffc-tutorial h3 { margin: 3px 0; font-size: 19px; }
   #ffc-tutorial .tut-actions { margin-top: 9px; }
-  #ffc-tutorial[data-layout='top'] { top: 50px; width: min(350px, 44vw); padding: 7px 12px 8px; font-size: 12.5px; }
-  #ffc-tutorial[data-layout='top'] h3 { font-size: 14.5px; }
-  #ffc-tutorial[data-layout='top'] .tut-kicker { display: none; }
-  #ffc-tutorial[data-layout='top'] .tut-actions { margin-top: 2px; }
+  #ffc-tutorial[data-layout='compact'] { width: min(350px, 44vw); padding: 7px 12px 8px; font-size: 12.5px; }
+  #ffc-tutorial[data-layout='compact'] h3 { font-size: 14.5px; }
+  #ffc-tutorial[data-layout='compact'] .tut-kicker { display: none; }
+  #ffc-tutorial[data-layout='compact'] .tut-actions { margin-top: 2px; }
   body.tut-on.ui-open { --nav-only: 46px; --tut-bar: 48px; }
   #ffc-tutorial[data-layout='bar'] { gap: 12px; padding: 0 12px; font-size: 12.5px; line-height: 1.25; }
   #ffc-tutorial[data-layout='bar'] .tut-kicker { display: none; }

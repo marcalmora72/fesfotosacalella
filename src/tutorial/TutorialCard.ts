@@ -25,10 +25,13 @@ export interface CardContent {
 }
 
 /**
- * On va el missatge: al centre de la pantalla quan surt; a dalt quan el jugador ja s'hi ha posat;
+ * On va el missatge: damunt del cap del protagonista, gran quan surt i petit quan ja s'hi ha posat;
  * en una franja sota la barra dels menús, o al costat del quadre del visor, per no tapar res.
  */
-export type CardLayout = 'center' | 'top' | 'bar' | 'side';
+export type CardLayout = 'center' | 'compact' | 'bar' | 'side';
+
+/** Espai de dalt reservat a la brúixola (px). */
+const COMPASS_PX = 58;
 
 export class TutorialCard {
   private readonly el: HTMLDivElement;
@@ -36,6 +39,7 @@ export class TutorialCard {
   private lastHtml = '';
   private lastKey = '';
   private nudgeTimer = 0;
+  private bottom = 0;
 
   constructor() {
     this.el = document.createElement('div');
@@ -52,6 +56,16 @@ export class TutorialCard {
 
   setLayout(layout: CardLayout): void {
     if (this.el.dataset.layout !== layout) this.el.dataset.layout = layout;
+  }
+
+  /** Vora de baix del missatge (px), sense sortir de la pantalla ni tapar la brúixola. */
+  setBottom(y: number): void {
+    const min = COMPASS_PX + this.el.offsetHeight;
+    const next = Math.round(Math.max(min, Math.min(y, window.innerHeight * 0.75)));
+    // Els petits moviments de la càmera no l'han de fer tremolar
+    if (Math.abs(next - this.bottom) < 8) return;
+    this.bottom = next;
+    this.el.style.setProperty('--tut-bottom', `${next}px`);
   }
 
   has(act: string): boolean {
