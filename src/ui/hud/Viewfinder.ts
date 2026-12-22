@@ -116,6 +116,8 @@ export interface ViewfinderDeps {
   getUnlockedGuides: () => CompositionGuide[];
   /** Tria de guia des de les opcions del visor. */
   onSelectGuide: (guide: CompositionGuide) => void;
+  /** Allibera el ratolí capturat (sense que compti com a Esc). */
+  releasePointer: () => void;
   /** S'ha obert o tancat el panell d'opcions. */
   onSettingsToggle: (open: boolean) => void;
 }
@@ -224,7 +226,7 @@ export class Viewfinder {
     if (next === this.settingsOpen) return;
     this.settingsOpen = next;
     // Per poder clicar les opcions cal alliberar el ratolí.
-    if (next && document.pointerLockElement) document.exitPointerLock?.();
+    if (next) this.deps.releasePointer();
     this.root.classList.toggle('is-settings', next);
     this.layout();
     this.deps.onSettingsToggle(next);

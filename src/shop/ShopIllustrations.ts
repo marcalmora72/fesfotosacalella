@@ -69,18 +69,36 @@ const ILLUSTRATIONS: Record<IllustrationId, string> = {
     <rect x="200" y="58" width="30" height="12" rx="5" fill="#5b4632"/>
     <rect x="214" y="82" width="22" height="14" rx="3" fill="url(#ffc-glass)"/>
     ${lensFront(150, 126, 42)}
-    <path d="M78 150 q-6 -30 6 -56" stroke-width="1.2" opacity="0.6"/>
-    <text x="236" y="166" font-family="Georgia, serif" font-size="9" fill="${INK}" stroke="none">BRIDGE</text>`),
+    <path d="M78 150 q-6 -30 6 -56" stroke-width="1.2" opacity="0.6"/>`),
   reflex: wrap(`
-    <path d="M60 92 h56 l14 -26 h66 l14 26 h50 a12 12 0 0 1 12 12 v68 a12 12 0 0 1 -12 12 h-188 a12 12 0 0 1 -12 -12 v-68 a12 12 0 0 1 12 -12 z" fill="${WASH_LIGHT}"/>
-    <path d="M60 92 a12 12 0 0 0 -12 12 v68 a12 12 0 0 0 12 12 h22 v-92 z" fill="#5b4632"/>
-    <rect x="138" y="72" width="50" height="14" rx="3" fill="${WASH}"/>
-    <circle cx="230" cy="82" r="10" fill="${WASH}"/>
-    <circle cx="96" cy="84" r="7" fill="${WASH}"/>
-    <path d="M232 78 v8 M226 82 h8" stroke-width="1"/>
-    ${lensFront(165, 140, 46)}
-    <rect x="240" y="104" width="16" height="10" rx="2" fill="#b91c1c" stroke-width="1"/>
-    <text x="68" y="178" font-family="Georgia, serif" font-size="9" fill="#fdf6e3" stroke="none">FFC</text>`),
+    <path d="M52 100 h64 l16 -34 q3 -6 10 -6 h36 q7 0 10 6 l16 34 h64 a8 8 0 0 1 8 8 v66 a10 10 0 0 1 -10 10 h-212 a10 10 0 0 1 -10 -10 v-66 a8 8 0 0 1 8 -8 z" fill="${WASH_LIGHT}"/>
+    <rect x="44" y="118" width="232" height="50" fill="#5b4632"/>
+    <rect x="62" y="88" width="34" height="12" rx="3" fill="${WASH}"/>
+    <rect x="70" y="78" width="18" height="10" rx="2" fill="${WASH_LIGHT}"/>
+    <rect x="222" y="86" width="32" height="14" rx="3" fill="${WASH}"/>
+    <rect x="206" y="92" width="10" height="8" rx="2" fill="${WASH_LIGHT}"/>
+    <path d="M78 130 v26" stroke="${WASH_LIGHT}" stroke-width="7"/>
+    <circle cx="78" cy="130" r="6" fill="${WASH_LIGHT}"/>
+    ${lensFront(160, 138, 46)}
+    <path d="M238 78 v8 M246 78 v8 M230 78 v8" stroke-width="1"/>`),
+  micro: wrap(`
+    <path d="M74 88 h50 l8 -20 h54 l8 20 h50 a8 8 0 0 1 8 8 v74 a10 10 0 0 1 -10 10 h-168 a8 8 0 0 1 -8 -8 v-76 a8 8 0 0 1 8 -8 z" fill="${WASH_LIGHT}"/>
+    <path d="M100 88 h-26 a8 8 0 0 0 -8 8 v76 a8 8 0 0 0 8 8 h22 q8 -4 8 -18 v-56 q0 -14 -4 -18 z" fill="#5b4632"/>
+    <rect x="76" y="80" width="18" height="8" rx="3" fill="${WASH}"/>
+    <rect x="104" y="74" width="18" height="14" rx="2" fill="#5b4632"/>
+    <rect x="208" y="76" width="26" height="12" rx="2" fill="#5b4632"/>
+    <path d="M142 68 v-5 h34 v5" stroke-width="1.6"/>
+    <circle cx="226" cy="108" r="4" fill="${WASH}"/>
+    ${lensFront(166, 134, 38)}`),
+  mig_format: wrap(`
+    <path d="M106 62 l-8 -34 h124 l-8 34 z" fill="#5b4632"/>
+    <path d="M118 58 l-4 -22 h92 l-4 22 z" fill="url(#ffc-glass)" stroke-width="1.2"/>
+    <rect x="92" y="62" width="136" height="126" rx="6" fill="${WASH_LIGHT}"/>
+    <rect x="101" y="71" width="118" height="108" fill="#5b4632"/>
+    <rect x="80" y="112" width="12" height="32" rx="3" fill="${WASH}"/>
+    <path d="M80 128 h-8 v-32 h-14" stroke-width="5"/>
+    <circle cx="112" cy="170" r="6" fill="${WASH}"/>
+    ${lensFront(160, 124, 48)}`),
   lens85: wrap(`
     ${lensBarrel(66, 120, 150, 46, [0.32, 0.62])}
     <path d="M66 74 v-14 M96 74 v-10" stroke-width="1.2" opacity="0.6"/>

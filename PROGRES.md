@@ -42,6 +42,30 @@ Implementat:
 
 Pendent: les pràctiques del curs encara es cobren sense comprovar cap foto.
 
+## Tasca 6.4 — Missió del Mercat, carret i revelat (2026-12-22)
+
+Implementat (fase 1 del bucle de joc):
+
+- Missió «El Mercat per a l'Arxiu» al Quadern: s'accepta, marca el destí i demana una vista general amb 24 mm i un detall amb 50 mm. Paga 60 punts, i 30 més si una foto és al capvespre.
+- El visor ensenya la llista de fotos demanades i les marca quan les fas. Les fotos anteriors a la missió no hi compten, però tampoc la bloquegen.
+- Carret de 24: «captures» amb el mòbil, «poses» amb les altres càmeres. El comptador va al costat dels punts.
+- A l'Associació FFC es revela, es tria, es descarta i s'entrega. Revelar és gratuït i torna a omplir el carret.
+- Amb 0 captures sempre es pot continuar: descartar una foto des del carrer en recupera una.
+- Lògica a `src/missions/` (`MissionLogic.ts` és pura; el catàleg és a `missions.ts`). Es desa a `ffc_missions_v1`.
+
+Pendent: provar-ho en un mòbil real i amb una partida antiga real.
+
+## Botó dret i rodeta al Modo Foto (22-12-2026)
+
+Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.
+
+- Ordre dels modes: objectiu (o zoom), obturació, obertura, ISO i enfocament. En obrir el visor sempre comença per l'objectiu. Els que la càmera ajusta sola surten com a AUTO i se salten.
+- El mode actiu es veu en taronja a dalt, amb un marc als controls de sota i, en canviar-lo, en un rètol breu dins el quadre que no surt a la foto.
+- `R` i `−` / `+` fan el mateix amb teclat; `1`-`9` van directament a un objectiu.
+- La sensibilitat de la rodeta és a `WHEEL_TUNING` (`src/ui/hud/WheelStepper.ts`).
+
+Pendent de verificar amb un ratolí i un trackpad reals: el tacte de la rodeta (només s'ha simulat).
+
 ## Tasca 7.1 — Rendiment i publicació
 
 Implementat:
@@ -91,7 +115,7 @@ Implementat:
 Pendent:
 
 - Decidir què fan les quatre habilitats i com s'aconsegueixen (ara surten «En preparació»).
-- Els complements de pagament (boina, ulleres de sol, acabats, filtres...) encara es desbloquegen des d'aquesta pantalla: la Botiga no en ven.
+- La roba i els acabats de pagament (boina, ulleres de sol, acabats de càmera, anells) encara es desbloquegen des d'aquesta pantalla: la Botiga no en ven.
 
 ## Tasca 8.4 — Menú de pausa per blocs (2026-12-22)
 
@@ -105,13 +129,10 @@ Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
 - Trets de l'Associació FFC els textos fixos sense mecànica («2 carrets llestos», «3 noves ofertes», capacitat de carrets).
 - Noms (decisió de l'usuari, 22-12-2026): l'Oficina es diu «Associació FFC» i els tiquets es diuen «punts». La qualitat d'una foto es diu «nota» per no confondre-la amb els punts. Al codi els noms interns (`tickets`, `hq`) no canvien, i les partides desades tampoc.
 
-## Botó dret i rodeta al Modo Foto (22-12-2026)
+## Càmeres amb model propi i retícula (22-12-2026)
 
-Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.
-
-- Ordre dels modes: objectiu (o zoom), obturació, obertura, ISO i enfocament. En obrir el visor sempre comença per l'objectiu. Els que la càmera ajusta sola surten com a AUTO i se salten.
-- El mode actiu es veu en taronja a dalt, amb un marc als controls de sota i, en canviar-lo, en un rètol breu dins el quadre que no surt a la foto.
-- `R` i `−` / `+` fan el mateix amb teclat; `1`-`9` van directament a un objectiu.
-- La sensibilitat de la rodeta és a `WHEEL_TUNING` (`src/ui/hud/WheelStepper.ts`).
-
-Pendent de verificar amb un ratolí i un trackpad reals: el tacte de la rodeta (només s'ha simulat).
+- `src/CameraModels.ts`: cada càmera té el seu cos. Compacta telemètrica, full frame clàssica amb pentaprisma, micro 4/3 moderna amb empunyadura i mig format modular amb visor de caputxa. Són les mateixes al personatge, a la pantalla de l'avatar i a les vitrines de la Botiga; el catàleg té un dibuix per a cada una.
+- El disseny ja no es tria a part: depèn de la càmera equipada. Se'n poden canviar el folre, l'acabat i l'anell.
+- La retícula es tria veient-ne un exemple damunt del personatge. Al visor conserva sempre el color triat (abans, en enfocar, es tornava verda); l'enfocament es nota perquè les cantonades es tanquen i la distància passa a verd.
+- Els filtres i accessoris que no es tenen només surten a la Botiga.
+- El model de l'avatar es gira amb ← i →.

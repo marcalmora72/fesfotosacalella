@@ -269,7 +269,7 @@ export class TutorialController {
         break;
       case 'entregar':
         title = 'Entrega la foto';
-        body = `Obre l’Associació FFC amb ${key('H', 'el menú ☰ → Associació FFC')} i prem «🏛️ Entregar aquí». A canvi rebràs punts.`;
+        body = `Obre l’Associació FFC amb ${key('H', 'el menú ☰ → Associació FFC')}, prem «🧪 Revelar» i després «🏛️ Entregar». A canvi rebràs punts.`;
         buttons = [{ label: '🏛️ Obrir l’Associació FFC', primary: true, onClick: () => this.host.openOffice() }];
         break;
       case 'fi':

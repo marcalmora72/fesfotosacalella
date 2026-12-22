@@ -1,0 +1,156 @@
+/**
+ * Missions fotogràfiques i carret: lògica pura (sense DOM, Three.js ni emmagatzematge).
+ *
+ * Una missió demana unes quantes fotos (`shots`), cadascuna amb condicions que es comproven
+ * amb les dades que ja desa cada captura. El carret limita les fotos per revelar: descartar-ne
+ * una en recupera la pose i revelar-lo en dona un de nou, sempre gratuït.
+ */
+import type { CameraTierId, LensId, PersonCategory, PhotoMetadata, TimeOfDay, WeatherType } from '../types';
+
+/** Condicions d'una foto demanada: les que no hi són, no compten. */
+export interface ShotConditions {
+  locationId?: string;
+  lenses?: LensId[];
+  timeOfDay?: TimeOfDay[];
+  weather?: WeatherType[];
+  people?: PersonCategory[];
+  originalOnly?: boolean;
+}
+
+export interface MissionShot {
+  id: string;
+  label: string;
+  conditions: ShotConditions;
+}
+
+export interface Mission {
+  id: string;
+  title: string;
+  client: string;
+  brief: string;
+  /** Lloc on porta el mapa. */
+  locationId: string;
+  shots: MissionShot[];
+  /** Objectiu opcional: l'ha de complir almenys una de les fotos de la missió. */
+  extra?: { label: string; conditions: ShotConditions; rewardPoints: number };
+  rewardPoints: number;
+  /** Càmera més senzilla amb què es pot completar. */
+  minCamera: CameraTierId;
+}
+
+export type MissionStatus = 'available' | 'accepted' | 'claimed';
+
+export interface MissionProgress {
+  status: MissionStatus;
+  /** Fotos ja entregades per a la missió: shotId → dades mínimes per comprovar l'extra. */
+  delivered: Record<string, DeliveredShot>;
+}
+
+export interface DeliveredShot {
+  photoId: string;
+  extraMet: boolean;
+}
+
+export type PhotoFacts = Pick<
+  PhotoMetadata,
+  'id' | 'locationId' | 'lens' | 'timeOfDay' | 'weather' | 'personCategory' | 'isEdited'
+>;
+
+export const EMPTY_PROGRESS: MissionProgress = { status: 'available', delivered: {} };
+
+export function meetsConditions(photo: PhotoFacts, c: ShotConditions): boolean {
+  if (c.locationId && photo.locationId !== c.locationId) return false;
+  if (c.lenses && !c.lenses.includes(photo.lens)) return false;
+  if (c.timeOfDay && !c.timeOfDay.includes(photo.timeOfDay)) return false;
+  if (c.weather && !c.weather.includes(photo.weather)) return false;
+  if (c.people && !c.people.includes(photo.personCategory)) return false;
+  if (c.originalOnly && photo.isEdited) return false;
+  return true;
+}
+
+/** Fotos demanades que encara no s'han entregat. */
+export function openShots(mission: Mission, progress: MissionProgress): MissionShot[] {
+  return mission.shots.filter((s) => !progress.delivered[s.id]);
+}
+
+/**
+ * Tria una foto per a cada foto demanada que falta. A igualtat, prefereix la que compleix
+ * l'extra; si no, la primera de la llista. Cap foto no serveix per a dues demandes.
+ */
+export function suggestAssignment(
+  mission: Mission,
+  progress: MissionProgress,
+  photos: readonly PhotoFacts[]
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (progress.status !== 'accepted') return out;
+  const used = new Set<string>();
+  for (const shot of openShots(mission, progress)) {
+    const valid = photos.filter((p) => !used.has(p.id) && meetsConditions(p, shot.conditions));
+    const extra = mission.extra;
+    const pick = (extra && valid.find((p) => meetsConditions(p, extra.conditions))) ?? valid[0];
+    if (!pick) continue;
+    out[shot.id] = pick.id;
+    used.add(pick.id);
+  }
+  return out;
+}
+
+export interface MissionDeliveryResult {
+  progress: MissionProgress;
+  acceptedShots: string[];
+  completed: boolean;
+  extraMet: boolean;
+  /** Punts que s'han de cobrar ara (0 si la missió encara no és completa). */
+  points: number;
+}
+
+/** Aplica les fotos entregades a la missió. El premi només es paga un cop, en completar-la. */
+export function deliverToMission(
+  mission: Mission,
+  progress: MissionProgress,
+  assignment: Readonly<Record<string, string>>,
+  photos: readonly PhotoFacts[]
+): MissionDeliveryResult {
+  const none = { progress, acceptedShots: [], completed: false, extraMet: false, points: 0 };
+  if (progress.status !== 'accepted') return none;
+
+  const delivered = { ...progress.delivered };
+  const used = new Set(Object.values(delivered).map((d) => d.photoId));
+  const acceptedShots: string[] = [];
+  for (const shot of openShots(mission, progress)) {
+    const photo = photos.find((p) => p.id === assignment[shot.id]);
+    if (!photo || used.has(photo.id) || !meetsConditions(photo, shot.conditions)) continue;
+    delivered[shot.id] = {
+      photoId: photo.id,
+      extraMet: !!mission.extra && meetsConditions(photo, mission.extra.conditions),
+    };
+    used.add(photo.id);
+    acceptedShots.push(shot.id);
+  }
+  const completed = mission.shots.every((s) => delivered[s.id]);
+  const extraMet = Object.values(delivered).some((d) => d.extraMet);
+  return {
+    progress: { status: completed ? 'claimed' : 'accepted', delivered },
+    acceptedShots,
+    completed,
+    extraMet,
+    points: completed ? mission.rewardPoints + (extraMet ? (mission.extra?.rewardPoints ?? 0) : 0) : 0,
+  };
+}
+
+// ----------------------------------------------------------------------------- Carret
+
+export const ROLL_CAPACITY = 24;
+
+/** Identificadors de les fotos fetes amb el carret actual, encara per revelar. */
+export type FilmRoll = readonly string[];
+
+export function posesLeft(roll: FilmRoll): number {
+  return Math.max(0, ROLL_CAPACITY - roll.length);
+}
+
+/** Treu del carret les fotos que ja no existeixen (p. ex. si el navegador n'ha esborrat el magatzem). */
+export function reconcileRoll(roll: FilmRoll, existingIds: ReadonlySet<string>): string[] {
+  return roll.filter((id) => existingIds.has(id));
+}
