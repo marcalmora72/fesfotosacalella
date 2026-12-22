@@ -599,6 +599,7 @@ export class GameHud {
   }
 
   private setObjectiveState(state: 'far' | 'near' | 'arrived' | 'blocked' | null): void {
+    if (this.objectiveState === state) return;
     const states = ['is-far', 'is-near', 'is-arrived', 'is-blocked'];
     for (const className of states) this.objectiveEl.classList.remove(className);
     if (state) this.objectiveEl.classList.add('is-' + state);
