@@ -9,6 +9,7 @@
  */
 import './story.css';
 import { StoryBackdrop } from './StoryBackdrop';
+import { GAME_VERSION_TEXT } from '../gameVersion';
 import { STORY_PAGES, STORY_REMINDERS, STORY_TITLE } from './introText';
 
 const SEEN_KEY = 'ffc_intro_v1';
@@ -58,7 +59,7 @@ class IntroStory {
     this.story.className = 'story';
     this.story.setAttribute('aria-label', STORY_TITLE);
     this.story.innerHTML = `
-      <header><h1></h1><button type="button" class="story-skip">Saltar</button></header>
+      <header><div class="story-title"><h1></h1><small>${GAME_VERSION_TEXT}</small></div><button type="button" class="story-skip">Saltar</button></header>
       <div class="story-page" aria-live="polite"></div>
       <footer><button type="button" class="story-prev">Enrere</button><span class="story-count"></span><button type="button" class="story-next"></button></footer>`;
     this.story.querySelector('h1')!.textContent = STORY_TITLE;
