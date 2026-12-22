@@ -20,6 +20,9 @@ export class Engine {
   private animationFrameId: number | null = null;
   private quality: QualityPreset = 'normal';
   private styleTimerSec = 0;
+  private poorPerformanceSec = 0;
+  private adaptiveQualityEvaluated = false;
+  private readonly qualityChangeCallbacks = new Set<(preset: QualityPreset) => void>();
 
   constructor(container: HTMLElement, initialQuality: QualityPreset = 'normal') {
     this.quality = initialQuality;
@@ -98,6 +101,37 @@ export class Engine {
     return this.quality;
   }
 
+  /**
+   * Observa dispositius modestos i redueix una sola vegada el cost de renderitzat
+   * si el joc manté menys de ~22 FPS durant uns segons.
+   */
+  onQualityChange(cb: (preset: QualityPreset) => void): () => void {
+    this.qualityChangeCallbacks.add(cb);
+    return () => this.qualityChangeCallbacks.delete(cb);
+  }
+
+  private updateAdaptiveQuality(deltaSec: number): void {
+    if (this.quality !== 'normal' || this.adaptiveQualityEvaluated) return;
+    let shouldAdapt = false;
+    try {
+      shouldAdapt =
+        matchMedia('(pointer: coarse)').matches ||
+        (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+    } catch {
+      shouldAdapt = false;
+    }
+    if (!shouldAdapt) {
+      this.adaptiveQualityEvaluated = true;
+      return;
+    }
+    if (deltaSec > 0.045) this.poorPerformanceSec += deltaSec;
+    else this.poorPerformanceSec = Math.max(0, this.poorPerformanceSec - deltaSec * 0.5);
+    if (this.poorPerformanceSec < 2.5) return;
+    this.adaptiveQualityEvaluated = true;
+    this.applyQualityPreset('low-poly');
+    for (const callback of this.qualityChangeCallbacks) callback('low-poly');
+  }
+
   onUpdate(cb: FrameCallback): () => void {
     this.callbacks.add(cb);
     return () => this.callbacks.delete(cb);
@@ -111,6 +145,7 @@ export class Engine {
       this.animationFrameId = requestAnimationFrame(tick);
       const delta = Math.min(this.clock.getDelta(), 0.1);
       const elapsed = this.clock.elapsedTime;
+      this.updateAdaptiveQuality(delta);
 
       for (const cb of this.callbacks) {
         cb(delta, elapsed);
