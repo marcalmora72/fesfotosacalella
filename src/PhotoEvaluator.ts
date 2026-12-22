@@ -6,6 +6,7 @@ import type {
   PhotoMetadata,
   PlayerProfile,
 } from './types';
+import { framingFactor, lightFactor, qualityMark } from './PhotoQuality';
 
 export interface OpportunityContext {
   isTrainPassing: boolean;
@@ -17,13 +18,17 @@ export interface PhotoEvaluationBreakdown {
   baseTickets: number;
   noveltyMultiplier: number;
   difficultyBonus: number;
+  /** Enquadrament i llum: de 0,6 a 1,3 cadascun (PhotoQuality.ts). */
+  framingMultiplier: number;
+  lightMultiplier: number;
+  /** Nota de la foto, de 0 a 10. Es guanya, però no es gasta. */
   techniqueScore: number;
   opportunityBonus: number;
   peopleBonus: number;
   livingWorldBonus: number;
   groupBonus: number;
-  originalityMultiplier: number;
-  competitionMultiplier: number;
+  /** Suma de foto original i certamen (0,35 = +35 %). */
+  bonusRate: number;
   totalTickets: number;
   ticketsEarned: number;
   summaryNotes: string[];
@@ -55,6 +60,12 @@ const LIVING_SUBJECT_LABELS: Record<LivingSubjectType, string> = {
   tirada_xarxa: 'Tirada de xarxa (Pesca)',
 };
 
+const ORIGINAL_BONUS = 0.35;
+
+/**
+ * Una sola fórmula de punts:
+ *   (20 + dificultat + moment únic) × novetat × enquadrament × llum × (1 + bonificacions)
+ */
 export class PhotoEvaluator {
   evaluatePhoto(
     photo: PhotoMetadata,
@@ -73,7 +84,13 @@ export class PhotoEvaluator {
       notes.push(`Bonus d'accés difícil (${location?.name ?? 'Mirador'}): +${difficultyBonus}`);
     }
 
-    const techniqueScore = this.computeTechniqueScore(photo, location, notes);
+    const framing = framingFactor(photo, location);
+    const light = lightFactor(photo, location);
+    const techniqueScore = qualityMark(framing.multiplier, light.multiplier);
+    notes.unshift(
+      `Nota ${techniqueScore.toFixed(1).replace('.', ',')} de 10`,
+      ...[...framing.notes, ...light.notes]
+    );
 
     let opportunityBonus = 0;
     if (
@@ -107,29 +124,22 @@ export class PhotoEvaluator {
     const livingWorldBonus = this.computeLivingWorldBonus(photo, notes);
     const groupBonus = this.computeGroupBonus(photo, notes);
 
-    const originalityMultiplier = photo.isEdited ? 1.0 : 1.35;
-    notes.push(
-      photo.isEdited
-        ? 'Foto Retocada (x1.0 base; destacable a la votació anònima)'
-        : 'Foto Original sense retocar (x1.35 valor documental)'
-    );
+    const originalBonus = photo.isEdited ? 0 : ORIGINAL_BONUS;
+    notes.push(photo.isEdited ? 'Foto retocada' : 'Foto original sense retocar (+35 %)');
 
     const requestedComp = photo.competition ?? 'arxiu_general';
     const effectiveComp: CompetitionType =
       requestedComp === 'lliga_social' && !profile.isMember ? 'arxiu_general' : requestedComp;
-    const competitionMultiplier = COMPETITION_MULTIPLIER[effectiveComp];
+    const competitionBonus = COMPETITION_MULTIPLIER[effectiveComp] - 1;
+    if (competitionBonus > 0) notes.push(`Certamen (+${Math.round(competitionBonus * 100)} %)`);
+    const bonusRate = originalBonus + competitionBonus;
 
     const rawSubtotal =
-      (baseTickets +
-        difficultyBonus +
-        techniqueScore +
-        opportunityBonus +
-        peopleBonus +
-        livingWorldBonus +
-        groupBonus) *
+      (baseTickets + difficultyBonus + opportunityBonus + peopleBonus + livingWorldBonus + groupBonus) *
       noveltyMultiplier *
-      originalityMultiplier *
-      competitionMultiplier;
+      framing.multiplier *
+      light.multiplier *
+      (1 + bonusRate);
 
     const totalTickets = Math.max(5, Math.round(rawSubtotal));
     const newlyUnlockedBadges = this.checkNewBadges(
@@ -144,13 +154,14 @@ export class PhotoEvaluator {
       baseTickets,
       noveltyMultiplier,
       difficultyBonus,
+      framingMultiplier: framing.multiplier,
+      lightMultiplier: light.multiplier,
       techniqueScore,
       opportunityBonus,
       peopleBonus,
       livingWorldBonus,
       groupBonus,
-      originalityMultiplier,
-      competitionMultiplier,
+      bonusRate,
       totalTickets,
       ticketsEarned: totalTickets,
       summaryNotes: notes,
@@ -200,7 +211,9 @@ export class PhotoEvaluator {
       const dx = a.cameraPosition.x - photo.cameraPosition.x;
       const dz = a.cameraPosition.z - photo.cameraPosition.z;
       const dist = Math.hypot(dx, dz);
-      const angleDiff = Math.abs(a.cameraRotationY - photo.cameraRotationY);
+      // La rotació fa la volta a ±π: es compara l'angle més curt.
+      const turn = a.cameraRotationY - photo.cameraRotationY;
+      const angleDiff = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
       return (
         dist < 10 &&
         angleDiff < 0.35 &&
@@ -228,41 +241,6 @@ export class PhotoEvaluator {
 
     notes.push('Nou punt de vista o lent diferent (x1.15)');
     return 1.15;
-  }
-
-  private computeTechniqueScore(
-    photo: PhotoMetadata,
-    location: CalellaLocation | null,
-    notes: string[]
-  ): number {
-    let score = 10;
-
-    if (
-      photo.timeOfDay === 'nit' ||
-      photo.weather === 'plujos' ||
-      photo.weather === 'temporal_llevant'
-    ) {
-      if (photo.cameraTier === 'mobil_basic') {
-        score -= 6;
-        notes.push('Soroll visual amb mòbil bàsic en baixa llum (-6)');
-      } else if (photo.cameraTier === 'compacta_bridge') {
-        score += 4;
-      } else {
-        score += 14;
-        notes.push('Sensor Rèflex/Mirrorless net en baixa llum (+14)');
-      }
-    }
-
-    if (location) {
-      if (location.recommendedLenses.includes(photo.lens)) {
-        score += 8;
-        notes.push(`Lent adequada per al monument (${photo.lens}, +8)`);
-      }
-      if (location.recommendedLight.includes(photo.timeOfDay)) score += 6;
-      if (location.recommendedWeather.includes(photo.weather)) score += 5;
-    }
-
-    return score;
   }
 
   private computePeopleBonus(photo: PhotoMetadata, notes: string[]): number {

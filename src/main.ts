@@ -329,7 +329,11 @@ async function bootstrap(): Promise<void> {
   const ownPhotosReady = Promise.all([album.ready, loadPhotoList(PENDING_STORAGE_KEY)]).then(
     ([, storedPending]) => {
       // Les llistes es desen de la més nova a la més antiga i les dues fan unshift.
-      for (const p of [...album.getPhotos()].reverse()) communityGallery.publishOwnPhoto(p);
+      for (const p of [...album.getPhotos()].reverse()) {
+        communityGallery.publishOwnPhoto(p);
+        // L'Arxiu recorda les entregues d'altres dies: repetir una foto torna a pagar poc.
+        archivedPhotos.push(p);
+      }
       const known = new Set(office.getPendingPhotos().map((p) => p.id));
       for (const p of [...storedPending].reverse()) {
         if (!known.has(p.id)) office.addPendingPhoto(p);
@@ -2380,9 +2384,9 @@ function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationRes
     .join('');
   if (!rows) return '';
   const totalTickets = results.reduce((sum, result) => sum + result.ticketsEarned, 0);
-  const averageTechnique = Math.round(
-    results.reduce((sum, result) => sum + result.techniqueScore, 0) / results.length
-  );
+  const averageTechnique = (results.reduce((sum, result) => sum + result.techniqueScore, 0) / results.length)
+    .toFixed(1)
+    .replace('.', ',');
   const bestPhoto = Math.max(...results.map((result) => result.ticketsEarned));
   return `<div class="ffc-delivery-summary">
       <strong>📊 RESUM DE PUNTUACIÓ</strong>

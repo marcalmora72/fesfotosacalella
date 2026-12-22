@@ -67,3 +67,14 @@ Pendent de verificar amb navegador real: Esc amb el ratolí capturat (només s'h
 
 - «Estacions i clima» surt del menú de joc i passa a la pantalla nova **Configuració**, que també inclou «So i música» (tecla U).
 - La tecla E ja només serveix per a les accions de la botiga.
+
+## Tasca 6.3 — Equilibri de punts (2026-12-22)
+
+Implementat:
+
+- Una sola fórmula a `src/PhotoEvaluator.ts`: (20 + dificultat + moment únic) × novetat × enquadrament × llum × (1 + bonificacions). La foto original (+35 %) i el certamen se sumen, ja no es multipliquen.
+- `src/PhotoQuality.ts` valora l'enquadrament i la llum de cada foto, de 0,6 a 1,3, i en treu una nota de 0 a 10. Els valors ajustables són a `QUALITY_TUNING`.
+- Cada captura desa exposició, enfocament i posició del motiu. Les fotos antigues no en tenen i compten com a correctes.
+- L'Arxiu recorda les fotos entregades en recarregar la pàgina, a partir de l'àlbum (màxim 200 fotos).
+
+Pendent: les pràctiques del curs encara es cobren sense comprovar cap foto.

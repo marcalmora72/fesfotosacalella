@@ -212,6 +212,16 @@ export interface ExposureSettings {
   focusDistanceM: number;
 }
 
+/** Mesures preses en disparar, per valorar l'enquadrament i la llum de la foto. */
+export interface PhotoQualityReading {
+  /** Passos (EV) de més o de menys respecte de l'exposició correcta. */
+  meterEv: number;
+  /** Posició del motiu dins del quadre: 0 = centre, ±1 = vora. Null si no hi ha cap lloc conegut. */
+  subjectX: number | null;
+  subjectY: number | null;
+  inFocus: boolean;
+}
+
 export interface PhotoMetadata {
   id: string;
   dataUrl: string;
@@ -244,6 +254,8 @@ export interface PhotoMetadata {
   cameraFinish?: CameraFinish;
   competition?: CompetitionType;
   courseExerciseId?: number;
+  /** Les fotos antigues no en tenen. */
+  quality?: PhotoQualityReading;
   ticketValue: number;
   communityStarsAvg?: number;
   communityVotesCount?: number;

@@ -15,6 +15,7 @@ import type {
   OpticalFilterType,
   PersonCategory,
   PhotoMetadata,
+  PhotoQualityReading,
   PlayerProfile,
   SeasonType,
   TimeOfDay,
@@ -283,6 +284,8 @@ export interface GroupCaptureContext {
 
 /** Distància màxima (m) perquè un lloc compti com a motiu sense apuntar-lo exactament. */
 const SUBJECT_MAX_DIST_M = 120;
+/** Metres entre el marcador d'un lloc (terreny + 14 m) i el mig d'una façana corrent (uns 6 m). */
+const MARKER_ABOVE_FACADE_M = 8;
 
 export class CameraSystem {
   private readonly engine: Engine;
@@ -770,11 +773,39 @@ export class CameraSystem {
       groupCompanionAliases: groupContext?.groupCompanionAliases ?? [],
       opticalFilter: this.gearCustom.opticalFilter,
       cameraFinish: this.gearCustom.cameraFinish,
+      quality: this.readPhotoQuality(targetLoc),
       ticketValue: 0,
     };
 
     this.onPhotoCaptured?.(photo);
     return photo;
+  }
+
+  /** Exposició, enfocament i posició del motiu dins del quadre en el moment de disparar. */
+  private readPhotoQuality(target: CalellaLocation | null): PhotoQualityReading {
+    const poi = target
+      ? this.engine.scene
+          .getObjectByName('Calella_POI_Markers')
+          ?.children.find((c) => c.userData?.locationId === target.id)
+      : undefined;
+    let subjectX: number | null = null;
+    let subjectY: number | null = null;
+    if (poi) {
+      // El marcador flota a 14 m: es baixa a l'alçada de la façana.
+      const facade = poi.position.clone();
+      facade.y -= MARKER_ABOVE_FACADE_M;
+      const ndc = facade.project(this.engine.camera);
+      // De la pantalla sencera (-1..1) al quadre del visor (-1..1).
+      const r = this.viewfinderRect;
+      subjectX = Number((((ndc.x + 1) / 2 - (r.x + r.w / 2)) / (r.w / 2)).toFixed(3));
+      subjectY = Number(((r.y + r.h / 2 - (1 - ndc.y) / 2) / (r.h / 2)).toFixed(3));
+    }
+    return {
+      meterEv: Number(this.computeMeterEv().toFixed(2)),
+      subjectX,
+      subjectY,
+      inFocus: this.isSubjectInFocus(),
+    };
   }
 
   getState(): CameraStateSnapshot {
