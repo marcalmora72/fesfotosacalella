@@ -45,6 +45,10 @@ const TUNING = {
   maxStepM: 4,
   /** Segons que queda armat el botó de saltar (cal prémer-lo dues vegades). */
   skipArmSec: 4,
+  /** Aire entre el missatge i el cap (px). */
+  headGapPx: 14,
+  /** Aire de més que s'hi pot afegir per no tapar el carrer (px). */
+  headMaxGapPx: 60,
 };
 
 /** Sempre disponibles: menú (Esc), so, i el que hi ha al peu del menú. */
@@ -129,7 +133,7 @@ export class TutorialController {
     return false;
   }
 
-  /** Accions que el tutorial no pot veure tot sol (`waypoint`, `travel`, `mode`, `value`). */
+  /** Accions que el tutorial no pot veure tot sol (`waypoint`, `zoom`, `travel`, `mode`, `value`). */
   notify(action: string): void {
     if (this.phase === 'step') this.seen.add(action);
   }
@@ -144,7 +148,8 @@ export class TutorialController {
   update(deltaSec: number): void {
     if (!this.phase) return;
     const screen = this.host.getScreen();
-    this.card.setLayout(screen ? 'bar' : this.host.isViewfinderActive() ? 'side' : this.phase === 'step' && this.begun ? 'top' : 'center');
+    this.card.setLayout(screen ? 'bar' : this.host.isViewfinderActive() ? 'side' : this.phase === 'step' && this.begun ? 'compact' : 'center');
+    this.placeCard();
     if (this.skipArmed && (this.skipArmed.left -= deltaSec) <= 0) {
       this.skipArmed = null;
       this.render();
@@ -166,6 +171,9 @@ export class TutorialController {
     const before = this.detour?.title;
     this.detour = findDetour(step, this.host, this.key);
     if (this.detour?.title !== before) this.begun = false;
+    // El que es fa abans de complir els requisits del pas no compta. Excepció: els passos lligats a
+    // un lloc, perquè el viatge amb Carrilet t'allunya de la parada just quan s'acompleix.
+    if (this.detour && !step.near) this.seen.clear();
     if (!this.detour && step.done?.(this.host, this.progress)) {
       this.complete();
       return;
@@ -200,7 +208,6 @@ export class TutorialController {
     this.reset();
     const step = this.step!;
     this.save(step.id);
-    if (step.when && !step.when()) return this.nextStep();
     // Entregar sense cap foto (p. ex. si el navegador les ha esborrat): cal tornar-ne a fer.
     if (step.id === 'entregar' && this.host.getPendingCount() === 0) return this.goToId('arribar');
     this.detour = findDetour(step, this.host, this.key);
@@ -224,7 +231,8 @@ export class TutorialController {
     let i = this.stepIdx + 1;
     const steps = this.chapter.steps;
     // El que ja és fet (p. ex. la missió ja acceptada) no es torna a demanar.
-    const fresh = this.freshProgress();
+    // (sense les accions del pas que s'acaba de fer: cada pas demana la seva)
+    const fresh = { ...this.freshProgress(), seen: new Set<string>() };
     while (i < steps.length && !steps[i].info && steps[i].done?.(this.host, fresh)) i++;
     if (i < steps.length) this.goToStep(i);
     else this.finishChapter('done');
@@ -292,6 +300,7 @@ export class TutorialController {
         look: h.getLookKey(),
         weather: h.getWeatherKey(),
         guide: h.getGuide(),
+        view: h.getView(),
       },
     };
   }
@@ -353,16 +362,6 @@ export class TutorialController {
           return;
         }
         if (this.step?.click && el?.closest(this.step.click)) this.seen.add('click');
-        const hint = el?.closest<HTMLElement>('[data-hint]')?.dataset.hint;
-        if (hint) this.seen.add(`hint:${hint}`);
-      },
-      { capture: true }
-    );
-    window.addEventListener(
-      'pointerdown',
-      (e) => {
-        const act = e.target instanceof Element ? e.target.closest<HTMLElement>('#touch-controls [data-act]')?.dataset.act : undefined;
-        if (act && this.phase === 'step') this.seen.add(`act:${act}`);
       },
       { capture: true }
     );
@@ -372,7 +371,6 @@ export class TutorialController {
         if (!this.phase || document.body.classList.contains('start-open')) return;
         const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
         if (typing || e.repeat || e.ctrlKey && e.code !== 'ControlLeft' && e.code !== 'ControlRight') return;
-        if (this.phase === 'step') this.seen.add(`key:${e.code}`);
         const act = { Enter: 'primary', NumpadEnter: 'primary', Backspace: 'skip-chapter', KeyY: 'bring' }[e.code];
         // Un botó amb el focus ja fa el seu clic amb Enter
         if (!act || (act === 'primary' && (e.target as HTMLElement).closest?.('#ffc-tutorial'))) return;
@@ -445,6 +443,19 @@ export class TutorialController {
       this.lastPos = null;
       this.goalTrack = null;
     }
+  }
+
+  /**
+   * El missatge va centrat, just damunt del cap del protagonista (decisió de l'usuari). Mentre es
+   * camina es posa a sobre de l'horitzó, perquè el carrer que hi ha davant sempre es vegi.
+   */
+  private placeCard(): void {
+    const { headY, horizonY } = this.host.getScreenAnchor();
+    const walking = this.phase === 'step' && this.begun;
+    const head = headY ?? horizonY;
+    // Mirant avall, l'horitzó surt de la pantalla: el missatge no se separa mai gaire del cap
+    const y = walking ? Math.min(head, Math.max(horizonY, head - TUNING.headMaxGapPx)) : head;
+    this.card.setBottom(y - TUNING.headGapPx);
   }
 
   // ------------------------------------------------------------------ Missatge

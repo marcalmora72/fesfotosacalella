@@ -75,6 +75,8 @@ export interface GameHudOptions {
   getCompanions?: () => MapMarker[];
   onPhotoMode: () => void;
   onSetWaypoint: (poi: MapPoi | null) => void;
+  /** El jugador ha ampliat o reduït el plànol de manera visible. */
+  onMapZoom?: () => void;
   onOpenCarrilet: () => void;
   /** Estat d'una parada per a la fitxa del mapa gran (viatge ràpid). */
   getCarriletTravel?: (stopId: string) => { activated: boolean; canTravel: boolean; reason: string };
@@ -132,6 +134,9 @@ function bearingLabel(deg: number): string {
   const names = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
   return names[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 }
+
+/** Zoom acumulat (logaritme) que ja es nota: dos punts de rodeta, un toc a + o −, o un pessic curt. */
+const MAP_ZOOM_NOTICEABLE = 0.25;
 
 export class GameHud {
   readonly root: HTMLDivElement;
@@ -639,6 +644,8 @@ export class GameHud {
     this.drawBigMap();
   }
 
+  private mapZoomed = 0;
+
   private zoomMap(factor: number, sx?: number, sy?: number): void {
     const w = this.mapCanvas.clientWidth;
     const h = this.mapCanvas.clientHeight;
@@ -650,6 +657,10 @@ export class GameHud {
     this.mapView.x += before.x - after.x;
     this.mapView.z += before.z - after.z;
     this.drawBigMap();
+    this.mapZoomed += Math.abs(Math.log(factor));
+    if (this.mapZoomed < MAP_ZOOM_NOTICEABLE) return;
+    this.mapZoomed = 0;
+    this.opts.onMapZoom?.();
   }
 
   private drawBigMap(): void {
