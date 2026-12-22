@@ -477,7 +477,7 @@ async function bootstrap(): Promise<void> {
 
   const hqPanel = document.createElement('aside');
   hqPanel.style.cssText =
-    'position:fixed;top:96px;right:12px;width:min(380px,calc(100vw - 24px));max-height:min(74vh,calc(100dvh - 110px));overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:14px;display:none;z-index:30;font-size:13px;color:#f8fafc;';
+    'position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(1120px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;background:rgba(15,23,42,0.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2);border-radius:18px;padding:16px;display:none;z-index:30;font-size:13px;color:#f8fafc;';
   document.body.appendChild(hqPanel);
 
   // ---------------------------------------------------------------- So ambient i música (src/audio/)
@@ -1542,26 +1542,31 @@ async function bootstrap(): Promise<void> {
   const renderHqPanel = () => {
     const officeStatus = office.getStatus(player.position, playerProfile);
 
-    const tabsHtml = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>🏛️ Oficina Foto-Film Calella</strong>
-        <span>🎟️ ${playerProfile.tickets} · 🏅 ${playerProfile.badges.length}</span>
-      </div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <button id="hq-tab-office" style="flex:1;${activeHqTab === 'office' ? 'border:1px solid #f59e0b;' : ''}">📥 Taulell i Botiga</button>
-        <button id="hq-tab-community" style="flex:1;${activeHqTab === 'community' ? 'border:1px solid #f59e0b;' : ''}">🖼️ Fotos dels Altres</button>
-      </div>
-    `;
+    const tabsHtml = [
+      '<header class="office-header-bento">' +
+        '<div><div class="office-brand"><span class="office-brand-icon">🏛️</span><strong>FOTO-FILM CALELLA 3D</strong></div>' +
+        '<div class="office-sub">OFICINA FOTO-FILM (H) · GESTIÓ I ENCÀRRECS</div></div>' +
+        '<div class="office-head-status">🎟️ ' + playerProfile.tickets + ' · 🏅 ' + playerProfile.badges.length + '</div>' +
+      '</header>',
+      '<nav class="office-tabs" aria-label="Seccions de l’Oficina">' +
+        '<button id="hq-tab-office" class="' + (activeHqTab === 'office' ? 'is-active' : '') + '">📥 Taulell i botiga</button>' +
+        '<button id="hq-tab-community" class="' + (activeHqTab === 'community' ? 'is-active' : '') + '">🖼️ Fotos de la comunitat</button>' +
+      '</nav>',
+    ].join('');
 
     if (activeHqTab === 'community') {
-      hqPanel.innerHTML = `
-        ${tabsHtml}
-        <small style="color:#94a3b8;display:block;margin-bottom:8px;">
-          Visualitza i puntua les fotografies geolocalitzades d’altres jugadors (+2 🎟️ per votació) o obre-les a OpenStreetMap.
-        </small>
-        ${lastCommunityNotice ? `<div style="margin-bottom:8px;padding:6px;background:rgba(56,189,248,0.16);border-radius:6px;color:#bae6fd;"><small>${lastCommunityNotice}</small></div>` : ''}
-        ${renderCommunityCardsHtml('hq', communityGallery.getAllEntries())}
-      `;
+      hqPanel.innerHTML = [
+        tabsHtml,
+        '<div class="office-layout office-community-layout">',
+        '<section class="office-community-main"><div class="office-section-head"><div><h3>FOTOS DE LA COMUNITAT</h3><p>Explora fotografies geolocalitzades d’altres fotògrafs.</p></div><span class="office-section-kicker">OPENSTREETMAP</span></div>',
+        lastCommunityNotice ? '<div class="office-notice">' + lastCommunityNotice + '</div>' : '',
+        renderCommunityCardsHtml('hq', communityGallery.getAllEntries()),
+        '</section>',
+        '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
+        '<div class="office-summary-card"><strong>RESUM DE TIQUETS</strong><b>' + playerProfile.tickets + ' tiquets disponibles</b><small>+2 tiquets per votació comunitària</small></div>',
+        '<div class="office-summary-card"><strong>ARXIU PATRIMONIAL</strong><b>' + playerProfile.badges.length + ' insígnies</b><small>Continua fotografiant els edificis singulars.</small></div>',
+        '</aside></div>',
+      ].join('');
       bindCommunityInteractions(hqPanel, 'hq', () => {
         renderHqPanel();
         if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
@@ -1569,8 +1574,9 @@ async function bootstrap(): Promise<void> {
     } else {
       const compButtons = COMPETITIONS.map((c) => {
         const disabled = c.membersOnly && !playerProfile.isMember ? 'disabled' : '';
-        const active = activeCompetition === c.id ? 'border:1px solid #f59e0b;' : '';
-        return `<button data-comp="${c.id}" ${disabled} style="margin:2px;${active}">${c.name}${c.membersOnly ? ' 🔒' : ''}</button>`;
+        const active = activeCompetition === c.id ? 'is-active' : '';
+        return '<button data-comp="' + c.id + '" ' + disabled + ' class="office-competition-btn ' + active + '">' +
+          c.name + (c.membersOnly ? ' 🔒' : '') + '</button>';
       }).join('');
 
       const ownedEquipment = SHOP_CATALOG.filter((item) =>
@@ -1579,12 +1585,14 @@ async function bootstrap(): Promise<void> {
           : playerProfile.unlockedLenses.includes(item.targetId as (typeof playerProfile.unlockedLenses)[number])
       ).length;
       const canBrowseCatalog = shop.isInside() || officeStatus.isAtOffice;
-      const shopSection = `
-        <div style="margin:6px 0;padding:8px;background:rgba(255,255,255,0.06);border-radius:8px;">
-          <small>Vitrines i Catàleg Imprès dins la Fàbrica Llobet-Guri (${ownedEquipment}/${SHOP_CATALOG.length} peces d'equip comprades).</small><br/>
-          <button id="btn-open-catalog" style="margin-top:6px;" ${canBrowseCatalog ? '' : 'disabled'}>📖 Obrir el catàleg</button>
-          ${canBrowseCatalog ? '' : `<br/><small style="color:#fbbf24;">Ves a la botiga de la Llobet-Guri (a ${officeStatus.distanceToOfficeM} m) per comprar.</small>`}
-        </div>`;
+      const shopSection =
+        '<div class="office-tool-card">' +
+          '<strong>🛒 BOTIGA D’EQUIPAMENT</strong>' +
+          '<small>Vitrines i Catàleg Imprès de la Fàbrica Llobet-Guri</small>' +
+          '<span>' + ownedEquipment + '/' + SHOP_CATALOG.length + ' peces d’equip comprades</span>' +
+          '<button id="btn-open-catalog" class="office-action" ' + (canBrowseCatalog ? '' : 'disabled') + '>📖 Obrir el catàleg</button>' +
+          (!canBrowseCatalog ? '<small class="office-muted">Ves a la botiga de la Llobet-Guri (a ' + officeStatus.distanceToOfficeM + ' m) per comprar.</small>' : '') +
+        '</div>';
 
       const nextExercise = COURSE_EXERCISES.find(
         (ex) => !playerProfile.completedCourseExercises.includes(ex.id)
@@ -1592,61 +1600,54 @@ async function bootstrap(): Promise<void> {
       const randomLeagueTheme =
         SOCIAL_LEAGUE_THEMES[Math.floor(Math.random() * SOCIAL_LEAGUE_THEMES.length)];
 
-      const deliverySection = `
-        <div style="margin-bottom:10px;padding:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:8px;">
-          <strong>📥 Taulell d'Entregues (${officeStatus.pendingCount} pendents)</strong><br/>
-          <small>
-            ${
-              officeStatus.isAtOffice
-                ? 'Ets dins l’Oficina de Foto-Film (Fàbrica Llobet-Guri).'
-                : `Ets a ${officeStatus.distanceToOfficeM} m de la Fàbrica Llobet-Guri.`
-            }
-            ${
-              officeStatus.emailUnlocked
-                ? '<br/>📧 Enviament per Email desbloquejat (tens emblema)!'
-                : '<br/>🔒 Aconsegueix 1 emblema per poder enviar fotos per Email.'
-            }
-          </small>
-          <div style="display:flex;gap:6px;margin-top:6px;">
-            <button id="btn-deliver-office" ${officeStatus.pendingCount === 0 || !officeStatus.isAtOffice ? 'disabled' : ''}>
-              🏛️ Entregar aquí
-            </button>
-            <button id="btn-deliver-email" ${officeStatus.pendingCount === 0 || !officeStatus.emailUnlocked ? 'disabled' : ''}>
-              📧 Enviar per Email
-            </button>
-          </div>
-          ${lastOfficeNotice ? `<div style="margin-top:6px;color:#fde68a;"><small>${lastOfficeNotice}</small></div>` : ''}
-          ${lastDeliveryDetail}
-        </div>
-      `;
+      const deliverySection =
+        '<div class="office-delivery-section">' +
+          '<div class="office-delivery-head"><strong>📥 TAULELL D’ENTREGUES</strong><span>' + officeStatus.pendingCount + ' pendents</span></div>' +
+          '<small>' +
+            (officeStatus.isAtOffice
+              ? 'Ets dins l’Oficina de Foto-Film (Fàbrica Llobet-Guri).'
+              : 'Ets a ' + officeStatus.distanceToOfficeM + ' m de la Fàbrica Llobet-Guri.') +
+            (officeStatus.emailUnlocked
+              ? '<br/>📧 Enviament per Email desbloquejat.'
+              : '<br/>🔒 Aconsegueix 1 emblema per enviar fotos per Email.') +
+          '</small>' +
+          '<div class="office-delivery-actions">' +
+            '<button id="btn-deliver-office" class="office-action is-primary" ' + (officeStatus.pendingCount === 0 || !officeStatus.isAtOffice ? 'disabled' : '') + '>🏛️ Entregar aquí</button>' +
+            '<button id="btn-deliver-email" class="office-action" ' + (officeStatus.pendingCount === 0 || !officeStatus.emailUnlocked ? 'disabled' : '') + '>📧 Enviar per Email</button>' +
+          '</div>' +
+          (lastOfficeNotice ? '<div class="office-notice">' + lastOfficeNotice + '</div>' : '') +
+          lastDeliveryDetail +
+        '</div>';
 
-      hqPanel.innerHTML = `
-        ${tabsHtml}
-        ${deliverySection}
-        <div style="margin-bottom:8px;">
-          Estat: <strong>${playerProfile.isMember ? 'Soci/a oficial' : 'Visitant'}</strong>
-          <button id="btn-toggle-member" style="margin-left:6px;">${playerProfile.isMember ? 'Carnet actiu' : 'Fer-se soci'}</button>
-        </div>
-        <div style="margin-bottom:8px;">
-          <strong>Certamen actiu:</strong><br/>${compButtons}
-          ${playerProfile.isMember && activeCompetition === 'lliga_social' ? `<div style="margin-top:4px;color:#fcd34d;"><small>Tema Lliga Social: <b>${randomLeagueTheme.title}</b> — ${randomLeagueTheme.rule}</small></div>` : ''}
-        </div>
-        <div style="margin-bottom:8px;">
-          <strong>🎓 Curs d'Enquadrament (${playerProfile.completedCourseExercises.length}/16):</strong><br/>
-          ${
-            nextExercise
-              ? `<small>#${nextExercise.id} ${nextExercise.title}: ${nextExercise.objective}</small><br/>
-                 <small style="color:#fbbf24;">Premi: ${nextExercise.rewardSummary}</small><br/>
-                 <button id="btn-complete-ex" data-ex="${nextExercise.id}" style="margin-top:4px;">🏆 Validar repte i cobrar premi</button>`
-              : '<small>Diploma d’Enquadrament obtingut!</small>'
-          }
-        </div>
-        <div>
-          <strong>🛒 Botiga d'Equipament:</strong>
-          ${shopSection}
-        </div>
-      `;
-
+      hqPanel.innerHTML = [
+        tabsHtml,
+        '<div class="office-layout">',
+        '<aside class="office-departments"><h3>DEPARTAMENTS</h3>',
+        '<article class="office-department-card"><span>🧪</span><div><strong>Laboratori de Revelat</strong><small>Revelat químic i gestió de negatius</small><em>2 carrets llestos</em></div></article>',
+        '<article class="office-department-card"><span>🏛️</span><div><strong>Arxiu Patrimonial</strong><small>Col·lecció històrica de Calella</small><em>' + Math.min(100, playerProfile.badges.length * 5) + '% arxivat</em></div></article>',
+        '<article class="office-department-card"><span>🎟️</span><div><strong>Botiga de Tiquets</strong><small>Canvi de tiquets per millores i material</small><em>3 noves ofertes</em></div></article>',
+        '<article class="office-department-card is-active"><span>📋</span><div><strong>Encàrrecs</strong><small>Comissions i contractes fotogràfics actius</small><em>' + COMPETITIONS.length + ' actius / ' + playerProfile.completedCourseExercises.length + ' completats</em></div><b>ACTIU</b></article>',
+        '<button id="btn-toggle-member" class="office-member-action">' + (playerProfile.isMember ? '🪪 Carnet actiu · Soci/a' : '🪪 Fer-se soci/a') + '</button>',
+        '</aside>',
+        '<section class="office-contracts"><div class="office-section-head"><div><h3>ENCÀRRECS I CONTRACTES DE PATRIMONI</h3><p>Completa els objectius fotogràfics i cobra les recompenses.</p></div><span class="office-section-kicker">PATRIMONI</span></div>',
+        deliverySection,
+        '<div class="office-contract-panel"><div class="office-contract-toolbar"><strong>Certamen actiu</strong><div>' + compButtons + '</div></div>',
+        (playerProfile.isMember && activeCompetition === 'lliga_social'
+          ? '<div class="office-notice">Tema Lliga Social: <b>' + randomLeagueTheme.title + '</b> — ' + randomLeagueTheme.rule + '</div>'
+          : ''),
+        '<div class="office-course-card"><strong>🎓 Curs d’Enquadrament (' + playerProfile.completedCourseExercises.length + '/16)</strong>' +
+          (nextExercise
+            ? '<small>#' + nextExercise.id + ' ' + nextExercise.title + ': ' + nextExercise.objective + '</small><em>Premi: ' + nextExercise.rewardSummary + '</em><button id="btn-complete-ex" class="office-action" data-ex="' + nextExercise.id + '">🏆 Validar repte i cobrar premi</button>'
+            : '<small>Diploma d’Enquadrament obtingut!</small>') +
+        '</div>' + shopSection + '</div>',
+        '</section>',
+        '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
+        '<div class="office-summary-card"><strong>🎟️ RESUM DE TIQUETS</strong><b>' + playerProfile.tickets + ' tiquets disponibles</b><small>Pròxima millora: ' + (playerProfile.tickets >= 2000 ? 'assolida' : '2000 tiquets') + '</small></div>',
+        '<div class="office-summary-card"><strong>🗃️ EMMAGATZEMATGE DE CARRETS</strong><b>Carrets: ' + Math.min(10, officeStatus.pendingCount) + '/10 emmagatzemats</b><small>Capacitats film: ' + playerProfile.completedCourseExercises.length + '/36 poses</small><span class="office-progress"><i style="width:' + Math.min(100, playerProfile.completedCourseExercises.length / 36 * 100) + '%"></i></span><small>Revelat pendent: ' + officeStatus.pendingCount + ' carrets</small></div>',
+        '<div class="office-summary-card"><strong>📸 PROGRÉS FOTOGRÀFIC</strong><b>' + playerProfile.deliveredPhotosCount + ' fotos entregades</b><small>' + playerProfile.badges.length + ' insígnies · ' + ownedEquipment + '/' + SHOP_CATALOG.length + ' equip</small></div>',
+        '</aside></div>',
+      ].join('');
+ 
       const handleDelivery = (method: 'presencial' | 'email') => {
         const env = environment.getState();
         const deliveredBatch = [...office.getPendingPhotos()];
@@ -1671,7 +1672,6 @@ async function bootstrap(): Promise<void> {
           savePendingPhotos();
         }
         lastOfficeNotice = res.message;
-        // L'Oficina avalua les fotos de la més antiga a la més nova (ordre invers de la llista)
         lastDeliveryDetail = res.ok ? renderDeliveryBreakdown([...deliveredBatch].reverse(), res.results) : '';
         renderHqPanel();
         if (notebookPanel.style.display === 'block') renderNotebookPanel();
