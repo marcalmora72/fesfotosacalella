@@ -34,8 +34,8 @@ export const PROFILE_SAVE_VERSION = 1;
 const STORAGE_KEY = 'ffc_perfil_jugador';
 const WATCH_INTERVAL_MS = 1500;
 
-const KNOWN_CAMERAS: readonly CameraTierId[] = ['mobil_basic', 'compacta_bridge', 'reflex_mirrorless'];
-const KNOWN_LENSES: readonly LensId[] = ['24mm', '50mm', '85mm', '200mm'];
+const KNOWN_CAMERAS: readonly CameraTierId[] = ['mobil_basic', 'compacta_bridge', 'reflex_mirrorless', 'reflex_4_3', 'reflex_medium_format'];
+const KNOWN_LENSES: readonly LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 const KNOWN_GUIDES: readonly CompositionGuide[] = ['none', 'thirds', 'golden', 'dynamic_symmetry', 'horizon'];
 
 /** Equip que el jugador portava muntat en desar (càmera i objectiu actius). */
