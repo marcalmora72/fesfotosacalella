@@ -490,6 +490,16 @@ export class PhotographerAvatar {
     if (!this.look || !this.rig) return;
     const { c, gear, tier, lens } = this.look;
 
+    // El GLB comparteix rig i animacions, però mostra una variant corporal clara
+    // segons el perfil seleccionat al full del personatge.
+    const variantScale: Record<CharacterCustomization['gender'], THREE.Vector3> = {
+      masculi: new THREE.Vector3(1.06, 1.02, 1.04),
+      femeni: new THREE.Vector3(0.94, 1.0, 0.96),
+      neutre: new THREE.Vector3(1, 1, 1),
+    };
+    this.rig.scale.copy(variantScale[c.gender] ?? variantScale.neutre);
+    this.rig.userData.modelVariant = `photographer_${c.gender}`;
+
     const visible = new Set<string>();
     visible.add(TOP_MESH[c.topStyle]);
     if (c.hat !== 'caputxa') visible.add(HAIR_MESH[c.hairStyle]);
