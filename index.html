@@ -14,6 +14,19 @@
     button:hover { background: #334155; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
+
+    #ffc-preload { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 20%, #5b3321 0%, #171a22 48%, #080b10 100%); color: #f8fafc; transition: opacity .45s ease, visibility .45s ease; }
+    #ffc-preload.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .ffc-preload-shell { width: min(440px, calc(100vw - 36px)); padding: 28px; border: 1px solid rgba(251,146,60,.38); border-radius: 22px; background: rgba(15,23,42,.78); box-shadow: 0 24px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); text-align: center; }
+    .ffc-preload-mark { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 15px; border-radius: 16px; background: linear-gradient(145deg,#f8fafc,#94a3b8); font-size: 30px; filter: grayscale(1); }
+    .ffc-preload-kicker { color: #fbbf24; font-size: 11px; font-weight: 900; letter-spacing: .2em; }
+    .ffc-preload-shell h1 { margin-top: 9px; font-size: 25px; }
+    .ffc-preload-shell p { margin-top: 8px; min-height: 20px; color: #c4cad4; font-size: 13px; }
+    .ffc-preload-track { height: 8px; margin-top: 23px; overflow: hidden; border-radius: 999px; background: rgba(148,163,184,.25); }
+    .ffc-preload-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#fb923c,#fbbf24); box-shadow: 0 0 16px rgba(251,146,60,.55); transition: width .25s ease; }
+    .ffc-preload-meta { display: flex; justify-content: space-between; margin-top: 9px; color: #8993a3; font-size: 10px; }
+    .ffc-preload-meta strong { color: #fbbf24; }
+
     /* El visor del Modo Foto (quadre, màscara, guies i dades) el crea src/ui/hud/Viewfinder.ts */
 
     /* El HUD de cada càmera (a sobre i a sota del quadre) el crea src/ui/hud/CameraHud.ts */
@@ -46,6 +59,18 @@
   </style>
 </head>
 <body>
+
+  <div id="ffc-preload" role="status" aria-live="polite">
+    <div class="ffc-preload-shell">
+      <div class="ffc-preload-mark">📷</div>
+      <div class="ffc-preload-kicker">FOTO-FILM CALELLA 3D</div>
+      <h1>Preparant la ciutat</h1>
+      <p id="ffc-preload-label">Carregant l’experiència fotogràfica…</p>
+      <div class="ffc-preload-track"><span id="ffc-preload-bar"></span></div>
+      <div class="ffc-preload-meta"><span>Desament local actiu</span><strong id="ffc-preload-percent">0%</strong></div>
+    </div>
+  </div>
+
   <div id="app"></div>
 
   <!-- El HUD d'exploració (ubicació, brúixola, minimapa GPS i menú) el crea src/ui/hud/GameHud.ts -->
