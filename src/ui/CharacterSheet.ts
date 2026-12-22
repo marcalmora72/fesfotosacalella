@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { buildCameraMesh, disposeObject } from '../AvatarBuilder';
+import { disposeObject } from '../AvatarBuilder';
+import { buildCameraMesh } from '../CameraModels';
 import { PhotographerAvatar, type AvatarMotion } from '../PhotographerModel';
 import {
   AVATAR_POSES,
   BAG_STYLES,
   CAMERA_ACCESSORIES,
   CAMERA_FINISHES,
-  CAMERA_STYLES,
   GLASSES_STYLES,
   HAIR_STYLES,
   HAT_STYLES,
@@ -129,8 +129,9 @@ const PARTS: Record<Exclude<SheetTab, 'habilitats'>, Part[]> = {
   equip: [
     { id: 'cos', icon: 'camera', label: 'Càmera', frame: ON_TABLE },
     { id: 'objectiu', icon: 'lens', label: 'Objectiu', frame: ON_TABLE },
-    { id: 'disseny', icon: 'body', label: 'Disseny', frame: ON_TABLE },
-    { id: 'detalls', icon: 'golden', label: 'Filtre i detalls', frame: ON_TABLE },
+    { id: 'colors', icon: 'body', label: 'Colors', frame: ON_TABLE },
+    { id: 'detalls', icon: 'golden', label: 'Filtre i accessori', frame: ON_TABLE },
+    { id: 'reticula', icon: 'reticle', label: 'Retícula', frame: { x: 0.2, y: 1.6, halfW: 0.5, halfH: 0.48 } },
   ],
 };
 
@@ -162,6 +163,7 @@ const ICONS: Record<string, string> = {
   pants: svg('<path d="M7 3h10l1.5 18h-4.7L12 10l-1.8 11H5.5z"/><path d="M7 6.5h10"/>'),
   face: svg('<circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M9 15c1.8 1.6 4.2 1.6 6 0"/>'),
   eye: uiIcon('view'),
+  reticle: svg('<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'),
   lens: svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M9.8 11a2.4 2.4 0 0 1 1.6-1.5"/>'),
   body: svg('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4zM4 11.5h5M15 11.5h5"/><circle cx="12" cy="13.5" r="3"/>'),
   steady: svg('<path d="M8 4h8v6H8zM12 10v3M12 13l-5 8M12 13l5 8M12 13v7"/><circle cx="12" cy="7" r="1.5"/>'),
@@ -179,7 +181,6 @@ const STYLE_GROUPS: Record<string, { list: CosmeticOption[]; target: 'character'
   shoes: { list: SHOE_STYLES, target: 'character' },
   glasses: { list: GLASSES_STYLES, target: 'character' },
   pose: { list: AVATAR_POSES, target: 'character' },
-  cameraStyle: { list: CAMERA_STYLES, target: 'gear' },
   cameraFinish: { list: CAMERA_FINISHES, target: 'gear' },
   lensRing: { list: LENS_RINGS, target: 'gear' },
   accessory: { list: CAMERA_ACCESSORIES, target: 'gear' },
@@ -212,6 +213,7 @@ export class CharacterSheet {
   private readonly part = { aparenca: 'cap', equip: 'cos' };
   /** Cos sencer (en obrir, o mentre es miren els moviments) o només la part que s'edita. */
   private wholeBody = true;
+  private reticleTimer = 0;
   private readonly frame: Frame = { ...FULL_BODY };
   private isOpen = false;
   /** Aspecte d'abans de reiniciar o de provar-ne un d'aleatori, per poder-lo desfer. */
@@ -254,6 +256,7 @@ export class CharacterSheet {
             <button type="button" class="cs-turn" data-turn="-1" aria-label="Girar cap a l'esquerra">${svg('<path d="M20 7c-1-2.5-4-4-8-4-5 0-9 2.5-9 6 0 3.2 3.5 5.7 8 6"/><path d="M8 11.5l3.5 3.5L8 18.5"/>')}</button>
             <button type="button" class="cs-turn" data-turn="1" aria-label="Girar cap a la dreta">${svg('<path d="M4 7c1-2.5 4-4 8-4 5 0 9 2.5 9 6 0 3.2-3.5 5.7-8 6"/><path d="M16 11.5L12.5 15l3.5 3.5"/>')}</button>
           </div>
+          <div class="cs-finder" aria-hidden="true"><div class="vf-reticle"><i></i><i></i><i></i><i></i><b></b><span class="vf-dist">3,2 m</span></div></div>
           <div class="cs-ids" role="group" aria-label="Identitat">
             ${IDENTITIES.map(
               (i, n) => `
@@ -267,7 +270,7 @@ export class CharacterSheet {
             <div class="cs-motions" role="group" aria-label="Moviments">
               ${PREVIEW_MOTIONS.map((m) => `<button type="button" data-motion="${m.id}">${m.label}</button>`).join('')}
             </div>
-            <p class="cs-hint"><kbd>Q</kbd> <kbd>E</kbd> Girar el model, o arrossega'l</p>
+            <p class="cs-hint"><kbd>←</kbd> <kbd>→</kbd> Girar el model, o arrossega'l</p>
           </div>
         </section>
         <section class="cs-panel">
@@ -375,6 +378,8 @@ export class CharacterSheet {
     });
     this.overlay.querySelectorAll<HTMLElement>('[data-motion]').forEach((b) => b.classList.toggle('active', b.dataset.motion === this.previewMotion));
     this.overlay.dataset.tab = this.tab;
+    this.overlay.classList.toggle('finder', this.showsFinder());
+    this.previewReticle();
     const tab = this.tab;
     this.partsBar.innerHTML =
       tab === 'habilitats'
@@ -395,6 +400,21 @@ export class CharacterSheet {
     if (key) this.optionsCol.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   }
 
+  /** Exemple del visor damunt del personatge mentre es tria la retícula. */
+  private showsFinder(): boolean {
+    return this.tab === 'equip' && this.part.equip === 'reticula' && !this.wholeBody;
+  }
+
+  /** Pinta la retícula amb el color triat i repeteix el gest d'enfocar, com al visor de debò. */
+  private previewReticle(): void {
+    if (!this.showsFinder()) return;
+    const reticle = this.overlay.querySelector('.cs-finder .vf-reticle') as HTMLElement;
+    reticle.style.setProperty('--vf-reticle', this.deps.profile.gear.reticleColor);
+    reticle.classList.remove('is-sharp');
+    window.clearTimeout(this.reticleTimer);
+    this.reticleTimer = window.setTimeout(() => reticle.classList.add('is-sharp'), 700);
+  }
+
   private value(field: string): string {
     const { character, gear } = this.deps.profile;
     return ({ ...character, ...gear } as unknown as Record<string, string>)[field];
@@ -404,9 +424,10 @@ export class CharacterSheet {
     return `<div class="cs-group"><h3>${title}</h3>${body}</div>`;
   }
 
-  private chips(group: string): string {
+  private chips(group: string, ownedOnly = false): string {
     const current = this.value(group);
-    return `<div class="cs-chips">${STYLE_GROUPS[group].list
+    const list = STYLE_GROUPS[group].list.filter((o) => !ownedOnly || this.deps.customization.isUnlocked(o.id, o.costTickets, this.deps.profile));
+    return `<div class="cs-chips">${list
       .map((o) => {
         const unlocked = this.deps.customization.isUnlocked(o.id, o.costTickets, this.deps.profile);
         const on = o.id === current;
@@ -494,18 +515,21 @@ export class CharacterSheet {
             .map((id) => item(id, LENS_INFO[id], state.activeLens === id, 'equip-lens'))
             .join('')}</div>${phone ? '<p class="cs-note">El mòbil no té objectius intercanviables.</p>' : ''}${shopNote}`
         );
-      case 'disseny':
+      case 'colors':
         return (
-          this.group('Cos', this.chips('cameraStyle') + this.colors('gripColor', 'Folre') + phoneNote) + this.group('Acabat', this.chips('cameraFinish'))
-        );
-      default:
-        return (
+          this.group('Folre', this.colors('gripColor')) +
+          this.group('Acabat', this.chips('cameraFinish')) +
           this.group("Anell de l'objectiu", this.chips('lensRing')) +
-          this.group('Accessori', this.chips('accessory')) +
-          this.group('Filtre òptic', this.chips('opticalFilter')) +
-          this.group('Retícula del visor', this.colors('reticleColor')) +
           phoneNote
         );
+      case 'reticula':
+        return this.group(
+          'Retícula del visor',
+          this.colors('reticleColor') +
+            '<p class="cs-note">És la marca del centre del visor. En enfocar, les cantonades es tanquen i la distància passa a verd.</p>'
+        );
+      default:
+        return this.group('Accessori', this.chips('accessory', true)) + this.group('Filtre òptic', this.chips('opticalFilter', true)) + shopNote + phoneNote;
     }
   }
 
@@ -526,7 +550,9 @@ export class CharacterSheet {
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'KeyQ' || e.code === 'KeyE') {
+    // Les fletxes giren el model, tret que el focus sigui en un regulador
+    if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !(e.target as HTMLElement | null)?.matches?.('input')) {
+      e.preventDefault();
       this.turnKeys.add(e.code);
       return;
     }
@@ -700,6 +726,7 @@ export class CharacterSheet {
     else this.queueThumbs();
     this.rebuildPreview();
     if (rerender) this.render();
+    else this.previewReticle();
     this.deps.onChanged?.();
   }
 
@@ -801,8 +828,8 @@ export class CharacterSheet {
 
     disposeObject(this.cameraModel);
     this.cameraModel.clear();
-    // El mòbil només surt a la tauleta quan es tria càmera o objectiu; si no, es veu el disseny escollit
-    const phone = state.activeCamera === 'mobil_basic' && this.tab === 'equip' && (this.part.equip === 'cos' || this.part.equip === 'objectiu');
+    // El mòbil només surt a la tauleta quan es tria càmera o objectiu; si no, es veuen els colors en una rèflex
+    const phone = state.activeCamera === 'mobil_basic' && this.tab === 'equip' && (this.part.equip === 'cos' || this.part.equip === 'objectiu' || this.part.equip === 'reticula');
     const sample = state.activeCamera === 'mobil_basic' && !phone;
     const mesh = buildCameraMesh(profile.gear, sample ? 'reflex_mirrorless' : state.activeCamera, sample ? '50mm' : state.activeLens);
     mesh.scale.setScalar(1.65);
@@ -851,7 +878,7 @@ export class CharacterSheet {
       const turn = (e.target as HTMLElement).closest<HTMLElement>('[data-turn]')?.dataset.turn;
       wrap.setPointerCapture(e.pointerId);
       if (turn) {
-        turning = turn === '1' ? 'KeyE' : 'KeyQ';
+        turning = turn === '1' ? 'ArrowRight' : 'ArrowLeft';
         this.turnKeys.add(turning);
         return;
       }
@@ -880,7 +907,7 @@ export class CharacterSheet {
     if (!this.isOpen || !this.renderer) return;
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
-    this.yaw += ((this.turnKeys.has('KeyE') ? 1 : 0) - (this.turnKeys.has('KeyQ') ? 1 : 0)) * dt * 2.4;
+    this.yaw += ((this.turnKeys.has('ArrowRight') ? 1 : 0) - (this.turnKeys.has('ArrowLeft') ? 1 : 0)) * dt * 2.4;
     const target = this.targetFrame();
     const k = 1 - Math.exp(-dt * 7);
     for (const key of ['x', 'y', 'halfW', 'halfH'] as const) this.frame[key] += (target[key] - this.frame[key]) * k;
