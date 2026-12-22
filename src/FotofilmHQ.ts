@@ -337,11 +337,19 @@ export class FotofilmHQ {
     return { ok: true, message: `Has desbloquejat: ${item.name}!` };
   }
 
-  completeCourseExercise(exerciseId: number, profile: PlayerProfile): { ok: boolean; message: string } {
+  completeCourseExercise(
+    exerciseId: number,
+    profile: PlayerProfile,
+    /** Fotos reals que validen la pràctica: sense cap, no es cobra. */
+    proofPhotoIds: readonly string[] | null
+  ): { ok: boolean; message: string } {
     const ex = COURSE_EXERCISES.find((e) => e.id === exerciseId);
     if (!ex) return { ok: false, message: 'Pràctica no trobada.' };
     if (profile.completedCourseExercises.includes(exerciseId)) {
       return { ok: false, message: 'Aquesta pràctica ja està completada.' };
+    }
+    if (!proofPhotoIds?.length) {
+      return { ok: false, message: 'Encara falta alguna foto per validar aquesta pràctica.' };
     }
 
     profile.completedCourseExercises.push(exerciseId);

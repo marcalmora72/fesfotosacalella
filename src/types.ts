@@ -242,6 +242,24 @@ export interface PhotoQualityReading {
   inFocus: boolean;
 }
 
+/** Mesures de composició preses en disparar: les fan servir les pràctiques del curs. */
+export interface CompositionReading {
+  /** Inclinació de la càmera: positiva mirant amunt. */
+  pitchDeg: number;
+  /** Alçada dels ulls sobre el terra. */
+  eyeHeightM: number;
+  /** Alçada de l'horitzó dins del quadre (-1 a baix, 1 a dalt). Null si no hi surt. */
+  horizonY: number | null;
+  /**
+   * Graella de 5×5 distàncies (m) dins del quadre, de dalt a baix i d'esquerra a dreta.
+   * Positiva = objecte, negativa = terra, 0 = cel o fora d'abast.
+   */
+  cells: number[];
+}
+
+/** Habilitats que ja tenen efecte al joc. */
+export type SkillId = 'ull_fotograf';
+
 export interface PhotoMetadata {
   id: string;
   dataUrl: string;
@@ -276,6 +294,7 @@ export interface PhotoMetadata {
   courseExerciseId?: number;
   /** Les fotos antigues no en tenen. */
   quality?: PhotoQualityReading;
+  composition?: CompositionReading;
   ticketValue: number;
   communityStarsAvg?: number;
   communityVotesCount?: number;
@@ -291,6 +310,8 @@ export interface PlayerProfile {
   unlockedCosmetics: string[];
   badges: BadgeId[];
   completedCourseExercises: number[];
+  /** Nivell de cada habilitat (0 a 5). */
+  skills: Record<SkillId, number>;
   godModeUnlocked: boolean;
   character: CharacterCustomization;
   gear: GearCustomization;
