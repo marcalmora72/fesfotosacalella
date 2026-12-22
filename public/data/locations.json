@@ -549,6 +549,44 @@
       "photoTips": "Busca la simetria i l'harmonia noucentista de la façana."
     },
     {
+      "id": "piscina_municipal_dory_strobl",
+      "name": "Piscina Municipal Dory Strobl",
+      "circuit": "modernisme_cultura",
+      "address": "Rierany Valldenguli, s/n",
+      "lat": 41.609731,
+      "lon": 2.647823,
+      "elevationM": 15,
+      "arrivalRadiusM": 55,
+      "style": "Equipament esportiu modern",
+      "era": "Segle XX",
+      "difficulty": 2,
+      "isHeroAsset": true,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [
+        "detall_mosaic",
+        "foto_esportiva",
+        "reflex_vidre"
+      ],
+      "photoTips": "Enquadra el pavelló llarg des del Rierany Valldenguli i aprofita el mosaic ambre, les vidrieres i la franja blava.",
+      "sources": [
+        "https://www.calella.cat/ciutat/guia-del-municipi/equipaments/piscina-municipal-dorly-strobl.html"
+      ]
+    },
+    {
       "id": "escorxador_municipal",
       "name": "Escorxador Municipal i Torre de l'Aigua",
       "circuit": "modernisme_cultura",
