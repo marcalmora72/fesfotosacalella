@@ -1040,3 +1040,77 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 .ffc-exit-actions button:hover { border-color: #fb923c; background: rgba(124,67,30,.42); }
 .ffc-exit-actions .is-primary { background: linear-gradient(145deg,#c2410c,#9a3412); border-color: rgba(255,237,213,.42); }
+
+
+/* Oficina Foto-Film: composició de tres columnes segons la proposta visual. */
+.ffc-panel:has(.office-layout) { overflow-x: hidden; }
+.office-header-bento { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:2px 2px 14px; border-bottom:1px solid rgba(226,232,240,.15); }
+.office-brand { display:flex; align-items:center; gap:10px; color:#f8fafc; font-size:19px; font-weight:900; letter-spacing:.04em; }
+.office-brand-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:10px; background:rgba(226,232,240,.12); font-size:23px; filter:grayscale(1) brightness(1.45); }
+.office-sub { margin-top:3px; color:#aeb6c4; font-size:11px; letter-spacing:.08em; }
+.office-head-status { color:#fbbf24; font-size:12px; font-weight:800; white-space:nowrap; }
+.office-tabs { display:flex; gap:8px; padding:12px 0 14px; }
+.office-tabs button { flex:0 1 220px; min-height:34px; }
+.office-tabs button.is-active { color:#fff7ed !important; background:linear-gradient(145deg,#c2410c,#9a3412) !important; border-color:#fb923c !important; }
+.office-layout { display:grid; grid-template-columns:minmax(210px,.7fr) minmax(0,1.55fr) minmax(220px,.72fr); gap:13px; align-items:start; }
+.office-layout > section, .office-layout > aside { min-width:0; }
+.office-departments, .office-contracts, .office-summary, .office-community-main {
+  padding:15px; border:1px solid rgba(226,232,240,.13); border-radius:15px; background:rgba(15,23,42,.35);
+}
+.office-layout h3 { margin-bottom:5px; color:#fb923c; font-size:13px; letter-spacing:.05em; }
+.office-section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
+.office-section-head p { color:#aeb6c4; font-size:10px; }
+.office-section-kicker { color:#fbbf24; font-size:9px; font-weight:900; letter-spacing:.12em; white-space:nowrap; }
+.office-department-card {
+  position:relative; display:flex; align-items:flex-start; gap:10px; margin-top:8px; padding:12px 10px;
+  border:1px solid rgba(226,232,240,.13); border-radius:12px; background:rgba(51,65,85,.27);
+}
+.office-department-card.is-active { border-color:#fb923c; box-shadow:inset 0 0 0 1px rgba(251,146,60,.26); }
+.office-department-card > span { font-size:22px; filter:grayscale(1) brightness(1.5); }
+.office-department-card strong, .office-department-card small, .office-department-card em { display:block; }
+.office-department-card strong { color:#f8fafc; font-size:12px; }
+.office-department-card small { margin-top:4px; color:#c4cad4; font-size:10px; line-height:1.35; }
+.office-department-card em { margin-top:5px; color:#fb923c; font-size:10px; font-style:normal; font-weight:800; }
+.office-department-card b { position:absolute; top:9px; right:8px; padding:4px 6px; border-radius:6px; color:#111827; background:#fb923c; font-size:9px; }
+.office-member-action { width:100%; margin-top:10px; }
+.office-delivery-section, .office-contract-panel, .office-tool-card, .office-course-card, .office-summary-card {
+  margin-top:10px; padding:11px; border:1px solid rgba(226,232,240,.13); border-radius:12px; background:rgba(51,65,85,.25);
+}
+.office-delivery-section { border-color:rgba(251,146,60,.36); background:rgba(124,67,30,.18); }
+.office-delivery-head { display:flex; justify-content:space-between; gap:8px; color:#f8fafc; }
+.office-delivery-head span { color:#fbbf24; font-size:10px; font-weight:800; }
+.office-delivery-section small, .office-tool-card small, .office-course-card small, .office-summary-card small { display:block; margin-top:5px; color:#c4cad4; font-size:10px; line-height:1.35; }
+.office-delivery-actions { display:flex; gap:7px; flex-wrap:wrap; margin-top:9px; }
+.office-action { margin-top:8px; }
+.office-action.is-primary { background:linear-gradient(145deg,#c2410c,#9a3412) !important; border-color:rgba(255,237,213,.42) !important; }
+.office-notice { margin-top:8px; padding:7px 9px; border:1px solid rgba(251,191,36,.28); border-radius:8px; color:#fde68a; background:rgba(251,191,36,.1); font-size:10px; line-height:1.35; }
+.office-contract-toolbar { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#f8fafc; font-size:11px; }
+.office-competition-btn { margin:2px; padding:5px 8px !important; font-size:10px !important; }
+.office-competition-btn.is-active { color:#111827 !important; background:#fb923c !important; border-color:#fbbf24 !important; }
+.office-course-card strong, .office-tool-card strong, .office-summary-card strong { display:block; color:#f8fafc; font-size:11px; }
+.office-course-card em { display:block; margin-top:5px; color:#fbbf24; font-size:10px; font-style:normal; }
+.office-tool-card > span { display:block; margin-top:5px; color:#fb923c; font-size:10px; font-weight:800; }
+.office-summary-card b { display:block; margin-top:8px; color:#f8fafc; font-size:13px; }
+.office-progress { display:block; height:7px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(148,163,184,.25); }
+.office-progress i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#fb923c,#fbbf24); }
+.office-muted { color:#fbbf24 !important; }
+.office-community-layout { grid-template-columns:minmax(0,1.55fr) minmax(220px,.72fr); }
+.office-community-main > .community-card { margin-top:9px; }
+@media (max-width: 900px) {
+  .office-layout { grid-template-columns:1fr 1fr; }
+  .office-contracts { grid-column:1 / -1; grid-row:1; }
+  .office-departments { grid-column:1; grid-row:2; }
+  .office-summary { grid-column:2; grid-row:2; }
+  .office-community-layout { grid-template-columns:1fr; }
+}
+@media (max-width: 620px) {
+  .office-header-bento { align-items:flex-start; }
+  .office-brand { font-size:14px; }
+  .office-brand-icon { width:32px; height:32px; font-size:18px; }
+  .office-sub { font-size:8px; }
+  .office-head-status { font-size:10px; }
+  .office-tabs { overflow-x:auto; }
+  .office-tabs button { flex:1 0 170px; }
+  .office-layout { grid-template-columns:1fr; }
+  .office-contracts, .office-departments, .office-summary { grid-column:auto; grid-row:auto; }
+}
