@@ -254,8 +254,8 @@ export class GameHud {
         <span><i class="sq" style="background:#F59E0B"></i>Parada Carrilet</span>
         <span><i style="background:#B85A3A;border-color:#fff7ed"></i>Fotofilm Calella</span>
         <span><i style="background:#7DD3FC"></i>Fotògrafs</span>
-        <span><i style="background:#57534E"></i>Zona pendent (gris)</span>
-        <span><i style="background:#FB923C"></i>Zona fotografiada (color)</span>
+        <span data-reveal hidden><i style="background:#57534E"></i>Zona pendent (gris)</span>
+        <span data-reveal hidden><i style="background:#FB923C"></i>Zona fotografiada (color)</span>
       </div>
       <div class="map-zoom">
         <button type="button" class="map-btn glass" data-map="in" aria-label="Apropar">+</button>
@@ -671,6 +671,9 @@ export class GameHud {
     const b = this.opts.loader.getPlayableBounds();
     this.mapView.x = Math.max(b.minX, Math.min(b.maxX, this.mapView.x));
     this.mapView.z = Math.max(b.minZ, Math.min(b.maxZ, this.mapView.z));
+    // Que les fotos tornen el color es descobreix jugant: la llegenda no ho diu fins a la primera.
+    const zones = this.opts.getRevealZones?.();
+    this.mapOverlay.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => (el.hidden = !zones?.length));
     this.renderer.draw(ctx, this.mapView, w, h, {
       labels: true,
       poiRadius: 7,
@@ -678,7 +681,7 @@ export class GameHud {
       objective: this.objective,
       player: this.opts.getPlayer(),
       companions: this.opts.getCompanions?.(),
-      revealedZones: this.opts.getRevealZones?.(),
+      revealedZones: zones,
     });
     // Límits de la zona jugable
     const a = worldToScreen(this.mapView, b.minX, b.minZ);
