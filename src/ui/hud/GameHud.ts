@@ -246,6 +246,8 @@ export class GameHud {
         <span><i class="sq" style="background:#F59E0B"></i>Parada Carrilet</span>
         <span><i style="background:#B85A3A;border-color:#fff7ed"></i>Fotofilm Calella</span>
         <span><i style="background:#7DD3FC"></i>Fotògrafs</span>
+        <span><i style="background:#57534E"></i>Zona pendent (gris)</span>
+        <span><i style="background:#FB923C"></i>Zona fotografiada (color)</span>
       </div>
       <div class="map-zoom">
         <button type="button" class="map-btn glass" data-map="in" aria-label="Apropar">+</button>
