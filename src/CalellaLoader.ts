@@ -535,6 +535,16 @@ export class CalellaLoader implements WorldQuery {
    * +X = Est, -Z = Nord (convenció Three.js).
    */
   /** Plantes (x, z) dels edificis singulars carregats, amb el nom del hero asset. */
+  /**
+   * Reserva una planta per a un edifici singular nou i retalla els volums
+   * genèrics que ja s'hagin carregat. Les zones futures també la rebran.
+   */
+  addBuildingExclusion(polygon: [number, number][]): void {
+    if (polygon.length < 3) return;
+    this.heroHidePolygons.push(polygon);
+    if (this.cityMesh) this.hideCityBuildingsInside([polygon], this.cityMesh);
+  }
+
   getHeroFootprints(): readonly { name: string; polygon: [number, number][] }[] {
     return this.heroFootprints;
   }
