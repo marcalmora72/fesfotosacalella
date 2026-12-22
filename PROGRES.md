@@ -80,6 +80,19 @@ Pendent de verificar amb navegador real: Esc amb el ratolí capturat (només s'h
 - «Estacions i clima» surt del menú de joc i passa a la pantalla nova **Configuració**, que també inclou «So i música» (tecla U).
 - La tecla E ja només serveix per a les accions de la botiga.
 
+## Personatge i la seva pantalla (22-12-2026)
+
+Implementat:
+
+- Models nous de noi, noia i neutre (`blender/build_photographer.py`, `npm run build:character`), amb l'estil de la maqueta `personatge.jpeg`: roba d'explorador, motxilla, 8 gorres i barrets, 6 pentinats, bosses, pantalons i calçat. Són els mateixos que es veuen jugant.
+- Pantalla amb el personatge en gran i controls directes; la càmera enquadra la part que s'edita. Cada identitat recorda la seva roba.
+- Només s'hi equipa el que ja es té: l'equip nou es compra a la Botiga, i les insígnies es veuen a l'Associació FFC.
+
+Pendent:
+
+- Decidir què fan les quatre habilitats i com s'aconsegueixen (ara surten «En preparació»).
+- Els complements de pagament (boina, ulleres de sol, acabats, filtres...) encara es desbloquegen des d'aquesta pantalla: la Botiga no en ven.
+
 ## Tasca 8.4 — Menú de pausa per blocs (2026-12-22)
 
 - Esc sense cap pantalla oberta obre el menú de pausa. Blocs: exploració i fotografia, fotògraf/a, mobilitat, ciutat i social, i una franja de sistema amb «Desar o sortir» i «Continuar».

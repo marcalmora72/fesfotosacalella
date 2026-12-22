@@ -17,6 +17,8 @@ import { BIKE_GEOMETRY, SCOOTER_GEOMETRY } from './mobility/VehicleModels';
  * El GLB porta un esquelet amb animacions i totes les peces personalitzables com a
  * malles separades (Top_*, Hair_*, Hat_*, Glasses_*, Backpack, Tripod...). Aquí:
  *  - es clona el model per a cada instància (món i Full del personatge),
+ *  - es tria el cos segons la identitat: les peces amb sufix _m, _f i _n són el mateix patró
+ *    ajustat a noi, noia i neutre,
  *  - es recoloreixen els materials amb nom fix (M_Jacket, M_Pants...),
  *  - s'enganxa la càmera equipable (buildCameraMesh) a l'os «Camera» o a la mà,
  *  - es barregen les animacions (repòs, caminar, córrer, ajupir-se, foto...).
@@ -33,6 +35,7 @@ export type AvatarMotion =
   | 'crouch_walk'
   | 'jump'
   | 'photo'
+  | 'hold'
   | 'wave'
   | 'think';
 
@@ -44,6 +47,7 @@ const CLIP_BY_MOTION: Record<AvatarMotion, string> = {
   crouch_walk: 'CrouchWalk',
   jump: 'Jump',
   photo: 'Photo',
+  hold: 'Hold',
   wave: 'Wave',
   think: 'Think',
 };
@@ -80,6 +84,7 @@ type RideBone = (typeof RIDE_BONES)[number];
 const THIGH = 0.92 - 0.51;
 const SHIN = 0.51 - 0.09;
 const HIP_Y = 0.92;
+const SHOULDER_X = 0.225;
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 
 /**
@@ -130,31 +135,36 @@ export function preloadPhotographerModel(
   return templatePromise;
 }
 
-const MESH_VARIANTS = [
-  'Top_Jaqueta',
-  'Top_Armilla',
-  'Top_Dessuadora',
-  'Hair_Curt',
-  'Hair_Llarg',
-  'Hair_Recollit',
-  'Hair_Rapat',
-  'Hat_Gorra',
-  'Hat_BarretSol',
-  'Hat_Boina',
-  'Hat_Caputxa',
-  'Glasses_Vista',
-  'Glasses_Sol',
-  'Face_Mouth',
-  'Face_Smile',
-  'Backpack',
-  'Tripod',
-  'Strap',
-] as const;
+/** Peces del model: les que no tenen sufix de cos (cabells, barrets, sabates...) són comunes. */
+const PART_NAME = /^(Head|Hands|Face|Top|Pants|Shoes|Hair|Hat|Glasses|Bag|Tripod|Strap)(_|$)/;
+
+type Gender = CharacterCustomization['gender'];
+const BODY_SUFFIX: Record<Gender, string> = { masculi: '_m', femeni: '_f', neutre: '_n' };
+const BODY_SCALE: Record<Gender, number> = { masculi: 1.02, femeni: 0.97, neutre: 1 };
 
 const TOP_MESH: Record<CharacterCustomization['topStyle'], string> = {
-  jaqueta: 'Top_Jaqueta',
+  explorador: 'Top_Explorador',
   armilla: 'Top_Armilla',
+  parca: 'Top_Parca',
+  jaqueta: 'Top_Jaqueta',
   dessuadora: 'Top_Dessuadora',
+};
+
+const PANTS_MESH: Record<CharacterCustomization['pantsStyle'], string> = {
+  cargo: 'Pants_Cargo',
+  curts: 'Pants_Curts',
+  llargs: 'Pants_Llargs',
+};
+
+const SHOES_MESH: Record<CharacterCustomization['shoes'], string> = {
+  botes: 'Shoes_Botes',
+  vambes: 'Shoes_Vambes',
+};
+
+const BAG_MESH: Partial<Record<CharacterCustomization['bag'], string>> = {
+  trekking: 'Bag_Trekking',
+  bandolera: 'Bag_Bandolera',
+  sac: 'Bag_Sac',
 };
 
 const HAIR_MESH: Record<CharacterCustomization['hairStyle'], string> = {
@@ -162,14 +172,23 @@ const HAIR_MESH: Record<CharacterCustomization['hairStyle'], string> = {
   llarg: 'Hair_Llarg',
   recollit: 'Hair_Recollit',
   rapat: 'Hair_Rapat',
+  cua: 'Hair_Cua',
+  trena: 'Hair_Trena',
 };
 
 const HAT_MESH: Partial<Record<CharacterCustomization['hat'], string>> = {
   gorra: 'Hat_Gorra',
+  gorra_girada: 'Hat_GorraGirada',
+  gorra_bicolor: 'Hat_GorraBicolor',
+  gorra_plana: 'Hat_GorraPlana',
+  beanie: 'Hat_Beanie',
   barret_sol: 'Hat_BarretSol',
   boina: 'Hat_Boina',
   caputxa: 'Hat_Caputxa',
 };
+
+/** Animacions de repòs: es reinicien si canvia el posat al Full del personatge. */
+const RESTING: ReadonlySet<AvatarMotion> = new Set(['idle', 'hold', 'wave', 'think']);
 
 const darker = (hex: string, k: number) => new THREE.Color(hex).multiplyScalar(k);
 
@@ -195,9 +214,6 @@ export class PhotographerAvatar {
   private cameraSocket: THREE.Object3D | null = null;
   private handSocket: THREE.Object3D | null = null;
   private readonly gearHolder = new THREE.Group();
-  /** Detalls de la variant femenina, enganxats a l'os Chest perquè segueixin l'animació. */
-  private readonly genderDetails = new THREE.Group();
-  private readonly genderHipDetails = new THREE.Group();
   private walkPhase = 0;
   private motion: AvatarMotion = 'idle';
   private currentAction: THREE.AnimationAction | null = null;
@@ -235,7 +251,9 @@ export class PhotographerAvatar {
    * Canvia l'animació amb una transició suau. `speed` (m/s) ajusta la cadència
    * dels cicles de caminar i córrer perquè els peus no rellisquin gaire.
    */
-  setMotion(motion: AvatarMotion, speed = 0): void {
+  setMotion(requested: AvatarMotion, speed = 0): void {
+    // Amb el mòbil no hi ha càmera per aguantar amb les dues mans
+    const motion = requested === 'hold' && this.look?.tier === 'mobil_basic' ? 'idle' : requested;
     if (motion !== this.motion || !this.currentAction) {
       const prev = this.motion;
       this.motion = motion;
@@ -281,18 +299,19 @@ export class PhotographerAvatar {
       set(`Foot${side}`, -deg(ik.upper - ik.bend) + toe);
     };
 
+    const s = this.rig?.scale.x ?? 1; // la noia i el noi tenen una alçada una mica diferent
     let lean: number; // inclinació del tronc endavant (graus)
     let grip: { x: number; y: number; z: number };
     if (p.kind === 'bici') {
       const G = BIKE_GEOMETRY;
       lean = 24;
       grip = G.grip;
-      if (this.rig) this.rig.position.y = 0;
+      if (this.rig) this.rig.position.y = HIP_Y * (1 - s); // els malucs, sempre al selló
       for (const [side, off] of [['R', 0], ['L', Math.PI]] as const) {
         const a = p.crank + off;
         const fwd = G.crankForward + Math.sin(a) * G.crankLength;
         const down = G.crankDown - Math.cos(a) * G.crankLength - 0.08; // turmell sobre el pedal
-        leg(side, fwd, down, 8 * Math.sin(a));
+        leg(side, fwd / s, down / s, 8 * Math.sin(a));
       }
     } else {
       const G = SCOOTER_GEOMETRY;
@@ -331,7 +350,9 @@ export class PhotographerAvatar {
 
     // Braços: postura inicial (colze doblegat) i CCD fins que el canell arriba al puny
     for (const [side, sx, sz] of [['R', 1, -1], ['L', -1, 1]] as const) {
-      set(`UpperArm${side}`, 35, 0, sz * 4);
+      // Les espatlles són més estretes que el manillar: el braç s'obre fins al puny
+      const open = deg(Math.asin(THREE.MathUtils.clamp((grip.x / s - SHOULDER_X) / 0.48, -0.3, 0.3)));
+      set(`UpperArm${side}`, 35, 0, sz * open);
       set(`LowerArm${side}`, 55);
       set(`Hand${side}`, -12);
       // El canell queda una mica per darrere i per sobre del centre del puny
@@ -399,7 +420,9 @@ export class PhotographerAvatar {
     rig.name = 'Photographer_Rig';
     this.rig = rig;
 
+    const cloned = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     rig.traverse((o) => {
+      if (PART_NAME.test(o.name) && !PART_NAME.test(o.parent?.name ?? '')) this.meshes.set(o.name, o);
       const mesh = o as THREE.SkinnedMesh;
       if (!mesh.isMesh) return;
       mesh.castShadow = true;
@@ -407,15 +430,14 @@ export class PhotographerAvatar {
       mesh.frustumCulled = false; // la caixa de l'esquelet canvia amb l'animació
       // Materials propis per instància (per recolorir sense afectar els altres avatars)
       const cloneMat = (m: THREE.Material) => {
+        const known = cloned.get(m);
+        if (known) return known;
         const mm = (m as THREE.MeshStandardMaterial).clone();
-        mm.flatShading = true;
+        cloned.set(m, mm);
         if (mm.name === 'M_LensClear') {
           mm.transparent = true;
           mm.opacity = 0.55;
           mm.depthWrite = false;
-        }
-        if (mm.name.startsWith('M_Hair') || mm.name.startsWith('M_Jacket')) {
-          mm.side = THREE.DoubleSide; // casquets oberts (cabell, caputxa)
         }
         const list = this.materials.get(mm.name) ?? [];
         list.push(mm);
@@ -426,12 +448,6 @@ export class PhotographerAvatar {
         ? mesh.material.map(cloneMat)
         : cloneMat(mesh.material);
     });
-
-    // Cada peça personalitzable és un node amb el nom de l'objecte de Blender
-    for (const name of MESH_VARIANTS) {
-      const node = rig.getObjectByName(name);
-      if (node) this.meshes.set(name, node);
-    }
 
     // Sòcols: la càmera penja de l'os «Camera»; el mòbil va a la mà dreta.
     // (GLTFLoader treu els punts dels noms: «Hand.R» de Blender és «HandR» aquí.)
@@ -452,7 +468,7 @@ export class PhotographerAvatar {
       return socket;
     };
     this.cameraSocket = makeSocket('Camera', null);
-    this.handSocket = makeSocket('HandR', new THREE.Vector3(0.235, 0.82, -0.075));
+    this.handSocket = makeSocket('HandR', new THREE.Vector3(0.195, 0.80, -0.082));
 
     for (const name of RIDE_BONES) {
       const bone = rig.getObjectByName(name);
@@ -492,51 +508,6 @@ export class PhotographerAvatar {
     this.currentAction = next;
   }
 
-  /**
-   * El GLB comparteix cos i animacions, però la variant femenina afegeix un
-   * volum de tors enganxat a Chest i una cadència de passa pròpia.
-   */
-  private rebuildGenderDetails(c: CharacterCustomization): void {
-    disposeObject(this.genderDetails);
-    this.genderDetails.clear();
-    this.genderDetails.removeFromParent();
-    disposeObject(this.genderHipDetails);
-    this.genderHipDetails.clear();
-    this.genderHipDetails.removeFromParent();
-    if (c.gender !== 'femeni' || !this.rig) return;
-
-    const chestBone = this.rig.getObjectByName('Chest') ?? this.rig;
-    const hipsBone = this.rig.getObjectByName('Hips') ?? this.rig;
-    this.rig.updateMatrixWorld(true);
-    const chestMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(c.jacketColor).lerp(new THREE.Color('#ffffff'), 0.08),
-      roughness: 0.72,
-      flatShading: true,
-    });
-    this.genderDetails.name = 'Gender_Femeni_Pit';
-    for (const x of [-0.105, 0.105]) {
-      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), chestMat);
-      chest.name = `Gender_Femeni_Pit_${x < 0 ? 'L' : 'R'}`;
-      chest.scale.set(0.95, 0.78, 0.70);
-      chest.position.copy(chestBone.worldToLocal(new THREE.Vector3(x, 1.18, -0.29)));
-      chest.castShadow = true;
-      chest.receiveShadow = true;
-      this.genderDetails.add(chest);
-    }
-    chestBone.add(this.genderDetails);
-
-    const hipMat = new THREE.MeshStandardMaterial({ color: c.pantsColor, roughness: 0.88, flatShading: true });
-    const hips = new THREE.Mesh(new THREE.CapsuleGeometry(0.255, 0.18, 2, 8), hipMat);
-    hips.name = 'Gender_Femeni_Malucs';
-    hips.scale.set(1.08, 0.56, 0.78);
-    hips.position.copy(hipsBone.worldToLocal(new THREE.Vector3(0, 0.86, 0.025)));
-    hips.castShadow = true;
-    hips.receiveShadow = true;
-    this.genderHipDetails.add(hips);
-    hipsBone.add(this.genderHipDetails);
-  }
-
-
   private updateGenderWalkPose(deltaSec: number): void {
     if (!this.rig || (this.motion !== 'walk' && this.motion !== 'run')) return;
     this.walkPhase += deltaSec * (this.motion === 'run' ? 12 : 8);
@@ -552,30 +523,32 @@ export class PhotographerAvatar {
     if (!this.look || !this.rig) return;
     const { c, gear, tier, lens } = this.look;
 
-    // El GLB comparteix rig i animacions, però mostra una variant corporal clara
-    // segons el perfil seleccionat al full del personatge.
-    const variantScale: Record<CharacterCustomization['gender'], THREE.Vector3> = {
-      masculi: new THREE.Vector3(1.06, 1.02, 1.04),
-      femeni: new THREE.Vector3(0.94, 1.0, 0.96),
-      neutre: new THREE.Vector3(1, 1, 1),
-    };
-    this.rig.scale.copy(variantScale[c.gender] ?? variantScale.neutre);
+    this.rig.scale.setScalar(BODY_SCALE[c.gender]);
     this.rig.userData.modelVariant = `photographer_${c.gender}`;
-    this.rebuildGenderDetails(c);
 
     const visible = new Set<string>();
-    visible.add(TOP_MESH[c.topStyle]);
-    if (c.hat !== 'caputxa') visible.add(HAIR_MESH[c.hairStyle]);
+    const show = (name: string | undefined) => {
+      if (!name) return;
+      visible.add(name);
+      visible.add(name + BODY_SUFFIX[c.gender]);
+    };
+    for (const name of ['Head', 'Hands', 'Face_Eyes', 'Face_Brows']) show(name);
+    show(c.pose === 'somriure' ? 'Face_Smile' : 'Face_Mouth');
+    show(TOP_MESH[c.topStyle]);
+    show(PANTS_MESH[c.pantsStyle]);
+    show(SHOES_MESH[c.shoes]);
+    show(BAG_MESH[c.bag]);
     const hat = HAT_MESH[c.hat];
-    if (hat) visible.add(hat);
-    if (c.glasses === 'ulleres_vista') visible.add('Glasses_Vista');
-    if (c.glasses === 'ulleres_sol') visible.add('Glasses_Sol');
-    visible.add(c.pose === 'somriure' ? 'Face_Smile' : 'Face_Mouth');
-    if (c.hasBackpack) {
-      visible.add('Backpack');
-      if (gear.accessory === 'tripode_plegat') visible.add('Tripod');
+    show(hat);
+    if (c.hat === 'caputxa') show('Hair_Rapat');
+    else {
+      show(HAIR_MESH[c.hairStyle]);
+      if (!hat) show(`${HAIR_MESH[c.hairStyle]}_Top`); // el volum de sobre no cap sota un barret
     }
-    if (tier !== 'mobil_basic') visible.add('Strap');
+    if (c.glasses === 'ulleres_vista') show('Glasses_Vista');
+    if (c.glasses === 'ulleres_sol') show('Glasses_Sol');
+    if (gear.accessory === 'tripode_plegat' && (c.bag === 'trekking' || c.bag === 'sac')) show('Tripod');
+    if (tier !== 'mobil_basic') show('Strap');
     for (const [name, node] of this.meshes) node.visible = visible.has(name);
 
     const tint = (name: string, color: THREE.ColorRepresentation) => {
@@ -585,6 +558,10 @@ export class PhotographerAvatar {
     tint('M_JacketDark', darker(c.jacketColor, 0.78));
     tint('M_Shirt', c.shirtColor);
     tint('M_Pants', c.pantsColor);
+    tint('M_PantsDark', darker(c.pantsColor, 0.8));
+    tint('M_Shoe', c.shoeColor);
+    tint('M_Hat', c.hatColor);
+    tint('M_HatDark', darker(c.hatColor, 0.8));
     tint('M_Skin', c.skinTone);
     tint('M_Hair', c.hairColor);
     tint('M_Strap', c.strapColor);
@@ -605,7 +582,7 @@ export class PhotographerAvatar {
     (socket ?? this.rig).add(this.gearHolder);
 
     // Posat de repòs segons el Full del personatge
-    if (this.motion === 'idle' || this.motion === 'wave' || this.motion === 'think') {
+    if (RESTING.has(this.motion)) {
       this.setMotion(PhotographerAvatar.restingMotion(c.pose));
     }
   }
@@ -614,6 +591,7 @@ export class PhotographerAvatar {
   static restingMotion(pose: CharacterCustomization['pose']): AvatarMotion {
     if (pose === 'salutacio') return 'wave';
     if (pose === 'pensatiu') return 'think';
+    if (pose === 'camera_a_punt') return 'hold';
     return 'idle';
   }
 }
