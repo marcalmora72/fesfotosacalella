@@ -164,7 +164,7 @@ export function suggestRoute(loc: CalellaLocation, hq: CalellaLocation, stops: G
   ) {
     mobility = 'carrilet';
     howToGetThere.push(
-      `És lluny (uns ${far} cap al ${directionFromHq}). Pren el Carrilet (B) fins a «${nearest.stop.name}» i fes a peu els últims ${formatMeters(nearest.d)}.`
+      `És lluny (uns ${far} cap al ${directionFromHq}). Pren el Carrilet (C) fins a «${nearest.stop.name}» i fes a peu els últims ${formatMeters(nearest.d)}.`
     );
     howToGetThere.push(
       'Una parada només serveix per viatjar-hi quan ja hi has passat una vegada: la primera visita la fas en bici o a peu.'
@@ -172,7 +172,7 @@ export function suggestRoute(loc: CalellaLocation, hq: CalellaLocation, stops: G
   } else {
     mobility = 'bici';
     howToGetThere.push(
-      `Agafa la bici o el patinet (X): uns ${far} cap al ${directionFromHq}, en línia recta.`
+      `Agafa la bici o el patinet (B): uns ${far} cap al ${directionFromHq}, en línia recta.`
     );
   }
 

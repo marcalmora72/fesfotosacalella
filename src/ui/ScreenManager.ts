@@ -32,6 +32,14 @@ export interface UiScreen {
 
 const ESC_DEDUPE_MS = 350;
 
+/** Nom amb la lletra de la drecera subratllada; si el nom no la té, s'hi afegeix al costat. */
+function withShortcut(label: string, key?: string): string {
+  if (!key || key.length !== 1) return label;
+  const i = label.toLowerCase().indexOf(key.toLowerCase());
+  if (i < 0) return `${label} <u class="is-extra">${key}</u>`;
+  return `${label.slice(0, i)}<u>${label[i]}</u>${label.slice(i + 1)}`;
+}
+
 export class ScreenManager {
   private readonly screens = new Map<string, UiScreen>();
   private readonly nav: HTMLElement;
@@ -48,6 +56,7 @@ export class ScreenManager {
   /** Pantalles on tornar amb Esc, de la més antiga a la més recent. */
   private history: string[] = [];
   private pointerWasLocked = false;
+  private ownRelease = false;
   private lastEscapeAt = -Infinity;
 
   /** `onIdleEscape`: Esc quan no hi ha cap pantalla oberta. */
@@ -101,13 +110,22 @@ export class ScreenManager {
       const locked = document.pointerLockElement !== null;
       const released = this.pointerWasLocked && !locked;
       this.pointerWasLocked = locked;
+      const ownRelease = this.ownRelease;
+      this.ownRelease = false;
       // Si hi ha una pantalla oberta, l'ha alliberat el joc mateix.
-      if (!released || this.isOpen()) return;
+      if (!released || ownRelease || this.isOpen()) return;
       // En canviar de finestra també s'allibera, però llavors la pàgina perd el focus.
       window.setTimeout(() => {
         if (document.hasFocus() && document.visibilityState === 'visible' && !this.isOpen()) this.handleEscape();
       }, 80);
     });
+  }
+
+  /** Allibera el ratolí des del joc: no s'ha d'interpretar com un Esc del jugador. */
+  releasePointer(): void {
+    if (!document.pointerLockElement) return;
+    this.ownRelease = true;
+    document.exitPointerLock?.();
   }
 
   register(screens: UiScreen[]): void {
@@ -116,7 +134,7 @@ export class ScreenManager {
       .filter((s) => !s.navTab)
       .map(
         (s) =>
-          `<button type="button" class="nav-tab" data-screen="${s.id}" title="${s.label}${s.key ? ` (${s.key})` : ''}">${uiIcon(s.id)}<span>${s.short ?? s.label}</span></button>`
+          `<button type="button" class="nav-tab" data-screen="${s.id}" title="${s.label}${s.key ? ` (${s.key})` : ''}">${uiIcon(s.id)}<span>${withShortcut(s.short ?? s.label, s.key)}</span></button>`
       )
       .join('');
   }

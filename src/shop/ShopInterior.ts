@@ -454,7 +454,8 @@ export class ShopInterior {
   getFocus(playerPos: THREE.Vector3, camera: THREE.Camera): ShopFocus {
     const lx = playerPos.x - this.origin.x;
     const lz = playerPos.z - this.origin.z;
-    if (lz > ROOM_D / 2 - 1.8 && Math.abs(lx) < 1.8) return { kind: 'exit' };
+    // Trepitjar el llindar de la porta: es surt al carrer
+    if (lz > ROOM_D / 2 - WALL_MARGIN - 0.35 && Math.abs(lx) < 1.2) return { kind: 'exit' };
 
     this.raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
     this.raycaster.far = 12;

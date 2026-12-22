@@ -39,7 +39,7 @@ fesfotosacalella/
     ├── NpcCrowdSystem.ts, MultiplayerBotsSystem.ts, LivingWorldEvents.ts, CarriletSystem.ts
     ├── audio/                     ← so ambient i música (CitySoundscape, MusicPlayer…)
     ├── mobility/                  ← a peu, corrent, bici i patinet
-    ├── shop/                      ← botiga de la Llobet-Guri i Catàleg Imprès
+    ├── shop/                      ← sala de l'Associació FFC (Llobet-Guri) i catàleg d'articles
     ├── style/                     ← estil low-poly, cel i postprocessat
     ├── tutorial/                  ← tutorial de partida nova
     ├── world/                     ← CityZones (zones i LOD), StreetLamps, StreetNamesLayer, ArrivalZones
@@ -162,29 +162,31 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | Tecla / Botó | Funció |
 | :--- | :--- |
 | `W A S D` / Fletxes | Caminar (`Shift` córrer, `Ctrl` ajupir-se, `Espai` saltar) |
-| `X` / Menú → Vehicles | Obre **Vehicles i mobilitat** per triar com et mous (`1`-`4`): **a peu, corrent, patinet o bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
+| `B` / Menú → Mobilitat | Obre **Vehicles i mobilitat** per triar com et mous (`1`-`4`): **a peu, corrent, patinet o bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
 | Quadern (`Q`) → Rutes i llocs | Una pàgina per localització de `locations.json` amb **una via proposada** per arribar-hi des de la seu (a peu, bici o Carrilet, parada més propera, desnivell) i per fer la foto (consell, objectiu, llum i clima). És una proposta, no l'única manera. «◆ Marcar al mapa» la fixa com a objectiu |
 | Tutorial inicial | En una partida nova, una nota pas a pas: sortir cap al lloc més proper, triar desplaçament, arribar-hi amb el mapa, fer la foto i entregar-la a l'Associació FFC. «Saltar tutorial» el tanca per sempre (es desa al perfil); es pot repetir des del quadern |
 | Arribada i destí al mapa | Cada localització té un **radi d'arribada** (`arrivalRadiusM` a `locations.json`, 35–100 m segons la mida de l'edifici o l'espai; lògica a `src/world/ArrivalZones.ts`): compta que hi has arribat quan ets al carrer o la plaça de davant. Al minimapa i al mapa gran el destí és un ◆ groc gran amb anella i la seva zona d'arribada (cercle discontinu); a dins, la distància diu «Hi ets». El protagonista és una **fletxa verda** que apunta cap on camina (també de lateral o enrere) i un con suau mostra cap on mira |
 | `V` | Canviar entre vista en **3a persona** i **1a persona** (sense HUD de càmera) |
 | `F` | Entrar / sortir del **Modo Foto**. El visor surt per defecte amb guia dels terços, contorn negre i format 4:3 (o «Tot l'espai»). A sobre del quadre es veu quina càmera portes; a sota, el HUD propi de cada càmera (mòbil, compacta en mode S, rèflex en mode M amb fotòmetre), sense tapar mai la imatge |
 | Objectius (Modo Foto) | Amb 🔒 segons la càmera i el material: el mòbil fa 1× i 2× (24–50 mm), la compacta té zoom integrat fins a 85 mm, la rèflex fa servir els objectius comprats a la botiga o prestats. Clicar un 🔒 diu què cal fer |
-| `R` · `−` / `+` (Modo Foto) | Triar dial (obturació, obertura, ISO, enfocament) i ajustar-lo. També amb clic a ◀ ▶. Els controls que la càmera no permet surten com a **AUTO** (mòbil: només exposició; compacta: obturació i ISO; rèflex: tot, amb profunditat de camp real) |
+| Botó dret · Rodeta (Modo Foto) | El **botó dret** passa al mode següent (objectiu o zoom, obturació, obertura, ISO i enfocament) i la **rodeta** en canvia el valor: amunt, més zoom, més llum o enfocar més lluny. En obrir el visor sempre comença per l'objectiu. Amb teclat, `R` i `−` / `+`; també amb clic a ◀ ▶. Els controls que la càmera no permet surten com a **AUTO** i se salten (mòbil: zoom i exposició; compacta: zoom, obturació i ISO; rèflex: tot, amb profunditat de camp real) |
+| `1`-`9` (Modo Foto) | Anar directament a un objectiu, del `12 mm` al `200 mm` |
 | `Tab` (Modo Foto) | Opcions del visor en un panell lateral amb ✕ (guia, contorn, quadre, format). El quadre s'encongeix per no quedar tapat |
 | `Enter` / Clic | Disparar fotografia |
-| `T` | Marcar monument a distància amb teleobjectiu (`85 mm` / `200 mm`) |
+| `T` (Modo Foto) | Marcar monument a distància amb teleobjectiu (`85 mm` / `200 mm`) |
 | `H` | **Associació FFC** (entregar fotos; des del Modo Foto desmunta la càmera i obre el taulell, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
-| `K` | **Personatge** (aparença i equip fotogràfic) |
+| `K` (al carrer) · `A` (amb una pantalla oberta) | **Avatar** (aparença i equip fotogràfic). Al carrer, `A` és caminar cap a l'esquerra |
 | `Q` | **Quadern**, amb dues pestanyes: «Encàrrecs i curs» i «Rutes i llocs» |
-| `E` (a la Llobet-Guri) | **Botiga Foto-Film**: entrar per la porta del rètol «Botiga», inspeccionar una peça de les vitrines, obrir el catàleg al taulell o sortir al carrer |
-| `L` (dins la botiga) | **Catàleg Imprès**: `←` `→` passar pàgina, `Z` zoom, `I` índex, `Enter` comprar, `Esc` tornar |
+| Creuar la porta del rètol «Associació» | Entrar a la sala de l'**Associació FFC**, a la Llobet-Guri. Per sortir, tornar a trepitjar el llindar. Cap tecla |
+| `L` (dins l'Associació) | **Catàleg d'articles**, obert a la peça que mires: fletxes per triar, `Tab` canvia de secció, `Enter` compra o equipa, `L` o `Esc` tanca |
 | `U` | **Configuració · So i música** |
-| `E` (a la resta de llocs) | **Configuració · Estacions i clima** |
+| `X` | **Configuració · Estacions i clima** |
+| `M` | **Menú**. La lletra subratllada de cada pestanya de la barra és la seva drecera, i funciona des de qualsevol pantalla |
 | `Esc` | Tanca la pantalla oberta. Sense cap pantalla, obre el **menú de pausa**, amb «Desar o sortir» i «Continuar» |
-| `M` | **Mapa** de Calella |
-| `O` | **Mòbil** (fotos, missatges de trobada, galeria i música) |
+| `P` | **Plànol** de Calella (dins l'Associació no s'obre amb la tecla) |
+| `T` | **Telèfon** (fotos, missatges de trobada, galeria i música) |
 | `G` | **Grup / Multi** (bots fotògrafs, foto de grup i intercanvi temporal d'objectius) |
-| `B` | **Carrilet** (viatge ràpid: les parades s’activen en arribar-hi caminant; des de qualsevol parada vas a l’instant a una altra d’activada) |
+| `C` | **Carrilet** (viatge ràpid: les parades s’activen en arribar-hi caminant; des de qualsevol parada vas a l’instant a una altra d’activada) |
 
 ### So ambient i música (`src/audio/`)
 

@@ -38,6 +38,10 @@ body.ui-open #ffc-nav { display: flex; }
   border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; border-radius: 0; background: transparent; color: var(--ui-soft); font: 700 11px var(--hud-font); cursor: pointer;
 }
 .nav-tab .ic { width: 20px; height: 20px; }
+/* Drecera de teclat: lletra subratllada */
+.nav-tab u { text-decoration: underline; text-decoration-color: var(--ui-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; color: var(--ui-text); }
+body.is-touch .nav-tab u { text-decoration: none; color: inherit; }
+body.is-touch .nav-tab u.is-extra { display: none; }
 .nav-tab:hover, .nav-tab:focus-visible { outline: none; background: rgba(251, 146, 60, 0.1); color: var(--ui-text); }
 .nav-tab.is-on { color: var(--ui-accent); border-bottom-color: var(--ui-accent); background: rgba(251, 146, 60, 0.1); }
 .nav-res { flex: none; align-self: center; padding: 6px 12px; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 999px; color: var(--ui-gold); font: 800 13px var(--hud-font); white-space: nowrap; }

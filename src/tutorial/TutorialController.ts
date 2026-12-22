@@ -241,26 +241,26 @@ export class TutorialController {
         break;
       case 'mobilitat':
         title = 'Tria com et mous';
-        body = `A peu, corrent, en patinet o en bici. Obre el selector amb ${key('X', 'el botó del costat del joystick')}. Quan vulguis fer fotos, baixaràs del vehicle i el deixaràs aparcat.`;
+        body = `A peu, corrent, en patinet o en bici. Obre el selector amb ${key('B', 'el botó del costat del joystick')}. Quan vulguis fer fotos, baixaràs del vehicle i el deixaràs aparcat.`;
         buttons = [
           { label: '🚲 Triar desplaçament', primary: true, onClick: () => this.host.openMobilityPicker() },
           { label: 'Hi vaig a peu', onClick: () => this.goTo('mapa') },
         ];
         break;
       case 'mapa':
-        title = 'Mira el mapa';
-        body = `Obre el mapa amb ${key('M', 'un toc al minimapa')}. ${name} ja hi és marcat amb el rombe ◆.`;
-        buttons = [{ label: '🗺️ Obrir el mapa', primary: true, onClick: () => this.host.openMap() }];
+        title = 'Mira el plànol';
+        body = `Obre el plànol amb ${key('P', 'un toc al minimapa')}. ${name} ja hi és marcat amb el rombe ◆.`;
+        buttons = [{ label: '🗺️ Obrir el plànol', primary: true, onClick: () => this.host.openMap() }];
         break;
       case 'arribar':
         title = 'Arriba-hi';
-        body = `Tanca el mapa i segueix el ◆ de la brúixola (a dalt) i del minimapa fins a ${name}. Hi ha <strong data-live="dist">${esc(formatMeters(this.distanceTo(this.target)))}</strong>.`;
+        body = `Tanca el plànol i segueix el ◆ de la brúixola (a dalt) i del minimapa fins a ${name}. Hi ha <strong data-live="dist">${esc(formatMeters(this.distanceTo(this.target)))}</strong>.`;
         buttons = [{ label: '📔 Proposta del quadern', onClick: () => this.host.openGuideAt(this.target.id) }];
         break;
       case 'foto': {
         title = 'Fes la foto';
         const tip = r?.howToShoot[0] ? `<span class="tut-tip">Proposta: ${esc(r.howToShoot[0])}</span>` : '';
-        body = `Ja hi ets. Obre el visor amb ${key('F', 'el botó de càmera')}, enquadra i dispara (${this.host.isTouch() ? 'botó rodó' : 'clic o Enter'}). ${tip}`;
+        body = `Ja hi ets. Obre el visor amb ${key('F', 'el botó de càmera')}, enquadra i dispara (${this.host.isTouch() ? 'botó rodó' : 'clic o Enter'}). ${this.host.isTouch() ? '' : `Dins el visor, el ${key('Botó dret', '')} tria què ajustes (zoom, obturació, ISO…) i la ${key('Rodeta', '')} en canvia el valor. `}${tip}`;
         break;
       }
       case 'tornar':

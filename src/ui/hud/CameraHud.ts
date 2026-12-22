@@ -15,8 +15,10 @@
  *      · Compacta: pantalla LCD amb mode S, zoom W–T, obturació i ISO.
  *      · Rèflex: línia d'informació verda tipus visor òptic en mode M i fotòmetre −3…+3.
  *
- * Tots els valors es poden tocar amb clic (◀ ▶) o amb el teclat (R tria dial, − / + ajusta,
- * Z alterna AF/MF).
+ * Un sol mode actiu (objectiu, obturació, obertura, ISO o enfocament), ressaltat en taronja:
+ * el botó dret del ratolí (o R) passa al següent i la rodeta (o − / +) en canvia el valor.
+ * En obrir el visor, el mode actiu sempre és l'objectiu, i la roda fa zoom. També es pot
+ * tocar tot amb clic (◀ ▶); Z alterna AF/MF.
  */
 import type { CameraTierId, LensId } from '../../types';
 import {
@@ -29,11 +31,13 @@ import {
   type LensAvailability,
 } from '../../CameraSystem';
 import { formatShutterLong } from './Viewfinder';
-import type { Viewfinder } from './Viewfinder';
+import type { ModeCard, Viewfinder } from './Viewfinder';
 
 export type DialId = 'shutter' | 'aperture' | 'iso' | 'focus';
-const DIAL_ORDER: DialId[] = ['shutter', 'aperture', 'iso', 'focus'];
-const LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
+/** El que pot canviar la rodeta: l'objectiu (zoom) i els quatre dials. */
+export type ModeId = 'lens' | DialId;
+const MODE_ORDER: ModeId[] = ['lens', 'shutter', 'aperture', 'iso', 'focus'];
+export const LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 
 const CAMERA_NAMES: Record<CameraTierId, { icon: string; name: string }> = {
   mobil_basic: { icon: '📱', name: 'Mòbil bàsic' },
@@ -56,7 +60,8 @@ const PHONE_ZOOM: Record<LensId, string> = {
   '200mm': '8×',
 };
 
-const DIAL_NAMES: Record<DialId, string> = {
+const DIAL_NAMES: Record<ModeId, string> = {
+  lens: 'Objectiu',
   shutter: 'Obturació',
   aperture: 'Obertura',
   iso: 'ISO',
@@ -108,7 +113,7 @@ const DRAWER_KEY = 'ffc.camhud.v1';
 export class CameraHud {
   private readonly top: HTMLDivElement;
   private readonly bottom: HTMLDivElement;
-  private selectedDial: DialId = 'shutter';
+  private selectedMode: ModeId = 'lens';
   private lastState: CameraStateSnapshot | null = null;
   private lastTopHtml = '';
   private lastBottomHtml = '';
@@ -139,24 +144,80 @@ export class CameraHud {
     viewfinder.onLayout(() => this.align());
   }
 
-  /** Dial seleccionat (per al teclat). Salta els que la càmera no deixa tocar. */
-  cycleDial(): DialId {
-    const tier = this.lastState?.activeCamera ?? 'mobil_basic';
-    const usable = DIAL_ORDER.filter((d) => dialSteps(tier, d).length > 0);
-    const idx = usable.indexOf(this.selectedDial);
-    this.selectedDial = usable[(idx + 1) % usable.length] ?? 'shutter';
+  /** Passa al mode següent (botó dret o R). Salta els que la càmera ajusta sola. */
+  cycleMode(): ModeId {
+    const usable = MODE_ORDER.filter((m) => this.isUsable(m));
+    this.selectedMode = usable[(usable.indexOf(this.selectedMode) + 1) % usable.length] ?? 'lens';
     if (this.lastState) this.update(this.lastState);
-    return this.selectedDial;
+    return this.selectedMode;
   }
 
-  dialLabel(dial: DialId = this.selectedDial): string {
-    return DIAL_NAMES[dial];
+  /** Mou el valor del mode actiu un pas (rodeta o − / +). */
+  nudgeSelected(dir: 1 | -1): void {
+    if (this.selectedMode === 'lens') this.stepLens(dir);
+    else this.nudge(this.selectedMode, dir);
   }
 
-  /** Mou el dial seleccionat un pas (−1 / +1). Torna false si la càmera no ho permet. */
-  nudgeSelected(dir: 1 | -1): boolean {
-    if (this.selectedDial !== 'focus') this.setDrawer(true);
-    return this.nudge(this.selectedDial, dir);
+  /** Rètol del mode actiu per ensenyar-lo dins el quadre: valor, veïns i la resta de modes. */
+  modeCard(): ModeCard | null {
+    const s = this.lastState;
+    if (!s) return null;
+    const mode = this.selectedMode;
+    const [prev, value, next] = this.valueWithNeighbours(s, mode);
+    return {
+      name: this.modeName(mode),
+      prev,
+      value: mode === 'focus' ? `${s.focusMode} ${value}` : value,
+      next,
+      modes: MODE_ORDER.map((m) => ({ name: this.modeName(m), active: m === mode, auto: !this.isUsable(m) })),
+    };
+  }
+
+  private modeName(mode: ModeId): string {
+    const tier = this.lastState?.activeCamera;
+    // Al mòbil i a la compacta l'objectiu és un zoom; al mòbil, l'obturació es diu «Exposició».
+    if (mode === 'lens' && (tier === 'mobil_basic' || tier === 'compacta_bridge')) return 'Zoom';
+    if (mode === 'shutter' && tier === 'mobil_basic') return 'Exposició';
+    return DIAL_NAMES[mode];
+  }
+
+  private isUsable(mode: ModeId): boolean {
+    return mode === 'lens' || dialSteps(this.lastState?.activeCamera ?? 'mobil_basic', mode).length > 0;
+  }
+
+  private usableLenses(): LensId[] {
+    return LENSES.filter((l) => this.deps.getLensAvailability(l).ok);
+  }
+
+  private stepLens(dir: 1 | -1): void {
+    const s = this.lastState;
+    if (!s) return;
+    const lenses = this.usableLenses();
+    const next = lenses[Math.max(0, Math.min(lenses.length - 1, lenses.indexOf(s.activeLens) + dir))];
+    if (next && next !== s.activeLens) this.deps.onSelectLens(next);
+  }
+
+  /** [valor anterior, valor actual, valor següent]; buit si ja és al límit. */
+  private valueWithNeighbours(s: CameraStateSnapshot, mode: ModeId): [string, string, string] {
+    if (mode === 'lens') {
+      const mm = (l?: LensId) => l?.replace('mm', ' mm') ?? '';
+      const lenses = this.usableLenses();
+      const i = lenses.indexOf(s.activeLens);
+      return [mm(lenses[i - 1]), mm(s.activeLens), mm(lenses[i + 1])];
+    }
+    const e = s.exposure;
+    const [current, format] = {
+      shutter: [e.shutterSpeedSec, formatShutterLong] as const,
+      aperture: [e.aperture, formatAperture] as const,
+      iso: [e.iso, String] as const,
+      focus: [e.focusDistanceM, formatFocus] as const,
+    }[mode];
+    const text = format(current);
+    const neighbour = (dir: 1 | -1) => {
+      const t = format(this.steppedValue(s, mode, dir));
+      return t === text ? '' : t;
+    };
+    return [neighbour(-1), text, neighbour(1)];
   }
 
   isDrawerOpen(): boolean {
@@ -200,12 +261,13 @@ export class CameraHud {
     const show = state.isMounted;
     if (show !== this.visible) {
       this.visible = show;
+      if (show) this.selectedMode = 'lens'; // la roda sempre comença fent zoom
       this.top.classList.toggle('is-on', show);
       this.bottom.classList.toggle('is-on', show);
       this.reportInsets();
     }
     if (!show) return;
-    if (dialSteps(state.activeCamera, this.selectedDial).length === 0) this.selectedDial = 'shutter';
+    if (!this.isUsable(this.selectedMode)) this.selectedMode = 'lens';
 
     const topHtml = this.renderTop(state);
     if (topHtml !== this.lastTopHtml) {
@@ -256,37 +318,42 @@ export class CameraHud {
     this.bottom.style.setProperty('--cam-cx', `${cx}px`);
   }
 
-  private nudge(dial: DialId, dir: 1 | -1): boolean {
-    const s = this.lastState;
-    if (!s) return false;
+  /** Valor d'un dial un pas amunt o avall. «+» és més llum (o enfocar més lluny). */
+  private steppedValue(s: CameraStateSnapshot, dial: DialId, dir: 1 | -1): number {
     const steps = dialSteps(s.activeCamera, dial);
-    if (steps.length === 0) return false;
     const e = s.exposure;
-    if (dial === 'shutter') {
-      // Més «+» = més llum: velocitat més lenta.
-      this.deps.onExposure({ shutterSpeedSec: stepValue(steps, e.shutterSpeedSec, dir) });
-    } else if (dial === 'aperture') {
-      // Més «+» = més llum: número f més petit.
-      this.deps.onExposure({ aperture: stepValue(steps, e.aperture, dir === 1 ? -1 : 1) });
-    } else if (dial === 'iso') {
-      this.deps.onExposure({ iso: stepValue(steps, e.iso, dir) });
-    } else {
-      this.deps.onExposure({ focusDistanceM: stepValue(steps, e.focusDistanceM, dir) });
-    }
-    return true;
+    // Més llum és una velocitat més lenta, un número f més petit o un ISO més alt.
+    if (dial === 'shutter') return stepValue(steps, e.shutterSpeedSec, dir);
+    if (dial === 'aperture') return stepValue(steps, e.aperture, dir === 1 ? -1 : 1);
+    if (dial === 'iso') return stepValue(steps, e.iso, dir);
+    return stepValue(steps, e.focusDistanceM, dir);
+  }
+
+  private nudge(dial: DialId, dir: 1 | -1): void {
+    const s = this.lastState;
+    if (!s || !this.isUsable(dial)) return;
+    const value = this.steppedValue(s, dial, dir);
+    if (dial === 'shutter') this.deps.onExposure({ shutterSpeedSec: value });
+    else if (dial === 'aperture') this.deps.onExposure({ aperture: value });
+    else if (dial === 'iso') this.deps.onExposure({ iso: value });
+    else this.deps.onExposure({ focusDistanceM: value });
   }
 
   private onClick(e: Event): void {
     const el = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
     if (!el || (el as HTMLButtonElement).disabled) return;
     const act = el.dataset.act;
-    if (act === 'lens') this.deps.onSelectLens(el.dataset.lens as LensId);
+    if (act === 'lens') {
+      this.selectedMode = 'lens';
+      this.deps.onSelectLens(el.dataset.lens as LensId);
+      if (this.lastState) this.update(this.lastState);
+    }
     else if (act === 'step') {
       const dial = el.dataset.dial as DialId;
-      this.selectedDial = dial;
+      this.selectedMode = dial;
       this.nudge(dial, Number(el.dataset.dir) === 1 ? 1 : -1);
     } else if (act === 'select-dial') {
-      this.selectedDial = el.dataset.dial as DialId;
+      this.selectedMode = el.dataset.dial as DialId;
       if (this.lastState) this.update(this.lastState);
     } else if (act === 'shutter') this.deps.onShutter();
     else if (act === 'options') this.deps.onOpenOptions();
@@ -302,15 +369,17 @@ export class CameraHud {
     const pending = this.deps.getPendingPhotos();
     const target = s.targetedLocation?.name;
     const tags = this.deps.getSceneTags();
+    // El mode actiu es veu ressaltat a la lectura; el que la càmera ajusta sola, apagat.
+    const modeCls = (m: ModeId) => (m === this.selectedMode ? 'is-mode' : this.isUsable(m) ? '' : 'is-auto');
     const key = (k: string) => `<kbd>${k}</kbd>`;
     const e = s.exposure;
     const ev = Math.max(-3, Math.min(3, s.meterEv));
     const st = evState(ev);
     const pos = ((ev + 3) / 6) * 100;
     return `
-      <div class="cam-badge"><span class="cam-icon">${cam.icon}</span><b>${cam.name}</b><span class="cam-lens">${lens}${s.borrowedLens ? ' <em>prestat</em>' : ''}</span><span class="cam-mode">${CAMERA_CAPS[s.activeCamera].mode}</span></div>
+      <div class="cam-badge"><span class="cam-icon">${cam.icon}</span><b>${cam.name}</b><span class="cam-lens ${modeCls('lens')}">${lens}${s.borrowedLens ? ' <em>prestat</em>' : ''}</span><span class="cam-mode">${CAMERA_CAPS[s.activeCamera].mode}</span></div>
       <div class="cam-readout" title="Obturació · Obertura · ISO · Enfocament">
-        <span>${formatShutterLong(e.shutterSpeedSec)}</span><i>·</i><span>${formatAperture(e.aperture)}</span><i>·</i><span>ISO ${e.iso}</span><i>·</i><span data-live="focus">${formatFocus(e.focusDistanceM)}</span>
+        <span class="${modeCls('shutter')}">${formatShutterLong(e.shutterSpeedSec)}</span><i>·</i><span class="${modeCls('aperture')}">${formatAperture(e.aperture)}</span><i>·</i><span class="${modeCls('iso')}">ISO ${e.iso}</span><i>·</i><span class="${modeCls('focus')}" data-live="focus">${formatFocus(e.focusDistanceM)}</span>
       </div>
       <div class="cam-ev is-${st}" title="Exposímetre: ${EV_LABEL[st]} (0 = correcta)">
         <span class="cam-ev-scale"><i></i><i></i><i></i><b style="left:${pos}%"></b></span>
@@ -335,7 +404,7 @@ export class CameraHud {
     if (!manual) {
       return `<div class="cam-focus is-auto" title="Enfoca sol el que hi ha al centre del visor">${dot}<span class="cam-k">AF</span>${value}</div>`;
     }
-    const sel = this.selectedDial === 'focus' ? ' is-sel' : '';
+    const sel = this.selectedMode === 'focus' ? ' is-sel' : '';
     return `<div class="cam-focus${sel}" title="Enfocament: AF segueix el centre del visor; MF amb ◀ ▶ (Z alterna)">
       ${dot}<button type="button" class="cam-af-mode" data-act="focus-mode" aria-label="Alternar AF / MF">${s.focusMode}</button>
       <button type="button" data-act="step" data-dial="focus" data-dir="-1" aria-label="Enfocar més a prop">◀</button>${value}<button type="button" data-act="step" data-dial="focus" data-dir="1" aria-label="Enfocar més lluny">▶</button>
@@ -359,7 +428,7 @@ export class CameraHud {
     if (!manual) {
       return `<div class="cam-dial is-auto" title="${AUTO_REASON[s.activeCamera]}"><span class="cam-k">${label}</span><b>AUTO</b></div>`;
     }
-    const sel = this.selectedDial === dial ? ' is-sel' : '';
+    const sel = this.selectedMode === dial ? ' is-sel' : '';
     return `<div class="cam-dial${sel}"><span class="cam-k" data-act="select-dial" data-dial="${dial}">${label}</span><div class="cam-v"><button type="button" data-act="step" data-dial="${dial}" data-dir="-1" aria-label="${label} menys">◀</button><b data-act="select-dial" data-dial="${dial}">${value}</b><button type="button" data-act="step" data-dial="${dial}" data-dir="1" aria-label="${label} més">▶</button></div></div>`;
   }
 
@@ -370,6 +439,10 @@ export class CameraHud {
       const on = l === s.activeLens ? ' is-on' : '';
       return `<button type="button" class="cam-lens-btn${on}${a.ok ? '' : ' is-locked'}" data-act="lens" data-lens="${l}" title="${a.ok ? '' : a.reason}">${a.ok ? '' : '🔒'}${label(l)}</button>`;
     }).join('');
+  }
+
+  private lensSel(): string {
+    return this.selectedMode === 'lens' ? ' is-sel' : '';
   }
 
   /** Línia d'ajuda: què cal per desbloquejar el següent objectiu amb aquesta càmera. */
@@ -390,7 +463,7 @@ export class CameraHud {
           ${this.dial(s, 'aperture', '')}
           ${this.dial(s, 'iso', '')}
         </div>`,
-      `<div class="cam-zoom">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}</div>${this.lensHint()}
+      `<div class="cam-zoom${this.lensSel()}">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}</div>${this.lensHint()}
         ${this.focusControl(s)}
         ${this.drawerButton()}
         ${this.shutterButton()}`
@@ -406,7 +479,7 @@ export class CameraHud {
             ${this.dial(s, 'aperture', '')}
             ${this.dial(s, 'iso', String(e.iso))}
           </div><span class="cam-batt" aria-hidden="true"></span>`,
-      `<span class="cam-zoombar"><i>W</i>${this.lensButtons(s, (l) => l.replace('mm', ''))}<i>T</i></span>${this.lensHint()}
+      `<span class="cam-zoombar${this.lensSel()}"><i>W</i>${this.lensButtons(s, (l) => l.replace('mm', ''))}<i>T</i></span>${this.lensHint()}
           ${this.focusControl(s)}
           ${this.drawerButton()}
           ${this.shutterButton()}`
@@ -426,7 +499,7 @@ export class CameraHud {
           <div class="cam-meter is-${evState(ev)}" title="Fotòmetre: 0 = exposició correcta"><div class="cam-meter-scale">${ticks}<b style="left:${pos}%"></b></div><span>${ev > 0 ? '+' : ev < 0 ? '−' : '±'}${Math.abs(ev).toFixed(1).replace('.', ',')} EV</span></div>
           ${this.dial(s, 'iso', String(e.iso))}
         </div>`,
-      `<div class="cam-lenses">${this.lensButtons(s, (l) => l.replace('mm', ' mm'))}</div>${this.lensHint()}
+      `<div class="cam-lenses${this.lensSel()}">${this.lensButtons(s, (l) => l.replace('mm', ' mm'))}</div>${this.lensHint()}
         ${this.focusControl(s)}
         ${this.drawerButton()}
         ${this.shutterButton()}`
