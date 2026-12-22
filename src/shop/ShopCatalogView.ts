@@ -65,14 +65,16 @@ export class ShopCatalogView {
     this.root.innerHTML = `
       <div class="cat-sign">Fàbrica Llobet-Guri</div>
       <div class="cat-balance" aria-live="polite"></div>
-      <div class="cat-stage"><article class="cat-book"></article></div>
-      <aside class="cat-controls" aria-label="Controls del catàleg">
+      <div class="cat-stage">
+        <aside class="cat-controls" aria-label="Controls del catàleg">
         <button type="button" data-cat="prev"><span class="cat-key" data-dir="-1">←</span><span class="cat-key" data-dir="1">→</span>Passar pàgina</button>
         <button type="button" data-cat="zoom"><span class="cat-key">Z</span>Zoom</button>
         <button type="button" data-cat="index"><span class="cat-key">I</span>Índex</button>
         <button type="button" data-cat="buy"><span class="cat-key">Enter</span>Comprar</button>
         <button type="button" data-cat="close"><span class="cat-key">Esc</span>Tornar</button>
-      </aside>
+        </aside>
+        <article class="cat-book"></article>
+      </div>
     `;
     document.body.appendChild(this.root);
     this.book = this.root.querySelector('.cat-book') as HTMLElement;
