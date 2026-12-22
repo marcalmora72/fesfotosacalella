@@ -47,6 +47,8 @@ export type GlassesStyle = 'cap' | 'ulleres_vista' | 'ulleres_sol';
 
 export type AvatarPose = 'neutre' | 'somriure' | 'pensatiu' | 'salutacio';
 
+export type CharacterGender = 'masculi' | 'femeni' | 'neutre';
+
 export type CameraFinish =
   | 'negre_classic'
   | 'plata_retro'
@@ -66,6 +68,7 @@ export type LensRingColor = 'negre_mate' | 'daurat' | 'vermell' | 'blau_mar';
 
 export interface CharacterCustomization {
   photographerName: string;
+  gender: CharacterGender;
   skinTone: string;
   hairStyle: HairStyle;
   hairColor: string;
