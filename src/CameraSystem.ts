@@ -24,8 +24,13 @@ import { DEFAULT_GEAR_CUSTOMIZATION } from './CustomizationManager';
 import { MeshBVH } from 'three-mesh-bvh';
 
 const LENS_FOV_DEG: Record<LensId, number> = {
+  '12mm': 122.0,
+  '18mm': 100.0,
+  '22mm': 89.0,
   '24mm': 73.7,
+  '45mm': 43.6,
   '50mm': 39.6,
+  '55mm': 36.8,
   '85mm': 23.9,
   '200mm': 10.3,
 };
@@ -57,6 +62,14 @@ export type FocusMode = 'AF' | 'MF';
 
 /** Alçada del sensor «full frame» (m): l'angle dels objectius (LENS_FOV_DEG) hi correspon. */
 const SENSOR_HEIGHT_M = 0.024;
+/** Alçada de sensor aproximada per format; s'utilitza per al FOV i el desenfocament. */
+const SENSOR_HEIGHT_BY_CAMERA: Record<CameraTierId, number> = {
+  mobil_basic: SENSOR_HEIGHT_M,
+  compacta_bridge: SENSOR_HEIGHT_M,
+  reflex_mirrorless: SENSOR_HEIGHT_M,
+  reflex_4_3: 0.013,
+  reflex_medium_format: 0.033,
+};
 /** Cercle de confusió admissible per a full frame (m). */
 const CIRCLE_OF_CONFUSION_M = 0.00003;
 /** Freqüència de l'autofocus (mesures per segon): el raig contra la ciutat no és gratuït. */
@@ -139,9 +152,29 @@ export const CAMERA_CAPS: Record<CameraTierId, CameraCaps> = {
     manualFocus: true,
     depthOfField: 1,
   },
+  reflex_4_3: {
+    mode: 'M',
+    shutterMinSec: 1 / 2000,
+    shutterMaxSec: 6,
+    apertureManual: true,
+    isoManual: true,
+    isoMax: 3200,
+    manualFocus: true,
+    depthOfField: 0.75,
+  },
+  reflex_medium_format: {
+    mode: 'M',
+    shutterMinSec: 1 / 2000,
+    shutterMaxSec: 6,
+    apertureManual: true,
+    isoManual: true,
+    isoMax: 3200,
+    manualFocus: true,
+    depthOfField: 1.15,
+  },
 };
 
-const ALL_LENSES: LensId[] = ['24mm', '50mm', '85mm', '200mm'];
+const ALL_LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 
 /**
  * Objectius que pot fer servir cada càmera. El mòbil i la compacta porten el zoom
@@ -805,14 +838,19 @@ export class CameraSystem {
     const f = (Number.parseInt(this.activeLens, 10) || 50) / 1000;
     const s = Math.max(this.exposure.focusDistanceM, f * 2);
     const cocAtInfinity = (f * f) / (this.exposure.aperture * (s - f));
-    const cocFrameFraction = caps.depthOfField * (cocAtInfinity / SENSOR_HEIGHT_M) * this.viewfinderRect.h;
+    const sensorHeight = SENSOR_HEIGHT_BY_CAMERA[this.activeCamera] ?? SENSOR_HEIGHT_M;
+    const cocFrameFraction = caps.depthOfField * (cocAtInfinity / sensorHeight) * this.viewfinderRect.h;
     this.engine.postFx.setDepthOfField(on, s, cocFrameFraction);
   }
 
   private applyLensFov(): void {
     // L'angle de l'objectiu correspon a l'alçada del quadre; la pantalla sencera en
     // mostra una mica més al voltant (la zona emmascarada del visor).
-    const lensFovRad = THREE.MathUtils.degToRad(LENS_FOV_DEG[this.activeLens]);
+    const sensorHeight = SENSOR_HEIGHT_BY_CAMERA[this.activeCamera] ?? SENSOR_HEIGHT_M;
+    const baseLensAngle = Math.tan(THREE.MathUtils.degToRad(LENS_FOV_DEG[this.activeLens]) / 2);
+    // Les distàncies focals són de referència full frame: el sensor 4/3 tanca l'angle
+    // i el mig format l'obre, mantenint la diferència jugable entre càmeres.
+    const lensFovRad = 2 * Math.atan(baseLensAngle * (SENSOR_HEIGHT_M / sensorHeight));
     const frameH = this.viewfinderRect.h;
     const fullFovRad = 2 * Math.atan(Math.tan(lensFovRad / 2) / frameH);
     this.engine.camera.fov = Math.min(THREE.MathUtils.radToDeg(fullFovRad), 120);
