@@ -41,7 +41,7 @@
 .cat-balance span { font: 600 13px Georgia, serif; color: #e7d3b3; }
 
 .cat-stage {
-  position: absolute; inset: 84px calc(var(--hud-safe-r, 14px) + 200px) 20px calc(var(--hud-safe-l, 14px) + 10px);
+  position: absolute; inset: 84px var(--hud-safe-r, 14px) 20px calc(var(--hud-safe-l, 14px) + 10px);
   display: flex; align-items: center; justify-content: center;
 }
 
