@@ -105,6 +105,7 @@ export class MapRenderer {
   private readonly streetPaths = new Map<StreetClass, Path2D>();
   private railPath: Path2D | null = null;
   private builtVersion = -1;
+  private colorCopy: HTMLCanvasElement | null = null;
 
   constructor(private readonly data: MapData) {}
 
@@ -237,18 +238,25 @@ export class MapRenderer {
     h: number,
     zones: MapRevealZone[]
   ): void {
-    const colored = ctx.getImageData(0, 0, w, h);
-    const gray = new ImageData(w, h);
-    for (let i = 0; i < colored.data.length; i += 4) {
-      const luminance =
-        colored.data[i] * 0.299 + colored.data[i + 1] * 0.587 + colored.data[i + 2] * 0.114;
-      const muted = Math.round(luminance * 0.62 + 24);
-      gray.data[i] = muted;
-      gray.data[i + 1] = muted;
-      gray.data[i + 2] = muted;
-      gray.data[i + 3] = colored.data[i + 3];
+    // Còpia en color a resolució real: el context pot anar escalat (pantalles de mòbil i HiDPI)
+    const copy = (this.colorCopy ??= document.createElement('canvas'));
+    if (copy.width !== ctx.canvas.width || copy.height !== ctx.canvas.height) {
+      copy.width = ctx.canvas.width;
+      copy.height = ctx.canvas.height;
     }
-    ctx.putImageData(gray, 0, 0);
+    const copyCtx = copy.getContext('2d');
+    if (!copyCtx) return;
+    copyCtx.drawImage(ctx.canvas, 0, 0);
+
+    // Tot el plànol en gris i una mica apagat
+    ctx.save();
+    ctx.globalCompositeOperation = 'saturation';
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(63,63,63,0.38)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
 
     for (const zone of zones) {
       if (zone.progress <= 0) continue;
@@ -259,7 +267,8 @@ export class MapRenderer {
       ctx.beginPath();
       ctx.arc(sx, sy, radius, 0, Math.PI * 2);
       ctx.clip();
-      ctx.putImageData(colored, 0, 0);
+      // putImageData ignoraria el retall i pintaria tot el plànol; drawImage el respecta
+      ctx.drawImage(copy, 0, 0, w, h);
       ctx.restore();
       if (zone.progress < 1) {
         ctx.beginPath();
