@@ -56,6 +56,28 @@ const STORAGE_KEY = 'ffc_carrilet_parades_activades_v1';
 const EYE_HEIGHT_M = 1.68;
 
 const KERB_BY_ID = new Map(CARRILET_KERB_PLACEMENTS.map((k) => [k.id, k]));
+function makeStopLabelMaterial(label: string): THREE.MeshStandardMaterial {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 });
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '700 38px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: texture, color: 0xffffff, roughness: 0.35 });
+}
+
 
 /**
  * Parades del Carrilet: les 14 del plànol oficial (Gestvia-Carrilet.pdf, ruta urbana), més les del
@@ -464,6 +486,16 @@ export class CarriletSystem {
       );
       sign.name = 'sign';
       sign.position.y = 3.0;
+
+      if (stop.id === 'parada_roques_oest') {
+        const poolLabel = new THREE.Mesh(
+          new THREE.BoxGeometry(2.35, 0.48, 0.08),
+          makeStopLabelMaterial('PISCINA MUNICIPAL')
+        );
+        poolLabel.name = 'labelPiscinaMunicipal';
+        poolLabel.position.set(-1.2, 3.58, -0.08);
+        stopGroup.add(poolLabel);
+      }
 
       const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 1.4), shelterMat);
       roof.position.set(-1.2, 2.5, 0);
