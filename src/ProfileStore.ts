@@ -19,6 +19,7 @@
  *   - `commit()`                → desa i avisa si hi ha hagut canvis
  *   - `onChange(cb)` / `onTicketsChange(cb)` → retornen una funció per donar-se de baixa
  */
+import { SKILL_MAX_LEVEL } from './skills/SkillLogic';
 import type {
   BadgeId,
   CameraTierId,
@@ -102,6 +103,12 @@ function mergeStrings<T extends object>(defaults: T, raw: unknown): T {
   return out as T;
 }
 
+/** Els desats d'abans de les habilitats no en tenen: comencen al nivell 0. */
+function readSkills(raw: unknown, defaults: PlayerProfile['skills']): PlayerProfile['skills'] {
+  const r = isRecord(raw) ? raw : {};
+  return { ull_fotograf: Math.min(SKILL_MAX_LEVEL, pickNonNegativeInt(r.ull_fotograf, defaults.ull_fotograf)) };
+}
+
 /** Construeix un perfil vàlid a partir de dades desconegudes, partint dels valors per defecte. */
 function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
   const r = isRecord(raw) ? raw : {};
@@ -123,6 +130,7 @@ function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
           ),
         ]
       : [...defaults.completedCourseExercises],
+    skills: readSkills(r.skills, defaults.skills),
     godModeUnlocked: typeof r.godModeUnlocked === 'boolean' ? r.godModeUnlocked : defaults.godModeUnlocked,
     character: readCharacter(r.character, defaults.character),
     gear: mergeStrings<GearCustomization>(defaults.gear, r.gear),

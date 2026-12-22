@@ -65,7 +65,11 @@ export class MissionViewfinderPanel {
   private readonly el = document.createElement('div');
   private lastHtml = '';
 
-  constructor(private readonly ctl: MissionController) {
+  constructor(
+    private readonly ctl: MissionController,
+    /** Què s'hi ensenya quan no hi ha cap missió en curs. */
+    private readonly getFallback: () => { title: string; stepsHtml: string } | null = () => null
+  ) {
     this.el.id = 'ffc-mission-vf';
     document.body.appendChild(this.el);
   }
@@ -75,8 +79,9 @@ export class MissionViewfinderPanel {
     if (!visible) return;
     const left = this.ctl.store.getPosesLeft();
     const mission = this.ctl.getActive();
+    const fallback = mission ? null : this.getFallback();
     const html = `<div class="mission-roll ${left === 0 ? 'is-empty' : left <= 3 ? 'is-low' : ''}">${rollText(left, camera)}</div>${
-      mission ? `<strong>${esc(mission.title)}</strong>${shotListHtml(this.ctl, mission)}` : ''
+      mission ? `<strong>${esc(mission.title)}</strong>${shotListHtml(this.ctl, mission)}` : fallback ? `<strong>${esc(fallback.title)}</strong>${fallback.stepsHtml}` : ''
     }`;
     if (html === this.lastHtml) return;
     this.lastHtml = html;

@@ -40,7 +40,7 @@ Implementat:
 - L'Arxiu recorda les fotos entregades en recarregar la pàgina (`src/ArchiveHistory.ts`, sense imatges, fins a 5.000).
 - Repetir el mateix enquadrament paga 100 %, 30 %, 10 % i 0 %. És el mateix si és a menys de 10 m, amb un gir de menys de 20°, un zoom semblant i la mateixa hora, temps i estació.
 
-Pendent: les pràctiques del curs encara es cobren sense comprovar cap foto.
+Les pràctiques del curs ja demanen fotos reals (tasca 6.5).
 
 ## Tasca 6.4 — Missió del Mercat, carret i revelat (2026-12-22)
 
@@ -77,6 +77,17 @@ Decisió de l'usuari: la història surt quan es carrega el joc.
 - Una foto ja només torna el color al seu voltant. Abans, la del Mercat pintava terra i arbres de més d'un quilòmetre, i el plànol sencer.
 
 Pendent: el nus, el gir, el final i l'exposició de la història. Provar-ho en un mòbil real.
+
+## Tasca 6.5 — Curs amb fotos reals i Ull de Fotògraf (2026-12-22)
+
+Implementat (fase 2 del bucle de joc):
+
+- Cada una de les 16 pràctiques demana d'una a tres fotos reals (`src/course/CourseLogic.ts`, valors a `COURSE_TUNING`). Una foto no val per a dues pràctiques. Les ja cobrades es conserven.
+- En disparar es mesuren la inclinació, l'alçada, l'horitzó i una graella de 25 distàncies (`PhotoMetadata.composition`).
+- El visor ensenya la pràctica actual quan no hi ha cap missió en curs.
+- Habilitat «Ull de Fotògraf» (`src/skills/`): 5 nivells de 40, 80, 130, 190 i 260 punts, amb abast de 50 a 70 m. Es millora a l'Associació FFC i es consulta a l'Avatar.
+
+Pendent: les pràctiques 2 (vertical), 3 (autoretrat) i 8 (retalls) tenen un exercici provisional, perquè el joc encara no té aquestes eines.
 
 ## Tasca 7.1 — Rendiment i publicació
 
