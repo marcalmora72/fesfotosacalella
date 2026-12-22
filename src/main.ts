@@ -411,10 +411,27 @@ async function bootstrap(): Promise<void> {
     return '🏆 ' + challenge.title + ' completat: ' + challenge.rewardLabel;
   };
 
-  const getPhase6MapTarget = (challenge: Phase6Challenge): MapPoi | null => {
-    const next = catalog.locations.find((location) => !photographedLocationIds.has(location.id));
+  const getPhase6MapTarget = (_challenge: Phase6Challenge): MapPoi | null => {
+    const next = catalog.locations.find(
+      (location) => !location.isHQ && !photographedLocationIds.has(location.id)
+    );
     if (!next) return null;
-    return mapData.pois.find((poi) => poi.id === next.id) ?? null;
+    const existing = mapData.pois.find((poi) => poi.id === next.id);
+    if (existing) return existing;
+    // Fallback perquè el botó funcioni encara que street_names.json trigui a arribar.
+    const point = loader.latLonToLocal(next.lat, next.lon, 0);
+    return {
+      id: next.id,
+      name: next.name,
+      x: point.x,
+      z: point.z,
+      kind: 'location',
+      circuit: next.circuit,
+      isHero: next.isHeroAsset,
+      location: next,
+      stop: null,
+      arrivalRadiusM: next.arrivalRadiusM ?? 35,
+    };
   };
 
   const renderPhase6ChallengeCards = (compact = false): string => {
