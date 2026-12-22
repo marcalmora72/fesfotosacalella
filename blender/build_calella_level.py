@@ -1406,7 +1406,9 @@ for l in LOTS:
     print(f"   aparcament «{l.name}»: {len(l.bays)} places, {sum(1 for b in l.bays if b['car'])} cotxes, "
           f"{len(l.walls)} trams de muret ({sum(w.length for w in l.walls):.0f} m), {len(l.entries)} accessos, {len(l.lamps)} fanals")
 # Murs de l'escola (Sant Pere / les Ànimes)
-_school_lines = school_wall_lines(WAYS, ROADS_UNION, _bld_u)
+# El recinte de l'Escola Pia (way 297841669) el fa el hero (patrimoni_heroes.py) amb els murs de cada carrer.
+_school_ways = {k: v for k, v in WAYS.items() if not (str(k) == "297841669" and any(h.startswith("Heroi_EscolaPia_mur") for h in HERO_NAMES))}
+_school_lines = school_wall_lines(_school_ways, ROADS_UNION, _bld_u)
 PARKED_SOLIDS += build_wall_geometry(_school_lines, ribbon, SCHOOL_WALL_H, SCHOOL_WALL_T, mat="Facana_Crema", cap_mat="Vorada")
 print(f"   murs d'escola: {len(_school_lines)} trams, {sum(l.length for l in _school_lines):.0f} m")
 _lamp_existing = []  # fanals del Passeig (GLB) — calculats igual que a la balustrada
