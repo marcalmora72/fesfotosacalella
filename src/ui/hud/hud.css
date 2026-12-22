@@ -1084,7 +1084,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .office-notice { margin-top:8px; padding:7px 9px; border:1px solid rgba(251,191,36,.28); border-radius:8px; color:#fde68a; background:rgba(251,191,36,.1); font-size:10px; line-height:1.35; }
 .office-contract-toolbar { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#f8fafc; font-size:11px; }
 .office-competition-btn { margin:2px; padding:5px 8px !important; font-size:10px !important; }
-.office-competition-btn.is-active { color:#111827 !important; background:#fb923c !important; border-color:#fbbf24 !important; }
+.office-competition-btn.is-active { color:#fff7ed !important; background:#c2410c !important; border-color:#fbbf24 !important; }
 .office-course-card strong, .office-tool-card strong, .office-summary-card strong { display:block; color:#f8fafc; font-size:11px; }
 .office-course-card em { display:block; margin-top:5px; color:#fbbf24; font-size:10px; font-style:normal; }
 .office-tool-card > span { display:block; margin-top:5px; color:#fb923c; font-size:10px; font-weight:800; }
