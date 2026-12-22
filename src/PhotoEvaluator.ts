@@ -7,6 +7,7 @@ import type {
   PlayerProfile,
 } from './types';
 import type { ArchiveHistory, ArchiveRecord } from './ArchiveHistory';
+import { ARCHIVIST_BONUS, skillLevel } from './skills/SkillLogic';
 import { framingFactor, lightFactor, qualityMark } from './PhotoQuality';
 
 export interface OpportunityContext {
@@ -28,7 +29,7 @@ export interface PhotoEvaluationBreakdown {
   peopleBonus: number;
   livingWorldBonus: number;
   groupBonus: number;
-  /** Suma de foto original i certamen (0,35 = +35 %). */
+  /** Suma de foto original, certamen i Arxiver (0,35 = +35 %). */
   bonusRate: number;
   totalTickets: number;
   ticketsEarned: number;
@@ -151,7 +152,9 @@ export class PhotoEvaluator {
       requestedComp === 'lliga_social' && !profile.isMember ? 'arxiu_general' : requestedComp;
     const competitionBonus = COMPETITION_MULTIPLIER[effectiveComp] - 1;
     if (competitionBonus > 0) notes.push(`Certamen (+${Math.round(competitionBonus * 100)} %)`);
-    const bonusRate = originalBonus + competitionBonus;
+    const archivistBonus = ARCHIVIST_BONUS[skillLevel(profile, 'arxiver')];
+    if (archivistBonus > 0) notes.push(`Arxiver de Calella (+${Math.round(archivistBonus * 100)} %)`);
+    const bonusRate = originalBonus + competitionBonus + archivistBonus;
 
     const rawSubtotal =
       (baseTickets + difficultyBonus + opportunityBonus + peopleBonus + livingWorldBonus + groupBonus) *

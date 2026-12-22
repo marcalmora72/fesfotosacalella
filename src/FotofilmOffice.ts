@@ -164,7 +164,7 @@ export class FotofilmOffice {
 
     for (const photo of batch) {
       const loc = locations.find((l) => l.id === photo.locationId) ?? null;
-      const evalResult = evaluator.evaluateAndArchive(photo, loc, archive, profile, envContext);
+      const evalResult = evaluator.evaluateAndArchive(photo, loc, archive, profile, photo.moment ?? envContext);
       photo.ticketValue = evalResult.ticketsEarned;
       totalTicketsEarned += evalResult.ticketsEarned;
 

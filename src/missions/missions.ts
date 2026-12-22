@@ -28,4 +28,52 @@ export const MISSIONS: readonly Mission[] = [
     rewardPoints: 60,
     minCamera: 'mobil_basic',
   },
+  {
+    id: 'ruta_patrimonial',
+    title: 'Ruta patrimonial',
+    client: 'Arxiu de Calella',
+    brief: 'L’Arxiu vol ampliar la col·lecció. Fotografia tres llocs diferents de la vila, els que vulguis.',
+    distinctPlaces: true,
+    shots: [
+      { id: 'primer', label: 'Un lloc de Calella', conditions: {} },
+      { id: 'segon', label: 'Un segon lloc', conditions: {} },
+      { id: 'tercer', label: 'Un tercer lloc', conditions: {} },
+    ],
+    rewardPoints: 90,
+    minCamera: 'mobil_basic',
+  },
+  {
+    id: 'llum_calella',
+    title: 'Llum de Calella',
+    client: 'Associació FFC',
+    brief: 'La llum del capvespre dura poc. Torna amb dos llocs diferents fotografiats a aquesta hora.',
+    distinctPlaces: true,
+    shots: [
+      { id: 'primer', label: 'Un lloc al capvespre', conditions: { timeOfDay: ['capvespre'] } },
+      { id: 'segon', label: 'Un altre lloc al capvespre', conditions: { timeOfDay: ['capvespre'] } },
+    ],
+    rewardPoints: 70,
+    minCamera: 'mobil_basic',
+  },
+  {
+    id: 'mirada_detallista',
+    title: 'Mirada detallista',
+    client: 'Associació FFC',
+    brief: 'Finestres, relleus i rètols de prop. Fotografia dos llocs diferents amb un teleobjectiu.',
+    distinctPlaces: true,
+    shots: [
+      { id: 'primer', label: 'Un lloc amb 85 o 200 mm', conditions: { lenses: ['85mm', '200mm'] } },
+      { id: 'segon', label: 'Un altre lloc amb 85 o 200 mm', conditions: { lenses: ['85mm', '200mm'] } },
+    ],
+    rewardPoints: 80,
+    minCamera: 'compacta_bridge',
+    gearNote: 'Cal la compacta, o una rèflex amb el teleobjectiu.',
+  },
 ];
+
+/** Reptes d'abans de les missions (`fotofilm_calella_phase6_claimed_v1`): els ja cobrats no es tornen a pagar. */
+export const LEGACY_CHALLENGE_MISSION: Readonly<Record<string, string>> = {
+  patrimoni: 'ruta_patrimonial',
+  capvespre: 'llum_calella',
+  detall: 'mirada_detallista',
+};

@@ -184,8 +184,8 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         title: 'Accepta la missió',
         text: () => 'Un soci de l’<strong>Associació Foto-Film Calella (FFC)</strong> necessita dues fotos de l’edifici del Mercat. Prem <strong>Acceptar</strong> a «El Mercat per a l’Arxiu».',
         allow: ['notebook'],
-        free: '[data-mission-accept]',
-        mark: '[data-mission-accept]',
+        free: '[data-mission-accept="mercat_arxiu"]',
+        mark: '[data-mission-accept="mercat_arxiu"]',
         done: (h) => h.getMissionStatus() !== 'available',
       },
       {
@@ -460,7 +460,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'encarrecs',
         title: 'Què hi ha al taulell',
-        text: () => 'Al mig, el <strong>revelat</strong> i l’entrega. Més avall, els <strong>reptes</strong> amb premi, el <strong>certamen</strong> on van les fotos i el <strong>curs</strong>. A l’esquerra et pots fer <strong>soci o sòcia</strong> per entrar a la Lliga Social.',
+        text: () => 'Al mig, el <strong>revelat</strong> i l’entrega. Més avall, el <strong>certamen</strong> on van les fotos, el <strong>curs</strong> i les <strong>habilitats</strong>. A l’esquerra et pots fer <strong>soci o sòcia</strong> per entrar a la Lliga Social.',
         allow: ['hq', 'door'],
         free: 'summary, #hq-tab-office',
         screen: HQ_SCREEN,
@@ -564,7 +564,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'curs',
         title: 'El curs, al Quadern',
-        text: () => 'A més de les missions i els reptes, hi ha el <strong>curs</strong> de 16 pràctiques. Cadascuna demana fotos fetes per tu i dona punts, i algunes desbloquegen guies per al visor.',
+        text: () => 'A més de les missions, hi ha el <strong>curs</strong> de 16 pràctiques. Cadascuna demana fotos fetes per tu i dona punts, i algunes desbloquegen guies per al visor.',
         screen: { id: 'notebook', name: 'Quadern', key: 'Q' },
         allow: ['notebook'],
         free: 'summary',
