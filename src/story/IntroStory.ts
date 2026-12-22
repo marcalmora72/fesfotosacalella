@@ -8,6 +8,7 @@
  * - Mentre és visible, el teclat i el ratolí no arriben al joc.
  */
 import './story.css';
+import { StoryBackdrop } from './StoryBackdrop';
 import { STORY_PAGES, STORY_REMINDERS, STORY_TITLE } from './introText';
 
 const SEEN_KEY = 'ffc_intro_v1';
@@ -34,6 +35,7 @@ function writeSeen(): void {
 class IntroStory {
   private readonly root = document.getElementById('ffc-preload');
   private readonly story = document.createElement('section');
+  private backdrop: StoryBackdrop | null = null;
   private readonly frames: HTMLElement[] = [];
   private page = 0;
   private reading = false;
@@ -61,6 +63,7 @@ class IntroStory {
       <footer><button type="button" class="story-prev">Enrere</button><span class="story-count"></span><button type="button" class="story-next"></button></footer>`;
     this.story.querySelector('h1')!.textContent = STORY_TITLE;
     root.prepend(this.story);
+    this.backdrop = new StoryBackdrop(root);
 
     const reminder = root.querySelector('#ffc-preload-reminder');
     if (reminder) reminder.textContent = STORY_REMINDERS[Math.floor(Math.random() * STORY_REMINDERS.length)];
@@ -76,6 +79,7 @@ class IntroStory {
 
   /** Obre la història si és la primera vegada; si no, deixa la càrrega breu. */
   begin(): void {
+    this.backdrop?.start();
     if (this.root && !readSeen()) this.startReading();
   }
 
@@ -94,6 +98,7 @@ class IntroStory {
     if (!this.root) return Promise.resolve();
     this.visible = true;
     this.root.classList.remove('is-done');
+    this.backdrop?.start();
     this.startReading();
     return this.closeWhenRead();
   }
@@ -117,6 +122,7 @@ class IntroStory {
 
   private close(): void {
     this.visible = false;
+    this.backdrop?.stop();
     if (this.root?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     this.root?.classList.add('is-done');
     for (const resolve of this.waiting.splice(0)) resolve();
