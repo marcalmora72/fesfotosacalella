@@ -12,7 +12,7 @@ import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
 import { CAMERA_CAPS, CameraSystem } from './CameraSystem';
-import { CameraHud, formatFocus } from './ui/hud/CameraHud';
+import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
@@ -38,6 +38,7 @@ import { hasLineOfSight, isWithinArrival } from './world/ArrivalZones';
 import { CommunityGallery, type CommunityPhotoEntry } from './CommunityGallery';
 import { GameHud, type HudObjective } from './ui/hud/GameHud';
 import { Viewfinder } from './ui/hud/Viewfinder';
+import { WheelStepper } from './ui/hud/WheelStepper';
 import { MapData, type MapPoi } from './ui/hud/MapData';
 import { shortName, worldToScreen } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
@@ -557,6 +558,7 @@ async function bootstrap(): Promise<void> {
           hud.toast(`Guia: ${viewfinder.guideLabel(guide)}`);
         }
       },
+      releasePointer: () => screens.releasePointer(),
       onSettingsToggle: () => syncUi(),
     },
     isTouchDevice()
@@ -2071,7 +2073,8 @@ async function bootstrap(): Promise<void> {
   /** F: entra o surt del Modo Foto; si hi ha cap pantalla oberta, primer es tanca. */
   const togglePhotoMode = (): void => {
     screens.closeAll();
-    cameraSystem.toggleCamera();
+    // Recordatori en obrir el visor: què fan el botó dret i la rodeta.
+    if (cameraSystem.toggleCamera() && !touchMode) showCameraMode(true);
   };
 
   // H: entregar les fotos al taulell (Associació FFC). Si la càmera és muntada, primer es desmunta.
@@ -2221,7 +2224,7 @@ async function bootstrap(): Promise<void> {
       return;
     }
     const mode = cameraSystem.toggleFocusMode();
-    hud.toast(mode === 'AF' ? 'AF: enfoca el centre del visor' : 'MF: enfocament manual (◀ ▶ o − / +)');
+    hud.toast(mode === 'AF' ? 'AF: enfoca el centre del visor' : 'MF: enfocament manual (rodeta, ◀ ▶ o − / +)');
   };
 
   const triggerCapture = () => {
@@ -2276,28 +2279,48 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  // Canvi directe d'objectiu (roda o 1-4), sense submenús (dossier 2, §4).
-  const LENS_SEQUENCE: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
+  // Canvi directe d'objectiu (clic o 1-9), sense submenús (dossier 2, §4).
   const selectLensFromViewfinder = (lens: LensId) => {
     const avail = cameraSystem.lensAvailability(lens, playerProfile);
     if (!avail.ok) hud.toast(`🔒 ${avail.reason}`);
     else cameraSystem.selectLens(lens, playerProfile);
   };
-  let lastWheelAt = 0;
+
+  // Modo Foto: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.
+  // Amb un menú o les opcions del visor oberts, el ratolí és per al menú.
+  const viewfinderHasMouse = () =>
+    cameraSystem.isViewfinderActive() && !viewfinder.isSettingsOpen() && !screens.isOpen() && !exitScreen.isOpen();
+  const showCameraMode = (intro = false) => {
+    const card = cameraHud.modeCard();
+    if (card) viewfinder.showModeCard(card, intro);
+  };
+  const nextCameraMode = () => {
+    cameraHud.cycleMode();
+    showCameraMode();
+  };
+  const changeCameraValue = (dir: 1 | -1) => {
+    cameraHud.nudgeSelected(dir);
+    showCameraMode();
+  };
+  // «mousedown» i no «contextmenu»: també arriba sempre amb el ratolí capturat.
+  window.addEventListener('mousedown', (e) => {
+    if (e.button !== 2 || !viewfinderHasMouse()) return;
+    e.preventDefault();
+    nextCameraMode();
+  });
+  window.addEventListener('contextmenu', (e) => {
+    if (cameraSystem.isViewfinderActive()) e.preventDefault();
+  });
+  const wheelStepper = new WheelStepper();
   window.addEventListener(
     'wheel',
     (e) => {
-      if (!cameraSystem.isViewfinderActive() || viewfinder.isSettingsOpen()) return;
-      const now = performance.now();
-      if (now - lastWheelAt < 180 || Math.abs(e.deltaY) < 1) return;
-      lastWheelAt = now;
-      const state = cameraSystem.getState();
-      const available = LENS_SEQUENCE.filter((l) => cameraSystem.lensAvailability(l, playerProfile).ok);
-      const idx = available.indexOf(state.activeLens);
-      const next = available[Math.max(0, Math.min(available.length - 1, idx + (e.deltaY > 0 ? -1 : 1)))];
-      if (next && next !== state.activeLens) selectLensFromViewfinder(next);
+      if (!viewfinderHasMouse()) return;
+      e.preventDefault(); // amb Ctrl (ajupir-se), el navegador ampliaria la pàgina
+      const dir = wheelStepper.push(e, performance.now());
+      if (dir !== 0) changeCameraValue(dir);
     },
-    { passive: true }
+    { passive: false }
   );
 
 
@@ -2345,17 +2368,16 @@ async function bootstrap(): Promise<void> {
       e.preventDefault();
       viewfinder.toggleSettings();
     }
-    // Dials de la càmera: R tria el dial, − / + l'ajusten (com la roda d'una rèflex).
+    // El mateix que el ratolí, amb teclat: R canvia de mode i − / + el valor.
     if (cameraSystem.isViewfinderActive() && e.code === 'KeyZ') toggleFocusMode();
     if (cameraSystem.isViewfinderActive() && e.code === 'KeyR') {
-      hud.toast(`Dial: ${cameraHud.dialLabel(cameraHud.cycleDial())}`);
+      nextCameraMode();
     }
     if (cameraSystem.isViewfinderActive() && /^(Minus|Equal|NumpadSubtract|NumpadAdd|BracketLeft|BracketRight)$/.test(e.code)) {
-      const dir = /Minus|Subtract|BracketLeft/.test(e.code) ? -1 : 1;
-      if (!cameraHud.nudgeSelected(dir)) hud.toast('Aquesta càmera ho ajusta sola (AUTO)');
+      changeCameraValue(/Minus|Subtract|BracketLeft/.test(e.code) ? -1 : 1);
     }
-    if (cameraSystem.isViewfinderActive() && /^Digit[1-4]$/.test(e.code)) {
-      const lens = LENS_SEQUENCE[Number(e.code.slice(5)) - 1];
+    if (cameraSystem.isViewfinderActive() && /^Digit[1-9]$/.test(e.code)) {
+      const lens = LENSES[Number(e.code.slice(5)) - 1];
       if (lens) selectLensFromViewfinder(lens);
     }
     // Esc: el gestiona ScreenManager (tanca la pantalla oberta o, si no n'hi ha cap, desar i sortir).

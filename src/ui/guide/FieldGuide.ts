@@ -177,7 +177,7 @@ export class FieldGuide {
       ${stop}
       <h4>Com fer la foto</h4>
       <ul>${list(r.howToShoot)}</ul>
-      <p class="fg-aside">Obre el visor amb <span class="fg-key">F</span>, enquadra i dispara. Les guies i els dials només surten dins el visor.</p>
+      <p class="fg-aside">Obre el visor amb <span class="fg-key">F</span>, enquadra i dispara.${document.body.classList.contains('is-touch') ? '' : ` Dins el visor, el <span class="fg-key">Botó dret</span> tria què ajustes i la <span class="fg-key">Rodeta</span> en canvia el valor.`}</p>
       ${extras}
       <p class="fg-margin">— Proposta del quadern. Si trobes un altre camí o un altre angle, també val.</p>
       ${loc.isHQ ? '' : '<button type="button" class="fg-mark" data-act="mark">◆ Marcar al mapa</button>'}`;

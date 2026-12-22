@@ -55,6 +55,17 @@ Implementat (fase 1 del bucle de joc):
 
 Pendent: provar-ho en un mòbil real i amb una partida antiga real.
 
+## Botó dret i rodeta al Modo Foto (22-12-2026)
+
+Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.
+
+- Ordre dels modes: objectiu (o zoom), obturació, obertura, ISO i enfocament. En obrir el visor sempre comença per l'objectiu. Els que la càmera ajusta sola surten com a AUTO i se salten.
+- El mode actiu es veu en taronja a dalt, amb un marc als controls de sota i, en canviar-lo, en un rètol breu dins el quadre que no surt a la foto.
+- `R` i `−` / `+` fan el mateix amb teclat; `1`-`9` van directament a un objectiu.
+- La sensibilitat de la rodeta és a `WHEEL_TUNING` (`src/ui/hud/WheelStepper.ts`).
+
+Pendent de verificar amb un ratolí i un trackpad reals: el tacte de la rodeta (només s'ha simulat).
+
 ## Tasca 7.1 — Rendiment i publicació
 
 Implementat:
