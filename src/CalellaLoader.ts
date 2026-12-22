@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
 import { CityZones } from './world/CityZones';
+import { applyTextureFallback } from './world/TextureFallback';
 import type {
   CalellaLocation,
   GeoCoord,
@@ -163,6 +164,7 @@ export class CalellaLoader implements WorldQuery {
         (gltf) => {
           const city = gltf.scene;
           city.name = 'Calella_Base_City';
+          applyTextureFallback(gltf, glbUrl);
           this.styleCityMaterials(city);
           this.scene.add(city);
           this.cityMesh = city;
@@ -184,6 +186,7 @@ export class CalellaLoader implements WorldQuery {
       const gltf = await this.gltfLoader.loadAsync(glbUrl);
       const heroes = gltf.scene;
       heroes.name = 'Calella_Hero_Assets';
+      applyTextureFallback(gltf, glbUrl);
       heroes.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
         child.castShadow = true;

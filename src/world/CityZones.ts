@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { applyTextureFallback } from './TextureFallback';
 
 /**
  * Càrrega per zones de la ciutat i nivell de detall (LOD) dels edificis.
@@ -227,6 +228,7 @@ export class CityZones {
       const gltf = await this.gltfLoader.loadAsync(this.baseUrl + info.url);
       const obj = gltf.scene;
       obj.name = `Calella_Zona_${zone.info.id}_${part}`;
+      applyTextureFallback(gltf, info.url);
       this.shareMaterials(obj);
       for (const cb of this.onLoadedListeners) cb(obj);
       this.indexCells(obj);
