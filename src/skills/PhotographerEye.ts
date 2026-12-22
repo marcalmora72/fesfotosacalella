@@ -60,11 +60,12 @@ export class PhotographerEye {
         el.className = 'eye-mark';
         const name = document.createElement('span');
         name.textContent = shortName(this.camera.getPlaceName(id));
-        el.append(document.createElement('i'), name);
+        el.append(name, document.createElement('i'));
         this.root.appendChild(el);
         this.marks.set(id, el);
       }
       el.style.display = '';
+      el.classList.toggle('is-centered', Math.abs(pos.x) < 0.25 && Math.abs(pos.y) < 0.3);
       el.style.left = `${(pos.x + 1) * 50}%`;
       el.style.top = `${(1 - pos.y) * 50}%`;
     }
