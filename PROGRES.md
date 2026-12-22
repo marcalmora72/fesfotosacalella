@@ -20,6 +20,24 @@ Implementat:
 - Estat dels reptes desat localment al navegador.
 - Targetes responsives amb estat pendent, llest per cobrar o cobrat.
 
+## Tasca 6.2 — Mapa i puntuació d’entrega
+
+Implementat:
+
+- Cada repte pot marcar el següent lloc pendent directament al mapa.
+- El HUD mostra l’objectiu actiu i el jugador rep l’avís d’arribada.
+- L’Oficina mostra un resum de puntuació després de revelar les fotos.
+- El resum inclou tiquets totals, tècnica mitjana i millor fotografia de la sèrie.
+
+## Tasca 7.1 — Rendiment i publicació
+
+Implementat:
+
+- El motor detecta rendiment baix en dispositius tàctils o amb pocs fils.
+- Si manté FPS baixos durant uns segons, activa automàticament el mode lleuger.
+- El jugador rep un avís visible quan la qualitat s’adapta.
+- La publicació continua passant pel build de producció i GitHub Pages.
+
 ## Següent increment
 
-Connectar els reptes amb objectius de localització del mapa i afegir una pantalla de resum de puntuació després de cada entrega.
+Provar ordinador, tauleta i mòbil amb el joc publicat, revisar FPS/memòria i comprimir els actius 3D més pesants.
