@@ -72,7 +72,6 @@ export class ShopCatalogView {
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Catàleg Foto-Film Calella');
     this.root.innerHTML = `
-      <div class="cat-sign">Fàbrica Llobet-Guri</div>
       <div class="cat-balance" aria-live="polite"></div>
       <div class="cat-stage">
         <div class="cat-context" aria-live="polite"></div>
@@ -81,7 +80,6 @@ export class ShopCatalogView {
         <button type="button" data-cat="zoom"><span class="cat-key">Z</span>Zoom</button>
         <button type="button" data-cat="index"><span class="cat-key">I</span>Índex</button>
         <button type="button" data-cat="buy"><span class="cat-key">Enter</span>Comprar</button>
-        <button type="button" data-cat="close"><span class="cat-key">Esc</span>Tornar</button>
         </aside>
         <article class="cat-book"></article>
       </div>
@@ -101,7 +99,6 @@ export class ShopCatalogView {
     ctl('zoom', () => this.toggleZoom());
     ctl('index', () => this.goTo(0));
     ctl('buy', () => this.buyCurrent());
-    ctl('close', () => this.close());
 
     this.book.addEventListener('click', (e) => this.onBookClick(e));
     // Captura: el catàleg té prioritat sobre les tecles del joc mentre és obert.
@@ -168,7 +165,6 @@ export class ShopCatalogView {
         e.preventDefault();
         this.buyCurrent();
         break;
-      case 'Escape':
       case 'Backspace':
       case 'KeyE':
         e.preventDefault();

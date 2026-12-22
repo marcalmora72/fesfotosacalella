@@ -1,0 +1,119 @@
+/* Pell comuna de totes les pantalles (menú, mapa, Quadern, Oficina, mòbil, catàleg…).
+   Referència: maquetes menus.jpeg, oficinA.jpeg i personatge.jpeg de l'usuari.
+   Colors, vores i ombres es canvien aquí, no pantalla per pantalla. */
+:root {
+  --ui-accent: #fb923c;
+  --ui-gold: #fbbf24;
+  --ui-text: #f8fafc;
+  --ui-soft: #c4cad4;
+  --ui-line: rgba(226, 232, 240, 0.16);
+  --ui-border: rgba(253, 186, 116, 0.32);
+  --ui-window: linear-gradient(145deg, rgba(28, 32, 38, 0.97), rgba(32, 20, 15, 0.97));
+  --ui-card: rgba(51, 65, 85, 0.3);
+  --ui-hover: rgba(124, 67, 30, 0.42);
+  --ui-primary: linear-gradient(145deg, #c2410c, #9a3412);
+  --ui-scrim: linear-gradient(135deg, rgba(10, 14, 20, 0.55), rgba(30, 18, 12, 0.68));
+  --ui-shadow: 0 24px 70px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --ui-radius: 18px;
+  --nav-h: 58px;
+}
+
+/* ---------- Barra comuna: hi és a totes les pantalles ---------- */
+#ffc-nav {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--nav-h); z-index: 75; display: none; align-items: stretch; gap: 14px;
+  padding: 0 var(--hud-safe-r) 0 var(--hud-safe-l);
+  background: linear-gradient(90deg, rgba(24, 28, 34, 0.98), rgba(32, 20, 15, 0.98)); border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text); font-family: var(--hud-font); user-select: none; -webkit-user-select: none;
+}
+body.ui-open #ffc-nav { display: flex; }
+.nav-brand { flex: none; display: flex; align-items: center; gap: 10px; width: 232px; }
+.nav-brand-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(226, 232, 240, 0.12); }
+.nav-brand-ico .ic { width: 21px; height: 21px; }
+.nav-brand strong { display: block; font-size: 13px; font-weight: 900; letter-spacing: 0.03em; white-space: nowrap; }
+.nav-brand small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; color: var(--ui-soft); font-size: 11px; line-height: 1.15; }
+.nav-tabs { flex: 1; min-width: 0; display: flex; justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 58px; padding: 0 6px;
+  border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; border-radius: 0; background: transparent; color: var(--ui-soft); font: 700 11px var(--hud-font); cursor: pointer;
+}
+.nav-tab .ic { width: 20px; height: 20px; }
+.nav-tab:hover, .nav-tab:focus-visible { outline: none; background: rgba(251, 146, 60, 0.1); color: var(--ui-text); }
+.nav-tab.is-on { color: var(--ui-accent); border-bottom-color: var(--ui-accent); background: rgba(251, 146, 60, 0.1); }
+.nav-back {
+  flex: none; align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 13px;
+  border: 1px solid rgba(226, 232, 240, 0.3); border-radius: 10px; background: rgba(15, 23, 42, 0.42); color: var(--ui-text); font: 800 12px var(--hud-font); white-space: nowrap; cursor: pointer;
+}
+.nav-back:hover, .nav-back:focus-visible { outline: none; border-color: var(--ui-accent); background: rgba(251, 146, 60, 0.22); }
+
+/* ---------- Mentre hi ha una pantalla oberta ---------- */
+/* El HUD del carrer s'amaga; només els avisos queden, i per damunt de tot. */
+body.ui-open #ffc-hud { z-index: 90; }
+body.ui-open #ffc-hud > :not(.hud-toasts) { display: none !important; }
+/* A baix, perquè no tapin els títols ni els botons de la finestra */
+body.ui-open #ffc-hud .hud-toasts { top: auto; bottom: 18px; }
+body.ui-open #touch-controls, body.ui-open #ffc-tutorial, body.ui-open .shop-tip { visibility: hidden; }
+#ffc-screen-backdrop { position: fixed; inset: 0; z-index: 29; display: none; background: var(--ui-scrim); }
+body.panel-open #ffc-screen-backdrop { display: block; }
+.hud-overlay { top: var(--nav-h); }
+
+/* ---------- Finestres (Quadern, Oficina, Carrilet, Grup, Estacions, Mòbil, So) ---------- */
+.ffc-panel {
+  position: fixed; z-index: 31; top: calc(var(--nav-h) + 14px) !important; left: 50%; transform: translateX(-50%);
+  width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - var(--nav-h) - 28px) !important; overflow-y: auto; padding: 18px 20px;
+  background: var(--ui-window) !important; border: 1px solid var(--ui-border) !important; border-radius: var(--ui-radius) !important; box-shadow: var(--ui-shadow) !important;
+  font-size: 13px; animation: screen-in 0.2s ease;
+}
+@keyframes screen-in { from { opacity: 0; } }
+.ffc-panel[data-panel='hq'] { width: min(1180px, calc(100vw - 24px)); }
+.ffc-panel[data-panel='phone'] { width: min(440px, calc(100vw - 24px)); }
+.ffc-panel[data-panel='sound'] { width: min(560px, calc(100vw - 24px)); }
+.ffc-panel button { min-height: 30px; }
+.ffc-panel button.is-active { background: var(--ui-primary) !important; border-color: var(--ui-accent) !important; }
+.ffc-panel button:disabled { opacity: 0.5; }
+.ffc-panel [data-pin-id] { min-height: 0; border-radius: 50% !important; }
+.ffc-panel .ffc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; align-items: start; }
+.ffc-panel[data-panel='phone'] .phase6-challenge-grid { grid-template-columns: 1fr; }
+.office-tabs { align-items: center; padding-top: 0 !important; }
+.office-tabs .office-head-status { margin-left: auto; }
+
+/* ---------- Menú principal ---------- */
+#ffc-menu .menu-wrap-bento { padding: 14px; background: var(--ui-scrim); }
+#ffc-menu { background: none; }
+#ffc-menu .menu-shell-bento { max-height: 100%; margin: auto; background: var(--ui-window); border-color: var(--ui-border); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow); gap: 12px; padding: 16px 18px; }
+#ffc-menu .menu-character-panel { padding: 14px 16px; }
+#ffc-menu .menu-avatar-summary { margin: 10px 0; padding-bottom: 10px; }
+#ffc-menu .menu-skill-list { gap: 7px; }
+#ffc-menu .menu-skill-card { padding: 7px 10px; }
+.menu-bento-icon, .menu-utility-icon { display: grid; color: var(--ui-text); filter: none; }
+.menu-bento-icon .ic { width: 28px; height: 28px; }
+.menu-utility-icon .ic { width: 24px; height: 24px; }
+.menu-utility-btn { font-size: 12px; }
+.menu-more-row { font-size: 11px; }
+.menu-more-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 12px; color: var(--ui-text); }
+.menu-more-btn .ic { width: 17px; height: 17px; color: var(--ui-accent); }
+
+/* ---------- Mapa ---------- */
+#ffc-map .glass { background: var(--ui-window); border-color: var(--ui-border); }
+
+/* ---------- Pantalles estretes i mòbil apaïsat ---------- */
+@media (max-width: 1320px) {
+  .nav-brand strong { display: none; }
+  .nav-brand { width: 160px; }
+}
+@media (max-width: 1080px) {
+  .nav-brand { display: none; }
+}
+@media (max-width: 900px), (max-height: 520px) {
+  :root { --nav-h: 46px; }
+  #ffc-nav { gap: 8px; }
+  .nav-tab { min-width: 46px; font-size: 0; gap: 0; }
+  .nav-tab.is-on { font-size: 11px; gap: 2px; }
+  .nav-back .hud-key { display: none; }
+  .nav-back { padding: 0 10px; min-height: 34px; }
+  .ffc-panel { top: calc(var(--nav-h) + 6px) !important; max-height: calc(100dvh - var(--nav-h) - 12px) !important; padding: 12px; }
+  #ffc-menu .menu-wrap-bento { padding: 6px; }
+}
+@media (max-width: 620px) {
+  .ffc-panel .ffc-cols { grid-template-columns: 1fr; }
+}

@@ -219,8 +219,6 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
 .ffc-panel { background: linear-gradient(165deg, rgba(48, 32, 21, 0.94), rgba(24, 16, 11, 0.95)) !important; border: 1px solid var(--hud-border-strong) !important; border-radius: 16px !important; box-shadow: 0 20px 50px rgba(8, 5, 3, 0.55) !important; color: var(--hud-text) !important; font-family: var(--hud-font) !important; top: 120px !important; animation: hud-in 0.25s ease; }
 .ffc-panel button { background: rgba(253,246,227,0.08); border-color: var(--hud-border); border-radius: 9px; }
 .ffc-panel button:hover { background: rgba(253,246,227,0.16); }
-.hud-panel-close { position: fixed; z-index: 45; width: 38px; height: 38px; border-radius: 12px; display: none; place-items: center; font-size: 16px; color: var(--hud-text); cursor: pointer; }
-body.panel-open .hud-panel-close { display: grid; }
 
 /* Mapa dins el Mòbil */
 .mob-map { position: relative; width: 100%; height: 190px; border-radius: 12px; overflow: hidden; border: 1px solid var(--hud-border); }
@@ -533,11 +531,11 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   --hud-bg: rgba(13, 18, 27, 0.72);
   --hud-bg-strong: rgba(10, 14, 21, 0.94);
   --hud-border: rgba(224, 234, 245, 0.18);
-  --hud-border-strong: rgba(255, 107, 90, 0.72);
+  --hud-border-strong: rgba(251, 146, 60, 0.72);
   --hud-text: #f4f7fb;
   --hud-muted: #b8c2cf;
-  --hud-accent: #ff6b5a;
-  --hud-gold: #f5c35f;
+  --hud-accent: #fb923c;
+  --hud-gold: #fbbf24;
   --hud-cream: #e9eef5;
   --hud-sea: #5fe0e9;
   --hud-radius: 14px;
@@ -688,7 +686,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 
 #ffc-hud .hud-hints .hud-hint.is-primary {
-  background: rgba(255, 107, 90, 0.16);
+  background: rgba(251, 146, 60, 0.16);
   color: #fff1ee;
 }
 
@@ -755,7 +753,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 
 #ffc-hud .hud-objective.is-near {
   border-left-color: var(--hud-accent);
-  box-shadow: 0 16px 36px rgba(3, 7, 12, 0.42), 0 0 0 1px rgba(255, 107, 90, 0.12), inset 0 1px 0 rgba(255,255,255,0.08);
+  box-shadow: 0 16px 36px rgba(3, 7, 12, 0.42), 0 0 0 1px rgba(251, 146, 60, 0.12), inset 0 1px 0 rgba(255,255,255,0.08);
 }
 
 #ffc-hud .hud-objective.is-near .dist {
@@ -802,7 +800,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 
 #ffc-hud .hud-chip.is-warning {
-  border-color: rgba(255, 107, 90, 0.72);
+  border-color: rgba(251, 146, 60, 0.72);
   color: #ffd0c9;
 }
 
@@ -1086,7 +1084,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .office-notice { margin-top:8px; padding:7px 9px; border:1px solid rgba(251,191,36,.28); border-radius:8px; color:#fde68a; background:rgba(251,191,36,.1); font-size:10px; line-height:1.35; }
 .office-contract-toolbar { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#f8fafc; font-size:11px; }
 .office-competition-btn { margin:2px; padding:5px 8px !important; font-size:10px !important; }
-.office-competition-btn.is-active { color:#111827 !important; background:#fb923c !important; border-color:#fbbf24 !important; }
+.office-competition-btn.is-active { color:#fff7ed !important; background:#c2410c !important; border-color:#fbbf24 !important; }
 .office-course-card strong, .office-tool-card strong, .office-summary-card strong { display:block; color:#f8fafc; font-size:11px; }
 .office-course-card em { display:block; margin-top:5px; color:#fbbf24; font-size:10px; font-style:normal; }
 .office-tool-card > span { display:block; margin-top:5px; color:#fb923c; font-size:10px; font-weight:800; }

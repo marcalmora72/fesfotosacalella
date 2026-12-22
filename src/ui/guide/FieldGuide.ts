@@ -58,12 +58,12 @@ export class FieldGuide {
     });
     document.body.appendChild(this.root);
 
-    // Fase de captura: Esc tanca el quadern sense obrir el menú de pausa.
+    // Fase de captura: J tanca el quadern (Esc el gestiona ScreenManager).
     window.addEventListener(
       'keydown',
       (e) => {
         if (!this.open) return;
-        if (e.code === 'Escape' || e.code === 'KeyJ') {
+        if (e.code === 'KeyJ') {
           e.stopImmediatePropagation();
           this.toggle(false);
         }
@@ -133,7 +133,6 @@ export class FieldGuide {
             <p class="fg-kicker">Foto-Film Calella · quadern de camp</p>
             <h2 class="fg-title">Quadern del fotògraf</h2>
           </div>
-          <button type="button" class="fg-close" aria-label="Tancar el quadern">✕</button>
         </header>
         <p class="fg-note">Cada pàgina proposa <em>una</em> via per arribar al lloc i fer-hi la foto. No és l’única: canvia el recorregut, l’hora o l’objectiu i busca la teva mirada.</p>
         <div class="fg-body">
@@ -146,7 +145,6 @@ export class FieldGuide {
         </footer>
       </div>`;
 
-    this.root.querySelector('.fg-close')?.addEventListener('click', () => this.toggle(false));
     this.root.querySelectorAll<HTMLButtonElement>('[data-loc]').forEach((btn) =>
       btn.addEventListener('click', () => {
         this.currentId = btn.dataset.loc ?? null;

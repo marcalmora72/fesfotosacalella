@@ -111,12 +111,9 @@ const esc = (txt: string) =>
 
 const STYLE_ID = 'character-sheet-styles';
 const STYLES = `
-.cs-overlay { position:fixed; inset:0; z-index:60; display:none; background:radial-gradient(ellipse at 30% 20%, rgba(120,72,32,0.55), rgba(20,14,10,0.94) 70%); backdrop-filter:blur(6px); color:#fdf6e3; font-size:13px; }
+.cs-overlay { position:fixed; inset:var(--nav-h,58px) 0 0; z-index:60; display:none; background:radial-gradient(ellipse at 30% 20%, rgba(120,72,32,0.55), rgba(20,14,10,0.94) 70%); backdrop-filter:blur(6px); color:#fdf6e3; font-size:13px; }
 .cs-overlay.open { display:flex; }
-.cs-sheet { margin:auto; width:min(1180px,96vw); height:min(760px,94vh); display:grid; grid-template-columns: 1.05fr 1.25fr 0.9fr; grid-template-rows:auto 1fr; gap:12px; background:linear-gradient(160deg,#2b1d12 0%,#1c140e 60%,#17110c 100%); border:1px solid rgba(251,191,36,0.35); border-radius:18px; box-shadow:0 30px 70px rgba(0,0,0,0.6); padding:14px 16px; }
-.cs-header { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid rgba(251,191,36,0.2); padding-bottom:8px; }
-.cs-header h2 { font-size:18px; letter-spacing:0.04em; color:#fbbf24; font-weight:700; }
-.cs-header .cs-sub { color:#d6c3a3; font-size:12px; }
+.cs-sheet { margin:auto; width:min(1180px,96vw); height:min(760px,calc(100% - 28px)); display:grid; grid-template-columns: 1.05fr 1.25fr 0.9fr; grid-template-rows:1fr; gap:12px; background:linear-gradient(160deg,#2b1d12 0%,#1c140e 60%,#17110c 100%); border:1px solid rgba(251,191,36,0.35); border-radius:18px; box-shadow:0 30px 70px rgba(0,0,0,0.6); padding:14px 16px; }
 .cs-col { min-height:0; overflow-y:auto; background:rgba(0,0,0,0.18); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:12px; }
 .cs-preview { display:flex; flex-direction:column; gap:8px; overflow:hidden; }
 .cs-canvas-wrap { position:relative; flex:1; min-height:240px; border-radius:10px; overflow:hidden; background:linear-gradient(180deg,#f6c27a 0%,#e0864a 55%,#7a3e22 100%); cursor:grab; touch-action:none; }
@@ -157,7 +154,7 @@ const STYLES = `
 .cs-badges span { background:#3a2817; border-radius:6px; padding:3px 7px; font-size:11px; }
 .cs-desc { color:#d6c3a3; font-size:11px; margin-top:4px; min-height:14px; }
 @media (max-width: 900px) {
-  .cs-sheet { grid-template-columns:1fr 1fr; grid-template-rows:auto auto auto; height:94vh; overflow-y:auto; }
+  .cs-sheet { grid-template-columns:1fr 1fr; grid-template-rows:auto auto; overflow-y:auto; }
   .cs-preview { grid-column:1 / -1; height:300px; }
   .cs-col { overflow:visible; }
 }
@@ -169,11 +166,6 @@ const STYLES = `
   border: 1px solid rgba(253,186,116,.34); border-radius: 22px;
   box-shadow: 0 24px 80px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.07);
 }
-.cs-header { border-bottom-color: rgba(226,232,240,.16); }
-.cs-header h2 { color: #fb923c; font-weight: 900; letter-spacing: .06em; }
-.cs-header .cs-sub { color: #aeb6c4; letter-spacing: .06em; }
-.cs-header button { border-color: rgba(226,232,240,.28); background: rgba(15,23,42,.42); color: #f8fafc; font-weight: 800; }
-.cs-header button:hover { border-color: #fb923c; background: rgba(251,146,60,.2); }
 .cs-col { background: rgba(15,23,42,.38); border-color: rgba(226,232,240,.14); border-radius: 15px; }
 .cs-canvas-wrap { background: linear-gradient(180deg,#8ec5dd 0%,#d98a54 58%,#2b211b 100%); border: 1px solid rgba(226,232,240,.12); }
 .cs-section h3 { color: #fb923c; }
@@ -233,16 +225,6 @@ export class CharacterSheet {
     this.overlay.setAttribute('aria-label', 'Full del personatge');
     this.overlay.innerHTML = `
       <div class="cs-sheet">
-        <header class="cs-header">
-          <div>
-            <h2>📷 FOTO-FILM CALELLA 3D</h2>
-            <div class="cs-sub">PERSONALITZACIÓ DE L'AVATAR (P) · MODIFICABLE</div>
-          </div>
-          <div style="display:flex;gap:10px;align-items:center;">
-            <span id="cs-tickets" style="font-weight:700;color:#fbbf24;"></span>
-            <button id="cs-close" type="button" title="Desar i tornar (P o Esc)">[ESC] DESAR I TORNAR</button>
-          </div>
-        </header>
         <section class="cs-col cs-preview">
           <div class="cs-row">
             <button type="button" class="cs-chip active" data-preview="cos">🧍 Cos sencer</button>
@@ -282,7 +264,6 @@ export class CharacterSheet {
       });
     });
 
-    this.overlay.querySelector('#cs-close')?.addEventListener('click', () => this.close());
     this.overlay.addEventListener('click', (e) => {
       if (e.target === this.overlay) this.close();
     });
@@ -346,8 +327,6 @@ export class CharacterSheet {
 
   private render(): void {
     const p = this.deps.profile;
-    const ticketsEl = this.overlay.querySelector('#cs-tickets');
-    if (ticketsEl) ticketsEl.textContent = `🎟️ ${p.tickets} tiquets`;
     this.optionsCol.innerHTML = this.tab === 'aparenca' ? this.renderAppearance() : this.renderGear();
     this.infoCol.innerHTML = this.renderInfo();
   }
@@ -543,11 +522,9 @@ export class CharacterSheet {
   private onKeyDownCapture(e: KeyboardEvent): void {
     if (!this.isOpen) return;
     const typing = (e.target as HTMLElement | null)?.tagName === 'INPUT';
-    if (!typing && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) {
+    if (!typing && e.code === 'KeyP' && !e.repeat) {
       e.preventDefault();
       this.close();
-    } else if (typing && e.code === 'Escape') {
-      (e.target as HTMLInputElement).blur();
     }
     e.stopPropagation();
   }
