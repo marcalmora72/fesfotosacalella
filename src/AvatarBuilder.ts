@@ -437,6 +437,24 @@ export function buildPhotographerAvatar(
     }
   }
 
+  // Variant femenina: volum de pit i pelvis subtil, estil low-poly i amb la mateixa roba.
+  // Es construeix com a geometria pròpia perquè també funcioni mentre el GLB encara carrega.
+  if (c.gender === 'femeni') {
+    const chestMat = mat(c.jacketColor, 0.78);
+    for (const x of [-0.105, 0.105]) {
+      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.112, 8, 6), chestMat);
+      chest.name = `Gender_Femeni_Pit_${x < 0 ? 'L' : 'R'}`;
+      chest.position.set(x, 1.145, -0.218);
+      chest.scale.set(0.86, 0.70, 0.48);
+      target.add(chest);
+    }
+    const hips = new THREE.Mesh(new THREE.CapsuleGeometry(0.255, 0.18, 2, 8), pantsMat);
+    hips.name = 'Gender_Femeni_Malucs';
+    hips.position.set(0, 0.86, 0.025);
+    hips.scale.set(1.08, 0.56, 0.78);
+    target.add(hips);
+  }
+
   // Corretja de la càmera al coll
   const strap = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 4, 14), strapMat);
   strap.position.set(0, 1.24, -0.02);
