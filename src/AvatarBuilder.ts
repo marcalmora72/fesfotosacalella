@@ -458,5 +458,14 @@ export function buildPhotographerAvatar(
     strap,
     cameraGroup
   );
+  // Variants visuals del mateix model base: cada gènere té una silueta pròpia,
+  // però conserva roba, càmera, animacions i personalització.
+  const variantScale: Record<CharacterCustomization['gender'], THREE.Vector3> = {
+    masculi: new THREE.Vector3(1.06, 1.02, 1.04),
+    femeni: new THREE.Vector3(0.94, 1.0, 0.96),
+    neutre: new THREE.Vector3(1, 1, 1),
+  };
+  target.scale.copy(variantScale[c.gender] ?? variantScale.neutre);
+  target.userData.modelVariant = `photographer_${c.gender}`;
   return shadowed(target);
 }
