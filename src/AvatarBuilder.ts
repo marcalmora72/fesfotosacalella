@@ -442,10 +442,10 @@ export function buildPhotographerAvatar(
   if (c.gender === 'femeni') {
     const chestMat = mat(c.jacketColor, 0.78);
     for (const x of [-0.105, 0.105]) {
-      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.112, 8, 6), chestMat);
+      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), chestMat);
       chest.name = `Gender_Femeni_Pit_${x < 0 ? 'L' : 'R'}`;
-      chest.position.set(x, 1.145, -0.218);
-      chest.scale.set(0.86, 0.70, 0.48);
+      chest.position.set(x, 1.18, -0.29);
+      chest.scale.set(0.95, 0.78, 0.70);
       target.add(chest);
     }
     const hips = new THREE.Mesh(new THREE.CapsuleGeometry(0.255, 0.18, 2, 8), pantsMat);
@@ -480,7 +480,7 @@ export function buildPhotographerAvatar(
   // però conserva roba, càmera, animacions i personalització.
   const variantScale: Record<CharacterCustomization['gender'], THREE.Vector3> = {
     masculi: new THREE.Vector3(1.06, 1.02, 1.04),
-    femeni: new THREE.Vector3(0.94, 1.0, 0.96),
+    femeni: new THREE.Vector3(0.90, 1.0, 0.98),
     neutre: new THREE.Vector3(1, 1, 1),
   };
   target.scale.copy(variantScale[c.gender] ?? variantScale.neutre);
