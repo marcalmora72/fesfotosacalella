@@ -710,16 +710,19 @@ async function bootstrap(): Promise<void> {
   const mapData = new MapData(loader);
   // Localitzacions amb una foto pròpia ja feta. Es reconstrueix des de l'àlbum i les pendents.
   const photographedLocationIds = new Set<string>();
+  const pendingColorReveals = new Set<string>();
   let waypoint: MapPoi | null = null;
 
   // La ciutat comença desaturada. Una foto d'una localització recupera el color
   // de l'edifici hero i d'un radi proper de l'entorn.
-  const revealPhotographedLocation = (locationId: string): void => {
+  const revealPhotographedLocation = (locationId: string, animate = false): void => {
     const location = catalog.locations.find((candidate) => candidate.id === locationId);
     if (!location) return;
     const point = loader.latLonToGround(location.lat, location.lon, location.elevationM);
     const radius = Math.max(34, (location.arrivalRadiusM ?? 35) * 0.9);
-    colorProgress.revealLocation(new THREE.Vector3(point.x, point.y, point.z), radius);
+    const worldPoint = new THREE.Vector3(point.x, point.y, point.z);
+    if (animate) colorProgress.beginReveal(worldPoint, radius);
+    else colorProgress.revealLocation(worldPoint, radius);
   };
 
   const hud: GameHud = new GameHud({
@@ -737,6 +740,7 @@ async function bootstrap(): Promise<void> {
       };
     },
     getCompanions: () => multiplayerBots.getBotPositions(),
+    getRevealZones: () => colorProgress.getRevealZones(),
     closePanels,
     onPhotoMode: () => cameraSystem.toggleCamera(),
     onSetWaypoint: (poi) => {
@@ -2019,7 +2023,13 @@ async function bootstrap(): Promise<void> {
     }
     syncUi();
   });
-  cameraSystem.setOnStateChange(() => syncUi());
+  cameraSystem.setOnStateChange(() => {
+    if (!cameraSystem.isViewfinderActive() && pendingColorReveals.size > 0) {
+      for (const locationId of pendingColorReveals) revealPhotographedLocation(locationId, true);
+      pendingColorReveals.clear();
+    }
+    syncUi();
+  });
 
   // Perfil persistent: refresca el HUD si el perfil canvia fora d'un syncUi i desa sol.
   profileStore.onChange(() => {
@@ -2032,7 +2042,8 @@ async function bootstrap(): Promise<void> {
     const wasAlreadyPhotographed = Boolean(photo.locationId && photographedLocationIds.has(photo.locationId));
     if (photo.locationId) {
       photographedLocationIds.add(photo.locationId);
-      revealPhotographedLocation(photo.locationId);
+      // El color queda pendent fins que el jugador surt del visor: mai no canvia dins del Modo Foto.
+      if (!wasAlreadyPhotographed) pendingColorReveals.add(photo.locationId);
     }
     photo.competition = activeCompetition;
 
@@ -2273,6 +2284,7 @@ async function bootstrap(): Promise<void> {
   let hudSyncAccum = 0;
   engine.onUpdate((deltaSec, elapsedSec) => {
     lowPolyWorld?.update(elapsedSec);
+    colorProgress.update(deltaSec);
     // Zones i LOD dels edificis: segons on mira la càmera (i el zoom del visor)
     cityZones?.update(deltaSec, engine.camera);
     worldCorrections.update(deltaSec);
