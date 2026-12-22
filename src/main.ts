@@ -2042,7 +2042,7 @@ async function bootstrap(): Promise<void> {
     const wasAlreadyPhotographed = Boolean(photo.locationId && photographedLocationIds.has(photo.locationId));
     if (photo.locationId) {
       photographedLocationIds.add(photo.locationId);
-      // El color queda pendent fins que el jugador surt del visor: mai no canvia dins del Modo Foto.
+      // El color queda pendent fins que el jugador surt del visor: mai no canvia mentre el Modo Foto és actiu.
       if (!wasAlreadyPhotographed) pendingColorReveals.add(photo.locationId);
     }
     photo.competition = activeCompetition;
