@@ -155,6 +155,8 @@ export class GameHud {
   private mapView: MapView = { cx: 0, cy: 0, x: 0, z: 0, scale: 0.6, rotation: 0 };
   private selectedPoi: MapPoi | null = null;
   private lastStatsHtml = '';
+  /** Estat visual de l'objectiu: orienta el jugador sense tapar la vista. */
+  private objectiveState: 'far' | 'near' | 'arrived' | 'blocked' | null = null;
 
   constructor(private readonly opts: GameHudOptions) {
     this.renderer = new MapRenderer(opts.map);
@@ -170,7 +172,7 @@ export class GameHud {
       <div class="hud-compass">
         <div class="hud-compass-tape glass"><canvas></canvas></div>
       </div>
-      <div class="hud-objective" title="Objectiu actual: el rombe ◆ el marca a la brúixola, al minimapa i al mapa (M)">
+      <div class="hud-objective" role="status" aria-live="polite" title="Objectiu actual: el rombe ◆ el marca a la brúixola, al minimapa i al mapa (M)">
         <div class="obj-tag"><span class="dia"></span>Objectiu</div>
         <div class="obj-main"><span class="txt"></span><span class="sep"> · </span><span class="dist"></span></div>
         <div class="obj-sub"></div>
@@ -286,19 +288,22 @@ export class GameHud {
 
   setStatus(s: HudStatus): void {
     this.status = s;
+    this.root.classList.toggle('has-pending-photos', s.pendingPhotos > 0);
+    this.root.classList.toggle('has-stop', !!s.atStopName);
     this.locName.textContent = s.placeName;
     this.locSub.textContent = s.placeSub;
     this.updateObjectiveSub();
+    const ticketState = s.tickets <= 0 ? ' is-warning' : s.tickets < 10 ? ' is-low' : '';
     const chips: string[] = [
-      `<span class="hud-chip glass is-accent hud-chip-tickets" title="Tiquets"><span class="ic">🎟️</span>${s.tickets} tiquets</span>`,
+      `<span class="hud-chip glass is-accent hud-chip-tickets${ticketState}" title="Tiquets"><span class="ic">🎟️</span>${s.tickets} tiquets</span>`,
       ...(s.cameraLabel ? [`<span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats"><span class="ic">📷</span>${esc(s.cameraLabel)}</span>`] : []),
       `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
     ];
     if (s.pendingPhotos > 0) {
-      chips.push(`<span class="hud-chip glass is-pulse" title="Fotos pendents d'entregar"><span class="ic">📷</span>${s.pendingPhotos} per entregar</span>`);
+      chips.push(`<span class="hud-chip glass is-pulse hud-chip-pending" title="Fotos pendents d'entregar"><span class="ic">📷</span>${s.pendingPhotos} per entregar</span>`);
     }
     if (s.groupCount > 0) chips.push(`<span class="hud-chip glass"><span class="ic">👥</span>${s.groupCount}</span>`);
-    if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent"><span class="ic">🚌</span>Parada · B</span>`);
+    if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent hud-chip-stop"><span class="ic">🚌</span>Parada · ${esc(s.atStopName)}</span>`);
     const html = chips.join('');
     if (html !== this.lastStatsHtml) {
       this.stats.innerHTML = html;
@@ -319,6 +324,7 @@ export class GameHud {
     this.objective = obj;
     this.objectiveEl.classList.toggle('is-on', !!obj);
     this.root.classList.toggle('has-objective', !!obj);
+    this.setObjectiveState(null);
     if (obj && changed) (this.objectiveEl.querySelector('.txt') as HTMLElement).textContent = obj.label;
     if (this.isMapOpen()) this.drawBigMap();
   }
@@ -592,17 +598,29 @@ export class GameHud {
     ctx.fill();
   }
 
+  private setObjectiveState(state: 'far' | 'near' | 'arrived' | 'blocked' | null): void {
+    const states = ['is-far', 'is-near', 'is-arrived', 'is-blocked'];
+    for (const className of states) this.objectiveEl.classList.remove(className);
+    if (state) this.objectiveEl.classList.add('is-' + state);
+    this.objectiveState = state;
+    this.objectiveEl.dataset.state = state ?? '';
+  }
+
   private updateObjectiveDistance(player: { x: number; z: number }): void {
     if (!this.objective) return;
     const d = Math.hypot(this.objective.x - player.x, this.objective.z - player.z);
     const distEl = this.objectiveEl.querySelector('.dist') as HTMLElement;
-    const inRadius = this.objective.radiusM !== undefined && d <= this.objective.radiusM;
-    // Dins del radi però amb un edifici al mig: encara no el veus, busca-li la vista
+    const hasArrivalRadius = this.objective.radiusM !== undefined;
+    const inRadius = hasArrivalRadius && d <= this.objective.radiusM!;
+    // Dins del radi però amb un edifici al mig: encara no el veus, busca-li la vista.
     const sees = !inRadius || !this.arrivalTest || this.arrivalTest(this.objective, player);
+    const nearThreshold = hasArrivalRadius ? Math.max(70, this.objective.radiusM! * 3) : 70;
+    const state = inRadius ? (sees ? 'arrived' : 'blocked') : d <= nearThreshold ? 'near' : 'far';
     const txt = inRadius ? (sees ? 'Hi ets' : 'A prop · busca’l') : formatDistance(d);
+    this.setObjectiveState(state);
     if (distEl.textContent !== txt) distEl.textContent = txt;
+    this.objectiveEl.setAttribute('aria-label', this.objective.label + ': ' + txt);
   }
-
   // ------------------------------------------------------------------ Mapa gran
 
   private centerMapOnPlayer(scale?: number): void {
