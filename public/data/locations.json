@@ -524,9 +524,9 @@
       "id": "biblioteca_costa_fornaguera",
       "name": "Antiga Biblioteca Popular Costa i Fornaguera",
       "circuit": "modernisme_cultura",
-      "address": "Carrer de Sant Jaume, 151",
-      "lat": 41.61771,
-      "lon": 2.66225,
+      "address": "Carrer de Sant Jaume, 341",
+      "lat": 41.61779,
+      "lon": 2.66217,
       "elevationM": 14,
       "arrivalRadiusM": 45,
       "style": "Noucentisme (Jeroni Martorell)",
@@ -546,7 +546,7 @@
         "assolellat"
       ],
       "specialEvents": [],
-      "photoTips": "Busca la simetria i l'harmonia noucentista de la façana."
+      "photoTips": "Busca la simetria noucentista: els tres arcs del pòrtic, l'escut de Calella i les finestres mixtilínies amb l'ampit de ceràmica verda. Avui és l'Escola Bressol El Carrilet."
     },
     {
       "id": "piscina_municipal_dory_strobl",
@@ -818,11 +818,11 @@
     },
     {
       "id": "escola_lestonnac",
-      "name": "Companyia de Maria (Escola Lestonnac)",
+      "name": "Escola Pia de Calella",
       "circuit": "modernisme_cultura",
-      "address": "Carrer de Sant Pere, 12",
-      "lat": 41.61678,
-      "lon": 2.66194,
+      "address": "Carrer de Sant Pere, 120",
+      "lat": 41.61676,
+      "lon": 2.66189,
       "elevationM": 11,
       "arrivalRadiusM": 55,
       "style": "Historicisme",
@@ -1315,12 +1315,12 @@
       "name": "Escola Bressol Municipal El Carrilet",
       "circuit": "modernisme_cultura",
       "address": "Carrer de Sant Jaume, 341",
-      "lat": 41.6207,
-      "lon": 2.6667,
-      "elevationM": 20,
+      "lat": 41.617902,
+      "lon": 2.662295,
+      "elevationM": 14,
       "arrivalRadiusM": 45,
-      "style": "Equipament educatiu municipal",
-      "era": "Contemporani",
+      "style": "Noucentisme (Jeroni Martorell), antic grup escolar",
+      "era": "Segle XX",
       "difficulty": 1,
       "isHeroAsset": false,
       "isHQ": false,
@@ -1338,10 +1338,12 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Busca la façana baixa, el pati i els colors de l'escola bressol.",
+      "photoTips": "És l'edifici de l'antiga Biblioteca Costa i Fornaguera: busca les ales baixes de l'antic grup escolar i el pati.",
       "sources": [
         "Ajuntament de Calella, inventari d'equipaments municipals",
-        "Carrer de Sant Jaume, 341"
+        "Carrer de Sant Jaume, 341",
+        "Inventari del Patrimoni Arquitectònic de la Diputació de Barcelona, fitxa 96402",
+        "OpenStreetMap: Escola Bressol El Carrilet (way 411515879)"
       ]
     },
     {

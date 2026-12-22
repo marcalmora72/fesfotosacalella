@@ -112,7 +112,6 @@ export class WorldCorrections {
     this.addPoolComplex();
     this.addBungalows();
     this.addGasStation();
-    this.addNursery();
     this.addMemorial();
   }
 
@@ -450,24 +449,6 @@ export class WorldCorrections {
       this.group.add(col);
     }
     this.group.add(forecourt, shop, canopy);
-  }
-
-  private addNursery(): void {
-    const p = this.local([41.62070, 2.66670], 0.05);
-    const building = new THREE.Mesh(new THREE.BoxGeometry(15, 5.2, 10), WALL);
-    building.name = 'WorldCorrection_EscolaBressol_ElCarrilet';
-    building.position.copy(p);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(8.8, 2.4, 4), ROOF);
-    roof.name = 'WorldCorrection_EscolaBressol_ElCarrilet_Roof';
-    roof.position.set(p.x, p.y + 3.8, p.z);
-    roof.rotation.y = Math.PI / 4;
-    const playground = new THREE.Mesh(
-      new THREE.BoxGeometry(12, 0.15, 7),
-      new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.9 })
-    );
-    playground.name = 'WorldCorrection_EscolaBressol_ElCarrilet_Playground';
-    playground.position.set(p.x, p.y + 0.14, p.z + 8);
-    this.group.add(building, roof, playground);
   }
 
   private addMemorial(): void {

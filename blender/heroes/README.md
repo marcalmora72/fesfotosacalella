@@ -79,6 +79,11 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   Tanda 2 (nucli antic): Can Galceran (95564), Can Basart (96133), Can Llort (95566, només el finestral és
   segur), Can Rodona (95736) i Can Quadras amb la capelleta (96248). Les plantes noves es retallen per no
   trepitjar cap altre edifici singular.
-  Tanda 3: Can Liro / Museu-Arxiu (95975), Can Mainegre (96136) i Can Marrè (96400). L'Escola Lestonnac queda a
-  SPECS amb `skip=True`: la fitxa de C. Sant Pere 12 (96172) és de l'Escola Pia, no de la Companyia de Maria, i
-  cal confirmar-ho i tenir fotos abans de substituir un conjunt tan gran.
+  Tanda 3: Can Liro / Museu-Arxiu (95975), Can Mainegre (96136) i Can Marrè (96400).
+  Tanda 4 (2026-12-22): Escola Pia de Calella (96172; l'antiga «Escola Lestonnac» de locations.json, C. Sant Pere
+  120 a OSM, 12 a la fitxa), un sol volum al rectangle exterior del conjunt (`hull`), amb la façana de l'església
+  pintada al mig de la de Sant Pere. Antiga Biblioteca Costa i Fornaguera, avui Escola Bressol El Carrilet
+  (96402): substitueix el `Heroi_Biblioteca` de `herois2.py` (un sol bloc de 7 m) per un cos central de dues
+  plantes amb el pòrtic de tres arcs i dues ales d'una planta (`Heroi_BibliotecaAlaO/AlaE`, triades amb `pick`).
+  Opcions noves de SPECS: `hull`, `pick`, `all_facades` (totes les parets amb façana), `street_d` (façana
+  reculada darrere un pati o un mur) i `px` (menys píxels per metre en façanes molt llargues).
