@@ -881,7 +881,7 @@ export class PlayerController {
       forward: THREE.MathUtils.clamp(forward, -1, 1),
       strafe: THREE.MathUtils.clamp(strafe, -1, 1),
       run: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.isTouchRun,
-      crouch: this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.isTouchCrouch,
+      crouch: this.keys.has('ControlLeft') || this.keys.has('ControlRight') || this.isTouchCrouch,
       jump: this.keys.has('Space'),
     };
   }
