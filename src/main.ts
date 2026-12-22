@@ -18,6 +18,7 @@ import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
 import { CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
+import { ArchiveHistory } from './ArchiveHistory';
 import { PhotoEvaluator, type EvaluationResult } from './PhotoEvaluator';
 import { NpcCrowdSystem } from './NpcCrowdSystem';
 import { ExhibitionsManager } from './ExhibitionsManager';
@@ -322,6 +323,7 @@ async function bootstrap(): Promise<void> {
   const office = new FotofilmOffice(loader);
   const communityGallery = new CommunityGallery();
   const album = new AlbumView();
+  const archive = new ArchiveHistory();
 
   // Fotos pròpies persistents: les pendents d'entregar i les ja entregades (àlbum).
   const PENDING_STORAGE_KEY = 'fotofilm_calella_pending_v1';
@@ -329,11 +331,10 @@ async function bootstrap(): Promise<void> {
   const ownPhotosReady = Promise.all([album.ready, loadPhotoList(PENDING_STORAGE_KEY)]).then(
     ([, storedPending]) => {
       // Les llistes es desen de la més nova a la més antiga i les dues fan unshift.
-      for (const p of [...album.getPhotos()].reverse()) {
-        communityGallery.publishOwnPhoto(p);
-        // L'Arxiu recorda les entregues d'altres dies: repetir una foto torna a pagar poc.
-        archivedPhotos.push(p);
-      }
+      const delivered = [...album.getPhotos()].reverse();
+      for (const p of delivered) communityGallery.publishOwnPhoto(p);
+      // Partides d'abans de la memòria de l'Arxiu: es reconstrueix amb les fotos de l'àlbum.
+      archive.add(delivered);
       const known = new Set(office.getPendingPhotos().map((p) => p.id));
       for (const p of [...storedPending].reverse()) {
         if (!known.has(p.id)) office.addPendingPhoto(p);
@@ -347,7 +348,6 @@ async function bootstrap(): Promise<void> {
     ...communityGallery.getAllEntries().filter((e) => e.isOwnPhoto),
   ];
 
-  const archivedPhotos: PhotoMetadata[] = [];
   let activeCompetition: CompetitionType = 'arxiu_general';
   let lastOfficeNotice = '';
   /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Associació FFC. */
@@ -1846,7 +1846,7 @@ async function bootstrap(): Promise<void> {
           method,
           player.position,
           playerProfile,
-          archivedPhotos,
+          archive,
           photoEvaluator,
           npcCrowd,
           exhibitions,

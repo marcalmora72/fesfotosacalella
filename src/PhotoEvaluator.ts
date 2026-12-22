@@ -6,6 +6,7 @@ import type {
   PhotoMetadata,
   PlayerProfile,
 } from './types';
+import type { ArchiveHistory, ArchiveRecord } from './ArchiveHistory';
 import { framingFactor, lightFactor, qualityMark } from './PhotoQuality';
 
 export interface OpportunityContext {
@@ -62,6 +63,24 @@ const LIVING_SUBJECT_LABELS: Record<LivingSubjectType, string> = {
 
 const ORIGINAL_BONUS = 0.35;
 
+/** Què paga la 2a, la 3a i la 4a foto (o més) amb el mateix enquadrament, respecte de la primera. */
+const REPEAT_CURVE = [0.3, 0.1, 0] as const;
+/** Mateix enquadrament: a menys d'aquests metres, amb un gir i un zoom semblants i la mateixa llum. */
+const SAME_FRAMING = { distanceM: 10, turnRad: 0.35, lensRatio: 1.5 } as const;
+
+function isSameFraming(a: ArchiveRecord, b: ArchiveRecord): boolean {
+  if (a.locationId !== b.locationId) return false;
+  if (a.timeOfDay !== b.timeOfDay || a.weather !== b.weather || a.season !== b.season) return false;
+  const dist = Math.hypot(a.cameraPosition.x - b.cameraPosition.x, a.cameraPosition.z - b.cameraPosition.z);
+  if (dist >= SAME_FRAMING.distanceM) return false;
+  // La rotació fa la volta a ±π: es compara l'angle més curt.
+  const turn = a.cameraRotationY - b.cameraRotationY;
+  if (Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) >= SAME_FRAMING.turnRad) return false;
+  // Una vista general (24 mm) i un detall (50 mm) des del mateix lloc són fotos diferents.
+  const [short, long] = [parseInt(a.lens, 10), parseInt(b.lens, 10)].sort((x, y) => x - y);
+  return long / short < SAME_FRAMING.lensRatio;
+}
+
 /**
  * Una sola fórmula de punts:
  *   (20 + dificultat + moment únic) × novetat × enquadrament × llum × (1 + bonificacions)
@@ -70,7 +89,7 @@ export class PhotoEvaluator {
   evaluatePhoto(
     photo: PhotoMetadata,
     location: CalellaLocation | null,
-    archivedPhotos: PhotoMetadata[],
+    archivedPhotos: readonly ArchiveRecord[],
     profile: PlayerProfile,
     opportunity: OpportunityContext = { isTrainPassing: false, isLighthouseActive: false }
   ): PhotoEvaluationBreakdown {
@@ -141,7 +160,9 @@ export class PhotoEvaluator {
       light.multiplier *
       (1 + bonusRate);
 
-    const totalTickets = Math.max(5, Math.round(rawSubtotal));
+    // Mínim de 5, tret de les repeticions: a partir de la quarta no paguen res.
+    const isRepeat = archivedPhotos.some((a) => isSameFraming(a, photo));
+    const totalTickets = Math.max(isRepeat ? 0 : 5, Math.round(rawSubtotal));
     const newlyUnlockedBadges = this.checkNewBadges(
       photo,
       location,
@@ -172,11 +193,12 @@ export class PhotoEvaluator {
   evaluateAndArchive(
     photo: PhotoMetadata,
     location: CalellaLocation | null,
-    archivedPhotos: PhotoMetadata[],
+    archive: ArchiveHistory,
     profile: PlayerProfile,
     opportunity: OpportunityContext = { isTrainPassing: false, isLighthouseActive: false }
   ): EvaluationResult {
-    const result = this.evaluatePhoto(photo, location, archivedPhotos, profile, opportunity);
+    const result = this.evaluatePhoto(photo, location, archive.getRecords(), profile, opportunity);
+    archive.add([photo]);
     profile.tickets += result.ticketsEarned;
     profile.deliveredPhotosCount += 1;
 
@@ -191,56 +213,34 @@ export class PhotoEvaluator {
     return result;
   }
 
-  private computeNoveltyMultiplier(
-    photo: PhotoMetadata,
-    archived: PhotoMetadata[],
-    notes: string[]
-  ): number {
-    if (!photo.locationId) {
-      notes.push('Escena urbana lliure: novetat estàndard');
-      return 1.0;
+  private computeNoveltyMultiplier(photo: ArchiveRecord, archived: readonly ArchiveRecord[], notes: string[]): number {
+    const firstIdx = archived.findIndex((a) => isSameFraming(a, photo));
+    if (firstIdx === -1) {
+      const novelty = this.placeNovelty(photo, archived);
+      notes.push(novelty.note);
+      return novelty.multiplier;
     }
+    // Repetida: una part del que va valer la primera d'aquest enquadrament.
+    const previous = archived.filter((a) => isSameFraming(a, photo)).length;
+    const share = REPEAT_CURVE[Math.min(previous, REPEAT_CURVE.length) - 1];
+    const pays = share > 0 ? `paga el ${Math.round(share * 100)} %` : 'ja no paga';
+    notes.push(`${previous + 1}a foto amb el mateix enquadrament i la mateixa llum: ${pays}`);
+    return this.placeNovelty(archived[firstIdx], archived.slice(0, firstIdx)).multiplier * share;
+  }
 
+  /** Novetat d'un enquadrament que l'Arxiu encara no té. */
+  private placeNovelty(photo: ArchiveRecord, archived: readonly ArchiveRecord[]): { multiplier: number; note: string } {
+    if (!photo.locationId) return { multiplier: 1, note: 'Escena urbana lliure: novetat estàndard' };
     const sameLocation = archived.filter((a) => a.locationId === photo.locationId);
     if (sameLocation.length === 0) {
-      notes.push('Primera fotografia d’aquesta localització a l’arxiu! (x1.85)');
-      return 1.85;
+      return { multiplier: 1.85, note: 'Primera fotografia d’aquesta localització a l’arxiu! (x1.85)' };
     }
-
-    const nearDuplicate = sameLocation.some((a) => {
-      const dx = a.cameraPosition.x - photo.cameraPosition.x;
-      const dz = a.cameraPosition.z - photo.cameraPosition.z;
-      const dist = Math.hypot(dx, dz);
-      // La rotació fa la volta a ±π: es compara l'angle més curt.
-      const turn = a.cameraRotationY - photo.cameraRotationY;
-      const angleDiff = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
-      return (
-        dist < 10 &&
-        angleDiff < 0.35 &&
-        a.timeOfDay === photo.timeOfDay &&
-        a.weather === photo.weather &&
-        a.season === photo.season
-      );
-    });
-
-    if (nearDuplicate) {
-      notes.push('Enquadrament i llum molt similars a una foto ja arxivada (x0.30)');
-      return 0.3;
-    }
-
-    const sameSeasonLight = sameLocation.some(
-      (a) =>
-        a.timeOfDay === photo.timeOfDay &&
-        a.weather === photo.weather &&
-        a.season === photo.season
+    const knownLight = sameLocation.some(
+      (a) => a.timeOfDay === photo.timeOfDay && a.weather === photo.weather && a.season === photo.season
     );
-    if (!sameSeasonLight) {
-      notes.push('Estació, llum o clima inèdits per a aquest lloc! (x1.60)');
-      return 1.6;
-    }
-
-    notes.push('Nou punt de vista o lent diferent (x1.15)');
-    return 1.15;
+    return knownLight
+      ? { multiplier: 1.15, note: 'Nou punt de vista o lent diferent (x1.15)' }
+      : { multiplier: 1.6, note: 'Estació, llum o clima inèdits per a aquest lloc! (x1.60)' };
   }
 
   private computePeopleBonus(photo: PhotoMetadata, notes: string[]): number {

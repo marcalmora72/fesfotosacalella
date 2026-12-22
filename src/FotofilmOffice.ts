@@ -5,6 +5,7 @@ import type { PhotoEvaluator, EvaluationResult } from './PhotoEvaluator';
 import type { NpcCrowdSystem } from './NpcCrowdSystem';
 import type { ExhibitionsManager } from './ExhibitionsManager';
 import type { AlbumView } from './AlbumView';
+import type { ArchiveHistory } from './ArchiveHistory';
 
 export const OFFICE_INTERACTION_RADIUS_M = 45;
 
@@ -106,7 +107,7 @@ export class FotofilmOffice {
     method: 'presencial' | 'email',
     playerPos: THREE.Vector3,
     profile: PlayerProfile,
-    archivedPhotos: PhotoMetadata[],
+    archive: ArchiveHistory,
     evaluator: PhotoEvaluator,
     npcCrowd: NpcCrowdSystem,
     exhibitions: ExhibitionsManager,
@@ -161,7 +162,7 @@ export class FotofilmOffice {
 
     for (const photo of batch) {
       const loc = locations.find((l) => l.id === photo.locationId) ?? null;
-      const evalResult = evaluator.evaluateAndArchive(photo, loc, archivedPhotos, profile, envContext);
+      const evalResult = evaluator.evaluateAndArchive(photo, loc, archive, profile, envContext);
       photo.ticketValue = evalResult.ticketsEarned;
       totalTicketsEarned += evalResult.ticketsEarned;
 
@@ -171,7 +172,6 @@ export class FotofilmOffice {
         }
       }
 
-      archivedPhotos.push(photo);
       album.addPhoto(photo);
       npcCrowd.reactToPublishedPhoto(photo);
       exhibitions.publishToExhibition(photo);
