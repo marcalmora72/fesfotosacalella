@@ -14,10 +14,10 @@
 
 Implementat:
 
-- Tres reptes visibles al Quadern i a l’Oficina.
+- Tres reptes visibles al Quadern i a l’Associació FFC.
 - Progrés calculat a partir de les fotos pendents i de l’àlbum.
 - Reptes de patrimoni, capvespre i teleobjectiu.
-- Recompenses en tiquets cobrables una sola vegada.
+- Recompenses en punts cobrables una sola vegada.
 - Estat dels reptes desat localment al navegador.
 - Targetes responsives amb estat pendent, llest per cobrar o cobrat.
 
@@ -27,8 +27,8 @@ Implementat:
 
 - Cada repte pot marcar el següent lloc pendent directament al mapa.
 - El HUD mostra l’objectiu actiu i el jugador rep l’avís d’arribada.
-- L’Oficina mostra un resum de puntuació després de revelar les fotos.
-- El resum inclou tiquets totals, tècnica mitjana i millor fotografia de la sèrie.
+- L’Associació FFC mostra un resum de l'entrega després de revelar les fotos.
+- El resum inclou punts totals, tècnica mitjana i millor fotografia de la sèrie.
 
 ## Tasca 7.1 — Rendiment i publicació
 
@@ -56,7 +56,7 @@ Implementat:
 
 Implementat:
 
-- `src/ui/ScreenManager.ts` gestiona les 13 pantalles (menú, mapa, personatge, quaderns, Oficina, catàleg, mòbil, Carrilet, grup, estacions, desplaçament i so): només n'hi ha una d'oberta i totes comparteixen la barra superior.
+- `src/ui/ScreenManager.ts` gestiona les 13 pantalles (menú, mapa, personatge, quaderns, Associació FFC, catàleg, mòbil, Carrilet, grup, estacions, desplaçament i so): només n'hi ha una d'oberta i totes comparteixen la barra superior.
 - Des de qualsevol menú es pot saltar a qualsevol altre.
 - Esc tanca el menú obert i torna a l'anterior o al joc. Només sense cap menú obert mostra «Vols desar o sortir?» (`src/ui/ExitScreen.ts`). Dins el visor, Esc tanca les opcions i després surt del visor.
 - Aspecte comú a `src/ui/screens.css` (variables `--ui-*`). Una pantalla nova s'ha de registrar a `screens.register` de `main.ts`.
@@ -67,3 +67,15 @@ Pendent de verificar amb navegador real: Esc amb el ratolí capturat (només s'h
 
 - «Estacions i clima» surt del menú de joc i passa a la pantalla nova **Configuració**, que també inclou «So i música» (tecla U).
 - La tecla E ja només serveix per a les accions de la botiga.
+
+## Tasca 8.4 — Menú de pausa per blocs (2026-12-22)
+
+- Esc sense cap pantalla oberta obre el menú de pausa. Blocs: exploració i fotografia, fotògraf/a, mobilitat, ciutat i social, i una franja de sistema amb «Desar o sortir» i «Continuar».
+- Tecles: M mapa, Q Quadern (absorbeix J), K Personatge, X Vehicles, B Carrilet, E botiga o Estacions i clima.
+- El catàleg penja de l'Associació FFC, amb els controls a la dreta del llibre.
+- Tretes les habilitats fixes del menú: no tenien cap efecte. Ciclista Urbà surt a Vehicles com a «encara no disponible».
+
+Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
+- Normes de pantalles: els punts només surten a la capçalera comuna (o al HUD del carrer); l'equip que portes, la botiga i l'arxiu no es barregen; tres columnes només a l'Associació FFC i la Botiga.
+- Trets de l'Associació FFC els textos fixos sense mecànica («2 carrets llestos», «3 noves ofertes», capacitat de carrets).
+- Noms (decisió de l'usuari, 22-12-2026): l'Oficina es diu «Associació FFC» i els tiquets es diuen «punts». La qualitat d'una foto es diu «nota» per no confondre-la amb els punts. Al codi els noms interns (`tickets`, `hq`) no canvien, i les partides desades tampoc.

@@ -28,7 +28,7 @@ export interface DeliveryBatchResult {
 }
 
 /**
- * Gestiona l'Oficina de l'Associació Foto-Film Calella (Fàbrica Llobet-Guri):
+ * Gestiona l'Associació FFC (Foto-Film Calella) (Fàbrica Llobet-Guri):
  * - Les fotos capturades s'acumulen a la safata pendent fins que s'entreguen.
  * - Sense emblemes (0 medalles): cal anar físicament a l'entitat per entregar-les.
  * - Amb 1 o més emblemes desbloquejats: s'activa l'enviament directe per Email des de qualsevol punt de Calella.
@@ -100,7 +100,7 @@ export class FotofilmOffice {
   }
 
   /**
-   * Entrega totes les fotos pendents al taulell de l'oficina (presencial) o per Email (si té >= 1 emblema).
+   * Entrega totes les fotos pendents al taulell de l'Associació FFC (presencial) o per Email (si té >= 1 emblema).
    */
   deliverPendingPhotos(
     method: 'presencial' | 'email',
@@ -131,7 +131,7 @@ export class FotofilmOffice {
       return {
         ok: false,
         method,
-        message: `Has d’anar a l’Oficina de Foto-Film (Fàbrica Llobet-Guri, a ${status.distanceToOfficeM} m) per entregar les fotos presencialment.`,
+        message: `Has d’anar a l’Associació FFC (Fàbrica Llobet-Guri, a ${status.distanceToOfficeM} m) per entregar les fotos presencialment.`,
         deliveredCount: 0,
         totalTicketsEarned: 0,
         newlyUnlockedBadges: [],
@@ -178,7 +178,7 @@ export class FotofilmOffice {
       results.push(evalResult);
     }
 
-    const methodLabel = method === 'email' ? 'per Email' : 'al taulell de l’Oficina';
+    const methodLabel = method === 'email' ? 'per Email' : 'al taulell de l’Associació FFC';
     const badgeNotice =
       newlyUnlockedBadges.length > 0
         ? ` 🏅 Nou emblema: ${newlyUnlockedBadges.join(', ')}!`
@@ -187,7 +187,7 @@ export class FotofilmOffice {
     return {
       ok: true,
       method,
-      message: `Entregades ${batch.length} fotos ${methodLabel}: +${totalTicketsEarned} tiquets!${badgeNotice}`,
+      message: `Entregades ${batch.length} fotos ${methodLabel}: +${totalTicketsEarned} punts!${badgeNotice}`,
       deliveredCount: batch.length,
       totalTicketsEarned,
       newlyUnlockedBadges,

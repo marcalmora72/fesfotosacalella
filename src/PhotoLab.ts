@@ -6,7 +6,7 @@ export * from './PhotoLabSettings';
 export class PhotoLab {
   /**
    * Comprova si s'ha aplicat cap retoc respecte a la fotografia original.
-   * Si és false, la foto manté l'etiqueta «Original» i el multiplicador superior de tiquets.
+   * Si és false, la foto manté l'etiqueta «Original» i el multiplicador superior de punts.
    */
   static hasEdits(settings: PhotoLabSettings): boolean {
     return (

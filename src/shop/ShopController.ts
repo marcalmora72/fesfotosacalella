@@ -165,7 +165,7 @@ export class ShopController {
     return this.inside ? this.entrance : playerPos;
   }
 
-  /** Obre el catàleg imprès (des del taulell o des del panell de l'Oficina). */
+  /** Obre el catàleg imprès (des del taulell o des del panell de l'Associació FFC). */
   openCatalog(target?: { itemId?: string; complementGroup?: ComplementGroup }): void {
     if (this.deps.cameraSystem.getState().isMounted) this.deps.cameraSystem.toggleCamera();
     this.hideTip();
@@ -340,7 +340,7 @@ export class ShopController {
     });
     if (res.ok) {
       cameraSystem.setGearCustomization(profile.gear);
-      res.message = wasOwned ? `${opt.label} equipat.` : `${opt.label}: comprat i equipat (-${opt.costTickets} tiquets).`;
+      res.message = wasOwned ? `${opt.label} equipat.` : `${opt.label}: comprat i equipat (-${opt.costTickets} punts).`;
       this.afterPurchase(wasOwned ? '' : `🛒 ${opt.label} comprat`);
     }
     return res;
@@ -437,7 +437,7 @@ export class ShopController {
     return `
       <div class="shop-tip-body">
         <h3>${esc(name)}</h3>
-        <div class="price">${price} tiquets</div>
+        <div class="price">${price} punts</div>
         <p>${esc(line)}</p>
         <div class="state is-${status.kind}">${esc(statusLabel(status))}</div>
       </div>

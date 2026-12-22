@@ -152,7 +152,7 @@ export function suggestRoute(loc: CalellaLocation, hq: CalellaLocation, stops: G
 
   if (loc.isHQ) {
     mobility = 'a_peu';
-    howToGetThere.push('És la seu: aquí comences i aquí tornes a entregar les fotos a l’Oficina (H).');
+    howToGetThere.push('És la seu: aquí comences i aquí tornes a entregar les fotos a l’Associació FFC (H).');
   } else if (distanceFromHqM <= WALK_MAX_M) {
     mobility = 'a_peu';
     howToGetThere.push(`Surt de la seu a peu: és a uns ${far} cap al ${directionFromHq}, en línia recta.`);

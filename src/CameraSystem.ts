@@ -206,7 +206,7 @@ export function lensAvailability(
       : { ok: false, reason: 'La compacta no arriba a 200 mm: cal la rèflex amb el teleobjectiu' };
   }
   if (ownedLenses.includes(lens) || lens === borrowedLens) return { ok: true, reason: '' };
-  return { ok: false, reason: `Objectiu ${lens.replace('mm', ' mm')}: es compra amb tiquets a la botiga` };
+  return { ok: false, reason: `Objectiu ${lens.replace('mm', ' mm')}: es compra amb punts a la botiga` };
 }
 
 /** Valors disponibles d'un dial per a una càmera concreta. */

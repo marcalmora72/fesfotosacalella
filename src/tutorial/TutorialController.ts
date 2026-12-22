@@ -3,7 +3,7 @@
  *
  * Només ensenya el bucle bàsic: sortir de la seu cap a una localització propera real,
  * triar com et mous, arribar-hi amb el mapa i el minimapa, fer la foto amb el visor i
- * tornar a Foto-Film Calella a entregar-la a l'Oficina. La resta del joc no s'explica.
+ * tornar a Foto-Film Calella a entregar-la a l'Associació FFC. La resta del joc no s'explica.
  *
  * - Es pot saltar en qualsevol moment i no torna a sortir (es desa amb ProfileStore).
  * - Si es recarrega la pàgina a mig tutorial, es reprèn al mateix pas.
@@ -23,7 +23,7 @@ export interface TutorialHost {
   openMobilityPicker(): void;
   isMapOpen(): boolean;
   openMap(): void;
-  /** Cert si hi ha un panell lateral obert (Oficina…) que ocuparia el lloc de la nota. */
+  /** Cert si hi ha un panell lateral obert (Associació FFC…) que ocuparia el lloc de la nota. */
   isSidePanelOpen?(): boolean;
   /** Cert si des d'on és el jugador es veu el lloc (cap edifici al mig). Sense, compta el radi. */
   canSee?(place: { x: number; z: number }): boolean;
@@ -269,12 +269,12 @@ export class TutorialController {
         break;
       case 'entregar':
         title = 'Entrega la foto';
-        body = `Obre l’Oficina amb ${key('H', 'el menú ☰ → Oficina')} i prem «🏛️ Entregar aquí». A canvi rebràs tiquets.`;
-        buttons = [{ label: '🏛️ Obrir l’Oficina', primary: true, onClick: () => this.host.openOffice() }];
+        body = `Obre l’Associació FFC amb ${key('H', 'el menú ☰ → Associació FFC')} i prem «🏛️ Entregar aquí». A canvi rebràs punts.`;
+        buttons = [{ label: '🏛️ Obrir l’Associació FFC', primary: true, onClick: () => this.host.openOffice() }];
         break;
       case 'fi':
         title = 'Ja tens el ritme';
-        body = `Sortir, arribar, fotografiar i entregar: això és tot. Al Quadern del fotògraf (${key('J', 'menú ☰')}) tens una proposta per arribar a cada lloc i fer-hi la foto. És una via possible, no l’única.`;
+        body = `Sortir, arribar, fotografiar i entregar: això és tot. A la pestanya «Rutes i llocs» del Quadern (${key('Q', 'menú ☰')}) tens una proposta per arribar a cada lloc i fer-hi la foto. És una via possible, no l’única.`;
         buttons = [
           { label: '📔 Obrir el quadern', primary: true, onClick: () => { this.close(); this.host.openGuideAt(this.target.id); } },
           { label: 'Tancar', onClick: () => this.close() },

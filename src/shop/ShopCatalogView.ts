@@ -52,14 +52,13 @@ function stampHtml(status: ShopItemStatus): string {
 
 /**
  * Catàleg Imprès de Foto-Film Calella (dossier §3.2 i §4.2): llibre obert a doble pàgina
- * (índex i especificacions a l'esquerra, il·lustració i compra a la dreta), saldo de tiquets
+ * (índex i especificacions a l'esquerra, il·lustració i compra a la dreta), saldo de punts
  * a dalt a la dreta i panell fix de controls al marge dret. Apareix a l'instant, sense animacions
  * lentes (regla 4 del dossier).
  */
 export class ShopCatalogView {
   private readonly root: HTMLDivElement;
   private readonly book: HTMLElement;
-  private readonly balance: HTMLElement;
   private readonly context: HTMLElement;
   private page = 0;
   private zoomed = false;
@@ -72,7 +71,6 @@ export class ShopCatalogView {
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Catàleg Foto-Film Calella');
     this.root.innerHTML = `
-      <div class="cat-balance" aria-live="polite"></div>
       <div class="cat-stage">
         <div class="cat-context" aria-live="polite"></div>
         <aside class="cat-controls" aria-label="Controls del catàleg">
@@ -86,7 +84,6 @@ export class ShopCatalogView {
     `;
     document.body.appendChild(this.root);
     this.book = this.root.querySelector('.cat-book') as HTMLElement;
-    this.balance = this.root.querySelector('.cat-balance') as HTMLElement;
     this.context = this.root.querySelector('.cat-context') as HTMLElement;
 
     const ctl = (name: string, fn: () => void) =>
@@ -220,7 +217,7 @@ export class ShopCatalogView {
       if (!this.deps.isEquipmentActive(page.itemId)) this.applyResult(this.deps.equipEquipment(page.itemId));
       return;
     }
-    // Si no arriba, el botó ja diu quants tiquets falten: no cal repetir-ho
+    // Si no arriba, el botó ja diu quants punts falten: no cal repetir-ho
     if (status.kind === 'available') this.applyResult(this.deps.buyEquipment(page.itemId));
   }
 
@@ -233,7 +230,6 @@ export class ShopCatalogView {
 
   private render(): void {
     const profile = this.deps.getProfile();
-    this.balance.innerHTML = `<b>${profile.tickets}</b><span>tiquets</span>`;
     const page = CATALOG_PAGES[this.page];
     const folio = `<div class="cat-folio">${this.page + 1} / ${CATALOG_PAGES.length}</div>`;
     let left = '';
@@ -262,7 +258,7 @@ export class ShopCatalogView {
     if (page.kind !== 'equipment') {
       return `
         <div class="cat-context-main"><span class="cat-context-kicker">CATÀLEG</span><strong>Índex i complements</strong></div>
-        <div class="cat-context-chips"><span class="cat-context-chip">Pàgina ${this.page + 1} / ${CATALOG_PAGES.length}</span><span class="cat-context-chip">Càmera actual: ${esc(currentCamera)}</span><span class="cat-context-chip is-tickets">${profile.tickets} tiquets</span></div>
+        <div class="cat-context-chips"><span class="cat-context-chip">Pàgina ${this.page + 1} / ${CATALOG_PAGES.length}</span></div>
       `;
     }
     const sheet = getEquipmentSheet(page.itemId);
@@ -278,7 +274,7 @@ export class ShopCatalogView {
       : sheet.typeLabel;
     return `
       <div class="cat-context-main"><span class="cat-context-kicker">${esc(sheet.typeLabel)}</span><strong>${esc(sheet.item.name)}</strong></div>
-      <div class="cat-context-chips"><span class="cat-context-chip ${stateClass}">${esc(state)}</span><span class="cat-context-chip">Compatibilitat: ${esc(compatibility)}</span><span class="cat-context-chip">Càmera activa: ${esc(currentCamera)}</span><span class="cat-context-chip is-tickets">${profile.tickets} tiquets</span></div>
+      <div class="cat-context-chips"><span class="cat-context-chip ${stateClass}">${esc(state)}</span><span class="cat-context-chip">Compatibilitat: ${esc(compatibility)}</span><span class="cat-context-chip">Càmera activa: ${esc(currentCamera)}</span></div>
     `;
   }
 
@@ -293,7 +289,7 @@ export class ShopCatalogView {
       return `<li><button type="button" class="cat-row" data-goto="${pageIndexForItem(s.item.id)}">
         <span class="cat-row-name">${esc(s.item.name)}</span>
         <span class="cat-row-dots"></span>
-        <span class="cat-row-price">${s.item.costTickets} tiquets</span>
+        <span class="cat-row-price">${s.item.costTickets} punts</span>
         ${status.kind === 'owned' ? '<span class="cat-row-tag">✓</span>' : ''}
       </button></li>`;
     }).join('');
@@ -302,7 +298,7 @@ export class ShopCatalogView {
       return `<li><button type="button" class="cat-row" data-goto="${pageIndexForComplementGroup(g.group)}">
         <span class="cat-row-name">${esc(g.title)}</span>
         <span class="cat-row-dots"></span>
-        <span class="cat-row-price">${Math.min(...prices)}–${Math.max(...prices)} tiquets</span>
+        <span class="cat-row-price">${Math.min(...prices)}–${Math.max(...prices)} punts</span>
       </button></li>`;
     }).join('');
     const left = `
@@ -318,10 +314,10 @@ export class ShopCatalogView {
       <div class="cat-illus">${illustrationSvg('reflex')}</div>
       <div class="cat-box">
         <h2 class="cat-h2">Formació gratuïta</h2>
-        <p>El <b>Curs d'Enquadrament</b> és de franc: cada pràctica dona entre <b>${c.minReward} i ${c.maxReward} tiquets</b>, guies al visor, filtres i acabats.</p>
+        <p>El <b>Curs d'Enquadrament</b> és de franc: cada pràctica dona entre <b>${c.minReward} i ${c.maxReward} punts</b>, guies al visor, filtres i acabats.</p>
         <p>Portes <b>${c.done}/${c.total}</b> pràctiques. ${
           c.pendingTickets > 0
-            ? `Encara hi pots guanyar <b>${c.pendingTickets} tiquets</b>${nextEx ? ` (la pròxima: «${esc(nextEx.title)}»)` : ''}.`
+            ? `Encara hi pots guanyar <b>${c.pendingTickets} punts</b>${nextEx ? ` (la pròxima: «${esc(nextEx.title)}»)` : ''}.`
             : 'Ja tens el Diploma d’Enquadrament.'
         }</p>
       </div>
@@ -341,7 +337,7 @@ export class ShopCatalogView {
     const left = `
       <p class="cat-kicker">${esc(sheet.typeLabel)}</p>
       <h1 class="cat-title is-item">${esc(item.name)}</h1>
-      <p class="cat-price">${item.costTickets} tiquets ${stampHtml(status)}</p>
+      <p class="cat-price">${item.costTickets} punts ${stampHtml(status)}</p>
       <h2 class="cat-h2">Què desbloqueja</h2>
       <ul class="cat-specs">${sheet.unlocks.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
       ${sheet.comparison ? `<div class="cat-compare"><b>Comparativa:</b> ${esc(sheet.comparison)}</div>` : ''}
@@ -355,9 +351,9 @@ export class ShopCatalogView {
           ? `<button type="button" class="cat-buy" disabled>Primer equipa la rèflex</button>`
           : `<button type="button" class="cat-buy" data-equip-item="${item.id}">Equipar ara</button>`;
     } else if (status.kind === 'available') {
-      action = `<button type="button" class="cat-buy" data-buy-item="${item.id}">Comprar per ${item.costTickets} tiquets</button>`;
+      action = `<button type="button" class="cat-buy" data-buy-item="${item.id}">Comprar per ${item.costTickets} punts</button>`;
     } else {
-      action = `<button type="button" class="cat-buy" disabled>Et falten ${status.missingTickets} tiquets</button>`;
+      action = `<button type="button" class="cat-buy" disabled>Et falten ${status.missingTickets} punts</button>`;
     }
     const compatibility = item.kind === 'lens'
       ? (lensNeedsReflex ? 'Equipa primer una rèflex' : 'Compatible amb la rèflex activa')
@@ -390,10 +386,10 @@ export class ShopCatalogView {
       let btn: string;
       if (equipped) btn = `<button type="button" class="cat-mini is-done" disabled>Equipat</button>`;
       else if (status.kind === 'owned') btn = `<button type="button" class="cat-mini" data-complement="${group}:${o.id}">Equipar</button>`;
-      else if (status.kind === 'available') btn = `<button type="button" class="cat-mini" data-complement="${group}:${o.id}">Comprar per ${o.costTickets} tiquets</button>`;
-      else btn = `<button type="button" class="cat-mini" disabled>Et falten ${status.missingTickets} tiquets</button>`;
+      else if (status.kind === 'available') btn = `<button type="button" class="cat-mini" data-complement="${group}:${o.id}">Comprar per ${o.costTickets} punts</button>`;
+      else btn = `<button type="button" class="cat-mini" disabled>Et falten ${status.missingTickets} punts</button>`;
       return `<li class="cat-comp">
-        <div class="cat-comp-head"><b>${esc(o.label)}</b><span>${o.costTickets} tiquets</span></div>
+        <div class="cat-comp-head"><b>${esc(o.label)}</b><span>${o.costTickets} punts</span></div>
         ${o.description ? `<p>${esc(o.description)}</p>` : ''}
         <div class="cat-comp-foot">${stampHtml(status)}${btn}</div>
       </li>`;
