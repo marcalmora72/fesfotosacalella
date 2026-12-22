@@ -14,6 +14,8 @@
 }
 .story header, .story footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .story h1 { color: #fbbf24; font: italic 400 20px Georgia, 'Times New Roman', serif; }
+.story-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.story-title small { color: #c4cad4; font-size: 13px; }
 .story-page { flex: 1; min-height: 0; display: grid; align-items: safe center; overflow-y: auto; padding: 14px 0; }
 .story-page > div { animation: story-in .5s ease both; }
 .story-page p { color: #f8fafc; font: 400 clamp(18px, 2.6vw, 25px)/1.5 Georgia, 'Times New Roman', serif; text-wrap: pretty; }
@@ -60,3 +62,4 @@
 /* Peu de Configuració: història i versió lite */
 .game-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
 .game-links a { color: var(--ui-gold); font-size: 13px; }
+.game-links span { margin-left: auto; font-size: 13px; opacity: .8; }

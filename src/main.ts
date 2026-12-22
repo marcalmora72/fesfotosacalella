@@ -59,7 +59,7 @@ import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
 import { AudioSettingsStore } from './audio/AudioSettings';
-import { GAME_VERSION_TEXT } from './gameVersion';
+import { GAME_EDITION_TEXT } from './gameVersion';
 import { CitySoundscape } from './audio/CitySoundscape';
 import { SoundPanel } from './audio/SoundPanel';
 import { TutorialController } from './tutorial/TutorialController';
@@ -139,7 +139,7 @@ function setPreloadProgress(progress: number, label: string): void {
   const percent = document.getElementById('ffc-preload-percent');
   const version = document.getElementById('ffc-preload-version');
   const value = Math.max(0, Math.min(100, Math.round(progress)));
-  if (version) version.textContent = GAME_VERSION_TEXT;
+  if (version) version.textContent = GAME_EDITION_TEXT;
   introStory.setProgress(value);
   if (text) text.textContent = label;
   if (percent) percent.textContent = String(value) + '%';
@@ -1262,6 +1262,7 @@ async function bootstrap(): Promise<void> {
       <div class="game-links">
         <button type="button" data-replay-story>Llegir la història</button>
         <a href="${LITE_URL}" target="_blank" rel="noopener">Versió lite, recomanada al mòbil</a>
+        <span>${GAME_EDITION_TEXT}</span>
       </div>
     `;
     eventsPanel.querySelector('[data-replay-story]')!.addEventListener('click', () => void replayStory());
