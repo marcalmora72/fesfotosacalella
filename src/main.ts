@@ -517,6 +517,7 @@ async function bootstrap(): Promise<void> {
   sidePanels.forEach((panel) => panelObserver.observe(panel, { attributes: true, attributeFilter: ['style'] }));
 
   const mapData = new MapData(loader);
+  // Localitzacions amb una foto pròpia ja feta. Es reconstrueix des de l'àlbum i les pendents.
   const photographedLocationIds = new Set<string>();
   let waypoint: MapPoi | null = null;
 
@@ -738,7 +739,14 @@ async function bootstrap(): Promise<void> {
     const tutorialObjective = tutorial?.getObjective();
     if (tutorialObjective) return tutorialObjective;
     if (waypoint) {
-      return { id: waypoint.id, label: shortName(waypoint.name), x: waypoint.x, z: waypoint.z, radiusM: waypoint.arrivalRadiusM };
+      const alreadyDone = waypoint.kind === 'location' && photographedLocationIds.has(waypoint.id);
+      return {
+        id: waypoint.id,
+        label: alreadyDone ? `✓ Foto ja feta: ${shortName(waypoint.name)}` : shortName(waypoint.name),
+        x: waypoint.x,
+        z: waypoint.z,
+        radiusM: waypoint.arrivalRadiusM,
+      };
     }
     const hqPoi = mapData.pois.find((p) => p.kind === 'hq');
     if (pendingCount >= 3 && hqPoi) {
@@ -1774,13 +1782,19 @@ async function bootstrap(): Promise<void> {
     syncHud();
 
     viewfinder.update(state);
+    viewfinder.setSubjectCompleted(Boolean(state.targetedLocation?.id && photographedLocationIds.has(state.targetedLocation.id)));
     cameraHud.update(state);
     if (contactStrip) contactStrip.style.display = state.isMounted ? 'flex' : 'none';
   };
 
   player.setOnViewModeChange(() => syncUi());
-  // Quan s'han recuperat les fotos desades, actualitza el comptador 📥 del HUD.
-  void ownPhotosReady.then(() => syncUi());
+  // Quan s'han recuperat les fotos desades, reconstrueix l'estat «ja feta» i actualitza el HUD.
+  void ownPhotosReady.then(() => {
+    for (const photo of [...office.getPendingPhotos(), ...album.getPhotos()]) {
+      if (photo.locationId) photographedLocationIds.add(photo.locationId);
+    }
+    syncUi();
+  });
   cameraSystem.setOnStateChange(() => syncUi());
 
   // Perfil persistent: refresca el HUD si el perfil canvia fora d'un syncUi i desa sol.
@@ -1791,6 +1805,8 @@ async function bootstrap(): Promise<void> {
   profileStore.startAutoSave();
 
   cameraSystem.setOnPhotoCaptured(async (photo) => {
+    const wasAlreadyPhotographed = Boolean(photo.locationId && photographedLocationIds.has(photo.locationId));
+    if (photo.locationId) photographedLocationIds.add(photo.locationId);
     photo.competition = activeCompetition;
 
     const labSettings = { ...DEFAULT_LAB_SETTINGS };
@@ -1829,7 +1845,8 @@ async function bootstrap(): Promise<void> {
     if (cameraSystem.isViewfinderActive()) {
       const pending = office.getStatus(player.position, playerProfile).pendingCount;
       const subject = photo.locationId ? shortName(photo.locationName) : 'Carrers de Calella';
-      viewfinder.showCaptureThumb(photo.dataUrl, `✓ ${subject} · ${pending} per entregar${touchMode ? '' : ' (H)'}`);
+      const captureState = wasAlreadyPhotographed ? '⚠️ Ja tens aquest repte' : '✓ Repte nou completat';
+      viewfinder.showCaptureThumb(photo.dataUrl, `${captureState} · ${subject} · ${pending} per entregar${touchMode ? '' : ' (H)'}`);
     }
   });
 
@@ -1846,6 +1863,10 @@ async function bootstrap(): Promise<void> {
     const personCategory = npcCrowd.detectPersonCategoryInView(engine.camera);
     const livingSubjects = livingEvents.detectVisibleSubjects(engine.camera);
     const groupCtx = multiplayerBots.detectGroupPhotoContext(engine.camera);
+    const targetBeforeCapture = cameraSystem.getState().targetedLocation;
+    if (targetBeforeCapture?.id && photographedLocationIds.has(targetBeforeCapture.id)) {
+      hud.toast(`⚠️ Ja tens la foto de ${shortName(targetBeforeCapture.name)}. La pots repetir, però no la confonguis amb un repte pendent.`, { strong: true });
+    }
     multiplayerBots.notifyPlayerShutter();
     cameraSystem.capturePhoto(
       personCategory,
