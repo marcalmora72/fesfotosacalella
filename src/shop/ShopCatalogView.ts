@@ -1,5 +1,5 @@
 import { COURSE_EXERCISES } from '../FotofilmHQ';
-import type { PlayerProfile } from '../types';
+import type { CameraTierId, PlayerProfile } from '../types';
 import {
   CATALOG_PAGES,
   COMPLEMENT_GROUPS,
@@ -30,6 +30,8 @@ export interface ShopCatalogDeps {
   /** Compra (si cal) i equipa un complement (filtre o accessori). */
   buyOrEquipComplement: (group: ComplementGroup, optionId: string) => ShopActionResult;
   isEquipmentActive: (itemId: string) => boolean;
+  /** Càmera muntada ara mateix: els objectius intercanviables només funcionen amb una rèflex. */
+  getActiveCamera: () => CameraTierId;
   onClose: () => void;
 }
 
@@ -289,6 +291,9 @@ export class ShopCatalogView {
     const { item } = sheet;
     const status = equipmentStatus(item, profile);
     const active = this.deps.isEquipmentActive(itemId);
+    const activeCamera = this.deps.getActiveCamera();
+    const isReflex = activeCamera === 'reflex_mirrorless' || activeCamera === 'reflex_4_3' || activeCamera === 'reflex_medium_format';
+    const lensNeedsReflex = item.kind === 'lens' && !isReflex;
     const left = `
       <p class="cat-kicker">${esc(sheet.typeLabel)}</p>
       <h1 class="cat-title is-item">${esc(item.name)}</h1>
@@ -296,12 +301,15 @@ export class ShopCatalogView {
       <h2 class="cat-h2">Què desbloqueja</h2>
       <ul class="cat-specs">${sheet.unlocks.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
       ${sheet.comparison ? `<div class="cat-compare"><b>Comparativa:</b> ${esc(sheet.comparison)}</div>` : ''}
+      ${item.kind === 'lens' ? '<div class="cat-compare"><b>Requisit:</b> primer has d\'equipar-te amb una càmera rèflex.</div>' : ''}
     `;
     let action: string;
     if (status.kind === 'owned') {
       action = active
         ? `<button type="button" class="cat-buy is-done" disabled>Equipat</button>`
-        : `<button type="button" class="cat-buy" data-equip-item="${item.id}">Equipar ara</button>`;
+        : lensNeedsReflex
+          ? `<button type="button" class="cat-buy" disabled>Primer equipa la rèflex</button>`
+          : `<button type="button" class="cat-buy" data-equip-item="${item.id}">Equipar ara</button>`;
     } else if (status.kind === 'available') {
       action = `<button type="button" class="cat-buy" data-buy-item="${item.id}">Comprar per ${item.costTickets} tiquets</button>`;
     } else {
@@ -310,6 +318,7 @@ export class ShopCatalogView {
     const right = `
       <div class="cat-illus">${illustrationSvg(sheet.illustration)}</div>
       <p class="cat-desc">${esc(item.description)}</p>
+      ${lensNeedsReflex && status.kind === 'owned' ? '<p class="cat-hint cat-gear-hint">Ja tens aquest objectiu; equipa primer una rèflex per poder-lo muntar.</p>' : ''}
       ${action}
       ${this.noticeHtml()}
     `;
