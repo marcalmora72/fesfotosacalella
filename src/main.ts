@@ -1,5 +1,6 @@
 import { StreetLamps } from './world/StreetLamps';
 import { StreetProps } from './world/StreetProps';
+import { WorldCorrections } from './world/WorldCorrections';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
 import { LandmarkTitle } from './ui/hud/LandmarkTitle';
@@ -152,6 +153,9 @@ async function bootstrap(): Promise<void> {
     // Edificis singulars detallats (opcional): es carreguen per sobre de la malla base
     await loader.loadHeroAssets(import.meta.env.BASE_URL + 'models/calella_heroes.glb');
   }
+
+  // Correccions urbanes modulars: piscina, bungalous, benzineres, carrers i arbrat.
+  const worldCorrections = new WorldCorrections(engine.scene, loader);
 
   const spawnPos = loader.getSpawnPosition();
   // Aparició a la plaça de davant la Policia Local i l'entrada de la seu, mai dins o sota un edifici
@@ -1749,7 +1753,13 @@ async function bootstrap(): Promise<void> {
       atStopName: carriletStatus.atStop?.name ?? null,
       cameraLabel: (() => {
         const cs = cameraSystem.getState();
-        const short = { mobil_basic: 'Mòbil', compacta_bridge: 'Compacta', reflex_mirrorless: 'Rèflex' }[cs.activeCamera];
+        const short = {
+          mobil_basic: 'Mòbil',
+          compacta_bridge: 'Compacta',
+          reflex_mirrorless: 'Rèflex Full Frame',
+          reflex_4_3: 'Rèflex 4/3',
+          reflex_medium_format: 'Rèflex Mig Format',
+        }[cs.activeCamera];
         return `${short} · ${parseInt(cs.activeLens, 10)} mm`;
       })(),
     });
@@ -1872,7 +1882,7 @@ async function bootstrap(): Promise<void> {
   });
 
   // Canvi directe d'objectiu (roda o 1-4), sense submenús (dossier 2, §4).
-  const LENS_SEQUENCE: LensId[] = ['24mm', '50mm', '85mm', '200mm'];
+  const LENS_SEQUENCE: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
   const selectLensFromViewfinder = (lens: LensId) => {
     const avail = cameraSystem.lensAvailability(lens, playerProfile);
     if (!avail.ok) hud.toast(`🔒 ${avail.reason}`);
@@ -1981,6 +1991,7 @@ async function bootstrap(): Promise<void> {
     lowPolyWorld?.update(elapsedSec);
     // Zones i LOD dels edificis: segons on mira la càmera (i el zoom del visor)
     cityZones?.update(deltaSec, engine.camera);
+    worldCorrections.update(deltaSec);
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused || shop.isCatalogOpen());
     // Dins la botiga, la pluja, els fanals i el so ambient es calculen a la porta del carrer
@@ -2047,7 +2058,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, tutorial, fieldGuide };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, tutorial, fieldGuide, worldCorrections };
   }
 }
 
