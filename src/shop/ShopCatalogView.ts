@@ -38,6 +38,14 @@ export interface ShopCatalogDeps {
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+const CAMERA_LABEL: Record<CameraTierId, string> = {
+  mobil_basic: 'Mòbil bàsic',
+  compacta_bridge: 'Compacta / Bridge',
+  reflex_mirrorless: 'Rèflex Full Frame / Mirrorless',
+  reflex_4_3: 'Rèflex Micro Quatre Terços',
+  reflex_medium_format: 'Rèflex de mig format',
+};
+
 function stampHtml(status: ShopItemStatus): string {
   return `<span class="cat-stamp is-${status.kind}">${esc(statusLabel(status))}</span>`;
 }
@@ -52,6 +60,7 @@ export class ShopCatalogView {
   private readonly root: HTMLDivElement;
   private readonly book: HTMLElement;
   private readonly balance: HTMLElement;
+  private readonly context: HTMLElement;
   private page = 0;
   private zoomed = false;
   private notice: { text: string; ok: boolean } | null = null;
@@ -66,6 +75,7 @@ export class ShopCatalogView {
       <div class="cat-sign">Fàbrica Llobet-Guri</div>
       <div class="cat-balance" aria-live="polite"></div>
       <div class="cat-stage">
+        <div class="cat-context" aria-live="polite"></div>
         <aside class="cat-controls" aria-label="Controls del catàleg">
         <button type="button" data-cat="prev"><span class="cat-key" data-dir="-1">←</span><span class="cat-key" data-dir="1">→</span>Passar pàgina</button>
         <button type="button" data-cat="zoom"><span class="cat-key">Z</span>Zoom</button>
@@ -79,6 +89,7 @@ export class ShopCatalogView {
     document.body.appendChild(this.root);
     this.book = this.root.querySelector('.cat-book') as HTMLElement;
     this.balance = this.root.querySelector('.cat-balance') as HTMLElement;
+    this.context = this.root.querySelector('.cat-context') as HTMLElement;
 
     const ctl = (name: string, fn: () => void) =>
       this.root.querySelector(`[data-cat="${name}"]`)?.addEventListener('click', fn);
@@ -205,6 +216,11 @@ export class ShopCatalogView {
     if (!sheet) return;
     const status = equipmentStatus(sheet.item, this.deps.getProfile());
     if (status.kind === 'owned') {
+      if (sheet.item.kind === 'lens' && !this.activeCameraIsReflex()) {
+        this.notice = { text: 'Primer equipa una càmera rèflex per muntar aquest objectiu.', ok: false };
+        this.render();
+        return;
+      }
       if (!this.deps.isEquipmentActive(page.itemId)) this.applyResult(this.deps.equipEquipment(page.itemId));
       return;
     }
@@ -233,9 +249,39 @@ export class ShopCatalogView {
     const buyBtn = this.root.querySelector('[data-cat="buy"]') as HTMLButtonElement;
     buyBtn.disabled = page.kind === 'complements';
 
+    this.context.innerHTML = this.renderContext(page, profile);
     this.book.innerHTML = `
       <section class="cat-page cat-left">${left}</section>
       <section class="cat-page cat-right">${right}${folio}</section>
+    `;
+  }
+
+  private activeCameraIsReflex(): boolean {
+    const camera = this.deps.getActiveCamera();
+    return camera === 'reflex_mirrorless' || camera === 'reflex_4_3' || camera === 'reflex_medium_format';
+  }
+
+  private renderContext(page: (typeof CATALOG_PAGES)[number], profile: PlayerProfile): string {
+    const currentCamera = CAMERA_LABEL[this.deps.getActiveCamera()];
+    if (page.kind !== 'equipment') {
+      return `
+        <div class="cat-context-main"><span class="cat-context-kicker">CATÀLEG</span><strong>Índex i complements</strong></div>
+        <div class="cat-context-chips"><span class="cat-context-chip">Pàgina ${this.page + 1} / ${CATALOG_PAGES.length}</span><span class="cat-context-chip">Càmera actual: ${esc(currentCamera)}</span><span class="cat-context-chip is-tickets">${profile.tickets} tiquets</span></div>
+      `;
+    }
+    const sheet = getEquipmentSheet(page.itemId);
+    if (!sheet) return '';
+    const status = equipmentStatus(sheet.item, profile);
+    const active = this.deps.isEquipmentActive(page.itemId);
+    const needsReflex = sheet.item.kind === 'lens' && !this.activeCameraIsReflex();
+    const state = active ? 'EQUIPAT' : needsReflex ? 'EQUIPA PRIMER UNA RÈFLEX' : statusLabel(status).toUpperCase();
+    const stateClass = active ? 'is-active' : needsReflex ? 'is-warning' : status.kind === 'owned' ? 'is-owned' : 'is-available';
+    const compatibility = sheet.item.kind === 'lens'
+      ? (needsReflex ? 'Incompatible amb la càmera actual' : 'Compatible amb la rèflex activa')
+      : sheet.typeLabel;
+    return `
+      <div class="cat-context-main"><span class="cat-context-kicker">${esc(sheet.typeLabel)}</span><strong>${esc(sheet.item.name)}</strong></div>
+      <div class="cat-context-chips"><span class="cat-context-chip ${stateClass}">${esc(state)}</span><span class="cat-context-chip">Compatibilitat: ${esc(compatibility)}</span><span class="cat-context-chip">Càmera activa: ${esc(currentCamera)}</span><span class="cat-context-chip is-tickets">${profile.tickets} tiquets</span></div>
     `;
   }
 
@@ -293,8 +339,7 @@ export class ShopCatalogView {
     const { item } = sheet;
     const status = equipmentStatus(item, profile);
     const active = this.deps.isEquipmentActive(itemId);
-    const activeCamera = this.deps.getActiveCamera();
-    const isReflex = activeCamera === 'reflex_mirrorless' || activeCamera === 'reflex_4_3' || activeCamera === 'reflex_medium_format';
+    const isReflex = this.activeCameraIsReflex();
     const lensNeedsReflex = item.kind === 'lens' && !isReflex;
     const left = `
       <p class="cat-kicker">${esc(sheet.typeLabel)}</p>
@@ -317,10 +362,22 @@ export class ShopCatalogView {
     } else {
       action = `<button type="button" class="cat-buy" disabled>Et falten ${status.missingTickets} tiquets</button>`;
     }
+    const compatibility = item.kind === 'lens'
+      ? (lensNeedsReflex ? 'Equipa primer una rèflex' : 'Compatible amb la rèflex activa')
+      : sheet.typeLabel;
+    const sensor = item.kind === 'camera'
+      ? sheet.typeLabel.replace('Rèflex · ', 'Sensor ')
+      : 'Objectiu intercanviable';
     const right = `
       <div class="cat-illus">${illustrationSvg(sheet.illustration)}</div>
       <p class="cat-desc">${esc(item.description)}</p>
-      ${lensNeedsReflex && status.kind === 'owned' ? '<p class="cat-hint cat-gear-hint">Ja tens aquest objectiu; equipa primer una rèflex per poder-lo muntar.</p>' : ''}
+      <div class="cat-tech-grid" aria-label="Fitxa tècnica">
+        <div><span>TIPUS</span><b>${esc(sheet.typeLabel)}</b></div>
+        <div><span>ESTAT</span><b class="is-${status.kind}">${esc(statusLabel(status))}</b></div>
+        <div><span>FORMAT</span><b>${esc(sensor)}</b></div>
+        <div class="cat-tech-compat ${lensNeedsReflex ? 'is-warning' : 'is-ok'}"><span>COMPATIBILITAT</span><b>${esc(compatibility)}</b></div>
+      </div>
+      ${lensNeedsReflex ? '<p class="cat-hint cat-gear-hint">Aquest objectiu és teu, però primer has d\'equipar-te amb una càmera rèflex.</p>' : ''}
       ${action}
       ${this.noticeHtml()}
     `;
