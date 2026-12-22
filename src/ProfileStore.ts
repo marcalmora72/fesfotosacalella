@@ -124,7 +124,13 @@ function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
         ]
       : [...defaults.completedCourseExercises],
     godModeUnlocked: typeof r.godModeUnlocked === 'boolean' ? r.godModeUnlocked : defaults.godModeUnlocked,
-    character: mergeStrings<CharacterCustomization>(defaults.character, r.character),
+    character: (() => {
+      const character = mergeStrings<CharacterCustomization>(defaults.character, r.character);
+      if (character.gender !== 'masculi' && character.gender !== 'femeni' && character.gender !== 'neutre') {
+        character.gender = defaults.character.gender;
+      }
+      return character;
+    })(),
     gear: mergeStrings<GearCustomization>(defaults.gear, r.gear),
   };
 }
