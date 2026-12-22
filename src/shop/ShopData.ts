@@ -237,27 +237,3 @@ export function courseSummary(profile: PlayerProfile): { done: number; total: nu
     pendingTickets,
   };
 }
-
-// ----------------------------------------------------------------------------- Pàgines del catàleg
-
-export type CatalogPage =
-  | { kind: 'index' }
-  | { kind: 'equipment'; itemId: string }
-  | { kind: 'complements'; group: ComplementGroup };
-
-/** Ordre fix de les dobles pàgines del catàleg imprès. */
-export const CATALOG_PAGES: CatalogPage[] = [
-  { kind: 'index' },
-  ...EQUIPMENT_SHEETS.map((s): CatalogPage => ({ kind: 'equipment', itemId: s.item.id })),
-  ...COMPLEMENT_GROUPS.map((g): CatalogPage => ({ kind: 'complements', group: g.group })),
-];
-
-export function pageIndexForItem(itemId: string): number {
-  const i = CATALOG_PAGES.findIndex((p) => p.kind === 'equipment' && p.itemId === itemId);
-  return i < 0 ? 0 : i;
-}
-
-export function pageIndexForComplementGroup(group: ComplementGroup): number {
-  const i = CATALOG_PAGES.findIndex((p) => p.kind === 'complements' && p.group === group);
-  return i < 0 ? 0 : i;
-}

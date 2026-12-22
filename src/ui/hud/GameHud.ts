@@ -183,18 +183,18 @@ export class GameHud {
         <div class="obj-main"><span class="txt"></span><span class="sep"> · </span><span class="dist"></span></div>
         <div class="obj-sub"></div>
       </div>
-      <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">Esc</span></button>
-      <div class="hud-minimap" role="button" aria-label="Obrir el mapa" title="Mapa de Calella">
+      <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
+      <div class="hud-minimap" role="button" aria-label="Obrir el plànol" title="Plànol de Calella">
         <div class="hud-minimap-disc"><canvas></canvas><span class="hud-mm-scale"></span></div>
         <div class="hud-mm-north">N</div>
         <div class="hud-mm-street glass"></div>
       </div>
       <div class="hud-hints glass">
         <button type="button" class="hud-hint is-primary" data-hint="photo">${ICON.photo}<span class="lbl"><span class="hud-key">F</span>Foto</span></button>
-        <button type="button" class="hud-hint" data-hint="map">${ICON.map}<span class="lbl"><span class="hud-key">M</span>Mapa</span></button>
-        <button type="button" class="hud-hint" data-hint="ride">${ICON.bike}<span class="lbl"><span class="hud-key">X</span>Bici</span></button>
+        <button type="button" class="hud-hint" data-hint="map">${ICON.map}<span class="lbl"><span class="hud-key">P</span>Plànol</span></button>
+        <button type="button" class="hud-hint" data-hint="ride">${ICON.bike}<span class="lbl"><span class="hud-key">B</span>Bici</span></button>
         <button type="button" class="hud-hint" data-hint="view">${ICON.eye}<span class="lbl"><span class="hud-key">V</span>Vista</span></button>
-        <button type="button" class="hud-hint" data-hint="menu">${ICON.menu}<span class="lbl"><span class="hud-key">Esc</span>Menú</span></button>
+        <button type="button" class="hud-hint" data-hint="menu">${ICON.menu}<span class="lbl"><span class="hud-key">M</span>Menú</span></button>
       </div>
       <div class="hud-actions" aria-live="polite"></div>
       <button type="button" class="hud-photo-exit glass"><span class="hud-key">F</span>Sortir del Modo Foto</button>
@@ -229,7 +229,7 @@ export class GameHud {
     this.mapOverlay.id = 'ffc-map';
     this.mapOverlay.className = 'hud-overlay';
     this.mapOverlay.setAttribute('role', 'dialog');
-    this.mapOverlay.setAttribute('aria-label', 'Mapa de Calella');
+    this.mapOverlay.setAttribute('aria-label', 'Plànol de Calella');
     this.mapOverlay.innerHTML = `
       <canvas></canvas>
       <div class="map-head">
@@ -843,8 +843,8 @@ export class GameHud {
         ['map', 'photo', 'notebook'].map((id) => card(id, true)).join('') + '</div></section>',
       '<div class="menu-block-row">',
       block('Fotògraf/a i equip', ['character']),
-      block('Mobilitat i transport', ['mobility', 'carrilet']),
-      block('Ciutat, botiga i social', ['hq', 'phone', 'group']),
+      block('Transport', ['mobility', 'carrilet']),
+      block('Ciutat i associació', ['hq', 'phone', 'group']),
       '</div>',
       '</main>',
       '<footer class="menu-system" aria-label="Món i sistema">',

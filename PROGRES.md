@@ -104,3 +104,10 @@ Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
 - Normes de pantalles: els punts només surten a la capçalera comuna (o al HUD del carrer); l'equip que portes, la botiga i l'arxiu no es barregen; tres columnes només a l'Associació FFC i la Botiga.
 - Trets de l'Associació FFC els textos fixos sense mecànica («2 carrets llestos», «3 noves ofertes», capacitat de carrets).
 - Noms (decisió de l'usuari, 22-12-2026): l'Oficina es diu «Associació FFC» i els tiquets es diuen «punts». La qualitat d'una foto es diu «nota» per no confondre-la amb els punts. Al codi els noms interns (`tickets`, `hq`) no canvien, i les partides desades tampoc.
+
+## Tasca 8.5 — Entrada a l'Associació, dreceres i catàleg nou (22-12-2026)
+- El rètol de la porta diu «ASSOCIACIÓ». S'hi entra creuant-la i se'n surt trepitjant el llindar, sense cap tecla.
+- Dreceres de l'usuari: M menú, A avatar, P plànol, T telèfon, C Carrilet, X configuració. La lletra surt subratllada a la barra; si el nom no la té (H, X), surt al costat.
+- Pendent que l'usuari ho validi: B per a Mobilitat (T ja és telèfon) i A només amb una pantalla oberta (al carrer camina; K obre l'avatar).
+- La E ja no fa res. L obre el catàleg a la peça que es mira.
+- Catàleg nou (`ShopCatalogView.ts`, `ItemArt.ts`): seccions, articles i fitxa. Cada objectiu, filtre i accessori té el seu dibuix. Els de les tres rèflex els fa la feina de l'avatar.
