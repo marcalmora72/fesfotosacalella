@@ -638,47 +638,103 @@ def paint_marre(c, L, H, main, **kw):
     return []   # el balcó corregut és de balustrada (pintada), no de forja
 
 
+# Escola Pia: colors i ritme de les fotos de l'usuari (Street View 2015-2025 i fotos del 2012-2023)
+EP_OCHRE = (236, 198, 138); EP_OCHRE_D = (222, 182, 122); EP_RED = (196, 86, 52); EP_PLINTH = (214, 170, 112)
+EP_BLIND = (214, 196, 160)
+EP_BAY = 3.4       # separació de les finestres
+EP_TILE = 3 * EP_BAY
+
+
+def _ep_window(c, x, y0, y1, w=1.05, bars=False):
+    c.rect(x - w / 2 - .2, y0 - .2, x + w / 2 + .2, y1 + .2, EP_RED)               # marc gruixut vermell
+    c.rect(x - w / 2, y0, x + w / 2, y1, EP_BLIND)                                 # persiana enrotllable
+    for k in range(1, int((y1 - y0) / .12)):
+        c.hline(y0 + k * .12, (196, 176, 140), 1, x - w / 2, x + w / 2)
+    if bars:
+        c.rect(x - w / 2, y0, x + w / 2, y1, (70, 62, 54))
+        for xx in np.arange(x - w / 2 + .08, x + w / 2, .14): c.rect(xx - .02, y0, xx + .02, y1, (150, 140, 120))
+        for yy in (y0 + .4, y1 - .4): c.rect(x - w / 2, yy - .02, x + w / 2, yy + .02, (150, 140, 120))
+
+
+def _ep_scallops(c, x0, x1, y, pitch=.9, depth=.5):
+    """Fris d'arcuacions cegues vermelles (lambrequí) de la cornisa."""
+    c.rect(x0, y, x1, y + .28, EP_RED)
+    for k in range(int((x1 - x0) / pitch) + 1):
+        cx = x0 + k * pitch + pitch / 2
+        if cx > x1: break
+        c.d.pieslice([c.X(cx - pitch / 2), c.Y(y + depth / 2), c.X(cx + pitch / 2), c.Y(y - depth / 2 - .02)], 0, 180, fill=EP_RED)
+        c.d.ellipse([c.X(cx - pitch / 2 + .07), c.Y(y + depth / 2 - .07), c.X(cx + pitch / 2 - .07), c.Y(y - depth / 2 + .05)], fill=c._base)
+
+
 def paint_escola(c, L, H, main, church=False, **kw):
-    """Escola Pia de Calella (fitxa 96172; la fitxa diu C. Sant Pere 12, OSM i el centre fan servir el 120):
-    conjunt historicista de 1870 al voltant de dos claustres. Cos principal de quatre plantes amb eixos
-    simètrics: tres nivells d'obertures de llinda plana i el darrer de mig punt; nivells de forjat i
-    obertures pintats d'un altre to; cornisa amb arcuacions cegues pintades. L'església ocupa el cos central
-    perpendicular i té la façana a ponent: portal de llinda amb arquivoltes i guardapols, gran rosassa i
-    frontó triangular. Aquí la façana de l'església es pinta al mig de la façana de ponent (Sant Pere)."""
-    band = (210, 196, 168)
-    base = c.im.getpixel((5, 5))
-    c.rect(0, 0, L, .6, band)
-    for y in (4.4, 8.0, 11.4): c.rect(0, y - .1, L, y + .12, band)
-    for k in range(int(L / .9)):                       # arcuacions cegues sota la cornisa
-        x = k * .9 + .45
-        c.opening("round", x, H - 1.0, H - .75, .6, frame=band, fw=.06, fill=tuple(v - 18 for v in base))
-    c.rect(0, H - .35, L, H, band)
-    cx, half = L / 2, 5.2
-    for x in np.arange(1.5, L - .5, 3.0):
-        if church and abs(x - cx) < half + .6: continue
-        door = main and abs(x - cx) > half and abs(x - cx) < half + 3.7 and not church
-        if door: c.door("flat", x, 3.2, 1.3, frame=band, fw=.14)
-        else: c.opening("flat", x, 1.2, 3.2, .9, frame=band, fw=.12)
-        c.opening("flat", x, 5.0, 6.9, .9, frame=band, fw=.12)
-        c.opening("flat", x, 8.5, 10.3, .85, frame=band, fw=.12)
-        c.opening("round", x, 11.9, 13.0, .75, frame=band, fw=.12)
-    if church:   # façana de l'església: cos avançat de pedra, portal, rosassa i frontó
-        stone = (214, 200, 172)
-        c.rect(cx - half, 0, cx + half, H, stone)
-        for s_ in (-1, 1): c.rect(cx + s_ * half - (.55 if s_ > 0 else 0), 0, cx + s_ * half + (0 if s_ > 0 else .55), H, band)
-        c.poly([(cx - half, H - 1.4), (cx + half, H - 1.4), (cx, H - .05)], STONE_D)         # frontó
-        c.poly([(cx - half + .5, H - 1.15), (cx + half - .5, H - 1.15), (cx, H - .45)], stone)
-        for k, w in enumerate((3.4, 3.0, 2.6)):                                              # arquivoltes graduades
-            c.rect(cx - w / 2, 0, cx + w / 2, 4.6 - k * .25, (196, 180, 150) if k % 2 == 0 else (224, 210, 182))
-        c.door("flat", cx, 3.6, 2.0, fw=.12)
-        c.rect(cx - 2.0, 4.65, cx + 2.0, 4.85, STONE_D)                                    # guardapols
-        r, yc = 1.9, 8.4
-        c.d.ellipse([c.X(cx - r - .3), c.Y(yc + r + .3), c.X(cx + r + .3), c.Y(yc - r - .3)], fill=band)
-        c.d.ellipse([c.X(cx - r), c.Y(yc + r), c.X(cx + r), c.Y(yc - r)], fill=GLASS)
-        for a in np.linspace(0, math.pi, 9)[:-1]:
-            c.d.line([c.X(cx - r * math.cos(a)), c.Y(yc - r * math.sin(a)), c.X(cx + r * math.cos(a)), c.Y(yc + r * math.sin(a))], fill=band, width=3)
-        c.d.ellipse([c.X(cx - .45), c.Y(yc + .45), c.X(cx + .45), c.Y(yc - .45)], fill=band)
+    """Escola Pia de Calella (fitxa 96172; C. Sant Pere 120, la fitxa diu 12), segons la fitxa i les fotos de
+    l'usuari: estuc ocre, lesenes cada tres eixos, sòcol més fosc, marcs gruixuts vermells, franges
+    vermelles a l'altura dels ampits, tres plantes de finestres (les de baix amb reixa) i, sota la cornisa,
+    un fris d'arcuacions cegues vermelles amb finestretes d'arc de mig punt a cada eix. L'església (cos
+    central perpendicular) té la façana a Sant Pere: llis sense franges, rosassa de pedra de dotze pètals,
+    rètol «Escola Pia Calella», portal de mig punt de pedra amb arquivoltes i columnetes i porta de fusta.
+    El frontó triangular que sobresurt de la cornisa és geometria a part (vegeu `church_gable`)."""
+    c._base = EP_OCHRE
+    c.rect(0, 0, L, 1.2, EP_PLINTH)
+    cx, half = L / 2, 5.0
+    in_ch = (lambda x: church and abs(x - cx) < half + .2)
+    for y in (4.75, 8.95):                                                         # franges dels ampits
+        for x0, x1 in ([(0, cx - half), (cx + half, L)] if church else [(0, L)]):
+            c.rect(x0, y - .08, x1, y + .1, EP_RED)
+    for x in np.arange(0, L + .01, EP_TILE):                                       # lesenes
+        if in_ch(x): continue
+        c.rect(x - .32, 1.2, x + .32, H - .9, EP_OCHRE_D)
+        c.d.line([c.X(x + .32), c.Y(1.2), c.X(x + .32), c.Y(H - .9)], fill=(206, 166, 110), width=2)
+    for x in np.arange(EP_BAY / 2, L, EP_BAY):
+        if in_ch(x) or in_ch(x - .6) or in_ch(x + .6): continue
+        _ep_window(c, x, 1.7, 3.7, bars=True)
+        _ep_window(c, x, 5.5, 7.6)
+        _ep_window(c, x, 9.6, 11.4, w=.95)
+        c.opening("round", x, 12.1, 12.55, .5, frame=EP_RED, fw=.06, fill=(44, 40, 38))   # finestreta del fris
+    _ep_scallops(c, 0, L, H - .95)
+    c.rect(0, H - .35, L, H, EP_RED)                                               # cornisa
+    if church:
+        c.rect(cx - half - .45, 1.2, cx - half + .2, H - .95, EP_OCHRE_D)          # lesenes de l'església
+        c.rect(cx + half - .2, 1.2, cx + half + .45, H - .95, EP_OCHRE_D)
+        for y in np.arange(1.6, H - 1.2, .55):                                     # carreuat pintat, molt suau
+            c.hline(y, (228, 190, 132), 1, cx - half + .25, cx + half - .25)
+        r, yc = 1.75, 9.6                                                          # rosassa
+        c.d.ellipse([c.X(cx - r - .35), c.Y(yc + r + .35), c.X(cx + r + .35), c.Y(yc - r - .35)], fill=(196, 184, 160))
+        c.d.ellipse([c.X(cx - r), c.Y(yc + r), c.X(cx + r), c.Y(yc - r)], fill=(70, 78, 92))
+        for a in np.linspace(0, 2 * math.pi, 13)[:-1]:                             # dotze pètals
+            px, py = cx + r * .62 * math.cos(a), yc + r * .62 * math.sin(a)
+            c.d.ellipse([c.X(px - .36), c.Y(py + .36), c.X(px + .36), c.Y(py - .36)], outline=(196, 184, 160), width=4)
+            c.d.line([c.X(cx + .3 * math.cos(a)), c.Y(yc + .3 * math.sin(a)), c.X(cx + r * math.cos(a)), c.Y(yc + r * math.sin(a))], fill=(196, 184, 160), width=3)
+        c.d.ellipse([c.X(cx - .32), c.Y(yc + .32), c.X(cx + .32), c.Y(yc - .32)], fill=(196, 184, 160))
+        try:                                                                       # rètol de lletres blaves i logo verd
+            from PIL import ImageFont
+            f = ImageFont.truetype("DejaVuSans-Bold.ttf", int(.62 * PX))
+            c.d.text((c.X(cx - 3.3), c.Y(7.35)), "Escola Pia Calella", font=f, fill=(88, 108, 170))
+        except OSError:
+            c.rect(cx - 3.3, 6.75, cx + 3.6, 7.25, (88, 108, 170))
+        c.poly([(cx - 4.05, 6.7), (cx - 3.85, 6.7), (cx - 3.75, 7.4), (cx - 3.55, 7.7), (cx - 3.85, 7.55), (cx - 4.05, 7.75), (cx - 4.15, 7.4)], (130, 196, 170))
+        for k, (w, col) in enumerate(((3.6, (200, 190, 168)), (3.2, (176, 166, 146)), (2.8, (204, 194, 172)))):   # arquivoltes
+            c.opening("round", cx, 0, 4.0, w, frame=col, fw=0, fill=col)
+        c.opening("round", cx, 0, 4.0, 2.4, frame=(186, 176, 154), fw=0, fill=EP_OCHRE)            # timpà
+        for sx in (-1, 1):                                                          # columnetes
+            c.rect(cx + sx * 1.45 - .12, 0, cx + sx * 1.45 + .12, 3.9, (190, 180, 158))
+            c.rect(cx + sx * 1.45 - .2, 3.85, cx + sx * 1.45 + .2, 4.1, (170, 160, 140))
+        c.rect(cx - 1.25, 3.7, cx + 1.25, 4.0, (190, 180, 158))                    # llinda
+        c.rect(cx - 1.05, 0, cx + 1.05, 3.7, (86, 56, 42))                         # porta de fusta
+        c.d.line([c.X(cx), c.Y(0), c.X(cx), c.Y(3.7)], fill=(60, 40, 30), width=3)
     return []
+
+
+def paint_escola_gable(c, W, h):
+    """Frontó de l'església: arcuacions vermelles seguint els dos vessants, finestreta d'arc al vèrtex."""
+    c._base = EP_OCHRE
+    for t in np.linspace(0, 1, 40):
+        for sx in (-1, 1):
+            x = W / 2 + sx * (W / 2) * (1 - t); y = h * t
+            c.d.pieslice([c.X(x - .4), c.Y(y - .15), c.X(x + .4), c.Y(y - .75)], 0, 180, fill=EP_RED)
+    for sx in (-1, 1):
+        c.d.line([c.X(W / 2 + sx * W / 2), c.Y(0), c.X(W / 2), c.Y(h)], fill=EP_RED, width=int(.35 * PX))
+    c.opening("round", W / 2, h - 1.5, h - 1.0, .5, frame=EP_RED, fw=.06, fill=(44, 40, 38))
 
 
 GREEN_TILE = (62, 124, 92)
@@ -798,11 +854,11 @@ SPECS = [
          prov="colors; sense el pati amb la tanca ni l'ala del garatge"),
     # tanda 4 (desembre): Escola Pia i antiga Biblioteca Costa i Fornaguera / Escola Bressol El Carrilet
     dict(name="Heroi_EscolaPia", fitxa=96172, ll=(41.61676, 2.66189), ref="1974201DG7017S", min_floors=3,
-         hull=True, all_facades=True, street_d=14.0, px=32,
-         street="Carrer Sant Pere", H=14.6, roof="hip", rise=3.0, base=(232, 218, 192), paint=paint_escola,
-         tile=12.0, church="west",
-         prov="tot el conjunt: un sol volum al rectangle exterior (sense claustres ni el cos baix de llevant), "
-              "teulada de quatre vessants baixa; la façana de l'església va pintada al mig de la de Sant Pere; colors"),
+         hull=True, all_facades=True, street_d=14.0, px=32, church_gable=True,
+         street="Carrer Sant Pere", H=14.2, roof="hip", rise=1.6, base=EP_OCHRE, roof_color=(176, 92, 60), paint=paint_escola,
+         tile=EP_TILE, church="west",
+         prov="un sol volum al rectangle exterior del conjunt (sense els claustres, que no es veuen des del carrer, "
+              "ni el cos baix de llevant); la façana de l'església va centrada a la de Sant Pere"),
     dict(name="Heroi_Biblioteca", fitxa=96402, ll=(41.61779, 2.66217), ref="1976601DG7017N", min_floors=2,
          street="Carrer de Sant Jaume", H=9.4, roof="hip", rise=2.2, base=CARRILET_STUCCO, roof_color=(178, 84, 52), ov=.8, paint=paint_biblioteca,
          prov="alçades (de les fotos, no mesurades); l'escut és simplificat"),
@@ -838,7 +894,8 @@ def build(spec, sc, foot):
     # els cossos de la mateixa parcel·la que es fan després (ales) no compten: si no, el resultat depèn de l'execució anterior
     later = {s["name"] for s in SPECS[SPECS.index(spec) + 1:] if s["ref"] == spec["ref"]}
     others = [Polygon(f["solid"]) for f in foot["footprints"]
-              if f["name"] != spec["name"] and f["name"] not in later and len(f["solid"]) > 2]
+              if f["name"] != spec["name"] and f["name"] not in later and not f["name"].startswith(spec["name"] + "_mur")
+              and len(f["solid"]) > 2]
     if others:   # no trepitjar cap altre edifici singular (evita cares superposades)
         cut = poly.difference(unary_union([o.buffer(.1) for o in others]))
         if cut.geom_type != "Polygon":
@@ -920,6 +977,32 @@ def build(spec, sc, foot):
                 cyl.apply_translation([top[0], top[1] + (h0 + h1) / 2 - .05, top[2]])
                 cyl.visual = trimesh.visual.TextureVisuals(material=mat(f"{spec['name']}_pinacle", color=(176, 88, 58)))
                 parts.append(cyl)
+    if spec.get("church_gable"):   # frontó de l'església sobre la cornisa i teulada de la nau cap endins
+        ce = next(e for e in edges if e[6])
+        P, Q, L, t, n = ce[0], ce[1], ce[2], ce[3], ce[4]
+        W, gh, depth = 10.4, 3.0, spec.get("nave_depth", 22.0)
+        A, B = P + t * (L / 2 - W / 2) + n * .03, P + t * (L / 2 + W / 2) + n * .03
+        Cm = (A + B) / 2
+        y0 = gy + H
+        cg = Canvas(W, gh, EP_OCHRE, seed=3)
+        paint_escola_gable(cg, W, gh)
+        cg.im.save(os.path.join(TEX, f"{spec['name']}_fronto.png"))
+        V = np.array([[A[0], y0, A[1]], [B[0], y0, B[1]], [Cm[0], y0 + gh, Cm[1]]])
+        F = np.array([[0, 1, 2]])
+        if np.dot(trimesh.Trimesh(V, F, process=False).face_normals[0][[0, 2]], n) < 0: F = F[:, ::-1]
+        parts.append(trimesh.Trimesh(V, F, process=False, visual=trimesh.visual.TextureVisuals(
+            uv=np.array([(0, 0), (1, 0), (.5, 1)], float), material=mat(f"{spec['name']}_fronto", cg.im))))
+        ov = .35   # teulada de dues aigües de la nau, del frontó cap a dins
+        A2, B2 = A - t * ov - n * .03, B + t * ov - n * .03
+        Rr0, Rr1 = Cm - n * .03, Cm - n * depth
+        V = np.array([[A2[0], y0 - .1, A2[1]], [B2[0], y0 - .1, B2[1]], [(A2 - n * depth)[0], y0 - .1, (A2 - n * depth)[1]],
+                      [(B2 - n * depth)[0], y0 - .1, (B2 - n * depth)[1]], [Rr0[0], y0 + gh - .05, Rr0[1]], [Rr1[0], y0 + gh - .05, Rr1[1]]])
+        F = [[0, 4, 5], [0, 5, 2], [1, 3, 5], [1, 5, 4]]
+        m_ = trimesh.Trimesh(V, np.array(F), process=False)
+        F = np.array([f if nn[1] > 0 else f[::-1] for f, nn in zip(F, m_.face_normals)])
+        parts.append(trimesh.Trimesh(V, F, process=False, visual=trimesh.visual.TextureVisuals(material=mat(f"{spec['name']}_teula_nau", color=(176, 92, 60), double=True))))
+        cb = Cm + n * .12                                                         # xemeneia / remat del vèrtex
+        parts.append(box([cb[0], y0 + gh + .35, cb[1]], [.6, .7, .45], -math.atan2(t[1], t[0]), EP_RED, f"{spec['name']}_remat"))
     for i, p in enumerate(parts): sc.add_geometry(p, node_name=f"Hero_{spec['name']}_{i}", geom_name=f"Hero_{spec['name']}_{i}")
     for i, p in enumerate(merge_by_material(balc)):
         sc.add_geometry(p, node_name=f"Hero_{spec['name']}_balcons_{i}", geom_name=f"Hero_{spec['name']}_balcons_{i}")
@@ -934,6 +1017,211 @@ def build(spec, sc, foot):
           f"H {H} m, terra {gy + SINK:.1f} m · provisional: {spec['prov']}")
 
 
+# ------------------------------------------------------------------ recinte de l'Escola Pia (tota l'illa)
+# Límit de l'illa: el mur de l'escola d'OSM (way 297841669, amenity=school + barrier=wall), tirat enrere de
+# la calçada igual que feia build_calella_level.py. Cada costat segons les fotos de l'usuari:
+#   Sant Pere   muret arrebossat baix, pilars de maó cada 3,5 m i tanca de reixa; portal metàl·lic al xamfrà
+#               de Sant Antoni (foto 11)
+#   Sant Jaume  mur alt negre amb mural (versió pròpia i simplificada: l'original és obra d'un artista)
+#   les Ànimes  mur alt de pedra (paredat) amb fanal de braç
+#   Sant Antoni mur alt arrebossat amb una porta de servei
+ROAD_W = {"motorway": 14, "trunk": 12, "primary": 11, "primary_link": 7, "secondary": 9, "tertiary": 8,
+          "unclassified": 6.5, "residential": 6.5, "service": 4.5, "living_street": 6, "pedestrian": 7,
+          "footway": 2.6, "cycleway": 2.4, "path": 1.8, "track": 3.0, "steps": 2.4}
+EP_WALL_WAY = "297841669"
+EP_SIDES = {"Carrer Sant Pere": "tanca", "Carrer de Sant Jaume": "mural", "Carrer de les Animes": "pedra",
+            "Carrer de Sant Antoni": "arrebossat"}
+EP_SIDE_H = {"tanca": 1.3, "mural": 5.4, "pedra": 4.8, "arrebossat": 4.0}
+
+
+def ground_i(x, z):
+    """Terreny interpolat (els murs llargs seguirien els esglaons de la graella de 10 m)."""
+    fx, fz = (x - _t["x0"]) / _t["cell"], (z - _t["z0"]) / _t["cell"]
+    c0, r0 = int(np.clip(math.floor(fx), 0, _t["nx"] - 2)), int(np.clip(math.floor(fz), 0, _t["nz"] - 2))
+    u, v = np.clip(fx - c0, 0, 1), np.clip(fz - r0, 0, 1)
+    h = (_H[r0, c0] * (1 - u) * (1 - v) + _H[r0, c0 + 1] * u * (1 - v) + _H[r0 + 1, c0] * (1 - u) * v + _H[r0 + 1, c0 + 1] * u * v)
+    return max(float(h), lvl.get("seaLevel", 0.0))
+
+
+def ep_island_ring():
+    m = re.search(r'<way id="%s"[^>]*>(.*?)</way>' % EP_WALL_WAY, _osm, re.S)
+    WP = Polygon([ll2g(*_nodes[r]) for r in re.findall(r'<nd ref="(\d+)"', m.group(1))]).buffer(0)
+    roads = []
+    for mm in re.finditer(r'<way id="(\d+)"[^>]*>(.*?)</way>', _osm, re.S):
+        hw = re.search(r'<tag k="highway" v="([^"]+)"', mm.group(2))
+        if not hw or hw.group(1) not in ROAD_W: continue
+        pts = [ll2g(*_nodes[r]) for r in re.findall(r'<nd ref="(\d+)"', mm.group(2)) if r in _nodes]
+        if len(pts) < 2: continue
+        ln = LineString(pts)
+        if ln.distance(WP) > 30: continue
+        roads.append(ln.buffer(ROAD_W[hw.group(1)] / 2, cap_style="flat", join_style="round", quad_segs=2))
+    yard = WP.difference(unary_union(roads).buffer(1.5))
+    if yard.geom_type != "Polygon": yard = max(yard.geoms, key=lambda g: g.area)
+    yard = Polygon(yard.exterior).simplify(.3)
+    return yard if yard.exterior.is_ccw else Polygon(list(yard.exterior.coords)[::-1])
+
+
+def wall_follow(P, Q, h, img, name, n, tex_w, top_flat=False, off=0.0):
+    """Cara de mur que segueix el terreny (trams de ≤3 m): de 0,5 m sota terra fins a h sobre terra.
+    La textura es repeteix cada `tex_w` metres al llarg del mur i cobreix exactament l'alçada h."""
+    P, Q = np.asarray(P, float) + n * off, np.asarray(Q, float) + n * off
+    L = float(np.linalg.norm(Q - P)); k = max(1, int(math.ceil(L / 3.0)))
+    V, UV, F = [], [], []
+    for i in range(k + 1):
+        q = P + (Q - P) * i / k; g = ground_i(*q); u = L * i / k / tex_w
+        V += [[q[0], g - .5, q[1]], [q[0], g + h, q[1]]]
+        UV += [(u, -.5 / h), (u, 1.0)]
+        if i: F += [[2 * i - 2, 2 * i, 2 * i + 1], [2 * i - 2, 2 * i + 1, 2 * i - 1]]
+    V, F = np.array(V), np.array(F)
+    if np.dot(trimesh.Trimesh(V, F, process=False).face_normals[0][[0, 2]], n) < 0: F = F[:, ::-1]
+    return trimesh.Trimesh(V, F, process=False, visual=trimesh.visual.TextureVisuals(uv=np.array(UV), material=mat(name, img)))
+
+
+def wall_cap(P, Q, h, thick, color, name):
+    """Coronament i gruix del mur (caixa per trams, seguint el terreny)."""
+    out = []
+    L = float(np.linalg.norm(Q - P)); k = max(1, int(math.ceil(L / 3.0))); t = (Q - P) / L
+    yaw = -math.atan2(t[1], t[0])
+    for i in range(k):
+        a, b = P + (Q - P) * i / k, P + (Q - P) * (i + 1) / k; c = (a + b) / 2
+        g0, g1 = ground_i(*a), ground_i(*b)
+        out.append(box([c[0], max(g0, g1) + h + .05, c[1]], [L / k + .02, .1, thick + .08], yaw, color, name))
+    return out
+
+
+def tex_mural(w, h, seed):
+    """Mural propi: fons blau nit amb estels, arcs de Sant Martí i còdols de colors (inspirat en l'ambient del
+    mural real de l'escola, sense copiar-lo)."""
+    c = Canvas(w, h, (24, 30, 52), seed=seed, noise=2.0)
+    rnd = np.random.default_rng(seed)
+    for _ in range(int(w * h * 1.5)):
+        x, y = rnd.uniform(0, w), rnd.uniform(0, h); r = rnd.uniform(.02, .05)
+        c.d.ellipse([c.X(x - r), c.Y(y + r), c.X(x + r), c.Y(y - r)], fill=(230, 230, 240))
+    c.rect(0, 0, w, 1.0, (232, 200, 120)); c.rect(0, .6, w, .9, (220, 120, 70))       # franja de terra
+    bows = [(206, 64, 64), (236, 140, 60), (244, 214, 80), (96, 176, 90), (70, 130, 200), (130, 90, 170)]
+    for k in range(2):
+        cx, R = w * (.3 + .45 * k), h * (.62 + .1 * k)
+        for i, col in enumerate(bows):
+            r = R - i * .16
+            c.d.arc([c.X(cx - r), c.Y(.8 + r), c.X(cx + r), c.Y(.8 - r)], 180, 360, fill=col, width=int(.16 * PX))
+    pal = [(70, 140, 210), (96, 186, 96), (236, 130, 150), (240, 200, 90), (200, 200, 210), (40, 110, 180)]
+    for _ in range(int(w / 2.2)):
+        x, y = rnd.uniform(.5, w - .5), rnd.uniform(1.4, h - 1.0); r = rnd.uniform(.35, .8)
+        pts = [(x + r * rnd.uniform(.7, 1.1) * math.cos(a), y + r * rnd.uniform(.6, 1.0) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]]
+        c.poly(pts, tuple(int(v) for v in pal[rnd.integers(len(pal))]))
+    return c
+
+
+def tex_pedra(w, h, seed):
+    """Paredat de pedra (carrer de les Ànimes)."""
+    c = Canvas(w, h, (150, 118, 84), seed=seed, noise=3.0)
+    rnd = np.random.default_rng(seed)
+    y = 0.0
+    while y < h:
+        x, hh = -rnd.uniform(0, .3), rnd.uniform(.18, .32)
+        while x < w:
+            ww = rnd.uniform(.25, .55); v = rnd.integers(-22, 22)
+            col = (int(np.clip(176 + v, 0, 255)), int(np.clip(140 + v * .9, 0, 255)), int(np.clip(98 + v * .7, 0, 255)))
+            c.rect(x + .025, y + .025, x + ww - .025, y + hh - .025, col)
+            x += ww
+        y += hh
+    c.rect(0, h - .25, w, h, (150, 136, 116))
+    return c
+
+
+def tex_arrebossat(w, h, seed, base=(176, 160, 136)):
+    c = Canvas(w, h, base, seed=seed, noise=7.0)
+    rnd = np.random.default_rng(seed)
+    for _ in range(int(w)):   # taques i escorrialles
+        x = rnd.uniform(0, w); c.rect(x, rnd.uniform(0, h * .5), x + rnd.uniform(.05, .4), h - .25, tuple(v - 10 for v in base))
+    c.rect(0, h - .25, w, h, tuple(v - 18 for v in base))
+    return c
+
+
+def build_recinte_escola_pia(sc, foot):
+    ring = ep_island_ring()
+    V = np.array(ring.exterior.coords)[:-1]
+    lines = {nm: street_line(nm) for nm in EP_SIDES}
+    parts, merges, solids = [], [], []
+    os.makedirs(TEX, exist_ok=True)
+    texs = {}
+    for kind, (w, fn) in {"mural": (26.0, tex_mural), "pedra": (6.0, tex_pedra), "arrebossat": (8.0, tex_arrebossat),
+                          "tanca": (6.0, lambda w, h, s: tex_arrebossat(w, h, s, base=(150, 136, 118)))}.items():
+        c = fn(w, EP_SIDE_H[kind], 11 + len(kind)); c.im.save(os.path.join(TEX, f"Heroi_EscolaPia_recinte_{kind}.png"))
+        texs[kind] = (c.im, w)
+    n_mur = 0
+    for i in range(len(V)):
+        P, Q = V[i], V[(i + 1) % len(V)]
+        L = float(np.linalg.norm(Q - P))
+        if L < .4: continue
+        t = (Q - P) / L; n = np.array([t[1], -t[0]])
+        if ring.contains(Point(*((P + Q) / 2 + n * .3))): n = -n
+        mid = (P + Q) / 2
+        side = min(EP_SIDES, key=lambda nm: lines[nm].distance(Point(*mid)))
+        kind = EP_SIDES[side]
+        h = EP_SIDE_H[kind]
+        thick = .3 if kind == "tanca" else .45
+        if kind == "tanca" and L < 7.0 and lines["Carrer de Sant Antoni"].distance(Point(*mid)) < 12:
+            # xamfrà de Sant Antoni: portal metàl·lic gris de dues fulles (foto 11)
+            yaw = -math.atan2(t[1], t[0]); g = ground_i(*mid)
+            merges.append(box([mid[0], g + 1.4, mid[1]], [L - .5, 2.8, .12], yaw, (168, 172, 176), "Heroi_EscolaPia_recinte_portal"))
+            for e in (P, Q):
+                merges.append(box([e[0], ground_i(*e) + 1.5, e[1]], [.5, 3.0, .5], yaw, (196, 120, 72), "Heroi_EscolaPia_recinte_mao"))
+            solids.append(LineString([P, Q]).buffer(.55, cap_style="flat"))
+            continue
+        for sgn in (1, -1):   # cares de fora i de dins (dins, color llis)
+            img, tw = texs[kind]
+            if sgn == 1:
+                parts.append(wall_follow(P - t * 0, Q, h, img, f"Heroi_EscolaPia_recinte_{kind}", n, tw, off=thick / 2))
+            else:
+                m_ = wall_follow(P, Q, h, None, "Heroi_EscolaPia_recinte_dins", -n, tw, off=thick / 2)
+                m_.visual = trimesh.visual.TextureVisuals(material=mat("Heroi_EscolaPia_recinte_dins", color=(190, 176, 150)))
+                parts.append(m_)
+        merges += wall_cap(P, Q, h, thick, (120, 110, 100) if kind != "mural" else (30, 32, 40), "Heroi_EscolaPia_recinte_coronament")
+        if kind == "tanca":   # pilars de maó i reixa
+            yaw = -math.atan2(t[1], t[0])
+            nseg = max(1, int(round(L / 3.5)))
+            for k in range(nseg + 1):
+                q = P + (Q - P) * k / nseg; g = ground_i(*q)
+                merges.append(box([q[0], g + 1.3, q[1]], [.48, 2.6, .48], yaw, (198, 122, 70), "Heroi_EscolaPia_recinte_mao"))
+                merges.append(box([q[0], g + 2.64, q[1]], [.56, .08, .56], yaw, (150, 140, 128), "Heroi_EscolaPia_recinte_coronament"))
+                if k == nseg: break
+                a, b = q, P + (Q - P) * (k + 1) / nseg; seg = float(np.linalg.norm(b - a))
+                g0, g1 = g, ground_i(*b); gm = max(g0, g1)
+                for yy in (h + .12, h + 1.15):
+                    c_ = (a + b) / 2
+                    merges.append(box([c_[0], gm + yy, c_[1]], [seg - .5, .05, .05], yaw, (110, 116, 112), "Heroi_EscolaPia_recinte_reixa"))
+                for u in np.arange(.35, seg - .3, .2):
+                    c_ = a + (b - a) * u / seg
+                    merges.append(box([c_[0], gm + h + .64, c_[1]], [.025, 1.05, .025], yaw, (110, 116, 112), "Heroi_EscolaPia_recinte_reixa"))
+        if kind == "tanca" and L > 20:        # portal metàl·lic a l'extrem de Sant Antoni (foto 11)
+            sa = lines["Carrer de Sant Antoni"]
+            e, sgn_ = (P, 1) if sa.distance(Point(*P)) < sa.distance(Point(*Q)) else (Q, -1)
+            q = e + t * sgn_ * 3.2 + n * (thick / 2 + .08); g = ground_i(*q)
+            merges.append(box([q[0], g + 1.4, q[1]], [4.4, 2.8, .1], -math.atan2(t[1], t[0]), (168, 172, 176), "Heroi_EscolaPia_recinte_portal"))
+        if kind == "arrebossat" and L > 20:   # porta de servei
+            q = P + t * (L * .55); g = ground_i(*q)
+            merges.append(box([(q + n * (thick / 2 + .03))[0], g + 1.1, (q + n * (thick / 2 + .03))[1]], [1.2, 2.2, .06],
+                              -math.atan2(t[1], t[0]), (96, 104, 112), "Heroi_EscolaPia_recinte_porta"))
+        if kind == "pedra" and L > 20:        # fanal de braç
+            q = P + t * (L * .4) + n * (thick / 2 + .35); g = ground_i(*q)
+            merges.append(box([q[0], g + h - .3, q[1]], [.28, .42, .28], 0, (40, 42, 46), "Heroi_EscolaPia_recinte_fanal"))
+        solids.append(LineString([P, Q]).buffer(.55, cap_style="flat"))
+        n_mur += 1
+    for i, p in enumerate(parts):
+        sc.add_geometry(p, node_name=f"Hero_Heroi_EscolaPia_recinte_{i}", geom_name=f"Hero_Heroi_EscolaPia_recinte_{i}")
+    for i, p in enumerate(merge_by_material(merges)):
+        sc.add_geometry(p, node_name=f"Hero_Heroi_EscolaPia_recinte_m{i}", geom_name=f"Hero_Heroi_EscolaPia_recinte_m{i}")
+    # col·lisions: un footprint per tram (polígon d'amagar = tram + 0,6 m; sòlid = franja d'1,1 m)
+    foot["footprints"] = [f for f in foot["footprints"] if not f["name"].startswith("Heroi_EscolaPia_mur")]
+    for k, sp in enumerate(solids):
+        foot["footprints"].append({
+            "name": f"Heroi_EscolaPia_mur_{k}",
+            "polygon": [[round(x, 2), round(z, 2)] for x, z in sp.buffer(.6, join_style=2).exterior.coords[:-1]],
+            "solid": [[round(x, 2), round(z, 2)] for x, z in sp.exterior.coords[:-1]]})
+    print(f"Recinte de l'Escola Pia: {n_mur} trams de mur ({ring.exterior.length:.0f} m de perímetre), {len(solids)} sòlids")
+
+
 if __name__ == "__main__":
     sc = trimesh.load(GLB)
     foot = json.load(open(JSON))
@@ -944,6 +1232,7 @@ if __name__ == "__main__":
         if own.match(node): sc.graph.transforms.remove_node(node)
     for g in [g for g in sc.geometry if own.match(g)]: sc.geometry.pop(g, None)
     for s in todo: build(s, sc, foot)
+    if any(s["name"] == "Heroi_EscolaPia" for s in todo): build_recinte_escola_pia(sc, foot)
     sc.export(GLB)
     json.dump(foot, open(JSON, "w"), indent=1)
     print("Desat:", GLB, os.path.getsize(GLB) // 1024, "KB")

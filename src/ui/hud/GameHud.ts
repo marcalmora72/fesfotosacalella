@@ -1,4 +1,5 @@
 import './hud.css';
+import { uiIcon } from '../icons';
 import type { CalellaLoader } from '../../CalellaLoader';
 import type { SeasonType, TimeOfDay, WeatherType } from '../../types';
 import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './MapData';
@@ -17,18 +18,16 @@ import {
 
 /**
  * HUD de joc modern: ubicació, brúixola amb objectiu, minimapa GPS circular que gira amb el
- * jugador, mapa gran a pantalla completa (M), menú de pausa (Esc) i avisos.
+ * jugador, mapa gran a pantalla completa , menú principal (M) i avisos.
  * Durant el Modo Foto tot s'amaga (vista neta) excepte el recordatori per sortir.
  */
 
 export interface HudMenuItem {
   id: string;
-  icon: string;
   label: string;
   desc: string;
   key: string;
   action: () => void;
-  isActive?: () => boolean;
 }
 
 export interface HudContextAction {
@@ -66,8 +65,6 @@ export interface GameHudOptions {
   menu: HudMenuItem[];
   getPlayer: () => MapPlayer;
   getCompanions?: () => MapMarker[];
-  /** Tanca panells oberts; retorna true si n'hi havia algun. */
-  closePanels: () => boolean;
   onPhotoMode: () => void;
   onSetWaypoint: (poi: MapPoi | null) => void;
   onOpenCarrilet: () => void;
@@ -230,10 +227,8 @@ export class GameHud {
     this.mapOverlay.innerHTML = `
       <canvas></canvas>
       <div class="map-head">
-        <div class="map-title glass"><h2>Mapa de Calella</h2><small>Toca un punt per marcar-lo com a objectiu</small></div>
         <span class="spacer"></span>
         <button type="button" class="map-btn glass" data-map="center">◎ Centra'm</button>
-        <button type="button" class="map-btn glass" data-map="close" aria-label="Tancar el mapa">✕ <span class="hud-key">M</span></button>
       </div>
       <aside class="map-card glass"></aside>
       <div class="map-legend glass">
@@ -258,7 +253,6 @@ export class GameHud {
     document.body.appendChild(this.mapOverlay);
     this.mapCanvas = q('canvas', this.mapOverlay);
     this.mapCard = q('.map-card', this.mapOverlay);
-    q('[data-map="close"]', this.mapOverlay).addEventListener('click', () => this.toggleMap(false));
     q('[data-map="center"]', this.mapOverlay).addEventListener('click', () => this.centerMapOnPlayer());
     q('[data-map="in"]', this.mapOverlay).addEventListener('click', () => this.zoomMap(1.4));
     q('[data-map="out"]', this.mapOverlay).addEventListener('click', () => this.zoomMap(1 / 1.4));
@@ -415,18 +409,10 @@ export class GameHud {
       document.exitPointerLock?.();
       this.renderMenu();
       this.menuOverlay.classList.add('is-open');
-      (this.menuOverlay.querySelector('.menu-return, .menu-bento-card') as HTMLElement | null)?.focus({ preventScroll: true });
+      (this.menuOverlay.querySelector('.menu-bento-card') as HTMLElement | null)?.focus({ preventScroll: true });
     } else {
       this.menuOverlay.classList.remove('is-open');
     }
-  }
-
-  /** Esc: tanca el mapa, el menú o els panells; si no hi ha res obert, obre el menú. */
-  handleEscape(): void {
-    if (this.isMapOpen()) return this.toggleMap(false);
-    if (this.isMenuOpen()) return this.toggleMenu(false);
-    if (this.opts.closePanels()) return;
-    this.toggleMenu(true);
   }
 
   /** Dibuixa el mapa (orientat al nord) dins un canvas qualsevol, p. ex. el del Mòbil. */
@@ -855,7 +841,7 @@ export class GameHud {
       if (!m) return '';
       return (
         '<button type="button" class="menu-bento-card" data-menu="' + m.id + '">' +
-        '<span class="menu-bento-card-head"><span class="menu-bento-icon">' + m.icon + '</span>' +
+        '<span class="menu-bento-card-head"><span class="menu-bento-icon">' + uiIcon(m.id) + '</span>' +
         (m.key ? '<span class="menu-bento-key">' + esc(m.key) + '</span>' : '') + '</span>' +
         '<strong>' + title + '</strong><span>' + esc(m.desc) + '</span>' +
         '<em>' + metric + '</em></button>'
@@ -867,7 +853,7 @@ export class GameHud {
       if (!m) return '';
       return (
         '<button type="button" class="menu-utility-btn" data-menu="' + m.id + '">' +
-        '<span class="menu-utility-icon">' + m.icon + '</span>' +
+        '<span class="menu-utility-icon">' + uiIcon(m.id) + '</span>' +
         '<span>' + esc(m.label) + '</span>' +
         (m.key ? '<small>' + esc(m.key) + '</small>' : '') +
         '</button>'
@@ -877,19 +863,12 @@ export class GameHud {
     const renderMore = (id: string): string => {
       const m = itemById.get(id);
       if (!m) return '';
-      return '<button type="button" class="menu-more-btn" data-menu="' + m.id + '">' + m.icon + ' ' + esc(m.label) + '</button>';
+      return '<button type="button" class="menu-more-btn" data-menu="' + m.id + '" title="' + esc(m.desc) + '">' + uiIcon(m.id) + esc(m.label) + (m.key ? '<span class="hud-key">' + esc(m.key) + '</span>' : '') + '</button>';
     };
 
     this.menuOverlay.innerHTML = [
       '<div class="menu-wrap menu-wrap-bento">',
       '<div class="menu-shell menu-shell-bento">',
-      '<header class="menu-header-bento">',
-      '<div class="menu-brand-lockup"><span class="menu-brand-camera">📷</span><div>',
-      '<div class="menu-brand-title">FOTO-FILM CALELLA 3D</div>',
-      '<div class="menu-brand-sub">MENÚ DE PAUSA · AVATAR I PROGRÉS</div>',
-      '</div></div>',
-      '<button type="button" class="menu-return" data-menu="resume">[M] TORNAR AL JOC</button>',
-      '</header>',
       statsHtml,
       '<main class="menu-bento">',
       '<section class="menu-character-panel glass">',
@@ -911,9 +890,8 @@ export class GameHud {
       renderUtility('phone'),
       '</nav>',
       '<div class="menu-more-row"><span>ALTRES EINES</span>' +
-      renderMore('guide') + renderMore('group') + renderMore('streets') + renderMore('sound') + renderMore('restart') +
+      ['character', 'guide', 'catalog', 'group', 'sound', 'streets', 'view', 'restart', 'exit'].map(renderMore).join('') +
       '</div>',
-      '<footer class="menu-footer-bento"><span><span class="hud-key">P</span> avatar</span><span><span class="hud-key">WASD</span> mou-te</span><span><span class="hud-key">Esc</span> torna al joc</span></footer>',
       '</div></div>',
     ].join('');
 
