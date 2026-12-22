@@ -411,6 +411,12 @@ async function bootstrap(): Promise<void> {
     return '🏆 ' + challenge.title + ' completat: ' + challenge.rewardLabel;
   };
 
+  const getPhase6MapTarget = (challenge: Phase6Challenge): MapPoi | null => {
+    const next = catalog.locations.find((location) => !photographedLocationIds.has(location.id));
+    if (!next) return null;
+    return mapData.pois.find((poi) => poi.id === next.id) ?? null;
+  };
+
   const renderPhase6ChallengeCards = (compact = false): string => {
     const claimedCount = PHASE6_CHALLENGES.filter((challenge) => phase6Claimed.has(challenge.id)).length;
     const cards = PHASE6_CHALLENGES.map((challenge) => {
@@ -418,6 +424,10 @@ async function bootstrap(): Promise<void> {
       const percent = Math.round((progress / challenge.target) * 100);
       const claimed = phase6Claimed.has(challenge.id);
       const ready = progress >= challenge.target && !claimed;
+      const mapTarget = claimed ? null : getPhase6MapTarget(challenge);
+      const mapAction = mapTarget
+        ? '<button data-phase6-map="' + mapTarget.id + '" class="phase6-map">📍 Marcar al mapa</button>'
+        : '';
       return [
         '<article class="phase6-challenge-card ' + (claimed ? 'is-claimed' : ready ? 'is-ready' : '') + '">',
         '<div class="phase6-challenge-top"><span class="phase6-challenge-icon">' + challenge.icon + '</span>',
@@ -427,8 +437,9 @@ async function bootstrap(): Promise<void> {
         '<div class="phase6-challenge-bottom"><span>' + challenge.rewardLabel + '</span>',
         claimed
           ? '<span class="phase6-status">✓ Recompensa cobrada</span>'
-          : '<button data-phase6-claim="' + challenge.id + '" class="phase6-claim" ' + (ready ? '' : 'disabled') + '>' +
-            (ready ? 'Cobrar recompensa' : 'Continua fotografiant') + '</button>',
+          : '<div class="phase6-actions">' + mapAction +
+            '<button data-phase6-claim="' + challenge.id + '" class="phase6-claim" ' + (ready ? '' : 'disabled') + '>' +
+            (ready ? 'Cobrar recompensa' : 'Continua fotografiant') + '</button></div>',
         '</div></article>',
       ].join('');
     }).join('');
@@ -443,6 +454,11 @@ async function bootstrap(): Promise<void> {
   };
 
   const bindPhase6ChallengeActions = (container: HTMLElement, refresh: () => void): void => {
+    container.querySelectorAll<HTMLButtonElement>('[data-phase6-map]').forEach((button) => {
+      button.addEventListener('click', () => {
+        markLocationOnMap(button.dataset.phase6Map!);
+      });
+    });
     container.querySelectorAll<HTMLButtonElement>('[data-phase6-claim]').forEach((button) => {
       button.addEventListener('click', () => {
         lastPhase6Notice = claimPhase6Challenge(button.dataset.phase6Claim as Phase6ChallengeId);
@@ -2340,7 +2356,18 @@ function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationRes
         </details>`;
     })
     .join('');
-  return rows ? `<div style="margin-top:6px;font-size:12px;line-height:1.35;">${rows}</div>` : '';
+  if (!rows) return '';
+  const totalTickets = results.reduce((sum, result) => sum + result.ticketsEarned, 0);
+  const averageTechnique = Math.round(
+    results.reduce((sum, result) => sum + result.techniqueScore, 0) / results.length
+  );
+  const bestPhoto = Math.max(...results.map((result) => result.ticketsEarned));
+  return `<div class="ffc-delivery-summary">
+      <strong>📊 RESUM DE PUNTUACIÓ</strong>
+      <span>+${totalTickets} 🎟️ en aquesta entrega · tècnica mitjana ${averageTechnique}</span>
+      <small>Millor fotografia de la sèrie: +${bestPhoto} 🎟️</small>
+    </div>
+    <div style="margin-top:6px;font-size:12px;line-height:1.35;">${rows}</div>`;
 }
 
 /** Pantalla d'error visible si el joc no arrenca (abans només sortia a la consola). */
