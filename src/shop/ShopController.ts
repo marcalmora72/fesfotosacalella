@@ -41,6 +41,8 @@ export interface ShopControllerDeps {
   restoreWorld: () => void;
   /** Desa el perfil i avisa la resta de la UI (ProfileStore). */
   onProfileChanged: () => void;
+  /** Es pot entrar ara? (el tutorial ho pot impedir). Per defecte, sempre. */
+  canEnter?: () => boolean;
 }
 
 const EYE_HEIGHT = 1.7;
@@ -151,6 +153,20 @@ export class ShopController {
     return this.inside;
   }
 
+  /** Cert si el jugador mira una peça de les vitrines. */
+  isLookingAtItem(): boolean {
+    return this.inside && this.focus?.kind === 'product';
+  }
+
+  /** Punt del carrer davant de la porta, i orientació per mirar-la. */
+  getDoorApproach(distM = 3): { pos: THREE.Vector3; yaw: number } {
+    const pos = this.entrance.clone();
+    pos.x += Math.sin(this.entranceYaw) * distM;
+    pos.z += Math.cos(this.entranceYaw) * distM;
+    pos.y = this.deps.groundAt(pos.x, pos.z) + EYE_HEIGHT;
+    return { pos, yaw: this.entranceYaw };
+  }
+
   /** Surt de la botiga al carrer (p. ex. abans de «Tornar a començar»). No fa res si ja ets fora. */
   async leaveIfInside(): Promise<void> {
     if (!this.inside || this.busy) return;
@@ -226,7 +242,7 @@ export class ShopController {
     const { player, cameraSystem } = this.deps;
     const photoMode = cameraSystem.getState().isMounted;
     if (!this.inside) {
-      if (this.crossedDoor(player.position) && !photoMode) void this.enter();
+      if (this.crossedDoor(player.position) && !photoMode && (this.deps.canEnter?.() ?? true)) void this.enter();
       return;
     }
 

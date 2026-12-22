@@ -12,6 +12,8 @@ export interface TouchControlsCallbacks {
   onToggleCamera: () => void;
   onToggleView: () => void;
   onShutter: () => void;
+  /** Botó de desplaçament: es pot canviar de mode ara? */
+  canCycleMobility?: () => boolean;
 }
 
 const LOOK_SENSITIVITY = 0.0055;
@@ -93,7 +95,9 @@ export class TouchControls {
       if (this.crouching) this.running = false;
       this.syncModifiers();
     });
-    on('mobility', () => this.player.cycleMobilityMode());
+    on('mobility', () => {
+      if (callbacks.canCycleMobility?.() ?? true) this.player.cycleMobilityMode();
+    });
     on('view', callbacks.onToggleView);
     on('photo', callbacks.onToggleCamera);
     on('shutter', callbacks.onShutter);

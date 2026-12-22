@@ -57,7 +57,7 @@ body.ui-open #ffc-hud { z-index: 90; }
 body.ui-open #ffc-hud > :not(.hud-toasts) { display: none !important; }
 /* A baix, perquè no tapin els títols ni els botons de la finestra */
 body.ui-open #ffc-hud .hud-toasts { top: auto; bottom: 18px; }
-body.ui-open #touch-controls, body.ui-open #ffc-tutorial, body.ui-open .shop-tip { visibility: hidden; }
+body.ui-open #touch-controls, body.ui-open .shop-tip { visibility: hidden; }
 #ffc-screen-backdrop { position: fixed; inset: 0; z-index: 29; display: none; background: var(--ui-scrim); }
 body.panel-open #ffc-screen-backdrop { display: block; }
 .hud-overlay { top: var(--nav-h); }

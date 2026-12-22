@@ -851,7 +851,7 @@ export class GameHud {
       '</div>',
       '</main>',
       '<footer class="menu-system" aria-label="Món i sistema">',
-      '<div class="menu-more-row">' + ['settings', 'view', 'streets', 'sound'].map((id) => chip(id)).join('') + '</div>',
+      '<div class="menu-more-row">' + ['settings', 'view', 'streets', 'sound', 'tutorial'].map((id) => chip(id)).join('') + '</div>',
       '<div class="menu-more-row is-game">' + chip('restart', 'is-link') + chip('exit') +
         '<button type="button" class="menu-more-btn is-primary" data-resume><span class="lbl">Continuar</span><span class="hud-key">Esc</span></button></div>',
       '</footer>',

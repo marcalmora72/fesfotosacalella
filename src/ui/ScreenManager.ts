@@ -58,6 +58,8 @@ export class ScreenManager {
   private pointerWasLocked = false;
   private ownRelease = false;
   private lastEscapeAt = -Infinity;
+  /** Diu si ara es pot obrir una pantalla (el tutorial en bloqueja). El menú sempre s'ha de poder obrir. */
+  canOpen: (id: string) => boolean = () => true;
 
   /** `onIdleEscape`: Esc quan no hi ha cap pantalla oberta. */
   constructor(
@@ -139,6 +141,11 @@ export class ScreenManager {
       .join('');
   }
 
+  /** Pantalla oberta ara mateix, o null si es juga. */
+  getCurrent(): string | null {
+    return this.current;
+  }
+
   isOpen(): boolean {
     return this.pending !== null || [...this.screens.values()].some((s) => s.isOpen());
   }
@@ -154,7 +161,7 @@ export class ScreenManager {
    */
   open(id: string, keepPrevious = false): void {
     const next = this.screens.get(id);
-    if (!next || this.current === id) return;
+    if (!next || this.current === id || !this.canOpen(id)) return;
     const prev = this.current;
     this.history = this.historyAfter(prev, id, keepPrevious);
     if (prev) this.screens.get(prev)?.close();
@@ -196,7 +203,8 @@ export class ScreenManager {
     const current = this.current ? this.screens.get(this.current) : undefined;
     const other = [...this.screens.values()].find((s) => s !== current && s.isOpen());
     const currentOpen = current?.isOpen() ?? false;
-    if (other) {
+    if (other && !this.canOpen(other.id)) other.close();
+    else if (other) {
       this.history = this.historyAfter(this.current, other.id, currentOpen);
       if (currentOpen) current?.close();
       this.current = other.id;

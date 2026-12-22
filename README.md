@@ -41,7 +41,7 @@ fesfotosacalella/
     ├── mobility/                  ← a peu, corrent, bici i patinet
     ├── shop/                      ← sala de l'Associació FFC (Llobet-Guri) i catàleg d'articles
     ├── style/                     ← estil low-poly, cel i postprocessat
-    ├── tutorial/                  ← tutorial de partida nova
+    ├── tutorial/                  ← tutorial per capítols (TutorialSteps.ts = passos)
     ├── world/                     ← CityZones (zones i LOD), StreetLamps, StreetNamesLayer, ArrivalZones
     └── ui/
         ├── hud/                   ← GameHud, mapa (MapData, MapRenderer), Viewfinder, CameraHud
@@ -164,7 +164,7 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | `W A S D` / Fletxes | Caminar (`Shift` córrer, `Ctrl` ajupir-se, `Espai` saltar) |
 | `B` / Menú → Mobilitat | Obre **Vehicles i mobilitat** per triar com et mous (`1`-`4`): **a peu, corrent, patinet o bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
 | Quadern (`Q`) → Rutes i llocs | Una pàgina per localització de `locations.json` amb **una via proposada** per arribar-hi des de la seu (a peu, bici o Carrilet, parada més propera, desnivell) i per fer la foto (consell, objectiu, llum i clima). És una proposta, no l'única manera. «◆ Marcar al mapa» la fixa com a objectiu |
-| Tutorial inicial | En una partida nova, una nota pas a pas: sortir cap al lloc més proper, triar desplaçament, arribar-hi amb el mapa, fer la foto i entregar-la a l'Associació FFC. «Saltar tutorial» el tanca per sempre (es desa al perfil); es pot repetir des del quadern |
+| Inici i tutorial | En obrir el joc es tria «Tutorial» o «Jugar». El tutorial té cinc capítols (aconseguir punts, personatge, desplaçar-se, Associació FFC, mode foto i la resta). Cada missatge surt al mig de la pantalla i passa al següent quan es fa l'acció; mentrestant, la resta queda bloquejada. «Saltar capítol» i «Saltar-ho tot» hi són sempre. Es desa per on anaves i es repeteix des del Quadern → Tutorial |
 | Arribada i destí al mapa | Cada localització té un **radi d'arribada** (`arrivalRadiusM` a `locations.json`, 35–100 m segons la mida de l'edifici o l'espai; lògica a `src/world/ArrivalZones.ts`): compta que hi has arribat quan ets al carrer o la plaça de davant. Al minimapa i al mapa gran el destí és un ◆ groc gran amb anella i la seva zona d'arribada (cercle discontinu); a dins, la distància diu «Hi ets». El protagonista és una **fletxa verda** que apunta cap on camina (també de lateral o enrere) i un con suau mostra cap on mira |
 | `V` | Canviar entre vista en **3a persona** i **1a persona** (sense HUD de càmera) |
 | `F` | Entrar / sortir del **Modo Foto**. El visor surt per defecte amb guia dels terços, contorn negre i format 4:3 (o «Tot l'espai»). A sobre del quadre es veu quina càmera portes; a sota, el HUD propi de cada càmera (mòbil, compacta en mode S, rèflex en mode M amb fotòmetre), sense tapar mai la imatge |

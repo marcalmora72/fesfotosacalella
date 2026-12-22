@@ -17,8 +17,6 @@ export interface FieldGuideOptions {
   tabsHtml?: string;
   /** Marca la localització com a objectiu (rombe ◆ a la brúixola, minimapa i mapa). */
   onMarkOnMap: (locationId: string) => void;
-  /** Torna a començar el tutorial inicial. */
-  onReplayTutorial?: () => void;
   /** Cert si el jugador ja hi ha fet alguna foto en aquesta partida. */
   isPhotographed?: (locationId: string) => boolean;
 }
@@ -131,7 +129,6 @@ export class FieldGuide {
         </div>
         <footer class="fg-foot">
           <span>Distàncies en línia recta des de la Fàbrica Llobet-Guri · dades: locations.json (© OpenStreetMap, Catastro, ICGC)</span>
-          ${this.opts.onReplayTutorial ? '<button type="button" class="fg-link" data-act="tutorial">↺ Tornar a fer el tutorial</button>' : ''}
         </footer>
       </div>`;
 
@@ -146,10 +143,6 @@ export class FieldGuide {
       if (!this.currentId) return;
       this.opts.onMarkOnMap(this.currentId);
       this.toggle(false);
-    });
-    this.root.querySelector('[data-act="tutorial"]')?.addEventListener('click', () => {
-      this.toggle(false);
-      this.opts.onReplayTutorial?.();
     });
     this.root.querySelector('.fg-index-item.is-on')?.scrollIntoView({ block: 'nearest' });
   }
