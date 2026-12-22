@@ -45,6 +45,10 @@ const TUNING = {
   maxStepM: 4,
   /** Segons que queda armat el botó de saltar (cal prémer-lo dues vegades). */
   skipArmSec: 4,
+  /** Aire entre el missatge i el cap (px). */
+  headGapPx: 14,
+  /** Aire de més que s'hi pot afegir per no tapar el carrer (px). */
+  headMaxGapPx: 60,
 };
 
 /** Sempre disponibles: menú (Esc), so, i el que hi ha al peu del menú. */
@@ -144,7 +148,8 @@ export class TutorialController {
   update(deltaSec: number): void {
     if (!this.phase) return;
     const screen = this.host.getScreen();
-    this.card.setLayout(screen ? 'bar' : this.host.isViewfinderActive() ? 'side' : this.phase === 'step' && this.begun ? 'top' : 'center');
+    this.card.setLayout(screen ? 'bar' : this.host.isViewfinderActive() ? 'side' : this.phase === 'step' && this.begun ? 'compact' : 'center');
+    this.placeCard();
     if (this.skipArmed && (this.skipArmed.left -= deltaSec) <= 0) {
       this.skipArmed = null;
       this.render();
@@ -445,6 +450,19 @@ export class TutorialController {
       this.lastPos = null;
       this.goalTrack = null;
     }
+  }
+
+  /**
+   * El missatge va centrat, just damunt del cap del protagonista (decisió de l'usuari). Mentre es
+   * camina es posa a sobre de l'horitzó, perquè el carrer que hi ha davant sempre es vegi.
+   */
+  private placeCard(): void {
+    const { headY, horizonY } = this.host.getScreenAnchor();
+    const walking = this.phase === 'step' && this.begun;
+    const head = headY ?? horizonY;
+    // Mirant avall, l'horitzó surt de la pantalla: el missatge no se separa mai gaire del cap
+    const y = walking ? Math.min(head, Math.max(horizonY, head - TUNING.headMaxGapPx)) : head;
+    this.card.setBottom(y - TUNING.headGapPx);
   }
 
   // ------------------------------------------------------------------ Missatge

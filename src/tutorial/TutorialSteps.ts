@@ -19,6 +19,8 @@ export interface TutorialPlace {
 export interface TutorialHost {
   isTouch(): boolean;
   getPlayerXZ(): { x: number; z: number };
+  /** Alçada a la pantalla (px) de dalt del cap del protagonista, si es veu, i de l'horitzó. */
+  getScreenAnchor(): { headY: number | null; horizonY: number };
   /** Rumb de la càmera (radians). */
   getBearing(): number;
   isRiding(): boolean;
