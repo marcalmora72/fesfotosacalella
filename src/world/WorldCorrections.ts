@@ -175,9 +175,10 @@ export class WorldCorrections {
   private addPoolComplex(): void {
     // Fitxa tècnica de referència de la Piscina Municipal Dory Strobl:
     // pavelló de 48 m de llarg, 24 m d'ample i 9,5 m d'alçada.
+    // Coordenades de l'entrada oficial: Rierany Valldenguli, s/n.
     // La geometria continua sent lleugera i procedural perquè el joc web
     // mantingui un bon rendiment fins que hi hagi un GLB final de Blender.
-    const p = this.local([41.6120, 2.6436], 0.05);
+    const p = this.local([41.609731, 2.647823], 0.05);
     const center = new THREE.Vector3(p.x - 4, p.y, p.z - 10);
     const BUILDING_WIDTH = 24;
     const BUILDING_LENGTH = 48;
