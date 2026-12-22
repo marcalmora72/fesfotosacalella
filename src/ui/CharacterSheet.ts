@@ -60,15 +60,30 @@ const CAMERA_INFO: Record<CameraTierId, { label: string; icon: string; spec: str
     spec: "Zoom òptic moderat, compensació d'exposició i obturació esglaonada.",
   },
   reflex_mirrorless: {
-    label: 'Rèflex / Mirrorless',
+    label: 'Rèflex / Mirrorless Full Frame',
     icon: '🎞️',
     spec: "Triangle d'exposició complet (1/2000 a 6 s), focus manual i sensor net de nit.",
+  },
+  reflex_4_3: {
+    label: 'Rèflex Micro Quatre Terços',
+    icon: '📷',
+    spec: 'Cos lleuger i versàtil, amb sensor 4/3 i bon abast per a carrers i natura.',
+  },
+  reflex_medium_format: {
+    label: 'Rèflex de mig format',
+    icon: '📸',
+    spec: 'Sensor gran, màxim detall i profunditat de color per a façanes i textures.',
   },
 };
 
 const LENS_INFO: Record<LensId, { label: string; spec: string }> = {
+  '12mm': { label: 'Ultra gran angular 12 mm', spec: 'Perspectives molt àmplies per a places, platja i arquitectura.' },
+  '18mm': { label: 'Gran angular 18 mm', spec: 'Carrers estrets, edificis sencers i escenes urbanes.' },
+  '22mm': { label: 'Gran angular 22 mm', spec: 'Equilibri entre amplitud i proporció en façanes.' },
   '24mm': { label: 'Gran angular 24 mm', spec: 'Places estretes i panoràmiques des dels miradors.' },
+  '45mm': { label: 'Fix natural 45 mm', spec: 'Perspectiva natural amb una mica més d’abast.' },
   '50mm': { label: 'Fix estàndard 50 mm', spec: 'Perspectiva natural per a façanes modernistes.' },
+  '55mm': { label: 'Fix estàndard 55 mm', spec: 'Detall quotidià i retrats amb proporcions naturals.' },
   '85mm': { label: 'Retrat 85 mm', spec: 'Bokeh i màxima puntuació en retrats.' },
   '200mm': { label: 'Teleobjectiu 200 mm', spec: 'Detalls elevats i marcatge des de Les Torretes.' },
 };
@@ -88,8 +103,8 @@ const BADGE_LABELS: Partial<Record<BadgeId, string>> = {
   diploma_enquadrament: '📜 Diploma d’Enquadrament',
 };
 
-const ALL_CAMERAS: CameraTierId[] = ['mobil_basic', 'compacta_bridge', 'reflex_mirrorless'];
-const ALL_LENSES: LensId[] = ['24mm', '50mm', '85mm', '200mm'];
+const ALL_CAMERAS: CameraTierId[] = ['mobil_basic', 'compacta_bridge', 'reflex_mirrorless', 'reflex_4_3', 'reflex_medium_format'];
+const ALL_LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 
 const esc = (txt: string) =>
   txt.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
