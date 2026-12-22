@@ -784,7 +784,7 @@ async function bootstrap(): Promise<void> {
 
   engine.onQualityChange((preset) => {
     if (preset === 'low-poly') {
-      hud.toast('⚙️ Rendiment adaptat: activat el mode lleuger per mantenir la fluïdesa.', { strong: true });
+      hud.toast('⚙️ Rendiment adaptat: mode lleuger actiu per mantenir la fluïdesa.', { strong: true });
     }
   });
 
