@@ -12,6 +12,10 @@ Fonts (blender/data/relleu/):
     És un model de superfície (inclou copes d'arbres i terrats), així que es corregeix el biaix
     amb les corbes on se superposen i se suavitza.
 
+  * lidar_llobet_guri.json — mostres cada 10 m del model del terreny LiDAR 1 m de l'ICGC (2021-2023,
+    CC BY 4.0) a l'illa de la fàbrica Llobet-Guri. Les corbes de 5 m no veuen l'esplanada on seu la fàbrica
+    i hi deixaven un pendent 4 m massa alt a l'entrada de la seu.
+
 Fora de les dues fonts es manté el terreny procedural del generador, amb fosa suau a les vores.
 
 Dependències: numpy, shapely, scipy, pyproj, rasterio (`pip install scipy pyproj rasterio`).
@@ -31,6 +35,8 @@ from shapely.geometry import LineString, Polygon, shape
 CONTOUR_FILES = ("mdt02_corbes_finestra1.geojson", "mdt02_corbes_finestra2.geojson")
 FRAME_FILES = ("marc_finestra1.geojson", "marc_finestra2.geojson")
 DSM_FILE = "alos_aw3d30_calella.tif"
+
+LIDAR_FILES = ("lidar_llobet_guri.json",)
 
 CONTOUR_FADE_M = 60.0   # amplada de la fosa a la vora de les finestres de corbes
 DSM_FADE_M = 180.0      # fosa a la vora del DSM ALOS
@@ -206,6 +212,26 @@ class RealTerrain:
         return H, W
 
 
+    # -- LiDAR ICGC (esplanades que les corbes de 5 m no veuen) ------------------------
+    def apply_lidar(self, GX: np.ndarray, GY: np.ndarray, H: np.ndarray) -> np.ndarray:
+        from scipy.ndimage import map_coordinates
+
+        for f in LIDAR_FILES:
+            if not (self.dir / f).exists():
+                continue
+            d = json.loads((self.dir / f).read_text(encoding="utf-8"))
+            Z = _gauss_blur(np.array(d["z"], float), 0.45)
+            lon, lat = self._local_to_lonlat(GX.ravel(), GY.ravel())
+            from pyproj import Transformer
+            e, n = Transformer.from_crs(4326, 25831, always_xy=True).transform(lon, lat)
+            c, r = (e - d["x0"]) / d["step"], (n - d["y0"]) / d["step"]
+            edge = np.minimum(np.minimum(c, Z.shape[1] - 1 - c), np.minimum(r, Z.shape[0] - 1 - r)) * d["step"]
+            w = _smoothstep(0, d["fade"], edge).reshape(H.shape)
+            z = map_coordinates(Z, [r, c], order=1, mode="nearest").reshape(H.shape)
+            H = w * z + (1 - w) * H
+        return H
+
+
 def build_real_heights(data_dir: Path, ll2xy, GX, GY, D, H_proc, coast_line) -> tuple[np.ndarray, np.ndarray, dict]:
     """Combina corbes MDT02 + DSM ALOS + terreny procedural.
 
@@ -229,6 +255,7 @@ def build_real_heights(data_dir: Path, ll2xy, GX, GY, D, H_proc, coast_line) -> 
 
     H_far = Wd * Hd + (1 - Wd) * H_proc            # DSM on n'hi ha, si no procedural
     H_real = Wc * Hc + (1 - Wc) * H_far            # les corbes MDT02 manen
+    H_real = rt.apply_lidar(GX, GY, H_real)        # on hi ha LiDAR, mana el LiDAR
     W_real = np.maximum(Wc, Wd)
 
     # Terra: no per sota del nivell del mar i fosa cap al perfil de platja a la vora de l'aigua
@@ -238,7 +265,7 @@ def build_real_heights(data_dir: Path, ll2xy, GX, GY, D, H_proc, coast_line) -> 
     H = np.where(land, H_land, H_proc)
     W_real = np.where(land, W_real * shore, 0.0)
     info = {
-        "source": "MDT02 2 m (corbes 5 m, CNIG CC BY 4.0) + ALOS AW3D30 (JAXA) + procedural",
+        "source": "LiDAR 1 m (ICGC CC BY 4.0) + MDT02 2 m (corbes 5 m, CNIG CC BY 4.0) + ALOS AW3D30 (JAXA) + procedural",
         "dsmBiasM": round(bias, 2),
         "contourCoverage": round(float((Wc > 0.5).mean()), 3),
         "dsmCoverage": round(float((Wd > 0.5).mean()), 3),

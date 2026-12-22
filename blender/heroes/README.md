@@ -10,7 +10,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Can Saleta (Hostal Vell) | `polish_heroes.py` |
 | Església de Santa Maria i Sant Nicolau | `esglesia.py` |
 | Ajuntament i Ajuntament Vell (Pl. de l'Ajuntament) | `ajuntaments.py` |
-| Fàbrica Llobet-Guri | `fabrica.py` |
+| Fàbrica Llobet-Guri, amb el porxo blau, la torre i la xemeneia | `llobet_guri.py` (substitueix `fabrica.py` i `fabrica_entrada`) |
 | Far de Calella | `far.py` |
 | Les Torretes | `torretes.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
@@ -29,6 +29,9 @@ for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3
 python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
 # 4. Poliment sobre el GLB ja exportat (Mercat, Can Salvador, Can Saleta, treu la torre del Mercat)
 python3 polish_heroes.py
+# 4b. Patrimoni i fàbrica Llobet-Guri (aquesta porta alçades absolutes: reseat_heroes.py se la salta)
+python3 patrimoni_heroes.py
+python3 llobet_guri.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -44,7 +47,7 @@ arrebossades de Can Salvador de la Plaça amb balcons de forja en volum, i Can S
 cases amb cares buides). Ara `build_calella_level.py` treu el volum que queda sota el hero i retalla els
 veïns per la planta `solid` de `calella_heroes.json`; el joc només amaga el que cau sencer dins la planta.
 
-Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el relleu real), n'hi ha prou de tornar a assentar els edificis sense regenerar-los: `python3 blender/heroes/reseat_heroes.py` (afegeix una translació vertical a cada grup del glTF).
+Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el relleu real), n'hi ha prou de tornar a assentar els edificis sense regenerar-los: `python3 blender/heroes/reseat_heroes.py` (afegeix una translació vertical a cada grup del glTF). Amb `--only=Heroi_Policia` només en mou un.
 
 ## Origen i llicències
 
@@ -90,3 +93,9 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   Opcions noves de SPECS: `hull`, `pick`, `all_facades` (totes les parets amb façana), `street_d` (façana
   reculada darrere un pati o un mur), `px` (menys píxels per metre en façanes molt llargues), `main_full`,
   `roof_color`, `ov` (ràfec), `ridge_long` (carener al llarg d'una ala) i `finial` (pinacle a l'extrem del carener).
+- Fàbrica Llobet-Guri (2026-12-22, `llobet_guri.py`): planta del Catastro (1876601/1876602/1876603DG7017N i
+  2179002DG7027N), alçades absolutes del LiDAR de l'ICGC (ràfec 22 m, carener 26,8 m, nau del darrere 30 m, torre
+  32,3 m, xemeneia 51,4 m), cobertes i pati de l'ortofoto ICGC 2025 i fitxa 96447 de la Diputació. Façanes segons
+  les fotos de l'usuari, que no es desen al repositori. El terreny de sota surt de
+  `blender/data/relleu/lidar_llobet_guri.json`. **Provisional**: façana de muntanya, finestres del pati i de l'ala
+  del Carrilet més enllà del primer tram, i annexos de la sala de calderes (no surten a cap foto).

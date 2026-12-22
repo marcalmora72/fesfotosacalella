@@ -1085,6 +1085,15 @@ LOD_PEDRA = tuple(srgb2lin(c) for c in PALETTE["Pedra_Esglesia"][0])
 
 BUILDINGS_DRAWN = []  # (planta dibuixada, cota del ràfec més baix) per al mobiliari
 LIDAR_COUNT: dict[str, int] = {}
+
+
+def undrawn(poly, tags):
+    """Cos annex de la Policia Local (Catastro, part 8: 29 m², una planta). El tapava la planta antiga de la
+    fàbrica; és a tocar de l'inici de partida i no en tenim cap foto: no es dibuixa ni fa col·lisió. Es queda
+    a la llista perquè, si se'n tragués, la seqüència aleatòria canviaria façanes i arbres de tota la ciutat."""
+    return tags.get("catastro") == "1876603DG7017N" and poly.area < 35 and poly.distance(Point(197.5, 428.0)) < 4
+
+
 LIDAR_BLOCKS = lidar_roofs.block_areas(DATA / "icgc", ll2xy)
 for idx, (poly, levels, tags) in enumerate(buildings):
     poly = poly.simplify(0.35)
@@ -1146,6 +1155,10 @@ for idx, (poly, levels, tags) in enumerate(buildings):
         colors = facade_atlas.TYPOLOGIES[typ].colors
         color = colors[(idx * 7 + int(poly.centroid.x)) % len(colors)]
         FACADE_COUNT[typ] = FACADE_COUNT.get(typ, 0) + 1
+        if undrawn(poly, tags):
+            facade_rng.randrange(4), facade_rng.randrange(2)  # els mateixos sorteigs que facade_walls
+            BUILDINGS_DRAWN.pop()
+            continue
         wall = facade_walls(ring, z0, z1, g_min, typ, color, levels)
     # Versió LOD: caixa amb l'alçada mitjana de la coberta i el color de la façana
     lod_top = z1 + (1.3 if hip else 0.6)
@@ -1245,19 +1258,16 @@ if church is not None:
     cone("Teula", bx, by, bg + 36, 3.5, 3.4, sides=8, rot=math.pi / 8)
     HERO_FOOTPRINTS.append(Point(bx, by).buffer(5))
 
-# Xemeneia de la Fàbrica Llobet-Guri
-lx_, ly_ = LOC_XY["fabrica_llobet_guri"]
-if "Fabrica" in HERO_SOLID:   # el volum genèric de la fàbrica ja no hi és: es pren la planta del hero
-    _fab_c = HERO_SOLID["Fabrica"].centroid
-    chx, chy = _fab_c.x + 6, _fab_c.y + 14
-else:
+# Xemeneia de la Fàbrica Llobet-Guri: si hi ha el hero (blender/heroes/llobet_guri.py) ja la porta, al lloc real
+if "Fabrica" not in HERO_SOLID:
+    lx_, ly_ = LOC_XY["fabrica_llobet_guri"]
     llobet = min(buildings, key=lambda b: b[0].distance(Point(lx_, ly_)))
     chx, chy = llobet[0].centroid.x + 6, llobet[0].centroid.y + 14
-chg = ground(chx, chy)
-cylinder("Maó", chx, chy, chg - 1, chg + 3, 2.6, 2.6, sides=8)
-cylinder("Maó", chx, chy, chg + 3, chg + 38, 1.9, 1.15, sides=10)
-cylinder("Metall_Fosc", chx, chy, chg + 38, chg + 39, 1.35, 1.35, sides=10)
-HERO_FOOTPRINTS.append(Point(chx, chy).buffer(2.8))
+    chg = ground(chx, chy)
+    cylinder("Maó", chx, chy, chg - 1, chg + 3, 2.6, 2.6, sides=8)
+    cylinder("Maó", chx, chy, chg + 3, chg + 38, 1.9, 1.15, sides=10)
+    cylinder("Metall_Fosc", chx, chy, chg + 38, chg + 39, 1.35, 1.35, sides=10)
+    HERO_FOOTPRINTS.append(Point(chx, chy).buffer(2.8))
 
 # Torre d'aigua de l'Escorxador. (La del Mercat es va treure: quedava al mig del carrer de Sant Jaume.)
 for lid, dx_, dy_ in (("escorxador_municipal", 10, 8),):
@@ -1778,7 +1788,9 @@ def draw_poly(p, fill=1):
 
 
 draw_poly(Polygon([(T_MINX - 10, T_MINY - 10), (T_MAXX + 10, T_MINY - 10), (T_MAXX + 10, T_MAXY + 10), (T_MINX - 10, T_MAXY + 10)]).difference(LAND.buffer(-1.5).union(BEACH)))
-for poly, _, _ in buildings:
+for poly, _, _tags in buildings:
+    if undrawn(poly, _tags):
+        continue
     draw_poly(poly.buffer(-0.1))
 for p in HERO_FOOTPRINTS:
     draw_poly(p)
