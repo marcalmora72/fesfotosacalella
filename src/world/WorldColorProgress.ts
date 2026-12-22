@@ -45,9 +45,12 @@ export class WorldColorProgress {
     root.updateMatrixWorld(true);
 
     root.traverse((object) => {
-      if (!(object instanceof THREE.Mesh) || this.tracked.has(object)) return;
+      // `isMesh` és més robust que `instanceof` quan un asset arriba d'un
+      // chunk carregat per un loader amb una instància de Three.js diferent.
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || this.tracked.has(mesh)) return;
 
-      const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
+      const sourceMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const snapshots: MaterialSnapshot[] = [];
       const grayscaleMaterials = sourceMaterials.map((source) => {
         const material = source.clone() as TintableMaterial;
@@ -63,12 +66,12 @@ export class WorldColorProgress {
         return material;
       });
 
-      object.material = Array.isArray(object.material) ? grayscaleMaterials : grayscaleMaterials[0];
-      object.updateMatrixWorld(true);
+      mesh.material = Array.isArray(mesh.material) ? grayscaleMaterials : grayscaleMaterials[0];
+      mesh.updateMatrixWorld(true);
 
       const entry: TrackedMesh = {
-        mesh: object,
-        bounds: new THREE.Box3().setFromObject(object),
+        mesh,
+        bounds: new THREE.Box3().setFromObject(mesh),
         snapshots,
         revealed: false,
       };
