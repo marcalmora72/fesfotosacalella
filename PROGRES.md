@@ -66,6 +66,18 @@ Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor de
 
 Pendent de verificar amb un ratolí i un trackpad reals: el tacte de la rodeta (només s'ha simulat).
 
+## Història «L'última foto» a la càrrega (2026-12-22)
+
+Decisió de l'usuari: la història surt quan es carrega el joc.
+
+- El text és a `src/story/introText.ts`. La primera vegada es passa pàgina a mà; la ciutat es descarrega per sota i la història espera qui llegeix. «Saltar» sempre hi és.
+- Les càrregues següents només ensenyen una frase i el botó «Llegir la història», que també és a Configuració.
+- El progrés és un negatiu de 24 fotos amb l'última sempre buida.
+- Al mòbil, abans de descarregar la ciutat, es recomana la versió lite (`src/story/LiteOffer.ts`). La tria es recorda.
+- Una foto ja només torna el color al seu voltant. Abans, la del Mercat pintava terra i arbres de més d'un quilòmetre, i el plànol sencer.
+
+Pendent: el nus, el gir, el final i l'exposició de la història. Provar-ho en un mòbil real.
+
 ## Tasca 6.5 — Curs amb fotos reals i Ull de Fotògraf (2026-12-22)
 
 Implementat (fase 2 del bucle de joc):
