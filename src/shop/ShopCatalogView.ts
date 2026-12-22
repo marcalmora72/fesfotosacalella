@@ -59,7 +59,6 @@ function stampHtml(status: ShopItemStatus): string {
 export class ShopCatalogView {
   private readonly root: HTMLDivElement;
   private readonly book: HTMLElement;
-  private readonly balance: HTMLElement;
   private readonly context: HTMLElement;
   private page = 0;
   private zoomed = false;
@@ -72,7 +71,6 @@ export class ShopCatalogView {
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Catàleg Foto-Film Calella');
     this.root.innerHTML = `
-      <div class="cat-balance" aria-live="polite"></div>
       <div class="cat-stage">
         <div class="cat-context" aria-live="polite"></div>
         <aside class="cat-controls" aria-label="Controls del catàleg">
@@ -86,7 +84,6 @@ export class ShopCatalogView {
     `;
     document.body.appendChild(this.root);
     this.book = this.root.querySelector('.cat-book') as HTMLElement;
-    this.balance = this.root.querySelector('.cat-balance') as HTMLElement;
     this.context = this.root.querySelector('.cat-context') as HTMLElement;
 
     const ctl = (name: string, fn: () => void) =>
@@ -233,7 +230,6 @@ export class ShopCatalogView {
 
   private render(): void {
     const profile = this.deps.getProfile();
-    this.balance.innerHTML = `<b>${profile.tickets}</b><span>tiquets</span>`;
     const page = CATALOG_PAGES[this.page];
     const folio = `<div class="cat-folio">${this.page + 1} / ${CATALOG_PAGES.length}</div>`;
     let left = '';
@@ -262,7 +258,7 @@ export class ShopCatalogView {
     if (page.kind !== 'equipment') {
       return `
         <div class="cat-context-main"><span class="cat-context-kicker">CATÀLEG</span><strong>Índex i complements</strong></div>
-        <div class="cat-context-chips"><span class="cat-context-chip">Pàgina ${this.page + 1} / ${CATALOG_PAGES.length}</span><span class="cat-context-chip">Càmera actual: ${esc(currentCamera)}</span><span class="cat-context-chip is-tickets">${profile.tickets} tiquets</span></div>
+        <div class="cat-context-chips"><span class="cat-context-chip">Pàgina ${this.page + 1} / ${CATALOG_PAGES.length}</span></div>
       `;
     }
     const sheet = getEquipmentSheet(page.itemId);
@@ -278,7 +274,7 @@ export class ShopCatalogView {
       : sheet.typeLabel;
     return `
       <div class="cat-context-main"><span class="cat-context-kicker">${esc(sheet.typeLabel)}</span><strong>${esc(sheet.item.name)}</strong></div>
-      <div class="cat-context-chips"><span class="cat-context-chip ${stateClass}">${esc(state)}</span><span class="cat-context-chip">Compatibilitat: ${esc(compatibility)}</span><span class="cat-context-chip">Càmera activa: ${esc(currentCamera)}</span><span class="cat-context-chip is-tickets">${profile.tickets} tiquets</span></div>
+      <div class="cat-context-chips"><span class="cat-context-chip ${stateClass}">${esc(state)}</span><span class="cat-context-chip">Compatibilitat: ${esc(compatibility)}</span><span class="cat-context-chip">Càmera activa: ${esc(currentCamera)}</span></div>
     `;
   }
 

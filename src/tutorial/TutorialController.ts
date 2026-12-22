@@ -274,7 +274,7 @@ export class TutorialController {
         break;
       case 'fi':
         title = 'Ja tens el ritme';
-        body = `Sortir, arribar, fotografiar i entregar: això és tot. Al Quadern del fotògraf (${key('J', 'menú ☰')}) tens una proposta per arribar a cada lloc i fer-hi la foto. És una via possible, no l’única.`;
+        body = `Sortir, arribar, fotografiar i entregar: això és tot. A la pestanya «Rutes i llocs» del Quadern (${key('Q', 'menú ☰')}) tens una proposta per arribar a cada lloc i fer-hi la foto. És una via possible, no l’única.`;
         buttons = [
           { label: '📔 Obrir el quadern', primary: true, onClick: () => { this.close(); this.host.openGuideAt(this.target.id); } },
           { label: 'Tancar', onClick: () => this.close() },

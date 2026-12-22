@@ -18,7 +18,7 @@ import {
 
 /**
  * HUD de joc modern: ubicació, brúixola amb objectiu, minimapa GPS circular que gira amb el
- * jugador, mapa gran a pantalla completa , menú principal (M) i avisos.
+ * jugador, mapa gran a pantalla completa , menú de pausa (Esc) i avisos.
  * Durant el Modo Foto tot s'amaga (vista neta) excepte el recordatori per sortir.
  */
 
@@ -28,6 +28,12 @@ export interface HudMenuItem {
   desc: string;
   key: string;
   action: () => void;
+  /** Dada real que surt a la targeta (objectiu, equip, mode actual…). */
+  metric?: () => string;
+  /** Commutador: s'aplica sense tancar el menú. */
+  stay?: boolean;
+  /** Demana un segon clic amb aquest text abans d'executar l'acció. */
+  confirm?: string;
 }
 
 export interface HudContextAction {
@@ -177,7 +183,7 @@ export class GameHud {
         <div class="obj-main"><span class="txt"></span><span class="sep"> · </span><span class="dist"></span></div>
         <div class="obj-sub"></div>
       </div>
-      <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
+      <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">Esc</span></button>
       <div class="hud-minimap" role="button" aria-label="Obrir el mapa" title="Mapa de Calella">
         <div class="hud-minimap-disc"><canvas></canvas><span class="hud-mm-scale"></span></div>
         <div class="hud-mm-north">N</div>
@@ -185,10 +191,10 @@ export class GameHud {
       </div>
       <div class="hud-hints glass">
         <button type="button" class="hud-hint is-primary" data-hint="photo">${ICON.photo}<span class="lbl"><span class="hud-key">F</span>Foto</span></button>
-        <button type="button" class="hud-hint" data-hint="map">${ICON.map}<span class="lbl">Mapa</span></button>
+        <button type="button" class="hud-hint" data-hint="map">${ICON.map}<span class="lbl"><span class="hud-key">M</span>Mapa</span></button>
         <button type="button" class="hud-hint" data-hint="ride">${ICON.bike}<span class="lbl"><span class="hud-key">X</span>Bici</span></button>
         <button type="button" class="hud-hint" data-hint="view">${ICON.eye}<span class="lbl"><span class="hud-key">V</span>Vista</span></button>
-        <button type="button" class="hud-hint" data-hint="menu">${ICON.menu}<span class="lbl"><span class="hud-key">M</span>Menú</span></button>
+        <button type="button" class="hud-hint" data-hint="menu">${ICON.menu}<span class="lbl"><span class="hud-key">Esc</span>Menú</span></button>
       </div>
       <div class="hud-actions" aria-live="polite"></div>
       <button type="button" class="hud-photo-exit glass"><span class="hud-key">F</span>Sortir del Modo Foto</button>
@@ -381,6 +387,11 @@ export class GameHud {
 
   isMenuOpen(): boolean {
     return this.menuOverlay.classList.contains('is-open');
+  }
+
+  /** Objectiu actual i càmera equipada, tal com surten al HUD (per a les targetes del menú). */
+  getSummary(): { objective: string | null; camera: string | null } {
+    return { objective: this.objective?.label ?? null, camera: this.status?.cameraLabel ?? null };
   }
 
   isOverlayOpen(): boolean {
@@ -798,108 +809,77 @@ export class GameHud {
   }
 
   private renderMenu(): void {
-    const s = this.status;
     const itemById = new Map(this.opts.menu.map((m) => [m.id, m]));
-    const statsHtml = s
-      ? '<div class="menu-status menu-status-bento">' +
-        '<span class="menu-status-item is-accent">🎟️ <b>' + s.tickets + '</b> tiquets</span>' +
-        '<span class="menu-status-item">' + TIME_ICON[s.timeOfDay] + ' ' + TIME_LABEL[s.timeOfDay] + '</span>' +
-        '<span class="menu-status-item">' + WEATHER_ICON[s.weather] + ' ' + WEATHER_LABEL[s.weather] + '</span>' +
-        (s.pendingPhotos > 0
-          ? '<span class="menu-status-item is-alert">📷 ' + s.pendingPhotos + ' per entregar</span>'
-          : '') +
-        '</div>'
-      : '';
-
-    const skills = [
-      { icon: '◉', label: 'Ull de Fotògraf', desc: 'Detecció de patrimoni i detalls arquitectònics', level: 4, value: '+20 m d’abast' },
-      { icon: '◍', label: 'Pols Ferm', desc: 'Redueix el balanceig en zoom i la trepidació', level: 3, value: 'Estabilització +35%' },
-      { icon: '♧', label: 'Ciclista Urbà', desc: 'Major agilitat i velocitat per carrers estrets', level: 4, value: 'Velocitat +25%' },
-      { icon: '☀', label: 'Hora Daurada', desc: 'Control d’exposició i filtres al visor', level: 2, value: '+1,5 EV / filtres' },
-      { icon: '▣', label: 'Arxiver de Calella', desc: 'Multiplica els tiquets per fotos de col·lecció', level: 3, value: '+15% tiquets' },
-    ];
-    const skillHtml = skills
-      .map((skill) => {
-        const bars = Array.from({ length: 5 }, (_, i) =>
-          '<span class="menu-skill-segment' + (i < skill.level ? ' is-filled' : '') + '"></span>'
-        ).join('');
-        return (
-          '<article class="menu-skill-card">' +
-          '<div class="menu-skill-icon" aria-hidden="true">' + skill.icon + '</div>' +
-          '<div class="menu-skill-copy">' +
-          '<div class="menu-skill-title-row"><strong>' + skill.label + '</strong><span>NIVELL ' + skill.level + '/5</span></div>' +
-          '<div class="menu-skill-desc">' + skill.desc + '</div>' +
-          '<div class="menu-skill-bar" aria-label="Nivell ' + skill.level + ' de 5">' + bars + '</div>' +
-          '<div class="menu-skill-value">' + skill.value + '</div>' +
-          '</div></article>'
-        );
-      })
-      .join('');
-
-    const renderQuick = (id: string, title: string, metric: string): string => {
+    const keyTag = (m: HudMenuItem) => (m.key ? '<span class="hud-key">' + esc(m.key) + '</span>' : '');
+    const card = (id: string, big = false): string => {
       const m = itemById.get(id);
       if (!m) return '';
+      const metric = m.metric?.() ?? '';
       return (
-        '<button type="button" class="menu-bento-card" data-menu="' + m.id + '">' +
-        '<span class="menu-bento-card-head"><span class="menu-bento-icon">' + uiIcon(m.id) + '</span>' +
-        (m.key ? '<span class="menu-bento-key">' + esc(m.key) + '</span>' : '') + '</span>' +
-        '<strong>' + title + '</strong><span>' + esc(m.desc) + '</span>' +
-        '<em>' + metric + '</em></button>'
+        '<button type="button" class="menu-bento-card' + (big ? ' is-big' : '') + '" data-menu="' + m.id + '">' +
+        '<span class="menu-bento-card-head"><span class="menu-bento-icon">' + uiIcon(m.id) + '</span>' + keyTag(m) + '</span>' +
+        '<strong>' + esc(m.label) + '</strong><span>' + esc(m.desc) + '</span>' +
+        (metric ? '<em>' + esc(metric) + '</em>' : '') + '</button>'
       );
     };
-
-    const renderUtility = (id: string): string => {
+    const chip = (id: string, cls = ''): string => {
       const m = itemById.get(id);
       if (!m) return '';
+      const metric = m.metric?.();
       return (
-        '<button type="button" class="menu-utility-btn" data-menu="' + m.id + '">' +
-        '<span class="menu-utility-icon">' + uiIcon(m.id) + '</span>' +
-        '<span>' + esc(m.label) + '</span>' +
-        (m.key ? '<small>' + esc(m.key) + '</small>' : '') +
-        '</button>'
+        '<button type="button" class="menu-more-btn ' + cls + '" data-menu="' + m.id + '" title="' + esc(m.desc) + '">' +
+        uiIcon(m.id) + '<span class="lbl">' + esc(m.label) + (metric ? ': <b>' + esc(metric) + '</b>' : '') + '</span>' + keyTag(m) + '</button>'
       );
     };
-
-    const renderMore = (id: string): string => {
-      const m = itemById.get(id);
-      if (!m) return '';
-      return '<button type="button" class="menu-more-btn" data-menu="' + m.id + '" title="' + esc(m.desc) + '">' + uiIcon(m.id) + esc(m.label) + (m.key ? '<span class="hud-key">' + esc(m.key) + '</span>' : '') + '</button>';
-    };
+    const block = (title: string, ids: string[]): string =>
+      '<section class="menu-block" style="--n:' + ids.length + '"><h2>' + title + '</h2><div class="menu-block-cards">' +
+      ids.map((id) => card(id)).join('') + '</div></section>';
 
     this.menuOverlay.innerHTML = [
       '<div class="menu-wrap menu-wrap-bento">',
       '<div class="menu-shell menu-shell-bento">',
-      statsHtml,
-      '<main class="menu-bento">',
-      '<section class="menu-character-panel glass">',
-      '<div class="menu-panel-title"><div><h2>AVATAR · HABILITATS</h2><p>Millora les capacitats del fotògraf/a mentre explores Calella.</p></div><span class="menu-panel-kicker">PROGRÉS</span></div>',
-      '<div class="menu-avatar-summary"><div class="menu-avatar-mark">🧑‍🎨</div><div><strong>AVATAR</strong><span>NIVELL 12 · EXPLORADOR/A DE CALELLA</span></div></div>',
-      '<div class="menu-skill-list">' + skillHtml + '</div>',
-      '</section>',
-      '<aside class="menu-bento-side">',
-      renderQuick('map', 'MAPA', this.objective ? 'OBJECTIU ACTIU' : 'EXPLORACIÓ LLIURE'),
-      renderQuick('photo', 'MODO FOTO', s && s.pendingPhotos > 0 ? s.pendingPhotos + ' FOTOS PER ENTREGAR' : 'VISOR PREPARAT'),
-      renderQuick('notebook', 'QUADERN', 'TASQUES I ENQUADRAMENT'),
-      '</aside>',
-      '</main>',
-      '<nav class="menu-utility-bar" aria-label="Eines ràpides">',
-      renderUtility('settings'),
-      renderUtility('mobility'),
-      renderUtility('carrilet'),
-      renderUtility('hq'),
-      renderUtility('phone'),
-      '</nav>',
-      '<div class="menu-more-row"><span>ALTRES EINES</span>' +
-      ['streets', 'view', 'restart', 'exit'].map(renderMore).join('') +
+      '<main class="menu-blocks">',
+      '<section class="menu-block is-core" style="--n:3"><h2>Exploració i fotografia</h2><div class="menu-block-cards">' +
+        ['map', 'photo', 'notebook'].map((id) => card(id, true)).join('') + '</div></section>',
+      '<div class="menu-block-row">',
+      block('Fotògraf/a i equip', ['character']),
+      block('Mobilitat i transport', ['mobility', 'carrilet']),
+      block('Ciutat, botiga i social', ['hq', 'phone', 'group']),
       '</div>',
+      '</main>',
+      '<footer class="menu-system" aria-label="Món i sistema">',
+      '<div class="menu-more-row">' + ['settings', 'view', 'streets', 'sound'].map((id) => chip(id)).join('') + '</div>',
+      '<div class="menu-more-row is-game">' + chip('restart', 'is-link') + chip('exit') +
+        '<button type="button" class="menu-more-btn is-primary" data-resume><span class="lbl">Continuar</span><span class="hud-key">Esc</span></button></div>',
+      '</footer>',
       '</div></div>',
     ].join('');
 
     this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-menu]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const item = itemById.get(btn.dataset.menu!);
+        if (!item) return;
+        if (item.confirm && !btn.classList.contains('is-armed')) {
+          btn.classList.add('is-armed');
+          (btn.querySelector('.lbl') as HTMLElement).textContent = item.confirm;
+          return;
+        }
+        if (item.stay) {
+          item.action();
+          this.renderMenu();
+          this.menuOverlay.querySelector<HTMLElement>(`[data-menu="${item.id}"]`)?.focus({ preventScroll: true });
+          return;
+        }
         this.toggleMenu(false);
-        this.runMenuItem(btn.dataset.menu!);
+        item.action();
+      });
+      // Si surts del botó sense confirmar, torna al text normal
+      btn.addEventListener('blur', () => {
+        if (!btn.classList.contains('is-armed')) return;
+        btn.classList.remove('is-armed');
+        (btn.querySelector('.lbl') as HTMLElement).textContent = itemById.get(btn.dataset.menu!)?.label ?? '';
       });
     });
+    this.menuOverlay.querySelector('[data-resume]')?.addEventListener('click', () => this.toggleMenu(false));
   }
 }

@@ -63,3 +63,5 @@
   #ffc-guide .fg-body { grid-template-columns: 1fr; grid-template-rows: 30% 1fr; }
   #ffc-guide .fg-index { border-right: 0; border-bottom: 1px dashed var(--fg-rule); }
 }
+#ffc-guide .office-tabs { flex: none; }
+#ffc-guide .office-tabs button { border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-card); color: var(--ui-text); font: 600 13px var(--hud-font); cursor: pointer; }

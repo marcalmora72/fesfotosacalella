@@ -161,9 +161,9 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 
 | Tecla / Botó | Funció |
 | :--- | :--- |
-| `W A S D` / Fletxes | Caminar (`Shift` córrer, `C` ajupir-se, `Espai` saltar) |
-| `X` / Menú → Desplaçament | Canviar de mode: **a peu → corrent → patinet → bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
-| `J` / Menú → Quadern del fotògraf | Una pàgina per localització de `locations.json` amb **una via proposada** per arribar-hi des de la seu (a peu, bici o Carrilet, parada més propera, desnivell) i per fer la foto (consell, objectiu, llum i clima). És una proposta, no l'única manera. «◆ Marcar al mapa» la fixa com a objectiu |
+| `W A S D` / Fletxes | Caminar (`Shift` córrer, `Ctrl` ajupir-se, `Espai` saltar) |
+| `X` / Menú → Vehicles | Obre **Vehicles i mobilitat** per triar com et mous (`1`-`4`): **a peu, corrent, patinet o bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
+| Quadern (`Q`) → Rutes i llocs | Una pàgina per localització de `locations.json` amb **una via proposada** per arribar-hi des de la seu (a peu, bici o Carrilet, parada més propera, desnivell) i per fer la foto (consell, objectiu, llum i clima). És una proposta, no l'única manera. «◆ Marcar al mapa» la fixa com a objectiu |
 | Tutorial inicial | En una partida nova, una nota pas a pas: sortir cap al lloc més proper, triar desplaçament, arribar-hi amb el mapa, fer la foto i entregar-la a l'Oficina. «Saltar tutorial» el tanca per sempre (es desa al perfil); es pot repetir des del quadern |
 | Arribada i destí al mapa | Cada localització té un **radi d'arribada** (`arrivalRadiusM` a `locations.json`, 35–100 m segons la mida de l'edifici o l'espai; lògica a `src/world/ArrivalZones.ts`): compta que hi has arribat quan ets al carrer o la plaça de davant. Al minimapa i al mapa gran el destí és un ◆ groc gran amb anella i la seva zona d'arribada (cercle discontinu); a dins, la distància diu «Hi ets». El protagonista és una **fletxa verda** que apunta cap on camina (també de lateral o enrere) i un con suau mostra cap on mira |
 | `V` | Canviar entre vista en **3a persona** i **1a persona** (sense HUD de càmera) |
@@ -174,12 +174,15 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | `Enter` / Clic | Disparar fotografia |
 | `T` | Marcar monument a distància amb teleobjectiu (`85 mm` / `200 mm`) |
 | `H` | **Oficina Foto-Film** (entregar fotos; des del Modo Foto desmunta la càmera i obre el taulell, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
-| `K` | **Personalització** (personatge, càmera, objectius i filtres òptics) |
-| `Q` | **Quadern de Tasques** (16 reptes amb premi i accés a les fotos dels altres) |
+| `K` | **Personatge** (aparença i equip fotogràfic) |
+| `Q` | **Quadern**, amb dues pestanyes: «Encàrrecs i curs» i «Rutes i llocs» |
 | `E` (a la Llobet-Guri) | **Botiga Foto-Film**: entrar per la porta del rètol «Botiga», inspeccionar una peça de les vitrines, obrir el catàleg al taulell o sortir al carrer |
 | `L` (dins la botiga) | **Catàleg Imprès**: `←` `→` passar pàgina, `Z` zoom, `I` índex, `Enter` comprar, `Esc` tornar |
-| `U` | **Configuració · So i música**. «Estacions i clima» és a l’altra pestanya de Configuració, des del menú (`M`) |
-| `M` | **Mòbil / Mapa OSM** (GPS real, OpenStreetMap, missatges de trobada grupal i galeria) |
+| `U` | **Configuració · So i música** |
+| `E` (a la resta de llocs) | **Configuració · Estacions i clima** |
+| `Esc` | Tanca la pantalla oberta. Sense cap pantalla, obre el **menú de pausa**, amb «Desar o sortir» i «Continuar» |
+| `M` | **Mapa** de Calella |
+| `O` | **Mòbil** (fotos, missatges de trobada, galeria i música) |
 | `G` | **Grup / Multi** (bots fotògrafs, foto de grup i intercanvi temporal d'objectius) |
 | `B` | **Carrilet** (viatge ràpid: les parades s’activen en arribar-hi caminant; des de qualsevol parada vas a l’instant a una altra d’activada) |
 

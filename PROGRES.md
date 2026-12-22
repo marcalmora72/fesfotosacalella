@@ -67,3 +67,14 @@ Pendent de verificar amb navegador real: Esc amb el ratolí capturat (només s'h
 
 - «Estacions i clima» surt del menú de joc i passa a la pantalla nova **Configuració**, que també inclou «So i música» (tecla U).
 - La tecla E ja només serveix per a les accions de la botiga.
+
+## Tasca 8.4 — Menú de pausa per blocs (2026-12-22)
+
+- Esc sense cap pantalla oberta obre el menú de pausa. Blocs: exploració i fotografia, fotògraf/a, mobilitat, ciutat i social, i una franja de sistema amb «Desar o sortir» i «Continuar».
+- Tecles: M mapa, Q Quadern (absorbeix J), K Personatge, X Vehicles, B Carrilet, E botiga o Estacions i clima.
+- El catàleg penja de l'Oficina, amb els controls a la dreta del llibre.
+- Tretes les habilitats fixes del menú: no tenien cap efecte. Ciclista Urbà surt a Vehicles com a «encara no disponible».
+
+Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
+- Normes de pantalles: els tiquets només surten a la capçalera comuna (o al HUD del carrer); l'equip que portes, la botiga i l'arxiu no es barregen; tres columnes només a l'Oficina i la Botiga.
+- Trets de l'Oficina els textos fixos sense mecànica («2 carrets llestos», «3 noves ofertes», capacitat de carrets).
