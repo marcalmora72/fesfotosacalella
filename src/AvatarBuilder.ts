@@ -30,8 +30,13 @@ export const RING_COLORS: Record<GearCustomization['lensRing'], number> = {
 };
 
 export const LENS_LENGTH_M: Record<LensId, number> = {
+  '12mm': 0.04,
+  '18mm': 0.05,
+  '22mm': 0.055,
   '24mm': 0.06,
+  '45mm': 0.08,
   '50mm': 0.09,
+  '55mm': 0.10,
   '85mm': 0.14,
   '200mm': 0.24,
 };
@@ -92,7 +97,7 @@ export function buildCameraMesh(
     return shadowed(group);
   }
 
-  const isReflex = tier === 'reflex_mirrorless';
+  const isReflex = tier === 'reflex_mirrorless' || tier === 'reflex_4_3' || tier === 'reflex_medium_format';
   const bodyWidth = isReflex ? 0.18 : 0.14;
   const bodyHeight = isReflex ? 0.12 : 0.09;
 
