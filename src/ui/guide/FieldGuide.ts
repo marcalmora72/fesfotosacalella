@@ -1,5 +1,5 @@
 /**
- * FieldGuide — «Quadern del fotògraf» dins el joc (tecla J o menú ☰).
+ * FieldGuide — pestanya «Rutes i llocs» del Quadern (tecla Q o menú).
  *
  * Quadern de camp amb una pàgina per localització real: com arribar-hi des de la seu i
  * com fer-hi la foto. És una proposta, no l'única manera: el text ho diu clarament.
@@ -13,6 +13,8 @@ import { formatMeters, suggestRoute, type GuideStop, type RouteSuggestion } from
 export interface FieldGuideOptions {
   locations: CalellaLocation[];
   stops: GuideStop[];
+  /** Pestanyes del Quadern (Encàrrecs i curs / Rutes i llocs). */
+  tabsHtml?: string;
   /** Marca la localització com a objectiu (rombe ◆ a la brúixola, minimapa i mapa). */
   onMarkOnMap: (locationId: string) => void;
   /** Torna a començar el tutorial inicial. */
@@ -52,24 +54,11 @@ export class FieldGuide {
     this.root = document.createElement('div');
     this.root.id = 'ffc-guide';
     this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-label', 'Quadern del fotògraf');
+    this.root.setAttribute('aria-label', 'Quadern: rutes i llocs');
     this.root.addEventListener('click', (e) => {
       if (e.target === this.root) this.toggle(false);
     });
     document.body.appendChild(this.root);
-
-    // Fase de captura: J tanca el quadern (Esc el gestiona ScreenManager).
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        if (!this.open) return;
-        if (e.code === 'KeyJ') {
-          e.stopImmediatePropagation();
-          this.toggle(false);
-        }
-      },
-      { capture: true }
-    );
   }
 
   isOpen(): boolean {
@@ -128,10 +117,11 @@ export class FieldGuide {
 
     this.root.innerHTML = `
       <div class="fg-book">
+        ${this.opts.tabsHtml ?? ''}
         <header class="fg-head">
           <div>
             <p class="fg-kicker">Foto-Film Calella · quadern de camp</p>
-            <h2 class="fg-title">Quadern del fotògraf</h2>
+            <h2 class="fg-title">Rutes i llocs de Calella</h2>
           </div>
         </header>
         <p class="fg-note">Cada pàgina proposa <em>una</em> via per arribar al lloc i fer-hi la foto. No és l’única: canvia el recorregut, l’hora o l’objectiu i busca la teva mirada.</p>

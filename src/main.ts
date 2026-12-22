@@ -137,7 +137,7 @@ const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
     objective: 'Fotografia 3 localitzacions diferents de Calella.',
     target: 3,
     rewardTickets: 120,
-    rewardLabel: '+120 🎟️',
+    rewardLabel: '+120 punts',
   },
   {
     id: 'capvespre',
@@ -146,7 +146,7 @@ const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
     objective: 'Aconsegueix 2 fotografies fetes al capvespre.',
     target: 2,
     rewardTickets: 90,
-    rewardLabel: '+90 🎟️',
+    rewardLabel: '+90 punts',
   },
   {
     id: 'detall',
@@ -155,7 +155,7 @@ const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
     objective: 'Fes 2 fotografies amb un teleobjectiu de 85 mm o 200 mm.',
     target: 2,
     rewardTickets: 110,
-    rewardLabel: '+110 🎟️',
+    rewardLabel: '+110 punts',
   },
 ];
 
@@ -193,7 +193,7 @@ async function bootstrap(): Promise<void> {
   setPreloadProgress(15, 'Inicialitzant el món 3D…');
   const loader = new CalellaLoader(engine.scene);
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
-  setPreloadProgress(24, 'Carregant els punts fotogràfics…');
+  setPreloadProgress(24, 'Carregant els llocs fotogràfics…');
   const colorProgress = new WorldColorProgress();
 
   let lowPolyWorld: LowPolyWorld | null = null;
@@ -233,7 +233,7 @@ async function bootstrap(): Promise<void> {
     if (heroAssets) colorProgress.registerRoot(heroAssets);
   }
 
-  setPreloadProgress(78, 'Afegint carrers, piscina i punts urbans…');
+  setPreloadProgress(78, 'Afegint carrers, piscina i mobiliari urbà…');
   // Correccions urbanes modulars: piscina, bungalous, benzineres, carrers i arbrat.
   const worldCorrections = new WorldCorrections(engine.scene, loader);
   colorProgress.registerRoot(worldCorrections.group);
@@ -350,7 +350,7 @@ async function bootstrap(): Promise<void> {
   const archivedPhotos: PhotoMetadata[] = [];
   let activeCompetition: CompetitionType = 'arxiu_general';
   let lastOfficeNotice = '';
-  /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Oficina. */
+  /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Associació FFC. */
   let lastDeliveryDetail = '';
   let lastCommunityNotice = '';
   let activeHqTab: 'office' | 'community' = 'office';
@@ -584,8 +584,8 @@ async function bootstrap(): Promise<void> {
     if (exitScreen.isOpen()) exitScreen.close();
     else if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
     else if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
-    else if (!screenFade.isActive()) exitScreen.open();
-  });
+    else if (!screenFade.isActive()) screens.open('menu'); // porta «Desar o sortir» i «Continuar»
+  }, () => playerProfile.tickets);
   const exitScreen = new ExitScreen({
     save: async () => {
       const profileSaved = profileStore.saveNow();
@@ -596,10 +596,10 @@ async function bootstrap(): Promise<void> {
   });
 
   // Accions del joc. La barra de botons antiga ja no es mostra: ara s'hi accedeix des del
-  // menú principal (M / ☰) i amb les tecles. Els botons queden fora del DOM com a disparadors.
+  // menú de pausa (Esc / ☰) i amb les tecles. Els botons queden fora del DOM com a disparadors.
   const toolbar = document.createElement('nav');
   const toggleCustomBtn = document.createElement('button');
-  toggleCustomBtn.textContent = '🧑‍🎨 Personatge (P)';
+  toggleCustomBtn.textContent = '🧑‍🎨 Personatge (K)';
   toggleCustomBtn.title = 'Full del personatge: aparença i càmeres';
   toolbar.appendChild(toggleCustomBtn);
 
@@ -617,11 +617,11 @@ async function bootstrap(): Promise<void> {
   toolbar.appendChild(toggleMobileWebBtn);
 
   const toggleHqBtn = document.createElement('button');
-  toggleHqBtn.textContent = '🏛️ Oficina Foto-Film (H)';
+  toggleHqBtn.textContent = '🏛️ Associació FFC (H)';
   toolbar.appendChild(toggleHqBtn);
 
   const toggleCarriletBtn = document.createElement('button');
-  toggleCarriletBtn.textContent = '🚌 Carrilet (C)';
+  toggleCarriletBtn.textContent = '🚌 Carrilet (B)';
   toolbar.appendChild(toggleCarriletBtn);
 
   const toggleStreetNamesBtn = document.createElement('button');
@@ -637,7 +637,7 @@ async function bootstrap(): Promise<void> {
   toolbar.appendChild(toggleStreetNamesBtn);
 
   // Panells flotants
-  // Full del personatge (P): fitxer JS a part, es baixa en obrir-lo o en segon pla
+  // Full del personatge (K): fitxer JS a part, es baixa en obrir-lo o en segon pla
   const characterSheet = new Lazy(
     async () =>
       new (await import('./ui/CharacterSheet')).CharacterSheet({
@@ -684,18 +684,22 @@ async function bootstrap(): Promise<void> {
     getTrain: () => environment.getR1Train(),
   });
   const audioSettings = new AudioSettingsStore();
-  // Configuració té dues pestanyes: Estacions i clima, i So i música (també amb la tecla U).
-  const settingsTabs = (active: 'settings' | 'sound') =>
-    `<div class="office-tabs">${([['settings', '🌦️ Estacions i clima'], ['sound', '🔊 So i música']] as const)
-      .map(([id, label]) => `<button type="button" data-settings-tab="${id}" class="${id === active ? 'is-active' : ''}">${label}</button>`)
+  // Pantalles agrupades: cada pestanya és una pantalla registrada (Configuració i Quadern).
+  const SCREEN_TABS = {
+    settings: [['settings', '🌦️ Estacions i clima'], ['sound', '🔊 So i música']],
+    notebook: [['notebook', '📔 Encàrrecs i curs'], ['guide', '🧭 Rutes i llocs']],
+  } as const;
+  const screenTabs = (group: keyof typeof SCREEN_TABS, active: string): string =>
+    `<div class="office-tabs">${SCREEN_TABS[group]
+      .map(([id, label]) => `<button type="button" data-screen-tab="${id}" class="${id === active ? 'is-active' : ''}">${label}</button>`)
       .join('')}</div>`;
-  const onSettingsTab = (e: Event): void => {
-    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-settings-tab]')?.dataset.settingsTab;
+  document.addEventListener('click', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-screen-tab]')?.dataset.screenTab;
     if (id) screens.open(id);
-  };
+    else if ((e.target as HTMLElement).closest('[data-hq-catalog]')) screens.open('catalog', true);
+  });
   const soundPanel = new SoundPanel({ store: audioSettings, soundscape, openMusicApp: () => openMusicApp() });
-  soundPanel.el.insertAdjacentHTML('afterbegin', settingsTabs('sound'));
-  for (const panel of [eventsPanel, soundPanel.el]) panel.addEventListener('click', onSettingsTab);
+  soundPanel.el.insertAdjacentHTML('afterbegin', screenTabs('settings', 'sound'));
   // App «Música» del mòbil del joc (Spotify); el reproductor sobreviu als redibuixos del mòbil
   const musicPlayer = new Lazy(
     async () =>
@@ -769,22 +773,33 @@ async function bootstrap(): Promise<void> {
       screens.open('carrilet', true);
     },
     menu: [
-      { id: 'map', label: 'Mapa', desc: 'Carrers reals, llocs i objectiu', key: '', action: () => screens.open('map') },
-      { id: 'photo', label: 'Modo Foto', desc: 'Visor, dials i guies', key: 'F', action: () => togglePhotoMode() },
-      { id: 'character', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'P', action: () => screens.open('character') },
-      { id: 'notebook', label: 'Quadern', desc: 'Tasques i curs d\'enquadrament', key: 'Q', action: () => screens.open('notebook') },
-      { id: 'guide', label: 'Quadern del fotògraf', desc: 'Una via proposada per a cada lloc', key: 'J', action: () => screens.open('guide') },
-      { id: 'hq', label: 'Oficina', desc: 'Entregues, botiga i comunitat', key: 'H', action: () => screens.open('hq') },
-      { id: 'catalog', label: 'Catàleg', desc: 'Càmeres, objectius i complements', key: '', action: () => screens.open('catalog') },
-      { id: 'phone', label: 'Mòbil', desc: 'Missatges, galeria, fotos i música', key: 'O', action: () => screens.open('phone') },
-      { id: 'carrilet', label: 'Carrilet', desc: 'Viatja entre parades', key: 'C', action: () => screens.open('carrilet') },
+      // Bloc A: exploració i fotografia
+      { id: 'map', label: 'Mapa', desc: 'Carrers reals, llocs d’interès i objectiu', key: 'M', metric: () => { const name = hud.getSummary().objective; return name ? `◆ ${name.replace(/^Fotografia: /, '')}` : 'Sense objectiu marcat'; }, action: () => screens.open('map') },
+      {
+        id: 'photo', label: 'Modo Foto', desc: 'Visor, exposició, objectius i guies', key: 'F',
+        metric: () => {
+          const n = office.getPendingPhotos().length;
+          return n > 0 ? `${n} ${n === 1 ? 'foto' : 'fotos'} per entregar` : 'Cap foto per entregar';
+        },
+        action: () => togglePhotoMode(),
+      },
+      { id: 'notebook', label: 'Quadern', desc: 'Encàrrecs i curs · Rutes i llocs', key: 'Q', metric: () => `Curs ${playerProfile.completedCourseExercises.length}/${COURSE_EXERCISES.length}`, action: () => screens.open('notebook') },
+      // Bloc B: fotògraf i equip
+      { id: 'character', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'K', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('character') },
+      // Bloc C: mobilitat i transport
+      { id: 'mobility', label: 'Vehicles', desc: 'A peu, patinet o bicicleta', key: 'X', metric: () => MOBILITY_MODES[player.getMobilityMode()].label, action: () => screens.open('mobility') },
+      { id: 'carrilet', label: 'Carrilet', desc: 'Viatge ràpid entre parades', key: 'B', action: () => screens.open('carrilet') },
+      // Bloc D: ciutat, botiga i social
+      { id: 'hq', label: 'Associació FFC', desc: 'Entregues, catàleg i comunitat', key: 'H', action: () => screens.open('hq') },
+      { id: 'phone', label: 'Mòbil', desc: 'Fotos, missatges i música', key: 'O', action: () => screens.open('phone') },
       { id: 'group', label: 'Grup', desc: 'Sortides amb altres fotògrafs', key: 'G', action: () => screens.open('group') },
-      { id: 'mobility', label: 'Desplaçament', desc: 'A peu, corrent, patinet o bici', key: 'X', action: () => screens.open('mobility') },
-      { id: 'settings', label: 'Configuració', desc: 'Estacions, clima i so', key: '', action: () => screens.open('settings') },
-      { id: 'streets', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', action: () => toggleStreetNamesBtn.click() },
-      { id: 'view', label: 'Vista 1a / 3a', desc: 'Canvia el punt de vista', key: 'V', action: () => player.toggleViewMode() },
-      { id: 'restart', label: 'Tornar a començar', desc: 'Torna a la plaça de Muriel Casals, davant la seu (no esborra el progrés)', key: '', action: () => void returnToStart() },
-      { id: 'exit', label: 'Desar i sortir', desc: 'Desa la partida', key: '', action: () => exitScreen.open() },
+      // Bloc E: món i sistema
+      { id: 'settings', label: 'Estacions i clima', desc: 'Hora, estació de l’any i temps', key: 'E', metric: () => { const env = environment.getState(); return `${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
+      { id: 'view', label: 'Vista', desc: 'Alterna tercera i primera persona', key: 'V', stay: true, metric: () => (player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => player.toggleViewMode() },
+      { id: 'streets', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', stay: true, metric: () => (streetNames.isEnabled() ? 'sí' : 'no'), action: () => toggleStreetNamesBtn.click() },
+      { id: 'sound', label: 'So i música', desc: 'Volum de l’ambient i Spotify', key: 'U', action: () => screens.open('sound') },
+      { id: 'restart', label: 'Tornar a començar', desc: 'Torna a la plaça de Muriel Casals, davant la seu (no esborra el progrés)', key: '', confirm: 'Segur? Prem un altre cop', action: () => void returnToStart() },
+      { id: 'exit', label: 'Desar o sortir', desc: 'Desa la partida', key: '', action: () => exitScreen.open() },
     ],
   });
 
@@ -802,7 +817,7 @@ async function bootstrap(): Promise<void> {
   Lazy.onLoadError = (label) =>
     hud.toast(`⚠️ No s’ha pogut obrir ${label}. Si s’ha publicat una versió nova, recarrega la pàgina (el progrés és desat).`);
   // «Tornar a començar» (menú): porta el jugador al punt d'inici de la partida, amb fos a negre.
-  // Només mou el jugador: tiquets, fotos, equip i tutorial es conserven.
+  // Només mou el jugador: punts, fotos, equip i tutorial es conserven.
   let returningToStart = false;
   const returnToStart = async (): Promise<void> => {
     if (returningToStart) return;
@@ -890,7 +905,7 @@ async function bootstrap(): Promise<void> {
     .catch((err) => console.warn('Minimapa sense dades:', err));
   carrilet.onChange(syncCarriletMapStops);
 
-  // ---------------------------------------------------------------- Quadern del fotògraf i tutorial
+  // ---------------------------------------------------------------- Quadern (rutes i llocs) i tutorial
   // Propostes per a cada lloc (J o menú) i tutorial pas a pas de partida nova (es desa al perfil).
   const markLocationOnMap = (locationId: string) => {
     const poi = mapData.pois.find((p) => p.id === locationId);
@@ -904,11 +919,12 @@ async function bootstrap(): Promise<void> {
       new (await import('./ui/guide/FieldGuide')).FieldGuide({
         locations: catalog.locations,
         stops: carrilet.getStops(),
+        tabsHtml: screenTabs('notebook', 'guide'),
         onMarkOnMap: markLocationOnMap,
         onReplayTutorial: () => tutorial?.restart(),
         isPhotographed: (id) => photographedLocationIds.has(id),
       }),
-    'el Quadern del fotògraf'
+    'el Quadern'
   );
   const hqLocation = catalog.locations.find((l) => l.isHQ) ?? null;
   const firstOuting = pickFirstOutingLocation(catalog.locations);
@@ -1101,7 +1117,7 @@ async function bootstrap(): Promise<void> {
     groupPanel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <strong>👥 Sortides en Grup (${groupMembers.length}/4)</strong>
-        <span style="font-size:11px;color:#fbbf24;">+12 🎟️/company · +30 🎟️ Foto Grup</span>
+        <span style="font-size:11px;color:#fbbf24;">+12 punts/company · +30 punts Foto Grup</span>
       </div>
       ${
         camState.borrowedLens
@@ -1233,7 +1249,7 @@ async function bootstrap(): Promise<void> {
       .join('');
 
     eventsPanel.innerHTML = `
-      ${settingsTabs('settings')}
+      ${screenTabs('settings', 'settings')}
       <div style="margin-bottom:8px;">
         <small style="color:#94a3b8;">Estació de l'any (condiciona clima i festes):</small>
         <div style="display:flex;gap:4px;margin-top:4px;">${seasonButtons}</div>
@@ -1464,7 +1480,6 @@ async function bootstrap(): Promise<void> {
     const tabs = `
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.14);padding-bottom:8px;margin-bottom:8px;">
         <strong>📱 fotofilmcalella.cat</strong>
-        <span>🎟️ ${playerProfile.tickets}</span>
       </div>
       <div style="display:flex;gap:4px;margin-bottom:8px;">
         <button id="mob-tab-map" class="${activeMobileTab === 'map' ? 'is-active' : ''}" style="flex:1;">🗺️ Mapa</button>
@@ -1638,9 +1653,10 @@ async function bootstrap(): Promise<void> {
     }).join('');
 
     notebookPanel.innerHTML = `
+      ${screenTabs('notebook', 'notebook')}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong>📔 Quadern de Tasques</strong>
-        <span>🎟️ ${playerProfile.tickets} · 🏅 ${playerProfile.badges.length}</span>
+        <strong>Encàrrecs i curs d’enquadrament</strong>
+        <span>🏅 ${playerProfile.badges.length}</span>
       </div>
 
       <div style="margin-bottom:10px;padding:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
@@ -1660,7 +1676,7 @@ async function bootstrap(): Promise<void> {
         <strong>📥 Entregues pendents: ${officeStatus.pendingCount}</strong><br/>
         <small>${
           officeStatus.emailUnlocked
-            ? 'Pots entregar des de l’Oficina o per Email.'
+            ? 'Pots entregar des de l’Associació FFC o per Email.'
             : `Porta les fotos a la Fàbrica Llobet-Guri (a ${officeStatus.distanceToOfficeM} m).`
         }</small>
       </div>
@@ -1721,10 +1737,11 @@ async function bootstrap(): Promise<void> {
     const officeStatus = office.getStatus(player.position, playerProfile);
 
     const tabsHtml = [
-      '<nav class="office-tabs" aria-label="Seccions de l’Oficina">' +
-        '<button id="hq-tab-office" class="' + (activeHqTab === 'office' ? 'is-active' : '') + '">📥 Taulell i botiga</button>' +
+      '<nav class="office-tabs" aria-label="Seccions de l’Associació FFC">' +
+        '<button id="hq-tab-office" class="' + (activeHqTab === 'office' ? 'is-active' : '') + '">📥 Taulell i entregues</button>' +
+        '<button type="button" data-hq-catalog>🛍️ Botiga i catàleg</button>' +
         '<button id="hq-tab-community" class="' + (activeHqTab === 'community' ? 'is-active' : '') + '">🖼️ Fotos de la comunitat</button>' +
-        '<span class="office-head-status">🎟️ ' + playerProfile.tickets + ' · 🏅 ' + playerProfile.badges.length + '</span>' +
+        '<span class="office-head-status">🏅 ' + playerProfile.badges.length + '</span>' +
       '</nav>',
     ].join('');
 
@@ -1737,7 +1754,7 @@ async function bootstrap(): Promise<void> {
         renderCommunityCardsHtml('hq', communityGallery.getAllEntries()),
         '</section>',
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
-        '<div class="office-summary-card"><strong>RESUM DE TIQUETS</strong><b>' + playerProfile.tickets + ' tiquets disponibles</b><small>+2 tiquets per votació comunitària</small></div>',
+        '<div class="office-summary-card"><strong>VOTACIÓ</strong><b>+2 punts per vot</b><small>Vota les fotos dels altres fotògrafs.</small></div>',
         '<div class="office-summary-card"><strong>ARXIU PATRIMONIAL</strong><b>' + playerProfile.badges.length + ' insígnies</b><small>Continua fotografiant els edificis singulars.</small></div>',
         '</aside></div>',
       ].join('');
@@ -1779,7 +1796,7 @@ async function bootstrap(): Promise<void> {
           '<div class="office-delivery-head"><strong>📥 TAULELL D’ENTREGUES</strong><span>' + officeStatus.pendingCount + ' pendents</span></div>' +
           '<small>' +
             (officeStatus.isAtOffice
-              ? 'Ets dins l’Oficina de Foto-Film (Fàbrica Llobet-Guri).'
+              ? 'Ets dins l’Associació FFC (Fàbrica Llobet-Guri).'
               : 'Ets a ' + officeStatus.distanceToOfficeM + ' m de la Fàbrica Llobet-Guri.') +
             (officeStatus.emailUnlocked
               ? '<br/>📧 Enviament per Email desbloquejat.'
@@ -1797,9 +1814,9 @@ async function bootstrap(): Promise<void> {
         tabsHtml,
         '<div class="office-layout">',
         '<aside class="office-departments"><h3>DEPARTAMENTS</h3>',
-        '<article class="office-department-card"><span>🧪</span><div><strong>Laboratori de Revelat</strong><small>Revelat químic i gestió de negatius</small><em>2 carrets llestos</em></div></article>',
-        '<article class="office-department-card"><span>🏛️</span><div><strong>Arxiu Patrimonial</strong><small>Col·lecció històrica de Calella</small><em>' + Math.min(100, playerProfile.badges.length * 5) + '% arxivat</em></div></article>',
-        '<article class="office-department-card"><span>🎟️</span><div><strong>Botiga de Tiquets</strong><small>Canvi de tiquets per millores i material</small><em>3 noves ofertes</em></div></article>',
+        '<article class="office-department-card"><span>🧪</span><div><strong>Laboratori de Revelat</strong><small>Revelat químic i gestió de negatius</small></div></article>',
+        '<article class="office-department-card"><span>🏛️</span><div><strong>Arxiu Patrimonial</strong><small>Col·lecció històrica de Calella</small><em>' + photographedLocationIds.size + '/' + catalog.locations.length + ' llocs fotografiats</em></div></article>',
+        '<article class="office-department-card is-link" data-hq-catalog role="button" tabindex="0"><span>🛍️</span><div><strong>Botiga i catàleg</strong><small>Càmeres, objectius i complements</small><em>Obrir el catàleg</em></div></article>',
         '<article class="office-department-card is-active"><span>📋</span><div><strong>Encàrrecs</strong><small>Comissions i contractes fotogràfics actius</small><em>' + COMPETITIONS.length + ' actius / ' + playerProfile.completedCourseExercises.length + ' completats</em></div><b>ACTIU</b></article>',
         '<button id="btn-toggle-member" class="office-member-action">' + (playerProfile.isMember ? '🪪 Carnet actiu · Soci/a' : '🪪 Fer-se soci/a') + '</button>',
         '</aside>',
@@ -1817,8 +1834,7 @@ async function bootstrap(): Promise<void> {
         '</div>' + shopSection + '</div>',
         '</section>',
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
-        '<div class="office-summary-card"><strong>🎟️ RESUM DE TIQUETS</strong><b>' + playerProfile.tickets + ' tiquets disponibles</b><small>Pròxima millora: ' + (playerProfile.tickets >= 2000 ? 'assolida' : '2000 tiquets') + '</small></div>',
-        '<div class="office-summary-card"><strong>🗃️ EMMAGATZEMATGE DE CARRETS</strong><b>Carrets: ' + Math.min(10, officeStatus.pendingCount) + '/10 emmagatzemats</b><small>Capacitats film: ' + playerProfile.completedCourseExercises.length + '/36 poses</small><span class="office-progress"><i style="width:' + Math.min(100, playerProfile.completedCourseExercises.length / 36 * 100) + '%"></i></span><small>Revelat pendent: ' + officeStatus.pendingCount + ' carrets</small></div>',
+        '<div class="office-summary-card"><strong>📥 PER ENTREGAR</strong><b>' + officeStatus.pendingCount + (officeStatus.pendingCount === 1 ? ' foto' : ' fotos') + '</b><small>Es revelen i es valoren en entregar-les al taulell.</small></div>',
         '<div class="office-summary-card"><strong>📸 PROGRÉS FOTOGRÀFIC</strong><b>' + playerProfile.deliveredPhotosCount + ' fotos entregades</b><small>' + playerProfile.badges.length + ' insígnies · ' + ownedEquipment + '/' + SHOP_CATALOG.length + ' equip</small></div>',
         '</aside></div>',
       ].join('');
@@ -1927,24 +1943,23 @@ async function bootstrap(): Promise<void> {
   });
   let guideTarget: string | undefined;
   screens.register([
-    { id: 'menu', label: 'Menú', sub: 'Menú principal', key: 'M', open: () => hud.toggleMenu(true), close: () => hud.toggleMenu(false), isOpen: () => hud.isMenuOpen() },
-    { id: 'map', label: 'Mapa', sub: 'Mapa de Calella · toca un punt per marcar-lo', open: () => hud.toggleMap(true), close: () => hud.toggleMap(false), isOpen: () => hud.isMapOpen() },
+    { id: 'menu', label: 'Menú', sub: 'Menú de pausa', key: 'Esc', open: () => hud.toggleMenu(true), close: () => hud.toggleMenu(false), isOpen: () => hud.isMenuOpen() },
+    { id: 'map', label: 'Mapa', sub: 'Toca un punt per marcar-lo', key: 'M', open: () => hud.toggleMap(true), close: () => hud.toggleMap(false), isOpen: () => hud.isMapOpen() },
     {
       id: 'character',
       label: 'Personatge',
       sub: 'Aparença i equip fotogràfic',
-      key: 'P',
+      key: 'K',
       open: () => openLazy('character', characterSheet, (sheet) => sheet.open()),
       close: () => characterSheet.current?.close(),
       isOpen: () => characterSheet.current?.isVisible() ?? false,
     },
-    { id: 'notebook', label: 'Quadern', sub: 'Tasques, reptes i curs', key: 'Q', ...panelScreen(notebookPanel, () => renderNotebookPanel()) },
+    { id: 'notebook', label: 'Quadern', sub: 'Encàrrecs i curs', key: 'Q', ...panelScreen(notebookPanel, () => renderNotebookPanel()) },
     {
       id: 'guide',
-      label: 'Quadern del fotògraf',
-      short: 'Fotògraf',
-      sub: 'Quadern del fotògraf · una via per a cada lloc',
-      key: 'J',
+      label: 'Rutes i llocs',
+      sub: 'Quadern · rutes i llocs de Calella',
+      navTab: 'notebook',
       open: () =>
         openLazy('guide', fieldGuide, (g) => {
           g.toggle(true, guideTarget);
@@ -1953,11 +1968,12 @@ async function bootstrap(): Promise<void> {
       close: () => fieldGuide.current?.toggle(false),
       isOpen: () => fieldGuide.current?.isOpen() ?? false,
     },
-    { id: 'hq', label: 'Oficina', sub: 'Oficina · entregues i encàrrecs', key: 'H', ...panelScreen(hqPanel, () => renderHqPanel()) },
+    { id: 'hq', label: 'Associació FFC', sub: 'Associació FFC · entregues i encàrrecs', key: 'H', ...panelScreen(hqPanel, () => renderHqPanel()) },
     {
       id: 'catalog',
       label: 'Catàleg',
-      sub: 'Botiga · catàleg imprès',
+      sub: 'Associació FFC · catàleg imprès',
+      navTab: 'hq',
       open: () => {
         if (shop.isCatalogReady()) return shop.openCatalog();
         return shop
@@ -1971,10 +1987,10 @@ async function bootstrap(): Promise<void> {
       isOpen: () => shop.isCatalogOpen(),
     },
     { id: 'phone', label: 'Mòbil', sub: 'Mapa, missatges, fotos i música', key: 'O', ...panelScreen(mobileWebPanel, () => renderMobileWebPanel()) },
-    { id: 'carrilet', label: 'Carrilet', sub: 'Viatge ràpid entre parades', key: 'C', ...panelScreen(carriletPanel, () => renderCarriletPanel()) },
+    { id: 'carrilet', label: 'Carrilet', sub: 'Viatge ràpid entre parades', key: 'B', ...panelScreen(carriletPanel, () => renderCarriletPanel()) },
     { id: 'group', label: 'Grup', sub: 'Sortides amb altres fotògrafs', key: 'G', ...panelScreen(groupPanel, () => renderGroupPanel()) },
-    { id: 'mobility', label: 'Desplaçament', sub: 'Com et vols moure per Calella?', open: () => mobilityPicker.toggle(true), close: () => mobilityPicker.toggle(false), isOpen: () => mobilityPicker.isOpen() },
-    { id: 'settings', label: 'Configuració', sub: 'Estacions, clima i esdeveniments', ...panelScreen(eventsPanel, () => renderEventsPanel()) },
+    { id: 'mobility', label: 'Vehicles', sub: 'Vehicles i mobilitat', key: 'X', open: () => mobilityPicker.toggle(true), close: () => mobilityPicker.toggle(false), isOpen: () => mobilityPicker.isOpen() },
+    { id: 'settings', label: 'Configuració', sub: 'Estacions, clima i esdeveniments', key: 'E', ...panelScreen(eventsPanel, () => renderEventsPanel()) },
     { id: 'sound', label: 'So i música', sub: 'So · ambient de la ciutat i Spotify', key: 'U', navTab: 'settings', panel: true, open: () => soundPanel.toggle(true), close: () => soundPanel.toggle(false), isOpen: () => soundPanel.isOpen() },
   ]);
 
@@ -1991,7 +2007,7 @@ async function bootstrap(): Promise<void> {
     cameraSystem.toggleCamera();
   };
 
-  // H: entregar les fotos al taulell (Oficina). Si la càmera és muntada, primer es desmunta.
+  // H: entregar les fotos al taulell (Associació FFC). Si la càmera és muntada, primer es desmunta.
   const deliverPhotos = () => {
     if (cameraSystem.isViewfinderActive()) {
       cameraSystem.unmountCamera();
@@ -2001,7 +2017,7 @@ async function bootstrap(): Promise<void> {
     screens.toggle('hq');
   };
 
-  // Estat del HUD (ubicació, hora/clima, tiquets i objectiu)
+  // Estat del HUD (ubicació, hora/clima, punts i objectiu)
   const syncHud = () => {
     const state = cameraSystem.getState();
     const env = environment.getState();
@@ -2039,7 +2055,7 @@ async function bootstrap(): Promise<void> {
 
   const syncUi = () => {
     const state = cameraSystem.getState();
-    // Desa el perfil si alguna acció l'ha canviat (tiquets, equip, curs…).
+    // Desa el perfil si alguna acció l'ha canviat (punts, equip, curs…).
     if (!state.borrowedLens) profileStore.setEquipped(state.activeCamera, state.activeLens);
     onProfileChanged();
     syncHud();
@@ -2203,21 +2219,31 @@ async function bootstrap(): Promise<void> {
   );
 
 
+  // El full del personatge no deixa passar cap tecla al joc: K l'ha de tancar en fase de captura.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.code !== 'KeyK' || e.repeat || !characterSheet.current?.isVisible()) return;
+      if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+      e.stopImmediatePropagation();
+      screens.closeAll();
+    },
+    { capture: true }
+  );
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     const target = e.target as HTMLElement | null;
     if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && (target as HTMLInputElement).type !== 'range') return;
     if (exitScreen.isOpen()) return;
     if (e.code === 'KeyF') togglePhotoMode();
-    // K obre directament el menú de pausa amb les habilitats del personatge.
-    if (e.code === 'KeyK') screens.toggle('menu');
+    if (e.code === 'KeyK') toggleCustomBtn.click();
+    if (e.code === 'KeyX' && !cameraSystem.isViewfinderActive()) screens.toggle('mobility');
     // P (pausa d'escena) ja no té sentit al Modo Foto: s'ha tret.
     if (e.code === 'KeyH') deliverPhotos();
-    if (e.code === 'KeyP') toggleCustomBtn.click();
     if (e.code === 'KeyQ') toggleNotebookBtn.click();
-    // E: només acció de la botiga (entrar, inspeccionar, taulell, sortir).
+    // E: acció de la botiga (entrar, inspeccionar, taulell, sortir) si n'hi ha; si no, Estacions i clima.
     // L: Catàleg imprès des de qualsevol punt de la botiga (C ja és ajupir-se).
-    if (e.code === 'KeyE') shop.interact();
+    if (e.code === 'KeyE' && !cameraSystem.isViewfinderActive() && (screens.isOpen() || !shop.interact())) screens.toggle('settings');
     if (e.code === 'KeyL' && shop.isInside() && !cameraSystem.isViewfinderActive()) shop.openCatalog();
     // Dins el visor, G canvia la guia de composició; fora, obre el panell de Grup.
     if (e.code === 'KeyG') {
@@ -2241,13 +2267,12 @@ async function bootstrap(): Promise<void> {
       const lens = LENS_SEQUENCE[Number(e.code.slice(5)) - 1];
       if (lens) selectLensFromViewfinder(lens);
     }
-    if (e.code === 'KeyC') toggleCarriletBtn.click();
-    if (e.code === 'KeyM') { e.preventDefault(); screens.toggle('menu'); }
+    if (e.code === 'KeyB') toggleCarriletBtn.click();
+    if (e.code === 'KeyM') { e.preventDefault(); screens.toggle('map'); }
     if (e.code === 'KeyO') toggleMobileWebBtn.click();
     // Esc: el gestiona ScreenManager (tanca la pantalla oberta o, si no n'hi ha cap, desar i sortir).
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
     if (e.code === 'KeyU') screens.toggle('sound');
-    if (e.code === 'KeyJ') screens.toggle('guide');
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
@@ -2369,7 +2394,7 @@ async function bootstrap(): Promise<void> {
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Llista de cada foto entregada amb els tiquets i els motius de la puntuació. */
+/** Llista de cada foto entregada amb els punts i els motius de la nota. */
 function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationResult[]): string {
   const rows = results
     .map((r, i) => {
@@ -2377,7 +2402,7 @@ function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationRes
       const name = escapeHtml(shortName(photo?.locationName ?? 'Foto'));
       const notes = r.summaryNotes.map((n) => `<li>${escapeHtml(n)}</li>`).join('');
       return `<details class="ffc-delivery-item"${i === 0 ? ' open' : ''}>
-          <summary><strong>${name}</strong> · +${r.ticketsEarned} 🎟️</summary>
+          <summary><strong>${name}</strong> · +${r.ticketsEarned} punts</summary>
           <ul style="margin:4px 0 0 16px;padding:0;">${notes}</ul>
         </details>`;
     })
@@ -2389,9 +2414,9 @@ function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationRes
     .replace('.', ',');
   const bestPhoto = Math.max(...results.map((result) => result.ticketsEarned));
   return `<div class="ffc-delivery-summary">
-      <strong>📊 RESUM DE PUNTUACIÓ</strong>
-      <span>+${totalTickets} 🎟️ en aquesta entrega · tècnica mitjana ${averageTechnique}</span>
-      <small>Millor fotografia de la sèrie: +${bestPhoto} 🎟️</small>
+      <strong>📊 RESUM DE L’ENTREGA</strong>
+      <span>+${totalTickets} punts en aquesta entrega · nota tècnica mitjana ${averageTechnique}</span>
+      <small>Millor fotografia de la sèrie: +${bestPhoto} punts</small>
     </div>
     <div style="margin-top:6px;font-size:12px;line-height:1.35;">${rows}</div>`;
 }

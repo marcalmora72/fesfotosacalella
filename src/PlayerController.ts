@@ -892,12 +892,6 @@ export class PlayerController {
       if (e.code === 'KeyV' && !e.repeat) {
         this.toggleViewMode();
       }
-      // X: a peu → corrent → patinet → bici
-      const target = e.target as HTMLElement | null;
-      const typing = !!target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-      if (e.code === 'KeyX' && !e.repeat && !typing) {
-        this.cycleMobilityMode();
-      }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
 

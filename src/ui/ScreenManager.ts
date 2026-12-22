@@ -2,11 +2,11 @@ import './screens.css';
 import { uiIcon } from './icons';
 
 /**
- * Gestor únic de pantalles: menú principal, mapa, Quadern, Oficina, mòbil, catàleg, etc.
+ * Gestor únic de pantalles: menú principal, mapa, Quadern, Associació FFC, mòbil, catàleg, etc.
  *
  * - Només n'hi ha una d'oberta alhora, amb la mateixa barra a dalt per saltar de l'una a l'altra.
  * - Esc tanca la pantalla oberta: torna al menú (o a la pantalla) d'on venies o, si no, al joc.
- *   Amb cap pantalla oberta, Esc passa a `onIdleEscape` (sortir del visor o desar i sortir).
+ *   Amb cap pantalla oberta, Esc passa a `onIdleEscape` (sortir del visor o obrir el menú de pausa).
  *
  * Les pantalles continuen sent mòduls independents. Si una s'obre o es tanca pel seu compte
  * (minimapa, tutorial, taulell de la botiga…), `sync()` ho detecta i ajusta la barra.
@@ -37,6 +37,7 @@ export class ScreenManager {
   private readonly nav: HTMLElement;
   private readonly tabs: HTMLElement;
   private readonly subEl: HTMLElement;
+  private readonly resEl: HTMLElement;
   private readonly backBtn: HTMLButtonElement;
   private readonly backdrop: HTMLElement;
 
@@ -49,7 +50,11 @@ export class ScreenManager {
   private lastEscapeAt = -Infinity;
 
   /** `onIdleEscape`: Esc quan no hi ha cap pantalla oberta. */
-  constructor(private readonly onIdleEscape: () => void) {
+  constructor(
+    private readonly onIdleEscape: () => void,
+    /** Únic lloc dels menús on surten els recursos del jugador (cap pantalla no els ha de repetir). */
+    private readonly getTickets: () => number
+  ) {
     this.backdrop = document.createElement('div');
     this.backdrop.id = 'ffc-screen-backdrop';
     this.backdrop.addEventListener('click', () => this.back());
@@ -63,9 +68,11 @@ export class ScreenManager {
         <div><strong>FOTO-FILM CALELLA 3D</strong><small></small></div>
       </div>
       <div class="nav-tabs"></div>
+      <div class="nav-res" title="Punts"></div>
       <button type="button" class="nav-back"><span class="hud-key">Esc</span><span class="nav-back-lbl"></span></button>`;
     this.tabs = this.nav.querySelector('.nav-tabs') as HTMLElement;
     this.subEl = this.nav.querySelector('.nav-brand small') as HTMLElement;
+    this.resEl = this.nav.querySelector('.nav-res') as HTMLElement;
     this.backBtn = this.nav.querySelector('.nav-back') as HTMLButtonElement;
     this.backBtn.addEventListener('click', () => this.back());
     this.tabs.addEventListener('click', (e) => {
@@ -160,6 +167,10 @@ export class ScreenManager {
 
   /** Cridat cada fotograma: detecta pantalles obertes o tancades sense passar per aquí. */
   sync(): void {
+    if (this.current) {
+      const text = `${this.getTickets()} punts`;
+      if (this.resEl.textContent !== text) this.resEl.textContent = text;
+    }
     if (this.pending) return;
     const current = this.current ? this.screens.get(this.current) : undefined;
     const other = [...this.screens.values()].find((s) => s !== current && s.isOpen());

@@ -362,7 +362,7 @@ export class Viewfinder {
       ['− / +', 'Ajustar dial'],
       ['Z', 'AF / MF'],
       ['G', 'Guia'],
-      ['C', 'Ajupir-se'],
+      ['Ctrl', 'Ajupir-se'],
       ['Tab', 'Opcions'],
       ['H', 'Entregar fotos'],
       ['F', 'Sortir'],

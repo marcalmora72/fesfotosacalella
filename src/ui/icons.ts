@@ -16,6 +16,7 @@ export const UI_ICONS = {
   group: svg('<circle cx="9" cy="8" r="3.3"/><path d="M2.5 19c.7-3.8 3-5 6.5-5s5.8 1.2 6.5 5"/><path d="M15.5 5.2a3.3 3.3 0 0 1 0 5.8M18 14.5c2 .7 3 2.1 3.5 4.5"/>'),
   mobility: svg('<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l-1.5-3H6M15 9l-1-3h2"/>'),
   settings: svg('<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.8"/><circle cx="9" cy="17" r="2.8"/>'),
+  sound: svg('<path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
   streets: svg('<path d="M12 3v18M5 6h11l3 2.5L16 11H5z"/>'),
   view: svg('<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   restart: svg('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>'),
