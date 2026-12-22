@@ -8,6 +8,7 @@
 - Fase 4 — Bucle de fotografia, entrega i àlbum: implementada.
 - Fase 5 — Hero assets, color progressiu i referències urbanes: en millora contínua.
 - Fase 6 — Contingut de joc: en curs.
+- Fase 8 — Control de versions i tancament estable: iniciada.
 
 ## Tasca 6.1 — Reptes fotogràfics
 
@@ -41,3 +42,13 @@ Implementat:
 ## Següent increment
 
 Provar ordinador, tauleta i mòbil amb el joc publicat, revisar FPS/memòria i comprimir els actius 3D més pesants.
+
+## Fase 8.1 — Control de versions
+
+Implementat:
+
+- La precàrrega mostra la versió actual del joc.
+- Versió actual: **8.0.0**.
+- Regla documentada: cada bloc de 20 canvis publicats incrementa la versió.
+- La versió es defineix en un únic fitxer perquè la precàrrega i la documentació no quedin desincronitzades.
+
