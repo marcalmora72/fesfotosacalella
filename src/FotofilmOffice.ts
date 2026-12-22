@@ -101,7 +101,7 @@ export class FotofilmOffice {
   }
 
   /**
-   * Entrega totes les fotos pendents al taulell de l'Associació FFC (presencial) o per Email (si té >= 1 emblema).
+   * Entrega les fotos triades al taulell de l'Associació FFC (presencial) o per Email (si té >= 1 emblema).
    */
   deliverPendingPhotos(
     method: 'presencial' | 'email',
@@ -112,13 +112,16 @@ export class FotofilmOffice {
     npcCrowd: NpcCrowdSystem,
     exhibitions: ExhibitionsManager,
     album: AlbumView,
-    envContext: { isTrainPassing: boolean; isLighthouseBeamVisible: boolean }
+    envContext: { isTrainPassing: boolean; isLighthouseBeamVisible: boolean },
+    /** Fotos triades per entregar; la resta continuen pendents. */
+    selectedIds: ReadonlySet<string>
   ): DeliveryBatchResult {
-    if (this.pendingPhotos.length === 0) {
+    const batch = this.pendingPhotos.filter((p) => selectedIds.has(p.id)).reverse();
+    if (batch.length === 0) {
       return {
         ok: false,
         method,
-        message: 'No tens cap fotografia pendent d’entregar.',
+        message: 'No has triat cap fotografia per entregar.',
         deliveredCount: 0,
         totalTicketsEarned: 0,
         newlyUnlockedBadges: [],
@@ -153,8 +156,7 @@ export class FotofilmOffice {
     }
 
     const locations = this.loader.getLocations();
-    const batch = [...this.pendingPhotos].reverse();
-    this.pendingPhotos.length = 0;
+    for (const p of batch) this.removePendingPhoto(p.id);
 
     let totalTicketsEarned = 0;
     const newlyUnlockedBadges: string[] = [];
@@ -187,7 +189,7 @@ export class FotofilmOffice {
     return {
       ok: true,
       method,
-      message: `Entregades ${batch.length} fotos ${methodLabel}: +${totalTicketsEarned} punts!${badgeNotice}`,
+      message: `${batch.length === 1 ? 'Entregada 1 foto' : `Entregades ${batch.length} fotos`} ${methodLabel}: +${totalTicketsEarned} punts!${badgeNotice}`,
       deliveredCount: batch.length,
       totalTicketsEarned,
       newlyUnlockedBadges,

@@ -49,6 +49,7 @@ export class ScreenManager {
   private readonly backBtn: HTMLButtonElement;
   private readonly backdrop: HTMLElement;
 
+  private lastRes = '';
   private current: string | null = null;
   /** Pantalla que s'està baixant (encara no és oberta). */
   private pending: string | null = null;
@@ -61,7 +62,8 @@ export class ScreenManager {
   constructor(
     private readonly onIdleEscape: () => void,
     /** Únic lloc dels menús on surten els recursos del jugador (cap pantalla no els ha de repetir). */
-    private readonly getTickets: () => number
+    private readonly getTickets: () => number,
+    private readonly getRoll: () => { left: string; unit: string }
   ) {
     this.backdrop = document.createElement('div');
     this.backdrop.id = 'ffc-screen-backdrop';
@@ -76,7 +78,7 @@ export class ScreenManager {
         <div><strong>FOTO-FILM CALELLA 3D</strong><small></small></div>
       </div>
       <div class="nav-tabs"></div>
-      <div class="nav-res" title="Punts"></div>
+      <div class="nav-res" title="Punts i captures que et queden"></div>
       <button type="button" class="nav-back"><span class="hud-key">Esc</span><span class="nav-back-lbl"></span></button>`;
     this.tabs = this.nav.querySelector('.nav-tabs') as HTMLElement;
     this.subEl = this.nav.querySelector('.nav-brand small') as HTMLElement;
@@ -176,8 +178,9 @@ export class ScreenManager {
   /** Cridat cada fotograma: detecta pantalles obertes o tancades sense passar per aquí. */
   sync(): void {
     if (this.current) {
-      const text = `${this.getTickets()} punts`;
-      if (this.resEl.textContent !== text) this.resEl.textContent = text;
+      const roll = this.getRoll();
+      const html = `${this.getTickets()} punts<span class="nav-roll">${roll.left}<i style="font-style:normal"> ${roll.unit}</i></span>`;
+      if (this.lastRes !== html) this.resEl.innerHTML = this.lastRes = html;
     }
     if (this.pending) return;
     const current = this.current ? this.screens.get(this.current) : undefined;

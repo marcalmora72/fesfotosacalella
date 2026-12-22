@@ -42,6 +42,19 @@ Implementat:
 
 Pendent: les pràctiques del curs encara es cobren sense comprovar cap foto.
 
+## Tasca 6.4 — Missió del Mercat, carret i revelat (2026-12-22)
+
+Implementat (fase 1 del bucle de joc):
+
+- Missió «El Mercat per a l'Arxiu» al Quadern: s'accepta, marca el destí i demana una vista general amb 24 mm i un detall amb 50 mm. Paga 60 punts, i 30 més si una foto és al capvespre.
+- El visor ensenya la llista de fotos demanades i les marca quan les fas. Les fotos anteriors a la missió no hi compten, però tampoc la bloquegen.
+- Carret de 24: «captures» amb el mòbil, «poses» amb les altres càmeres. El comptador va al costat dels punts.
+- A l'Associació FFC es revela, es tria, es descarta i s'entrega. Revelar és gratuït i torna a omplir el carret.
+- Amb 0 captures sempre es pot continuar: descartar una foto des del carrer en recupera una.
+- Lògica a `src/missions/` (`MissionLogic.ts` és pura; el catàleg és a `missions.ts`). Es desa a `ffc_missions_v1`.
+
+Pendent: provar-ho en un mòbil real i amb una partida antiga real.
+
 ## Tasca 7.1 — Rendiment i publicació
 
 Implementat:
