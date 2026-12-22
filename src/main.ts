@@ -1954,6 +1954,8 @@ async function bootstrap(): Promise<void> {
     const target = e.target as HTMLElement | null;
     if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && (target as HTMLInputElement).type !== 'range') return;
     if (e.code === 'KeyF') cameraSystem.toggleCamera();
+    // K obre directament el menú de pausa amb les habilitats del personatge.
+    if (e.code === 'KeyK') hud.toggleMenu();
     // P (pausa d'escena) ja no té sentit al Modo Foto: s'ha tret.
     if (e.code === 'KeyH') deliverPhotos();
     if (e.code === 'KeyP') toggleCustomBtn.click();
