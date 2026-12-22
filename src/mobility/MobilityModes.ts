@@ -66,14 +66,14 @@ export const MOBILITY_MODES: Record<MobilityMode, MobilityConfig> = {
   },
   patinet: {
     id: 'patinet', icon: '🛴', label: 'Patinet', desc: 'Impulsa\'t amb el peu · A/D per girar',
-    speed: 11, sprintSpeed: 13, isVehicle: true,
+    speed: 16.5, sprintSpeed: 19.5, isVehicle: true,
     accel: 4.2, brake: 7.5, reverseSpeed: 1.6,
     minTurnRadius: 0.9, maxLateralAccel: 10, climbPenalty: 11, rollingResistance: 0.14, coastDecel: 0.55,
     feetOffset: 0.12, eyeHeight: 1.8, thirdPersonDistance: 4.2,
   },
   bici: {
     id: 'bici', icon: '🚲', label: 'Bicicleta', desc: 'La més ràpida · A/D per girar',
-    speed: 14, sprintSpeed: 17, isVehicle: true,
+    speed: 21, sprintSpeed: 25.5, isVehicle: true,
     accel: 5.0, brake: 9.0, reverseSpeed: 1.4,
     minTurnRadius: 1.3, maxLateralAccel: 12, climbPenalty: 6, rollingResistance: 0.08, coastDecel: 0.35,
     feetOffset: 0, eyeHeight: 1.62, thirdPersonDistance: 4.6,
