@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inheritAmbientResponse } from '../style/LowPolyStyle';
 
 interface TrackedMesh {
   bounds: THREE.Box3;
@@ -75,6 +76,7 @@ export class WorldColorProgress {
       const cloneMaterial = (source: THREE.Material): THREE.Material => {
         const material = source.clone();
         addSaturationControl(material, saturation);
+        inheritAmbientResponse(source, material);
         return material;
       };
       mesh.material = Array.isArray(mesh.material)

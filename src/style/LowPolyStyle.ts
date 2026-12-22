@@ -43,13 +43,18 @@ export function applyLowPolyStyle(root: THREE.Object3D): void {
 // ---------- Materials que s'encenen de nit ----------
 
 interface NightEmissiveEntry {
-  material: THREE.MeshStandardMaterial;
   day: number;
   dusk: number;
   night: number;
 }
 
-const nightEmissives: NightEmissiveEntry[] = [];
+const nightEmissives = new Map<THREE.Material, NightEmissiveEntry>();
+/** Últim nivell aplicat: les zones que es carreguen més tard s'hi afegeixen ja enceses. */
+const nightBlend = { day: 1, dusk: 0, night: 0 };
+
+function applyNightBlend(material: THREE.MeshStandardMaterial, e: NightEmissiveEntry): void {
+  material.emissiveIntensity = e.day * nightBlend.day + e.dusk * nightBlend.dusk + e.night * nightBlend.night;
+}
 
 /** Registra un material emissiu (finestres, fanals, llanterna del far) amb la intensitat per franja. */
 export function registerNightEmissive(
@@ -57,13 +62,14 @@ export function registerNightEmissive(
   intensities: { day?: number; dusk?: number; night?: number } = {}
 ): void {
   // Idempotent: amb la càrrega per zones el mateix material compartit pot arribar diverses vegades
-  if (nightEmissives.some((e) => e.material === material)) return;
-  nightEmissives.push({
-    material,
+  if (nightEmissives.has(material)) return;
+  const entry = {
     day: intensities.day ?? 0,
     dusk: intensities.dusk ?? 1.2,
     night: intensities.night ?? 2.4,
-  });
+  };
+  nightEmissives.set(material, entry);
+  applyNightBlend(material, entry);
 }
 
 export function setNightEmissiveLevel(time: 'dia' | 'capvespre' | 'nit'): void {
@@ -72,41 +78,60 @@ export function setNightEmissiveLevel(time: 'dia' | 'capvespre' | 'nit'): void {
 
 /** Barreja contínua de les tres franges (pesos que sumen 1) per a les transicions. */
 export function setNightEmissiveBlend(wDay: number, wDusk: number, wNight: number): void {
-  for (const e of nightEmissives) {
-    e.material.emissiveIntensity = e.day * wDay + e.dusk * wDusk + e.night * wNight;
+  nightBlend.day = wDay;
+  nightBlend.dusk = wDusk;
+  nightBlend.night = wNight;
+  for (const [material, entry] of nightEmissives) {
+    applyNightBlend(material as THREE.MeshStandardMaterial, entry);
   }
 }
 
 // ---------- Superfícies que es mullen amb la pluja ----------
 
 interface WetSurfaceEntry {
-  material: THREE.MeshStandardMaterial;
   baseColor: THREE.Color;
   baseRoughness: number;
   baseMetalness: number;
 }
 
-const wetSurfaces: WetSurfaceEntry[] = [];
+const wetSurfaces = new Map<THREE.Material, WetSurfaceEntry>();
+let currentWetness = 0;
+
+function applyWetness(material: THREE.MeshStandardMaterial, s: WetSurfaceEntry): void {
+  material.color.copy(s.baseColor).multiplyScalar(1 - 0.45 * currentWetness);
+  material.roughness = THREE.MathUtils.lerp(s.baseRoughness, 0.12, currentWetness);
+  material.metalness = THREE.MathUtils.lerp(s.baseMetalness, 0.35, currentWetness);
+}
 
 export function registerWetSurface(material: THREE.MeshStandardMaterial): void {
   // Idempotent: si es registrés amb el carrer ja mullat, es desaria el color fosc com a base
-  if (wetSurfaces.some((s) => s.material === material)) return;
-  wetSurfaces.push({
-    material,
+  if (wetSurfaces.has(material)) return;
+  const entry = {
     baseColor: material.color.clone(),
     baseRoughness: material.roughness,
     baseMetalness: material.metalness,
-  });
+  };
+  wetSurfaces.set(material, entry);
+  applyWetness(material, entry);
 }
 
 /** 0 = sec, 1 = completament mullat (paviment brillant que reflecteix fanals i cel). */
 export function setWetness(wetness: number): void {
-  const w = THREE.MathUtils.clamp(wetness, 0, 1);
-  for (const s of wetSurfaces) {
-    s.material.color.copy(s.baseColor).multiplyScalar(1 - 0.45 * w);
-    s.material.roughness = THREE.MathUtils.lerp(s.baseRoughness, 0.12, w);
-    s.material.metalness = THREE.MathUtils.lerp(s.baseMetalness, 0.35, w);
+  currentWetness = THREE.MathUtils.clamp(wetness, 0, 1);
+  for (const [material, entry] of wetSurfaces) {
+    applyWetness(material as THREE.MeshStandardMaterial, entry);
   }
+}
+
+/**
+ * Connecta un clon amb l'ambient igual que el material original. Cal cridar-la en clonar un material
+ * ja registrat: si no, la nit i la pluja només canviarien l'original, que ja no es dibuixa.
+ */
+export function inheritAmbientResponse(source: THREE.Material, clone: THREE.Material): void {
+  const night = nightEmissives.get(source);
+  if (night) nightEmissives.set(clone, night);
+  const wet = wetSurfaces.get(source);
+  if (wet) wetSurfaces.set(clone, wet);
 }
 
 // ---------- Materials de calella_base.glb ----------
