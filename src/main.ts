@@ -370,7 +370,7 @@ async function bootstrap(): Promise<void> {
   // menú de pausa (Esc / ☰) i amb les tecles. Els botons queden fora del DOM com a disparadors.
   const toolbar = document.createElement('nav');
   const toggleCustomBtn = document.createElement('button');
-  toggleCustomBtn.textContent = '🧑‍🎨 Personatge (K)';
+  toggleCustomBtn.textContent = '🧑‍🎨 Personatge (P)';
   toggleCustomBtn.title = 'Full del personatge: aparença i càmeres';
   toolbar.appendChild(toggleCustomBtn);
 
@@ -395,7 +395,7 @@ async function bootstrap(): Promise<void> {
   toolbar.appendChild(toggleHqBtn);
 
   const toggleCarriletBtn = document.createElement('button');
-  toggleCarriletBtn.textContent = '🚌 Carrilet (B)';
+  toggleCarriletBtn.textContent = '🚌 Carrilet (C)';
   toolbar.appendChild(toggleCarriletBtn);
 
   const toggleStreetNamesBtn = document.createElement('button');
@@ -411,7 +411,7 @@ async function bootstrap(): Promise<void> {
   toolbar.appendChild(toggleStreetNamesBtn);
 
   // Panells flotants
-  // Full del personatge (C): fitxer JS a part, es baixa en obrir-lo o en segon pla
+  // Full del personatge (P): fitxer JS a part, es baixa en obrir-lo o en segon pla
   const characterSheet = new Lazy(
     async () =>
       new (await import('./ui/CharacterSheet')).CharacterSheet({
@@ -571,12 +571,12 @@ async function bootstrap(): Promise<void> {
     menu: [
       { id: 'map', icon: '🗺️', label: 'Mapa', desc: 'Carrers reals, llocs i objectiu', key: 'M', action: (): void => hud.toggleMap(true) },
       { id: 'photo', icon: '📷', label: 'Modo Foto', desc: 'Visor, dials i guies', key: 'F', action: () => cameraSystem.toggleCamera() },
-      { id: 'character', icon: '🧑‍🎨', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'K', action: () => toggleCustomBtn.click() },
+      { id: 'character', icon: '🧑‍🎨', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'P', action: () => toggleCustomBtn.click() },
       { id: 'notebook', icon: '📔', label: 'Quadern', desc: 'Tasques i curs d\'enquadrament', key: 'Q', action: () => toggleNotebookBtn.click(), isActive: () => notebookPanel.style.display === 'block' },
       { id: 'guide', icon: '🗒️', label: 'Quadern del fotògraf', desc: 'Una via proposada per a cada lloc', key: 'J', action: () => fieldGuide.with((g) => g.toggle(true)), isActive: () => fieldGuide.current?.isOpen() ?? false },
       { id: 'hq', icon: '🏛️', label: 'Oficina', desc: 'Entregues, botiga i comunitat', key: 'H', action: () => toggleHqBtn.click(), isActive: () => hqPanel.style.display === 'block' },
       { id: 'phone', icon: '📱', label: 'Mòbil', desc: 'Missatges, galeria, fotos i música', key: 'O', action: () => toggleMobileWebBtn.click(), isActive: () => mobileWebPanel.style.display === 'block' },
-      { id: 'carrilet', icon: '🚌', label: 'Carrilet', desc: 'Viatja entre parades', key: 'B', action: () => toggleCarriletBtn.click(), isActive: () => carriletPanel.style.display === 'block' },
+      { id: 'carrilet', icon: '🚌', label: 'Carrilet', desc: 'Viatja entre parades', key: 'C', action: () => toggleCarriletBtn.click(), isActive: () => carriletPanel.style.display === 'block' },
       { id: 'group', icon: '👥', label: 'Grup', desc: 'Sortides amb altres fotògrafs', key: 'G', action: () => toggleGroupBtn.click(), isActive: () => groupPanel.style.display === 'block' },
       { id: 'events', icon: '🌦️', label: 'Estacions', desc: 'Clima, hora i esdeveniments', key: 'E', action: () => toggleEventsBtn.click(), isActive: () => eventsPanel.style.display === 'block' },
       { id: 'streets', icon: '🪧', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', action: () => toggleStreetNamesBtn.click(), isActive: () => toggleStreetNamesBtn.getAttribute('aria-pressed') === 'true' },
@@ -1956,7 +1956,7 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'KeyF') cameraSystem.toggleCamera();
     // P (pausa d'escena) ja no té sentit al Modo Foto: s'ha tret.
     if (e.code === 'KeyH') deliverPhotos();
-    if (e.code === 'KeyK') toggleCustomBtn.click();
+    if (e.code === 'KeyP') toggleCustomBtn.click();
     if (e.code === 'KeyQ') toggleNotebookBtn.click();
     // E: acció de la botiga (entrar, inspeccionar, taulell, sortir) si n'hi ha; si no, Estacions.
     // L: Catàleg imprès des de qualsevol punt de la botiga (C ja és ajupir-se).
@@ -1984,7 +1984,7 @@ async function bootstrap(): Promise<void> {
       const lens = LENS_SEQUENCE[Number(e.code.slice(5)) - 1];
       if (lens) selectLensFromViewfinder(lens);
     }
-    if (e.code === 'KeyB') toggleCarriletBtn.click();
+    if (e.code === 'KeyC') toggleCarriletBtn.click();
     if (e.code === 'KeyM') hud.toggleMap();
     if (e.code === 'KeyO') toggleMobileWebBtn.click();
     if (e.code === 'Escape') hud.handleEscape();
