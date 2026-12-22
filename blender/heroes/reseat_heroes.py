@@ -20,10 +20,13 @@ import numpy as np
 
 GROUP = re.compile(r"^Hero_(Heroi_[A-Za-z]+|Mercat|Esglesia|Ajuntament_Vell|Ajuntament|Fabrica|Far|Torreta\d)")
 SINK = 0.4  # el mateix enfonsament que export_heroes.py
+ABSOLUTE = {"Fabrica"}  # llobet_guri.py ja posa les alçades absolutes (LiDAR); no s'ha de moure
 
 
 def main() -> None:
-    models = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "../../public/models")
+    only = {a[7:] for a in sys.argv[1:] if a.startswith("--only=")}   # p. ex. --only=Heroi_Policia
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    models = args[0] if args else os.path.join(os.path.dirname(__file__), "../../public/models")
     glb_path = os.path.join(models, "calella_heroes.glb")
     lvl = json.load(open(os.path.join(models, "calella_level.json"), encoding="utf-8"))
     t = lvl["terrain"]
@@ -44,9 +47,13 @@ def main() -> None:
     for node in gltf["nodes"]:
         m = GROUP.match(node.get("name", ""))
         if m and "mesh" in node:
+            if "matrix" in node:   # trimesh desa la translació com a matriu
+                node["translation"] = node.pop("matrix")[12:15]
             groups.setdefault(m.group(1), []).append(node)
 
     for grp, nodes in groups.items():
+        if grp in ABSOLUTE or (only and grp not in only):
+            continue
         lo = np.array([np.inf, np.inf, np.inf]); hi = -lo
         for node in nodes:
             ty = node.get("translation", [0, 0, 0])[1]
