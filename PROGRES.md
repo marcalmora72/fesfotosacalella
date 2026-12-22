@@ -118,6 +118,13 @@ Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
 - Trets de l'Associació FFC els textos fixos sense mecànica («2 carrets llestos», «3 noves ofertes», capacitat de carrets).
 - Noms (decisió de l'usuari, 22-12-2026): l'Oficina es diu «Associació FFC» i els tiquets es diuen «punts». La qualitat d'una foto es diu «nota» per no confondre-la amb els punts. Al codi els noms interns (`tickets`, `hq`) no canvien, i les partides desades tampoc.
 
+## Tasca 8.5 — Entrada a l'Associació, dreceres i catàleg nou (22-12-2026)
+- El rètol de la porta diu «ASSOCIACIÓ». S'hi entra creuant-la i se'n surt trepitjant el llindar, sense cap tecla.
+- Dreceres de l'usuari: M menú, A avatar, P plànol, T telèfon, C Carrilet, X configuració. La lletra surt subratllada a la barra; si el nom no la té (H, X), surt al costat.
+- Pendent que l'usuari ho validi: B per a Mobilitat (T ja és telèfon) i A només amb una pantalla oberta (al carrer camina; K obre l'avatar).
+- La E ja no fa res. L obre el catàleg a la peça que es mira.
+- Catàleg nou (`ShopCatalogView.ts`, `ItemArt.ts`): seccions, articles i fitxa. Cada objectiu, filtre i accessori té el seu dibuix.
+
 ## Càmeres amb model propi i retícula (22-12-2026)
 
 - `src/CameraModels.ts`: cada càmera té el seu cos. Compacta telemètrica, full frame clàssica amb pentaprisma, micro 4/3 moderna amb empunyadura i mig format modular amb visor de caputxa. Són les mateixes al personatge, a la pantalla de l'avatar i a les vitrines de la Botiga; el catàleg té un dibuix per a cada una.

@@ -74,7 +74,7 @@ export class MobilityPicker {
         <h2>Vehicles i mobilitat</h2>
         <div class="mp-grid">${cards}</div>
         <div class="mp-upgrade"><strong>Millores de mobilitat</strong><span>Ciclista Urbà · encara no disponible</span></div>
-        <p class="mp-foot"><span class="hud-key">X</span> obre i tanca aquesta pantalla · <span class="hud-key">1</span>-<span class="hud-key">4</span> trien · per fer fotos baixes del vehicle i el deixes aparcat</p>
+        <p class="mp-foot"><span class="hud-key">B</span> obre i tanca aquesta pantalla · <span class="hud-key">1</span>-<span class="hud-key">4</span> trien · per fer fotos baixes del vehicle i el deixes aparcat</p>
       </div>`;
     this.root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
       btn.addEventListener('click', () => this.choose(btn.dataset.mode as MobilityMode));

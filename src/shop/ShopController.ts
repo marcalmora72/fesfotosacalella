@@ -6,7 +6,7 @@ import type { CustomizationManager } from '../CustomizationManager';
 import type { FotofilmHQ } from '../FotofilmHQ';
 import type { PlayerController } from '../PlayerController';
 import type { PlayerProfile, TimeOfDay } from '../types';
-import type { GameHud, HudContextAction } from '../ui/hud/GameHud';
+import type { GameHud } from '../ui/hud/GameHud';
 import type { ScreenFade } from '../ui/ScreenFade';
 import {
   COMPLEMENT_GROUPS,
@@ -44,7 +44,10 @@ export interface ShopControllerDeps {
 }
 
 const EYE_HEIGHT = 1.7;
-const ENTRANCE_RADIUS = 3.2;
+/** Mitja amplada de la porta: el pas entre els dos pals del rètol (m). */
+const DOOR_HALF_WIDTH = 0.95;
+/** Un salt més llarg que això en un fotograma és un viatge ràpid, no creuar la porta (m). */
+const MAX_STEP = 3;
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -72,10 +75,9 @@ const SHORT_LABEL: Record<string, string> = {
 };
 
 /**
- * Botiga i seu de Foto-Film Calella a la Fàbrica Llobet-Guri (dossier-botiga-seu-rdr2.md).
- * Doble via de compra com a RDR2:
- *  1. Vitrines 3D: en mirar una peça apareix un rètol (nom, preu, estat) i `E` l'inspecciona.
- *  2. Catàleg imprès al taulell: llibre a doble pàgina amb saldo i panell de controls.
+ * Associació FFC a la Fàbrica Llobet-Guri: s'hi entra creuant la porta del rètol i se'n surt
+ * trepitjant el llindar, sense cap tecla. En mirar una peça de les vitrines apareix el seu rètol
+ * (nom, preu, estat). `L` obre el catàleg: a la peça que mires o, si no en mires cap, on era.
  * Les compres passen per FotofilmHQ.buyItem i CustomizationManager; després es crida
  * `onProfileChanged` perquè ProfileStore les desi.
  */
@@ -92,7 +94,8 @@ export class ShopController {
   private inside = false;
   private busy = false;
   private focus: ShopFocus = null;
-  private nearEntrance = false;
+  /** Posició del fotograma anterior respecte a la porta, per saber quan es creua. */
+  private lastAtDoor: { x: number; z: number } | null = null;
   private markerTime = 0;
 
   constructor(private readonly deps: ShopControllerDeps) {
@@ -173,7 +176,7 @@ export class ShopController {
   }
 
   /** Obre el catàleg imprès (des del taulell o des del panell de l'Associació FFC). */
-  openCatalog(target?: { itemId?: string; complementGroup?: ComplementGroup }): void {
+  openCatalog(target?: { itemId?: string; complementGroup?: ComplementGroup; optionId?: string }): void {
     if (this.deps.cameraSystem.getState().isMounted) this.deps.cameraSystem.toggleCamera();
     this.hideTip();
     this.deps.hud.setContextActions(null);
@@ -191,23 +194,14 @@ export class ShopController {
     );
   }
 
-  /** Tecla E: fa l'acció contextual si n'hi ha cap. Retorna fals si no hi havia res a fer. */
-  interact(): boolean {
-    if (this.busy || this.isCatalogOpen()) return false;
-    if (this.deps.cameraSystem.getState().isMounted) return false;
-    if (!this.inside) {
-      if (!this.nearEntrance) return false;
-      void this.enter();
-      return true;
-    }
+  /** Tecla L: el catàleg, obert a la peça o a la vitrina que es té davant. */
+  openCatalogAtFocus(): void {
+    if (this.busy || !this.inside) return;
     const f = this.focus;
-    if (!f) return false;
-    if (f.kind === 'exit') void this.exit();
-    else if (f.kind === 'counter') this.openCatalog();
-    else if (f.kind === 'vitrine') this.openCatalog(f.vitrine === 'complements' ? { complementGroup: 'opticalFilter' } : undefined);
-    else if (f.target.type === 'equipment') this.openCatalog({ itemId: f.target.itemId });
-    else this.openCatalog({ complementGroup: f.target.group });
-    return true;
+    if (f?.kind === 'product') {
+      this.openCatalog(f.target.type === 'equipment' ? { itemId: f.target.itemId } : { optionId: f.target.optionId });
+    } else if (f?.kind === 'vitrine' && f.vitrine === 'complements') this.openCatalog({ complementGroup: 'opticalFilter' });
+    else this.openCatalog();
   }
 
   /** Quan el saldo o l'equip canvien des de fora (entregues, curs, Full del personatge). */
@@ -232,28 +226,46 @@ export class ShopController {
     const { player, cameraSystem } = this.deps;
     const photoMode = cameraSystem.getState().isMounted;
     if (!this.inside) {
-      const near =
-        !photoMode && Math.hypot(player.position.x - this.entrance.x, player.position.z - this.entrance.z) < ENTRANCE_RADIUS;
-      if (near !== this.nearEntrance) {
-        this.nearEntrance = near;
-        this.updateHudActions();
-      }
+      if (this.crossedDoor(player.position) && !photoMode) void this.enter();
       return;
     }
 
     const prev = this.focus;
     this.focus = photoMode || !this.interior ? null : this.interior.getFocus(player.position, this.deps.camera);
+    if (this.focus?.kind === 'exit') {
+      void this.exit();
+      return;
+    }
     if (!sameFocus(prev, this.focus)) this.updateHudActions();
     this.updateTip();
   }
 
   // ------------------------------------------------------------------ Entrar i sortir
 
+  /**
+   * Cert si en aquest fotograma s'ha passat del carrer cap a la fàbrica entre els dos pals del
+   * rètol. En sortir s'apareix a la banda del carrer: només s'hi torna a entrar creuant-la de nou.
+   */
+  private crossedDoor(pos: THREE.Vector3): boolean {
+    const dx = pos.x - this.entrance.x;
+    const dz = pos.z - this.entrance.z;
+    const cos = Math.cos(this.entranceYaw);
+    const sin = Math.sin(this.entranceYaw);
+    // Eixos de la porta: z cap al carrer, x al llarg del rètol
+    const now = { x: dx * cos - dz * sin, z: dx * sin + dz * cos };
+    const prev = this.lastAtDoor;
+    this.lastAtDoor = now;
+    if (!prev || prev.z <= 0 || now.z > 0) return false;
+    if (Math.hypot(now.x - prev.x, now.z - prev.z) > MAX_STEP) return false;
+    const x = prev.x + ((now.x - prev.x) * prev.z) / (prev.z - now.z);
+    return Math.abs(x) < DOOR_HALF_WIDTH;
+  }
+
   private async enter(): Promise<void> {
     const { player, fade } = this.deps;
     this.busy = true;
     this.deps.hud.setContextActions(null);
-    fade.setLabel('Botiga Foto-Film Calella · Fàbrica Llobet-Guri');
+    fade.setLabel('Associació FFC · Fàbrica Llobet-Guri');
     await fade.fadeOut();
     // Normalment ja s'ha baixat en segon pla; si no, s'acaba de baixar amb la pantalla en negre
     try {
@@ -262,7 +274,7 @@ export class ShopController {
       console.warn("No s'ha pogut carregar l'interior de la botiga:", err);
       await fade.fadeIn();
       this.busy = false;
-      this.deps.hud.toast('⚠️ No s’ha pogut obrir la botiga. Torna-ho a provar.');
+      this.deps.hud.toast('⚠️ No s’ha pogut obrir l’Associació FFC. Torna-ho a provar.');
       this.updateHudActions();
       return;
     }
@@ -274,12 +286,12 @@ export class ShopController {
     player.teleportTo(entry.pos, entry.yaw);
     player.setWorldQuery(interior.query);
     this.inside = true;
-    this.nearEntrance = false;
+    this.lastAtDoor = null;
     this.focus = null;
     await fade.fadeIn();
     this.busy = false;
     this.updateHudActions();
-    this.deps.hud.toast('🛒 Botiga Foto-Film: mira una vitrina o acosta’t al taulell');
+    this.deps.hud.toast('🏛️ Associació FFC: mira les vitrines o obre el catàleg. Per sortir, torna a creuar la porta');
   }
 
   private async exit(): Promise<void> {
@@ -357,7 +369,8 @@ export class ShopController {
     this.deps.onProfileChanged();
     this.refreshTags();
     this.lastTipKey = '';
-    if (toast) this.deps.hud.toast(toast);
+    // Amb el catàleg obert, la fitxa ja ho diu
+    if (toast && !this.isCatalogOpen()) this.deps.hud.toast(toast);
   }
 
   private refreshTags(): void {
@@ -379,24 +392,9 @@ export class ShopController {
   private updateHudActions(): void {
     const { hud } = this.deps;
     if (this.isCatalogOpen() || this.busy) return hud.setContextActions(null);
-    const act = (label: string): HudContextAction => ({ key: 'E', label, onClick: () => this.interact() });
-    if (!this.inside) {
-      hud.setContextActions(this.nearEntrance ? [act('Entrar a la botiga')] : null);
-      return;
-    }
-    const catalogBtn: HudContextAction = { key: 'L', label: 'Catàleg imprès', onClick: () => this.openCatalog() };
-    const f = this.focus;
-    if (!f) return hud.setContextActions([catalogBtn]);
-    switch (f.kind) {
-      case 'exit':
-        return hud.setContextActions([act('Sortir al carrer'), catalogBtn]);
-      case 'counter':
-        return hud.setContextActions([act('Obrir el catàleg')]);
-      case 'vitrine':
-        return hud.setContextActions([act('Inspeccionar vitrina'), catalogBtn]);
-      case 'product':
-        return hud.setContextActions([act('Inspeccionar'), catalogBtn]);
-    }
+    if (!this.inside) return hud.setContextActions(null);
+    const label = this.focus?.kind === 'product' ? 'Veure al catàleg' : 'Catàleg d’articles';
+    hud.setContextActions([{ key: 'L', label, onClick: () => this.openCatalogAtFocus() }]);
   }
 
   private lastTipKey = '';
@@ -448,7 +446,7 @@ export class ShopController {
         <p>${esc(line)}</p>
         <div class="state is-${status.kind}">${esc(statusLabel(status))}</div>
       </div>
-      <div class="shop-tip-foot"><span class="hud-key">E</span>Inspeccionar</div>
+      <div class="shop-tip-foot"><span class="hud-key">L</span>Veure al catàleg</div>
     `;
   }
 
@@ -494,7 +492,7 @@ export class ShopController {
     return { pos: new THREE.Vector3(x, y, z), yaw };
   }
 
-  /** Rètol penjat «Botiga» i anell daurat a terra per trobar la porta. */
+  /** Rètol penjat «Associació» i anell daurat a terra per trobar la porta. */
   private buildEntranceMarker(): THREE.Group {
     const g = new THREE.Group();
     g.name = 'Porta_Botiga_FotoFilm';
@@ -522,7 +520,7 @@ export class ShopController {
       ctx.fillStyle = '#fdf6e3';
       ctx.textAlign = 'center';
       ctx.font = '700 62px Georgia, serif';
-      ctx.fillText('BOTIGA', 256, 92);
+      ctx.fillText('ASSOCIACIÓ', 256, 96, 450);
       ctx.font = 'italic 34px Georgia, serif';
       ctx.fillStyle = '#fbbf24';
       ctx.fillText('Foto-Film Calella', 256, 148);
