@@ -161,6 +161,17 @@ export class WorldColorProgress {
     }
   }
 
+  /** Oblida una part de la ciutat que s'ha tret de l'escena i n'allibera la memòria. */
+  unregisterRoot(root: THREE.Object3D): void {
+    root.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!this.tracked.delete(mesh)) return;
+      mesh.geometry.dispose();
+      // Els materials són còpies d'aquesta malla; les textures són compartides i es queden
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
+    });
+  }
+
   /**
    * Recupera el color de l'edifici fotografiat i d'un radi del seu entorn.
    * Si la zona encara no s'ha carregat, queda registrada i s'aplica quan arribi.

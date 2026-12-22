@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { applyWorldUv, getCobbleTexture } from './style/GroundTextures';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
 import { CityZones } from './world/CityZones';
@@ -90,6 +90,7 @@ export class CalellaLoader implements WorldQuery {
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { hide: PolyBox; solid: PolyBox }[] = [];
   private cityMesh: THREE.Group | null = null;
+  private heroGroup: THREE.Group | null = null;
   /** Ciutat carregada per zones (null si el nivell és d'un sol fitxer). */
   private cityZones: CityZones | null = null;
   /** Plantes dels edificis singulars: les parts de ciutat que arriben després també s'hi retallen. */
@@ -128,11 +129,13 @@ export class CalellaLoader implements WorldQuery {
   /**
    * Carrega la ciutat per zones (public/models/zones/, vegeu src/world/CityZones.ts): espera només
    * la zona on apareix el jugador i la resta arriba en segon pla. `onPart` rep cada part que arriba
-   * (p. ex. per registrar materials i fanals). Retorna null si no hi ha zones.json.
+   * (p. ex. per registrar materials i fanals). Retorna null si no hi ha zones.json. Amb `sector`,
+   * en lloc de la zona sencera només carrega l'espai del tutorial.
    */
   async loadCityZones(
     spawn: { x: number; z: number },
     onPart: (obj: THREE.Object3D) => void,
+    sector: { url: string; bytes: number } | null = null,
     zonesUrl = import.meta.env.BASE_URL + 'models/zones/'
   ): Promise<CityZones | null> {
     const index = await CityZones.fetchIndex(zonesUrl);
@@ -146,7 +149,8 @@ export class CalellaLoader implements WorldQuery {
     this.cityZones = zones;
     this.cityMesh = zones.root;
     this.scene.add(zones.root);
-    await zones.loadInitial(spawn.x, spawn.z);
+    if (sector) await zones.loadSector(sector.url, sector.bytes);
+    else await zones.loadInitial(spawn.x, spawn.z);
     return zones;
   }
 
@@ -181,22 +185,19 @@ export class CalellaLoader implements WorldQuery {
    * far i Les Torretes) generats per blender/heroes/export_heroes.py. Ja vénen col·locats en
    * coordenades locals i assentats sobre el terreny. Si el fitxer no hi és, el joc continua igual.
    */
-  async loadHeroAssets(glbUrl = import.meta.env.BASE_URL + 'models/calella_heroes.glb'): Promise<THREE.Group | null> {
+  async loadHeroAssets(
+    glbUrl = import.meta.env.BASE_URL + 'models/calella_heroes.glb',
+    footprintsUrl = glbUrl.replace(/\.glb$/, '.json')
+  ): Promise<THREE.Group | null> {
     try {
       const gltf = await this.gltfLoader.loadAsync(glbUrl);
-      const heroes = gltf.scene;
+      const heroes = this.styleHeroAssets(gltf, glbUrl);
       heroes.name = 'Calella_Hero_Assets';
-      applyTextureFallback(gltf, glbUrl);
-      heroes.traverse((child) => {
-        if (!(child instanceof THREE.Mesh)) return;
-        child.castShadow = true;
-        child.receiveShadow = true;
-      });
-      applyLowPolyStyle(heroes);
       this.scene.add(heroes);
+      this.heroGroup = heroes;
       // Amaga els volums genèrics de la malla base que queden dins de cada edifici singular
       try {
-        const res = await fetch(glbUrl.replace(/\.glb$/, '.json'));
+        const res = await fetch(footprintsUrl);
         if (res.ok) {
           const data: { footprints: { name: string; polygon: [number, number][]; solid?: [number, number][] }[] } = await res.json();
           this.heroHidePolygons = data.footprints.map((f) => f.polygon);
@@ -215,6 +216,29 @@ export class CalellaLoader implements WorldQuery {
       console.warn('calella_heroes.glb no disponible; es mostren només els edificis genèrics.', err);
       return null;
     }
+  }
+
+  /** Afegeix més edificis singulars als que ja hi ha (la resta de la ciutat, en acabar el tutorial). */
+  async loadMoreHeroAssets(glbUrl: string): Promise<THREE.Group | null> {
+    try {
+      const more = this.styleHeroAssets(await this.gltfLoader.loadAsync(glbUrl), glbUrl);
+      (this.heroGroup ?? this.scene).add(more);
+      return more;
+    } catch (err) {
+      console.warn(`No s'han pogut carregar els edificis singulars de ${glbUrl}:`, err);
+      return null;
+    }
+  }
+
+  private styleHeroAssets(gltf: GLTF, url: string): THREE.Group {
+    applyTextureFallback(gltf, url);
+    gltf.scene.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+    });
+    applyLowPolyStyle(gltf.scene);
+    return gltf.scene;
   }
 
   /**

@@ -147,6 +147,7 @@ npm run build:character         # genera i comprimeix public/models/photographer
 ### 3.2. Fanals i llums de nit (`street_lamps.json`)
 
 ```bash
+npm run build:tutorial          # blender/build_tutorial_sector.mjs → public/models/tutorial/ (l'espai del tutorial; `npm run build` ja l'executa)
 npm run build:lamps             # blender/build_street_lamps.py → public/data/street_lamps.json
 ```
 

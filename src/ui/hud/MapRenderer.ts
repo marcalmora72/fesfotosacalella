@@ -1,3 +1,4 @@
+import { isInsideOutline } from '../../world/TutorialStage';
 import { CIRCUIT_COLORS, type MapData, type MapPoi, type StreetClass } from './MapData';
 
 /**
@@ -60,6 +61,8 @@ export interface DrawOptions {
 }
 
 export const MAP_COLORS = {
+  /** Fora de l'espai obert (tutorial). */
+  empty: '#CFC4B2',
   land: '#2A211B',
   landLight: '#3A2D23',
   sea: '#0E5F78',
@@ -216,6 +219,7 @@ export class MapRenderer {
     ctx.restore();
 
     if (opts.revealedZones) this.drawRevealState(ctx, view, w, h, opts.revealedZones);
+    if (this.data.area) this.drawOutsideArea(ctx, view, w, h, this.data.area);
     if (opts.labels) this.drawStreetLabels(ctx, view, w, h);
     this.drawPois(ctx, view, w, h, opts);
     for (const c of opts.companions ?? []) {
@@ -229,6 +233,28 @@ export class MapRenderer {
       ctx.stroke();
     }
     if (!opts.skipPlayer) this.drawPlayer(ctx, view, opts.player);
+  }
+
+  /** Tapa el que encara no hi és: paper en blanc fora del contorn, com la maqueta del tutorial. */
+  private drawOutsideArea(ctx: CanvasRenderingContext2D, view: MapView, w: number, h: number, outline: NonNullable<MapData['area']>): void {
+    const points = outline.map(([x, z]) => worldToScreen(view, x, z));
+    const trace = () => {
+      points.forEach(({ sx, sy }, i) => (i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy)));
+      ctx.closePath();
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    trace();
+    ctx.fillStyle = MAP_COLORS.empty;
+    ctx.fill('evenodd');
+    ctx.beginPath();
+    trace();
+    ctx.setLineDash([7, 5]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(107,90,70,0.85)';
+    ctx.stroke();
+    ctx.restore();
   }
 
   private drawRevealState(
@@ -291,6 +317,7 @@ export class MapRenderer {
     ctx.textBaseline = 'middle';
     for (const s of this.data.streets) {
       if (!s.label || s.cls === 'path') continue;
+      if (this.data.area && !isInsideOutline(this.data.area, s.label.x, s.label.z)) continue;
       const { sx, sy } = worldToScreen(view, s.label.x, s.label.z);
       if (sx < -80 || sy < -20 || sx > w + 80 || sy > h + 20) continue;
       const width = ctx.measureText(s.name).width;

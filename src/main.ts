@@ -62,6 +62,7 @@ import { AudioSettingsStore } from './audio/AudioSettings';
 import { GAME_EDITION_TEXT } from './gameVersion';
 import { CitySoundscape } from './audio/CitySoundscape';
 import { SoundPanel } from './audio/SoundPanel';
+import { TutorialStage } from './world/TutorialStage';
 import { TutorialController } from './tutorial/TutorialController';
 import type { TutorialPlace } from './tutorial/TutorialSteps';
 import { StartScreen, bindChapterList, chapterListHtml } from './ui/StartScreen';
@@ -102,6 +103,10 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
 /** Perfil persistent: es carrega del navegador i es desa sol (vegeu ProfileStore.ts). */
 const profileStore = ProfileStore.load(DEFAULT_PLAYER_PROFILE);
 const playerProfile: PlayerProfile = profileStore.profile;
+
+/** Cada quant es pot repetir l'avís de la vora del tutorial, i quan es reintenta una baixada (ms). */
+const EDGE_NOTICE_MS = 9000;
+const CITY_RETRY_MS = 15000;
 
 const SEASON_LABELS: Record<SeasonType, string> = {
   primavera: '🌸 Primavera',
@@ -171,14 +176,22 @@ async function bootstrap(): Promise<void> {
 
   let lowPolyWorld: LowPolyWorld | null = null;
   let cityLampSources: THREE.Vector3[] = [];
+  // S'arrenca només amb l'espai del tutorial; la ciutat sencera es demana en acabar-lo o amb «Jugar»
+  let sectorInfo = await TutorialStage.fetchInfo(import.meta.env.BASE_URL + 'models/tutorial/');
+  const onCityPart = (part: THREE.Object3D): void => {
+    cityLampSources.push(...registerCityMaterials(part));
+    colorProgress.registerRoot(part);
+  };
   try {
-    // Ciutat per zones: només s'espera la zona de la seu; la resta arriba en segon pla
     const spawnGuess = loader.getSpawnPosition();
     setPreloadProgress(34, 'Carregant els carrers de Calella…');
-    const zones = await loader.loadCityZones(spawnGuess, (part) => {
-      cityLampSources.push(...registerCityMaterials(part));
-      colorProgress.registerRoot(part);
+    const zones = await loader.loadCityZones(spawnGuess, onCityPart, sectorInfo?.sector).catch((err) => {
+      if (!sectorInfo) throw err;
+      console.warn("No s'ha pogut carregar l'espai del tutorial; s'arrenca amb la ciutat de sempre.", err);
+      sectorInfo = null;
+      return loader.loadCityZones(spawnGuess, onCityPart);
     });
+    if (!zones) sectorInfo = null;
     if (!zones) {
       // Nivell antic d'un sol fitxer
       const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
@@ -202,7 +215,8 @@ async function bootstrap(): Promise<void> {
   if (loader.hasCityMesh()) {
     setPreloadProgress(67, 'Carregant els edificis singulars…');
     // Edificis singulars detallats (opcional): es carreguen per sobre de la malla base
-    const heroAssets = await loader.loadHeroAssets(import.meta.env.BASE_URL + 'models/calella_heroes.glb');
+    const heroesUrl = import.meta.env.BASE_URL + 'models/calella_heroes';
+    const heroAssets = await loader.loadHeroAssets(sectorInfo?.heroes.first.url ?? `${heroesUrl}.glb`, `${heroesUrl}.json`);
     if (heroAssets) colorProgress.registerRoot(heroAssets);
   }
 
@@ -228,6 +242,11 @@ async function bootstrap(): Promise<void> {
   // Noms reals dels carrers (OSM) pintats al terra; es mostren/amaguen amb la tecla N
   const streetNames = new StreetNamesLayer(engine.scene, loader);
   streetNames.load().catch((err) => console.warn('street_names.json no disponible:', err));
+
+  let tutorialStage =
+    sectorInfo && loader.getLevelData()
+      ? new TutorialStage(sectorInfo, engine.scene, engine.renderer, (x, z) => loader.getGroundHeight(x, z))
+      : null;
 
   if (loader.getLevelData()) {
     player.setWorldQuery(loader);
@@ -268,7 +287,12 @@ async function bootstrap(): Promise<void> {
   const screenFade = new ScreenFade();
   carrilet.setTransition(screenFade);
   const cameraSystem = new CameraSystem(engine, player, playerProfile.gear, loader);
-  cameraSystem.setLocations(catalog.locations);
+  cameraSystem.setLocations(
+    catalog.locations.filter((l) => {
+      const at = loader.latLonToLocal(l.lat, l.lon);
+      return !tutorialStage || tutorialStage.contains(at.x, at.z);
+    })
+  );
 
   // Torna a muntar la càmera i l'objectiu que portava el jugador en l'última partida.
   const savedGear = profileStore.getEquipped();
@@ -360,10 +384,18 @@ async function bootstrap(): Promise<void> {
     syncUi();
   });
 
+  const STAGE_EDGE_NOTICE = 'La resta de Calella encara no hi és: s’obre en acabar el tutorial.';
+  /** Durant el tutorial només hi ha les parades de dins del seu espai. */
+  const isStopOpen = (stopId: string): boolean => {
+    const at = carrilet.getStopWorldPosition(stopId);
+    return !tutorialStage || (!!at && tutorialStage.contains(at.x, at.z));
+  };
+
   /** Viatge ràpid en Carrilet (el fa servir el panell i el pot fer servir el mapa gran del HUD). */
   const travelWithCarrilet = async (destStopId: string): Promise<void> => {
     if (!tutorial.allows('travel')) return;
     const dest = carrilet.getStops().find((s) => s.id === destStopId);
+    if (!isStopOpen(destStopId)) return hud.toast(STAGE_EDGE_NOTICE);
     if (cameraSystem.getState().isMounted) cameraSystem.toggleCamera();
     screenFade.setLabel(dest ? `🚌 Carrilet cap a ${dest.name}…` : '');
     const res = await carrilet.travelTo(player.position, destStopId);
@@ -584,6 +616,7 @@ async function bootstrap(): Promise<void> {
   }
 
   const mapData = new MapData(loader);
+  mapData.setArea(tutorialStage?.info.outline ?? null);
   // Localitzacions amb una foto pròpia ja feta. Es reconstrueix des de l'àlbum i les pendents.
   const photographedLocationIds = new Set<string>();
   const pendingColorReveals = new Set<string>();
@@ -615,7 +648,7 @@ async function bootstrap(): Promise<void> {
         heading: player.getHeadingBearing(),
       };
     },
-    getCompanions: () => multiplayerBots.getBotPositions(),
+    getCompanions: () => multiplayerBots.getBotPositions().filter((b) => !tutorialStage || tutorialStage.contains(b.x, b.z)),
     getRevealZones: () => colorProgress.getRevealZones(),
     onPhotoMode: () => togglePhotoMode(),
     onSetWaypoint: (poi) => {
@@ -774,7 +807,10 @@ async function bootstrap(): Promise<void> {
   // Propostes per a cada lloc (menú) i tutorial per capítols (es desa al perfil).
   const markLocationOnMap = (locationId: string) => {
     const poi = mapData.pois.find((p) => p.id === locationId);
-    if (!poi) return;
+    if (!poi) {
+      if (tutorialStage) hud.toast(STAGE_EDGE_NOTICE);
+      return;
+    }
     waypoint = poi;
     hud.toast(`● Destinació marcada: ${shortName(poi.name)}`);
     syncUi();
@@ -822,6 +858,7 @@ async function bootstrap(): Promise<void> {
         const a = (k / 24) * Math.PI * 2;
         const x = place.x + Math.cos(a) * r;
         const z = place.z + Math.sin(a) * r;
+        if (tutorialStage?.keepInside(x, z)) continue;
         if (loader.isBlocked(x, z) || loader.getClearance(x, z, 4) < 2) continue;
         if (!hasLineOfSight(x, z, place.x, place.z, (qx, qz) => loader.isBlocked(qx, qz)) || !loader.isOpenArea(x, z)) continue;
         return { pos: new THREE.Vector3(x, streetGroundAt(x, z) + 1.7, z), yaw: Math.atan2(x - place.x, z - place.z) };
@@ -1007,7 +1044,7 @@ async function bootstrap(): Promise<void> {
 
   const renderCarriletPanel = () => {
     const status = carrilet.getStatus(player.position);
-    const mapStops = carrilet.getMapStops();
+    const mapStops = carrilet.getMapStops().filter((s) => isStopOpen(s.stop.id));
 
     const stopsHtml = mapStops
       .map(({ stop: s, activated, isCurrent }) => {
@@ -1031,7 +1068,7 @@ async function bootstrap(): Promise<void> {
     carriletPanel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <strong>🚌 Carrilet de Calella · Viatge ràpid</strong>
-        <span style="font-size:11px;color:#fbbf24;">${status.activatedCount}/${status.totalStops} parades</span>
+        <span style="font-size:11px;color:#fbbf24;">${mapStops.filter((s) => s.activated).length}/${mapStops.length} parades</span>
       </div>
       <div style="margin-bottom:10px;padding:8px;border-radius:8px;background:${status.atStop ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.12)'};border:1px solid ${status.atStop ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};">
         ${
@@ -2405,6 +2442,68 @@ async function bootstrap(): Promise<void> {
     () => EYE_RANGE_M[skillLevel(playerProfile, 'ull_fotograf')]
   );
 
+  // ---------------------------------------------------------------- De l'espai del tutorial a tota la ciutat
+  let lastEdgeNotice = 0;
+  player.setMoveLimit(
+    tutorialStage &&
+      ((x, z) => {
+        const at = shop.isInside() ? null : (tutorialStage?.keepInside(x, z) ?? null);
+        if (at && performance.now() - lastEdgeNotice > EDGE_NOTICE_MS) {
+          lastEdgeNotice = performance.now();
+          hud.toast(STAGE_EDGE_NOTICE);
+        }
+        return at;
+      })
+  );
+  const loadHeroesRest = async (url: string): Promise<void> => {
+    const rest = await loader.loadMoreHeroAssets(url);
+    if (rest) colorProgress.registerRoot(rest);
+    else setTimeout(() => void loadHeroesRest(url), CITY_RETRY_MS);
+  };
+  /**
+   * Treu la maqueta del tutorial i posa-hi tota Calella. La partida i la posició no canvien.
+   * Si la baixada falla, es continua dins l'espai del tutorial i es torna a provar tot sol.
+   */
+  const openWholeCity = async (stage: TutorialStage): Promise<void> => {
+    const zones = cityZones!;
+    screenFade.setLabel('Obrint tota Calella…');
+    await screenFade.fadeOut();
+    if (!(await zones.prepareZones(stage.info.zones))) {
+      await screenFade.fadeIn();
+      hud.toast('No s’ha pogut baixar la resta de Calella. Ho tornem a provar.');
+      do await new Promise((resolve) => setTimeout(resolve, CITY_RETRY_MS));
+      while (!(await zones.prepareZones(stage.info.zones)));
+      return openWholeCity(stage);
+    }
+    tutorialStage = null;
+    stage.dispose();
+    const sector = zones.replaceSector();
+    if (sector) colorProgress.unregisterRoot(sector);
+    player.setMoveLimit(null);
+    cameraSystem.setLocations(catalog.locations);
+    mapData.setArea(null);
+    syncCarriletMapStops();
+    zones.startBackground();
+    void loadHeroesRest(stage.info.heroes.rest.url);
+    await screenFade.fadeIn();
+  };
+  /** Cert des que s'ha triat «Tutorial» o «Jugar» a la pantalla d'inici. */
+  let hasChosen = false;
+  let isOpeningCity = false;
+  let isPreparingCity = false;
+  const updateTutorialStage = (): void => {
+    if (!tutorialStage || isOpeningCity) return;
+    if (startScreen.isOpen()) hasChosen = true;
+    else if (hasChosen && !tutorial.isActive() && !screenFade.isActive()) {
+      isOpeningCity = true;
+      void openWholeCity(tutorialStage);
+    } else if (tutorial.isActive() && tutorial.getResume()?.number === tutorial.getChapters().length) {
+      // A l'últim capítol es comença a baixar la ciutat, perquè en acabar s'obri a l'instant
+      if (!isPreparingCity) void cityZones?.prepareZones(tutorialStage.info.zones);
+      isPreparingCity = true;
+    }
+  };
+
   engine.onUpdate((deltaSec, elapsedSec) => {
     photographerEye.update(performance.now());
     lowPolyWorld?.update(elapsedSec);
@@ -2437,6 +2536,7 @@ async function bootstrap(): Promise<void> {
     screens.sync();
     hud.update(deltaSec);
     if (!startScreen.isOpen()) tutorial.update(deltaSec);
+    updateTutorialStage();
     hudSyncAccum += deltaSec;
     if (hudSyncAccum > 0.75) {
       hudSyncAccum = 0;
@@ -2469,8 +2569,9 @@ async function bootstrap(): Promise<void> {
 
   syncUi();
   engine.start();
-  // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa
-  cityZones?.startBackground();
+  // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa;
+  // si s'ha arrencat amb l'espai del tutorial, no es demana fins que s'obre (openWholeCity)
+  if (!tutorialStage) cityZones?.startBackground();
 
   // Code-splitting: amb el jugador ja al carrer, baixem en segon pla els panells que viuen en
   // fitxers JS a part (la botiga primer, perquè s'apareix just al davant de la seu).
@@ -2478,13 +2579,15 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
   await finishPreload();
   const { deliveredPhotosCount: delivered, tickets } = playerProfile;
   const hasSavedGame = delivered > 0 || tickets !== DEFAULT_PLAYER_PROFILE.tickets || missions.getActive() !== null;
+  // Qui ja té partida i no té cap tutorial a mitges segurament triarà «Jugar»: s'hi avança feina
+  if (tutorialStage && hasSavedGame && !tutorial.getResume()) void cityZones?.prepareZones(tutorialStage.info.zones);
   startScreen.open(tutorial, hasSavedGame ? `${tickets} punts · ${delivered} ${delivered === 1 ? 'foto entregada' : 'fotos entregades'}` : null);
 }
 

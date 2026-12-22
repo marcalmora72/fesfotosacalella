@@ -1,6 +1,7 @@
 import type { CalellaLoader } from '../../CalellaLoader';
 import type { CarriletStop } from '../../CarriletSystem';
 import type { CalellaLocation, CircuitId } from '../../types';
+import { isInsideOutline } from '../../world/TutorialStage';
 import { arrivalRadiusFor, GENERIC_WAYPOINT_RADIUS_M } from '../../world/ArrivalZones';
 
 /**
@@ -66,7 +67,11 @@ export class MapData {
   streets: MapStreet[] = [];
   coast: Float32Array | null = null;
   rail: Float32Array | null = null;
+  /** Llocs que es veuen al plànol: tots, o només els de l'espai obert (`setArea`). */
   pois: MapPoi[] = [];
+  private allPois: MapPoi[] = [];
+  /** Contorn (x, z) de l'espai obert mentre la resta de la ciutat no hi és; null = tota. */
+  area: readonly (readonly [number, number])[] | null = null;
   attribution: string[] = ['© OpenStreetMap contributors (ODbL v1.0)'];
   /** S'incrementa cada cop que canvien les dades (el dibuix es torna a preparar). */
   version = 0;
@@ -95,6 +100,13 @@ export class MapData {
     }
   }
 
+  /** Limita el plànol a un contorn convex o, amb null, l'obre tot. */
+  setArea(outline: MapData['area']): void {
+    this.area = outline;
+    this.pois = outline ? this.allPois.filter((p) => isInsideOutline(outline, p.x, p.z)) : this.allPois;
+    this.version++;
+  }
+
   private projectStreet(name: string, highway: string, lines: [number, number][][]): MapStreet {
     let label: MapStreet['label'] = null;
     const projected = lines.map((line) => {
@@ -121,7 +133,7 @@ export class MapData {
   }
 
   private buildPois(stops: CarriletStop[]): void {
-    this.pois = this.loader.getLocations().map((loc) => {
+    this.allPois = this.loader.getLocations().map((loc) => {
       const p = this.loader.latLonToLocal(loc.lat, loc.lon, 0);
       return {
         id: loc.id,
@@ -138,7 +150,7 @@ export class MapData {
     });
     for (const stop of stops) {
       const p = this.loader.latLonToLocal(stop.lat, stop.lon, 0);
-      this.pois.push({
+      this.allPois.push({
         id: `carrilet_${stop.id}`,
         name: `Parada Carrilet · ${stop.name}`,
         x: p.x,
@@ -151,6 +163,7 @@ export class MapData {
         arrivalRadiusM: GENERIC_WAYPOINT_RADIUS_M,
       });
     }
+    this.setArea(this.area);
   }
 
   /** Nom del carrer més proper (dins `maxDist` metres) o null. */

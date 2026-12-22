@@ -106,6 +106,8 @@ export class PlayerController {
   private groundY = 0;
   private groundSampler: ((x: number, z: number) => number) | null = null;
   private worldQuery: WorldQuery | null = null;
+  /** Torna a dins un punt que surt de l'espai jugable, o null si ja hi és. */
+  private moveLimit: ((x: number, z: number) => { x: number; z: number } | null) | null = null;
   /** Distància real de la càmera en 3a persona després d'apartar-la de parets i terra. */
   private cameraBoomDistance = -1;
   /** Temps (s) que el jugador porta dins d'una zona bloquejada (edifici, mar, via). */
@@ -204,6 +206,11 @@ export class PlayerController {
   }
 
   /** Connecta el terreny i les col·lisions del nivell (CalellaLoader amb calella_base.glb). */
+  /** Límit suau de l'espai jugable (el del tutorial): el jugador hi rellisca, sense encallar-s'hi. */
+  setMoveLimit(limit: ((x: number, z: number) => { x: number; z: number } | null) | null): void {
+    this.moveLimit = limit;
+  }
+
   setWorldQuery(query: WorldQuery | null): void {
     this.worldQuery = query;
     if (query) {
@@ -439,6 +446,11 @@ export class PlayerController {
       const prevZ = this.position.z;
       this.position.x = THREE.MathUtils.clamp(prevX + dx / steps, this.bounds.minX, this.bounds.maxX);
       this.position.z = THREE.MathUtils.clamp(prevZ + dz / steps, this.bounds.minZ, this.bounds.maxZ);
+      const inside = this.moveLimit?.(this.position.x, this.position.z);
+      if (inside) {
+        this.position.x = inside.x;
+        this.position.z = inside.z;
+      }
       const q = this.worldQuery;
       // Només bloqueja si veníem d'una zona lliure (si l'aparició cau dins un edifici, deixa sortir)
       if (q && !q.isBlocked(prevX, prevZ) && q.isBlocked(this.position.x, this.position.z)) {
