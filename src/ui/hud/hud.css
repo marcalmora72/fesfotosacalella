@@ -666,3 +666,101 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
     transition-duration: 0.001ms !important;
   }
 }
+/* ---------- Fase 2: HUD dinàmic ---------- */
+/* Els estats només donen feedback; no obren finestres ni tapen el centre del joc. */
+#ffc-hud .hud-objective.is-far {
+  border-left-color: var(--hud-gold);
+}
+
+#ffc-hud .hud-objective.is-near {
+  border-left-color: var(--hud-accent);
+  box-shadow: 0 16px 36px rgba(3, 7, 12, 0.42), 0 0 0 1px rgba(255, 107, 90, 0.12), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+#ffc-hud .hud-objective.is-near .dist {
+  color: var(--hud-accent);
+}
+
+#ffc-hud .hud-objective.is-near .dia {
+  animation: hud-objective-pulse 1.6s ease-in-out infinite;
+}
+
+#ffc-hud .hud-objective.is-arrived {
+  border-left-color: #63e6be;
+  background: linear-gradient(145deg, rgba(18, 43, 42, 0.86), rgba(9, 24, 25, 0.74));
+}
+
+#ffc-hud .hud-objective.is-arrived .obj-tag,
+#ffc-hud .hud-objective.is-arrived .dist {
+  color: #8af0cb;
+}
+
+#ffc-hud .hud-objective.is-arrived .dia {
+  background: #63e6be;
+  box-shadow: 0 0 14px rgba(99, 230, 190, 0.9);
+  animation: hud-objective-arrived 0.45s ease-out;
+}
+
+#ffc-hud .hud-objective.is-blocked {
+  border-left-color: #f6ad55;
+}
+
+#ffc-hud .hud-objective.is-blocked .obj-tag,
+#ffc-hud .hud-objective.is-blocked .dist {
+  color: #ffd08a;
+}
+
+@keyframes hud-objective-pulse {
+  50% { transform: translateX(2px); }
+}
+
+@keyframes hud-objective-arrived {
+  0% { transform: scale(0.98); }
+  70% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+#ffc-hud .hud-chip.is-warning {
+  border-color: rgba(255, 107, 90, 0.72);
+  color: #ffd0c9;
+}
+
+#ffc-hud .hud-chip.is-low {
+  border-color: rgba(245, 195, 95, 0.55);
+  color: #ffe4a3;
+}
+
+#ffc-hud .hud-chip-pending {
+  border-color: rgba(95, 224, 233, 0.58);
+  color: #d7fbff;
+}
+
+#ffc-hud .hud-chip-stop {
+  border-color: rgba(99, 230, 190, 0.48);
+  color: #d7ffeF;
+}
+
+#ffc-hud.has-pending-photos .hud-hints [data-hint="photo"] {
+  background: rgba(95, 224, 233, 0.14);
+  border-color: rgba(95, 224, 233, 0.34);
+}
+
+#ffc-hud.has-pending-photos .hud-hints [data-hint="photo"] .ic {
+  color: var(--hud-sea);
+}
+
+#ffc-hud.has-actions .hud-actions {
+  animation: hud-actions-in 0.22s ease-out;
+}
+
+@keyframes hud-actions-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ffc-hud .hud-objective.is-near .dia,
+  #ffc-hud.has-actions .hud-actions {
+    animation: none;
+  }
+}
