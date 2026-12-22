@@ -156,6 +156,7 @@ const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
 ];
 
 
+// Fase 8: la versió visible es llegeix de src/gameVersion.ts.
 function setPreloadProgress(progress: number, label: string): void {
   const screen = document.getElementById('ffc-preload');
   const bar = document.getElementById('ffc-preload-bar') as HTMLElement | null;
