@@ -1,6 +1,7 @@
 import { StreetLamps } from './world/StreetLamps';
 import { StreetProps } from './world/StreetProps';
 import { WorldCorrections } from './world/WorldCorrections';
+import { WorldColorProgress } from './world/WorldColorProgress';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
 import { LandmarkTitle } from './ui/hud/LandmarkTitle';
@@ -123,6 +124,7 @@ async function bootstrap(): Promise<void> {
   const engine = new Engine(appContainer, 'normal');
   const loader = new CalellaLoader(engine.scene);
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
+  const colorProgress = new WorldColorProgress();
 
   let lowPolyWorld: LowPolyWorld | null = null;
   let cityLampSources: THREE.Vector3[] = [];
@@ -130,17 +132,20 @@ async function bootstrap(): Promise<void> {
     // Ciutat per zones: només s'espera la zona de la seu; la resta arriba en segon pla
     const spawnGuess = loader.getSpawnPosition();
     const zones = await loader.loadCityZones(spawnGuess, (part) => {
+      colorProgress.registerRoot(part);
       cityLampSources.push(...registerCityMaterials(part));
     });
     if (!zones) {
       // Nivell antic d'un sol fitxer
       const city = await loader.loadCityMesh(import.meta.env.BASE_URL + 'models/calella_base.glb');
+      colorProgress.registerRoot(city);
       cityLampSources = registerCityMaterials(city);
     }
   } catch (err) {
     console.warn('calella_base.glb no trobat; carregant entorn provisional low-poly.', err);
     const { LowPolyWorld } = await import('./style/LowPolyWorld');
     lowPolyWorld = new LowPolyWorld(engine.scene, loader);
+    colorProgress.registerRoot(lowPolyWorld.group);
   }
   if (loader.hasCityMesh()) {
     try {
@@ -151,11 +156,13 @@ async function bootstrap(): Promise<void> {
   }
   if (loader.hasCityMesh()) {
     // Edificis singulars detallats (opcional): es carreguen per sobre de la malla base
-    await loader.loadHeroAssets(import.meta.env.BASE_URL + 'models/calella_heroes.glb');
+    const heroAssets = await loader.loadHeroAssets(import.meta.env.BASE_URL + 'models/calella_heroes.glb');
+    if (heroAssets) colorProgress.registerRoot(heroAssets);
   }
 
   // Correccions urbanes modulars: piscina, bungalous, benzineres, carrers i arbrat.
   const worldCorrections = new WorldCorrections(engine.scene, loader);
+  colorProgress.registerRoot(worldCorrections.group);
 
   const spawnPos = loader.getSpawnPosition();
   // Aparició a la plaça de davant la Policia Local i l'entrada de la seu, mai dins o sota un edifici
@@ -520,6 +527,16 @@ async function bootstrap(): Promise<void> {
   // Localitzacions amb una foto pròpia ja feta. Es reconstrueix des de l'àlbum i les pendents.
   const photographedLocationIds = new Set<string>();
   let waypoint: MapPoi | null = null;
+
+  // La ciutat comença desaturada. Una foto d'una localització recupera el color
+  // de l'edifici hero i d'un radi proper de l'entorn.
+  const revealPhotographedLocation = (locationId: string): void => {
+    const location = catalog.locations.find((candidate) => candidate.id === locationId);
+    if (!location) return;
+    const point = loader.latLonToGround(location.lat, location.lon, location.elevationM);
+    const radius = Math.max(34, (location.arrivalRadiusM ?? 35) * 0.9);
+    colorProgress.revealLocation(new THREE.Vector3(point.x, point.y, point.z), radius);
+  };
 
   const hud: GameHud = new GameHud({
     loader,
@@ -1791,7 +1808,10 @@ async function bootstrap(): Promise<void> {
   // Quan s'han recuperat les fotos desades, reconstrueix l'estat «ja feta» i actualitza el HUD.
   void ownPhotosReady.then(() => {
     for (const photo of [...office.getPendingPhotos(), ...album.getPhotos()]) {
-      if (photo.locationId) photographedLocationIds.add(photo.locationId);
+      if (photo.locationId) {
+        photographedLocationIds.add(photo.locationId);
+        revealPhotographedLocation(photo.locationId);
+      }
     }
     syncUi();
   });
@@ -1806,7 +1826,10 @@ async function bootstrap(): Promise<void> {
 
   cameraSystem.setOnPhotoCaptured(async (photo) => {
     const wasAlreadyPhotographed = Boolean(photo.locationId && photographedLocationIds.has(photo.locationId));
-    if (photo.locationId) photographedLocationIds.add(photo.locationId);
+    if (photo.locationId) {
+      photographedLocationIds.add(photo.locationId);
+      revealPhotographedLocation(photo.locationId);
+    }
     photo.competition = activeCompetition;
 
     const labSettings = { ...DEFAULT_LAB_SETTINGS };
