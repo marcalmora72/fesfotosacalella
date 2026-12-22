@@ -1,4 +1,4 @@
-/* Pell comuna de totes les pantalles (menú, mapa, Quadern, Oficina, mòbil, catàleg…).
+/* Pell comuna de totes les pantalles (menú, mapa, Quadern, Associació FFC, mòbil, catàleg…).
    Referència: maquetes menus.jpeg, oficinA.jpeg i personatge.jpeg de l'usuari.
    Colors, vores i ombres es canvien aquí, no pantalla per pantalla. */
 :root {
@@ -40,6 +40,7 @@ body.ui-open #ffc-nav { display: flex; }
 .nav-tab .ic { width: 20px; height: 20px; }
 .nav-tab:hover, .nav-tab:focus-visible { outline: none; background: rgba(251, 146, 60, 0.1); color: var(--ui-text); }
 .nav-tab.is-on { color: var(--ui-accent); border-bottom-color: var(--ui-accent); background: rgba(251, 146, 60, 0.1); }
+.nav-res { flex: none; align-self: center; padding: 6px 12px; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 999px; color: var(--ui-gold); font: 800 13px var(--hud-font); white-space: nowrap; }
 .nav-back {
   flex: none; align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 13px;
   border: 1px solid rgba(226, 232, 240, 0.3); border-radius: 10px; background: rgba(15, 23, 42, 0.42); color: var(--ui-text); font: 800 12px var(--hud-font); white-space: nowrap; cursor: pointer;
@@ -57,7 +58,7 @@ body.ui-open #touch-controls, body.ui-open #ffc-tutorial, body.ui-open .shop-tip
 body.panel-open #ffc-screen-backdrop { display: block; }
 .hud-overlay { top: var(--nav-h); }
 
-/* ---------- Finestres (Quadern, Oficina, Carrilet, Grup, Configuració, Mòbil) ---------- */
+/* ---------- Finestres (Quadern, Associació FFC, Carrilet, Grup, Configuració, Mòbil) ---------- */
 .ffc-panel {
   position: fixed; z-index: 31; top: calc(var(--nav-h) + 14px) !important; left: 50%; transform: translateX(-50%);
   width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - var(--nav-h) - 28px) !important; overflow-y: auto; padding: 18px 20px;
@@ -80,21 +81,25 @@ body.panel-open #ffc-screen-backdrop { display: block; }
 #ffc-menu .menu-wrap-bento { padding: 14px; background: var(--ui-scrim); }
 #ffc-menu { background: none; }
 #ffc-menu .menu-shell-bento { max-height: 100%; margin: auto; background: var(--ui-window); border-color: var(--ui-border); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow); gap: 12px; padding: 16px 18px; }
-#ffc-menu .menu-character-panel { padding: 14px 16px; }
-#ffc-menu .menu-avatar-summary { margin: 10px 0; padding-bottom: 10px; }
-#ffc-menu .menu-skill-list { gap: 7px; }
-#ffc-menu .menu-skill-card { padding: 7px 10px; }
-.menu-bento-icon, .menu-utility-icon { display: grid; color: var(--ui-text); filter: none; }
+.menu-blocks { display: grid; gap: 14px; }
+.menu-block h2 { margin: 0 0 7px; color: var(--ui-soft); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.menu-block-cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
+.menu-block-row { display: grid; grid-template-columns: 1fr 2fr 3fr; gap: 14px; }
+.menu-block-row .menu-bento-card { min-height: 138px; }
+.menu-bento-card.is-big { min-height: 178px; padding: 18px; background: linear-gradient(150deg, rgba(124, 67, 30, 0.42), rgba(30, 41, 59, 0.42)); }
+.menu-bento-card.is-big strong { font-size: 19px; }
+.menu-bento-card.is-big > span:not(.menu-bento-card-head) { font-size: 13px; }
+.menu-bento-card.is-big .ic { width: 38px; height: 38px; }
+.menu-bento-icon { display: grid; color: var(--ui-text); filter: none; }
 .menu-bento-icon .ic { width: 28px; height: 28px; }
-.menu-utility-icon .ic { width: 24px; height: 24px; }
-/* Sense flex: none, la barra s'aixafava fins a desaparèixer en pantalles de menys de 900 px d'alt */
-.menu-utility-bar { flex: none; }
-.menu-utility-btn { min-height: 54px; font-size: 12px; }
-@media (max-height: 860px) {
-  #ffc-menu .menu-avatar-summary { margin: 6px 0; padding-bottom: 6px; }
-  #ffc-menu .menu-avatar-mark { width: 38px; height: 38px; font-size: 20px; }
-  #ffc-menu .menu-skill-card { padding: 5px 10px; }
-}
+.office-department-card.is-link { cursor: pointer; }
+.office-department-card.is-link:hover, .office-department-card.is-link:focus-visible { outline: none; border-color: var(--ui-accent); }
+.menu-system { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
+.menu-more-row.is-game { margin-left: auto; }
+.menu-bento-card em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-more-btn.is-link { border-color: transparent; background: none; color: var(--ui-soft); text-decoration: underline; }
+.menu-more-btn.is-armed { border-color: var(--ui-gold); color: var(--ui-gold); text-decoration: none; }
+.menu-more-btn.is-primary { padding: 0 16px; border-color: var(--ui-accent); background: var(--ui-primary); color: #fff7ed; font-weight: 800; }
 .menu-more-row { font-size: 11px; }
 .menu-more-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 12px; color: var(--ui-text); }
 .menu-more-btn .ic { width: 17px; height: 17px; color: var(--ui-accent); }
@@ -119,7 +124,23 @@ body.panel-open #ffc-screen-backdrop { display: block; }
   .nav-back { padding: 0 10px; min-height: 34px; }
   .ffc-panel { top: calc(var(--nav-h) + 6px) !important; max-height: calc(100dvh - var(--nav-h) - 12px) !important; padding: 12px; }
   #ffc-menu .menu-wrap-bento { padding: 6px; }
+  #ffc-menu .menu-shell-bento { padding: 10px 12px; gap: 9px; }
+  .menu-blocks { gap: 9px; }
+  .menu-block-row { gap: 9px; }
+  .menu-system { padding-top: 8px; gap: 6px; }
+  .menu-system .hud-key { display: none; }
+  .menu-more-row { gap: 5px; }
+  .menu-more-btn { padding: 0 9px; min-height: 30px; font-size: 11px; }
+  .nav-res { padding: 5px 9px; font-size: 12px; }
+  .menu-block-cards { gap: 7px; }
+  .menu-block h2 { margin-bottom: 4px; font-size: 9.5px; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-block-row .menu-bento-card, .menu-bento-card.is-big { min-height: 0; padding: 9px 10px; gap: 3px; }
+  .menu-bento-card.is-big strong { font-size: 15px; }
+  .menu-block-row .menu-bento-card strong { font-size: 12.5px; }
+  .menu-bento-icon .ic, .menu-bento-card.is-big .ic { width: 22px; height: 22px; }
+  .menu-block-row .menu-bento-card > span:not(.menu-bento-card-head) { display: none; }
 }
 @media (max-width: 620px) {
   .ffc-panel .ffc-cols { grid-template-columns: 1fr; }
+  .menu-block-row { grid-template-columns: 1fr; }
 }

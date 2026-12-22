@@ -1,5 +1,5 @@
 /**
- * Pantalla de desar i sortir: només surt amb Esc quan no hi ha cap menú obert, o des del menú.
+ * Pantalla de desar i sortir: s'obre amb «Desar o sortir» del menú de pausa (Esc).
  * Un navegador no sempre deixa tancar la pestanya; en aquest cas ho diem quan ja és tot desat.
  */
 export interface ExitScreenOptions {
