@@ -34,6 +34,7 @@ export interface TutorialHost {
   isAtStop(): boolean;
   isViewfinderActive(): boolean;
   isViewfinderOptionsOpen(): boolean;
+  closeViewfinderOptions(): void;
   getGuide(): string;
   /** Pestanya oberta del full de l'avatar. */
   getAvatarTab(): string | null;

@@ -204,7 +204,10 @@ export class TutorialController {
     // Entregar sense cap foto (p. ex. si el navegador les ha esborrat): cal tornar-ne a fer.
     if (step.id === 'entregar' && this.host.getPendingCount() === 0) return this.goToId('arribar');
     this.detour = findDetour(step, this.host, this.key);
-    if (step.info) this.host.releasePointer();
+    if (step.info) {
+      this.host.closeViewfinderOptions();
+      this.host.releasePointer();
+    }
     this.render();
   }
 

@@ -1033,6 +1033,9 @@ async function bootstrap(): Promise<void> {
       isAtStop: () => carrilet.getStatus(player.position).atStop !== null,
       isViewfinderActive: () => cameraSystem.isViewfinderActive(),
       isViewfinderOptionsOpen: () => viewfinder.isSettingsOpen(),
+      closeViewfinderOptions: () => {
+        if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
+      },
       getGuide: () => cameraSystem.getState().activeGuide,
       getAvatarTab: () => document.querySelector<HTMLElement>('.cs-overlay.open')?.dataset.tab ?? null,
       getLookKey: () => JSON.stringify(playerProfile.character),

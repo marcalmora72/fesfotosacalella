@@ -154,3 +154,15 @@ Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
 - La retícula es tria veient-ne un exemple damunt del personatge. Al visor conserva sempre el color triat (abans, en enfocar, es tornava verda); l'enfocament es nota perquè les cantonades es tanquen i la distància passa a verd.
 - Els filtres i accessoris que no es tenen només surten a la Botiga.
 - El model de l'avatar es gira amb ← i →.
+
+## Tutorial per capítols i pantalla d'inici (22-12-2026)
+
+Decisió de l'usuari: triar «Tutorial» o «Jugar» en començar; missatges al mig de la pantalla, un per un; no s'avança sense fer el pas o saltar-lo.
+
+- Cinc capítols a `src/tutorial/TutorialSteps.ts`. Per afegir-hi una funció nova n'hi ha prou amb un pas més. La màquina és a `TutorialController.ts`; el missatge, a `TutorialCard.ts`; la tria inicial, a `src/ui/StartScreen.ts`.
+- El missatge surt al centre, puja a dalt quan el jugador s'hi posa, és una franja amb un menú obert i va al costat del quadre dins el visor.
+- Bloqueig: `tutorial.allows(id)`. El menú, el so i «Desar o sortir» no es bloquegen mai. Sense tutorial, tot és obert.
+- Ajudes per no quedar encallat: «Porta-m'hi» al cap de 40 s sense avançar, retorn si s'allunya massa i avisos si el carret és ple o falta tornar a un lloc.
+- Es fa amb la mateixa partida: repetir un capítol no dona premis propis.
+
+Pendent: provar-ho amb ratolí i mòbil reals. Provat només en navegador simulat.

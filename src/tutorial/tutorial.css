@@ -93,6 +93,8 @@ body.tut-on.ui-open #ffc-nav { height: var(--nav-only); }
   #ffc-tutorial[data-layout='bar'] .tut-skip { min-height: 22px; font-size: 11.5px; }
   #ffc-tutorial[data-layout='side'] { top: auto; bottom: 56px; padding: 9px 11px 8px; font-size: 12px; line-height: 1.32; }
   #ffc-tutorial[data-layout='side'] h3 { font-size: 14px; }
+  /* Les explicacions són més llargues: el requadre de captures els deixa el lloc */
+  body.tut-on:has(#ffc-tutorial[data-layout='side'] .is-primary) #ffc-mission-vf { visibility: hidden; }
   #ffc-tutorial[data-layout='side'] .tut-kicker { display: none; }
   #ffc-tutorial[data-layout='side'] .tut-actions { margin-top: 5px; gap: 5px; }
   #ffc-tutorial[data-layout='side'] .tut-skips { flex-wrap: nowrap; gap: 9px; }
