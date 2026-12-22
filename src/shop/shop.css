@@ -42,13 +42,35 @@
 
 .cat-stage {
   position: absolute; inset: 84px var(--hud-safe-r, 14px) 20px calc(var(--hud-safe-l, 14px) + 10px);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+
+/* Franja híbrida: context editorial + informació tècnica de videojoc */
+.cat-context {
+  width: min(1000px, 100%); min-height: 38px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 12px; border-radius: 8px;
+  color: #fdf6e3; background: rgba(26, 18, 12, 0.9);
+  border: 1px solid rgba(253, 186, 116, 0.42); box-shadow: 0 8px 24px rgba(0,0,0,.32);
+  font-family: var(--hud-font, system-ui, sans-serif);
+}
+.cat-context-main { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.cat-context-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; letter-spacing: .02em; }
+.cat-context-kicker { color: #fdba74; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.cat-context-chips { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex-wrap: wrap; }
+.cat-context-chip { padding: 4px 7px; border-radius: 999px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); color: #f5e9d0; font-size: 10px; white-space: nowrap; }
+.cat-context-chip.is-tickets { color: #fde68a; border-color: rgba(253, 186, 116, .42); }
+.cat-context-chip.is-active, .cat-context-chip.is-owned { color: #bef264; border-color: rgba(163,230,53,.45); }
+.cat-context-chip.is-warning { color: #fdba74; border-color: rgba(251,146,60,.55); background: rgba(154,52,18,.25); }
+@media (max-width: 900px) {
+  .cat-context { align-items: flex-start; flex-direction: column; gap: 4px; padding: 6px 9px; }
+  .cat-context-chips { justify-content: flex-start; }
 }
 
 /* Llibre obert a doble pàgina */
 .cat-book {
   position: relative; display: grid; grid-template-columns: 1fr 1fr;
-  width: min(1000px, 100%); height: min(600px, 100%);
+  width: min(1000px, 100%); height: min(600px, 100%); flex: 0 1 600px; min-height: 0;
   padding: 14px; border-radius: 6px;
   background: linear-gradient(90deg, #6b4a2b, #8a6440 49%, #3a2616 50%, #8a6440 51%, #6b4a2b);
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(255, 255, 255, 0.08) inset;
@@ -94,6 +116,21 @@
 .cat-illus svg { width: 100%; height: auto; display: block; }
 .cat-desc { margin: 4px 0 14px; max-width: 34ch; }
 .cat-hint { margin: 10px 0 0; font-size: 14px; font-style: italic; color: var(--ink-soft); }
+.cat-tech-grid {
+  width: 100%; margin: 8px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  padding: 9px; box-sizing: border-box; border: 1px solid rgba(59,42,26,.28); border-radius: 5px;
+  background: rgba(255,255,255,.18); text-align: left; font-family: var(--hud-font, system-ui, sans-serif);
+}
+.cat-tech-grid > div { min-width: 0; padding: 4px 6px; border-left: 3px solid rgba(166,124,72,.5); }
+.cat-tech-grid span { display: block; color: var(--ink-soft); font-size: 9px; font-weight: 800; letter-spacing: .11em; }
+.cat-tech-grid b { display: block; margin-top: 2px; font-size: 12px; line-height: 1.2; }
+.cat-tech-grid b.is-owned { color: #3f6212; }
+.cat-tech-grid b.is-available { color: #1d4ed8; }
+.cat-tech-grid b.is-missing { color: #9a3412; }
+.cat-tech-compat.is-ok { border-left-color: #65a30d; }
+.cat-tech-compat.is-ok b { color: #3f6212; }
+.cat-tech-compat.is-warning { border-left-color: #ea580c; background: rgba(251,146,60,.12); }
+.cat-tech-compat.is-warning b { color: #9a3412; }
 .cat-folio { margin-top: auto; padding-top: 10px; font-size: 13px; color: var(--ink-soft); }
 
 /* Botons amb verbs explícits (regla 1 del dossier) */
@@ -152,8 +189,9 @@
 /* Mòbil / pantalla estreta: pàgines una sota l'altra i controls a baix */
 @media (max-width: 820px), (max-height: 520px) {
   .cat-sign { display: none; }
-  .cat-stage { inset: 62px 8px 62px 8px; align-items: stretch; }
-  .cat-book { grid-template-columns: 1fr 1fr; height: 100%; padding: 8px; }
+  .cat-stage { inset: 62px 8px 62px 8px; align-items: stretch; gap: 5px; }
+  .cat-context { width: 100%; min-height: 32px; }
+  .cat-book { grid-template-columns: 1fr 1fr; height: 100%; flex: 1 1 auto; padding: 8px; }
   .cat-page { padding: 16px 16px 20px; font-size: 14px; }
   .cat-title { font-size: 22px; }
   .cat-title.is-item { font-size: 20px; }
