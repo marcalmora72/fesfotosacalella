@@ -11,6 +11,7 @@ import {
   worldToScreen,
   type MapMarker,
   type MapPlayer,
+  type MapRevealZone,
   type MapView,
 } from './MapRenderer';
 
@@ -72,6 +73,8 @@ export interface GameHudOptions {
   onOpenCarrilet: () => void;
   /** Estat d'una parada per a la fitxa del mapa gran (viatge ràpid). */
   getCarriletTravel?: (stopId: string) => { activated: boolean; canTravel: boolean; reason: string };
+  /** Zones del món que ja s'han recuperat amb fotografies. */
+  getRevealZones?: () => MapRevealZone[];
   /** Viatge ràpid en Carrilet fins a la parada (el mapa es tanca abans). */
   onTravelCarrilet?: (stopId: string) => void;
 }
@@ -434,6 +437,7 @@ export class GameHud {
         poiRadius: 4,
         objective: this.objective,
         player: this.opts.getPlayer(),
+        revealedZones: this.opts.getRevealZones?.(),
       });
     }
     return view;
@@ -487,6 +491,7 @@ export class GameHud {
       player,
       skipPlayer: true,
       companions: this.opts.getCompanions?.(),
+      revealedZones: this.opts.getRevealZones?.(),
     });
 
     // Objectiu: zona d'arribada i ◆ gran que batega, dins el disc o enganxat a la vora
@@ -660,6 +665,7 @@ export class GameHud {
       objective: this.objective,
       player: this.opts.getPlayer(),
       companions: this.opts.getCompanions?.(),
+      revealedZones: this.opts.getRevealZones?.(),
     });
     // Límits de la zona jugable
     const a = worldToScreen(this.mapView, b.minX, b.minZ);
