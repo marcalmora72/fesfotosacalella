@@ -112,7 +112,25 @@ const LIVING_LABELS: Record<LivingSubjectType, string> = {
   tirada_xarxa: '🎣 Tirada de Xarxa',
 };
 
+
+function setPreloadProgress(progress: number, label: string): void {
+  const screen = document.getElementById('ffc-preload');
+  const bar = document.getElementById('ffc-preload-bar') as HTMLElement | null;
+  const text = document.getElementById('ffc-preload-label');
+  const percent = document.getElementById('ffc-preload-percent');
+  const value = Math.max(0, Math.min(100, Math.round(progress)));
+  if (bar) bar.style.width = String(value) + '%';
+  if (text) text.textContent = label;
+  if (percent) percent.textContent = String(value) + '%';
+  if (!screen) return;
+}
+function finishPreload(): void {
+  setPreloadProgress(100, 'Calella preparada. Entrem al carrer…');
+  window.setTimeout(() => document.getElementById('ffc-preload')?.classList.add('is-done'), 220);
+}
+
 async function bootstrap(): Promise<void> {
+  setPreloadProgress(5, 'Preparant la càmera i el perfil…');
   const appContainer = document.getElementById('app');
   if (!appContainer) {
     throw new Error("No s'ha trobat el contenidor #app");
@@ -122,8 +140,10 @@ async function bootstrap(): Promise<void> {
   customizationManager.loadSaved(playerProfile);
 
   const engine = new Engine(appContainer, 'normal');
+  setPreloadProgress(15, 'Inicialitzant el món 3D…');
   const loader = new CalellaLoader(engine.scene);
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
+  setPreloadProgress(24, 'Carregant els punts fotogràfics…');
   const colorProgress = new WorldColorProgress();
 
   let lowPolyWorld: LowPolyWorld | null = null;
@@ -131,6 +151,7 @@ async function bootstrap(): Promise<void> {
   try {
     // Ciutat per zones: només s'espera la zona de la seu; la resta arriba en segon pla
     const spawnGuess = loader.getSpawnPosition();
+    setPreloadProgress(34, 'Carregant els carrers de Calella…');
     const zones = await loader.loadCityZones(spawnGuess, (part) => {
       cityLampSources.push(...registerCityMaterials(part));
       colorProgress.registerRoot(part);
@@ -148,6 +169,7 @@ async function bootstrap(): Promise<void> {
     colorProgress.registerRoot(lowPolyWorld.group);
   }
   if (loader.hasCityMesh()) {
+    setPreloadProgress(56, 'Preparant el terreny i les col·lisions…');
     try {
       await loader.loadLevelData(import.meta.env.BASE_URL + 'models/');
     } catch (err) {
@@ -155,15 +177,18 @@ async function bootstrap(): Promise<void> {
     }
   }
   if (loader.hasCityMesh()) {
+    setPreloadProgress(67, 'Carregant els edificis singulars…');
     // Edificis singulars detallats (opcional): es carreguen per sobre de la malla base
     const heroAssets = await loader.loadHeroAssets(import.meta.env.BASE_URL + 'models/calella_heroes.glb');
     if (heroAssets) colorProgress.registerRoot(heroAssets);
   }
 
+  setPreloadProgress(78, 'Afegint carrers, piscina i punts urbans…');
   // Correccions urbanes modulars: piscina, bungalous, benzineres, carrers i arbrat.
   const worldCorrections = new WorldCorrections(engine.scene, loader);
   colorProgress.registerRoot(worldCorrections.group);
 
+  setPreloadProgress(84, 'Col·locant el fotògraf i la càmera…');
   const spawnPos = loader.getSpawnPosition();
   // Aparició a la plaça de davant la Policia Local i l'entrada de la seu, mai dins o sota un edifici
   loader.placeSpawn(spawnPos);
@@ -367,7 +392,7 @@ async function bootstrap(): Promise<void> {
   );
 
   // Accions del joc. La barra de botons antiga ja no es mostra: ara s'hi accedeix des del
-  // menú de pausa (Esc / ☰) i amb les tecles. Els botons queden fora del DOM com a disparadors.
+  // menú principal (M / ☰) i amb les tecles. Els botons queden fora del DOM com a disparadors.
   const toolbar = document.createElement('nav');
   const toggleCustomBtn = document.createElement('button');
   toggleCustomBtn.textContent = '🧑‍🎨 Personatge (P)';
@@ -569,7 +594,7 @@ async function bootstrap(): Promise<void> {
       if (carriletPanel.style.display !== 'block') toggleCarriletBtn.click();
     },
     menu: [
-      { id: 'map', icon: '🗺️', label: 'Mapa', desc: 'Carrers reals, llocs i objectiu', key: 'M', action: (): void => hud.toggleMap(true) },
+      { id: 'map', icon: '🗺️', label: 'Mapa', desc: 'Carrers reals, llocs i objectiu', key: '', action: (): void => hud.toggleMap(true) },
       { id: 'photo', icon: '📷', label: 'Modo Foto', desc: 'Visor, dials i guies', key: 'F', action: () => cameraSystem.toggleCamera() },
       { id: 'character', icon: '🧑‍🎨', label: 'Personatge', desc: 'Aparença i equip fotogràfic', key: 'P', action: () => toggleCustomBtn.click() },
       { id: 'notebook', icon: '📔', label: 'Quadern', desc: 'Tasques i curs d\'enquadrament', key: 'Q', action: () => toggleNotebookBtn.click(), isActive: () => notebookPanel.style.display === 'block' },
@@ -1949,6 +1974,40 @@ async function bootstrap(): Promise<void> {
     { passive: true }
   );
 
+
+  let exitScreen: HTMLDivElement | null = null;
+  const saveAndExit = (): void => {
+    savePendingPhotos();
+    profileStore.commit();
+    closePanels();
+    characterSheet.current?.close();
+    hud.toggleMap(false);
+    hud.toggleMenu(false);
+    if (!exitScreen) {
+      exitScreen = document.createElement('div');
+      exitScreen.id = 'ffc-exit-screen';
+      exitScreen.setAttribute('role', 'dialog');
+      exitScreen.setAttribute('aria-label', 'Partida desada');
+      exitScreen.innerHTML = '<div class="ffc-exit-card">' +
+        '<div class="ffc-exit-icon">💾</div>' +
+        '<h2>Partida desada</h2>' +
+        '<p>El perfil, l’equip i les fotografies pendents s’han guardat en aquest navegador.</p>' +
+        '<div class="ffc-exit-time">Pots tancar aquesta pestanya amb seguretat.</div>' +
+        '<div class="ffc-exit-actions"><button type="button" class="is-primary" data-exit="resume">Tornar al joc</button><button type="button" data-exit="close">Tancar pestanya</button></div>' +
+        '</div>';
+      exitScreen.querySelector('[data-exit="resume"]')?.addEventListener('click', () => {
+        exitScreen?.classList.remove('is-open');
+      });
+      exitScreen.querySelector('[data-exit="close"]')?.addEventListener('click', () => {
+        window.close();
+        const note = exitScreen?.querySelector('.ffc-exit-time');
+        if (note) note.textContent = 'El navegador bloqueja el tancament automàtic. Tanca aquesta pestanya manualment.';
+      });
+      document.body.appendChild(exitScreen);
+    }
+    exitScreen.classList.add('is-open');
+  };
+
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     const target = e.target as HTMLElement | null;
@@ -1987,9 +2046,9 @@ async function bootstrap(): Promise<void> {
       if (lens) selectLensFromViewfinder(lens);
     }
     if (e.code === 'KeyC') toggleCarriletBtn.click();
-    if (e.code === 'KeyM') hud.toggleMap();
+    if (e.code === 'KeyM') { e.preventDefault(); hud.toggleMenu(); }
     if (e.code === 'KeyO') toggleMobileWebBtn.click();
-    if (e.code === 'Escape') hud.handleEscape();
+    if (e.code === 'Escape') { e.preventDefault(); saveAndExit(); }
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
     if (e.code === 'KeyU') toggleSoundPanel();
     if (e.code === 'KeyJ') fieldGuide.with((g) => g.toggle());
@@ -2095,6 +2154,7 @@ async function bootstrap(): Promise<void> {
   syncUi();
   tutorial?.startIfNeeded();
   engine.start();
+  finishPreload();
   // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa
   cityZones?.startBackground();
 
@@ -2147,5 +2207,6 @@ function showStartupError(err: unknown): void {
 
 bootstrap().catch((err) => {
   console.error('Error iniciant Fotofilm Calella 3D:', err);
+  document.getElementById('ffc-preload')?.classList.add('is-error');
   showStartupError(err);
 });
