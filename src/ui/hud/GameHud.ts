@@ -886,14 +886,14 @@ export class GameHud {
       '<header class="menu-header-bento">',
       '<div class="menu-brand-lockup"><span class="menu-brand-camera">📷</span><div>',
       '<div class="menu-brand-title">FOTO-FILM CALELLA 3D</div>',
-      '<div class="menu-brand-sub">MENÚ DE PAUSA · HABILITATS DEL PERSONATGE (K)</div>',
+      '<div class="menu-brand-sub">MENÚ DE PAUSA · AVATAR I PROGRÉS</div>',
       '</div></div>',
       '<button type="button" class="menu-return" data-menu="resume">[M] TORNAR AL JOC</button>',
       '</header>',
       statsHtml,
       '<main class="menu-bento">',
       '<section class="menu-character-panel glass">',
-      '<div class="menu-panel-title"><div><h2>PERSONATGE (K) · HABILITATS</h2><p>Millora les capacitats del fotògraf/a mentre explores Calella.</p></div><span class="menu-panel-kicker">PROGRÉS</span></div>',
+      '<div class="menu-panel-title"><div><h2>AVATAR · HABILITATS</h2><p>Millora les capacitats del fotògraf/a mentre explores Calella.</p></div><span class="menu-panel-kicker">PROGRÉS</span></div>',
       '<div class="menu-avatar-summary"><div class="menu-avatar-mark">🧑‍🎨</div><div><strong>AVATAR</strong><span>NIVELL 12 · EXPLORADOR/A DE CALELLA</span></div></div>',
       '<div class="menu-skill-list">' + skillHtml + '</div>',
       '</section>',
@@ -913,7 +913,7 @@ export class GameHud {
       '<div class="menu-more-row"><span>ALTRES EINES</span>' +
       renderMore('guide') + renderMore('group') + renderMore('streets') + renderMore('sound') + renderMore('restart') +
       '</div>',
-      '<footer class="menu-footer-bento"><span><span class="hud-key">K</span> habilitats</span><span><span class="hud-key">P</span> personatge</span><span><span class="hud-key">WASD</span> mou-te</span><span><span class="hud-key">Esc</span> torna al joc</span></footer>',
+      '<footer class="menu-footer-bento"><span><span class="hud-key">P</span> avatar</span><span><span class="hud-key">WASD</span> mou-te</span><span><span class="hud-key">Esc</span> torna al joc</span></footer>',
       '</div></div>',
     ].join('');
 
