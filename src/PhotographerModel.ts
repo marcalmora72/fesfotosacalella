@@ -468,7 +468,7 @@ export class PhotographerAvatar {
       return socket;
     };
     this.cameraSocket = makeSocket('Camera', null);
-    this.handSocket = makeSocket('HandR', new THREE.Vector3(0.195, 0.80, -0.05));
+    this.handSocket = makeSocket('HandR', new THREE.Vector3(0.195, 0.80, -0.082));
 
     for (const name of RIDE_BONES) {
       const bone = rig.getObjectByName(name);

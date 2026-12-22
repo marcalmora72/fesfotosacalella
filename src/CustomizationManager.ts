@@ -169,17 +169,6 @@ export const CAMERA_STYLES: CosmeticOption<CameraBodyStyle>[] = [
   { id: 'moderna', label: 'Moderna', costTickets: 0 },
 ];
 
-/** Paletes càlides (estil low-poly de la portada) per als selectors de color. */
-export const CLOTHING_PALETTE: string[] = [
-  '#a9713a', '#7a7148', '#8a7a55', '#6b5a3e', '#a16207', '#7c2d12', '#b45309', '#9a3412',
-  '#3f6212', '#365314', '#1e3a5f', '#1e293b', '#0e7490', '#3b4a5a', '#44403c',
-  '#1c1917', '#e7e5e4', '#fde68a', '#be123c',
-];
-
-export const HAIR_PALETTE: string[] = [
-  '#1c1917', '#3b2416', '#5a3a22', '#8b5a2b', '#c08a4a', '#e5c07b', '#a8a29e', '#9f1239',
-];
-
 export const GLASSES_STYLES: CosmeticOption<GlassesStyle>[] = [
   { id: 'cap', label: 'Sense ulleres', costTickets: 0 },
   { id: 'ulleres_vista', label: 'Ulleres de vista', costTickets: 0 },
@@ -395,7 +384,7 @@ export class CustomizationManager {
     if (profile.tickets < costTickets) {
       return {
         ok: false,
-        message: `Et falten ${costTickets - profile.tickets} tiquets per desbloquejar aquesta opció.`,
+        message: `Et falten ${costTickets - profile.tickets} punts per desbloquejar aquesta opció.`,
       };
     }
 
@@ -403,6 +392,6 @@ export class CustomizationManager {
     profile.unlockedCosmetics.push(optionId);
     applyFn();
     this.save(profile);
-    return { ok: true, message: `Desbloquejat i equipat (-${costTickets} 🎟️)!` };
+    return { ok: true, message: `Desbloquejat i equipat (-${costTickets} punts)!` };
   }
 }

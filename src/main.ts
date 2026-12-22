@@ -27,6 +27,7 @@ import {
   FotofilmHQ,
   SHOP_CATALOG,
   SOCIAL_LEAGUE_THEMES,
+  BADGE_LABELS,
 } from './FotofilmHQ';
 import { FotofilmOffice, OFFICE_INTERACTION_RADIUS_M } from './FotofilmOffice';
 import { hasLineOfSight, isWithinArrival } from './world/ArrivalZones';
@@ -641,7 +642,6 @@ async function bootstrap(): Promise<void> {
         customization: customizationManager,
         cameraSystem,
         player,
-        hq,
         onChanged: () => syncUi(),
       }),
     'el Full del personatge'
@@ -1815,7 +1815,8 @@ async function bootstrap(): Promise<void> {
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
         '<div class="office-summary-card"><strong>🎟️ RESUM DE TIQUETS</strong><b>' + playerProfile.tickets + ' tiquets disponibles</b><small>Pròxima millora: ' + (playerProfile.tickets >= 2000 ? 'assolida' : '2000 tiquets') + '</small></div>',
         '<div class="office-summary-card"><strong>🗃️ EMMAGATZEMATGE DE CARRETS</strong><b>Carrets: ' + Math.min(10, officeStatus.pendingCount) + '/10 emmagatzemats</b><small>Capacitats film: ' + playerProfile.completedCourseExercises.length + '/36 poses</small><span class="office-progress"><i style="width:' + Math.min(100, playerProfile.completedCourseExercises.length / 36 * 100) + '%"></i></span><small>Revelat pendent: ' + officeStatus.pendingCount + ' carrets</small></div>',
-        '<div class="office-summary-card"><strong>📸 PROGRÉS FOTOGRÀFIC</strong><b>' + playerProfile.deliveredPhotosCount + ' fotos entregades</b><small>' + playerProfile.badges.length + ' insígnies · ' + ownedEquipment + '/' + SHOP_CATALOG.length + ' equip</small></div>',
+        '<div class="office-summary-card"><strong>📸 PROGRÉS FOTOGRÀFIC</strong><b>' + playerProfile.deliveredPhotosCount + ' fotos entregades</b><small>' + playerProfile.badges.length + ' insígnies · ' + ownedEquipment + '/' + SHOP_CATALOG.length + ' equip</small>' +
+          (playerProfile.badges.length ? '<small>' + playerProfile.badges.map((b) => BADGE_LABELS[b] ?? b).join(' · ') + '</small>' : '') + '</div>',
         '</aside></div>',
       ].join('');
  

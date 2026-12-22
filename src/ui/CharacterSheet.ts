@@ -25,15 +25,15 @@ import {
 } from '../CustomizationManager';
 import type { CameraSystem } from '../CameraSystem';
 import type { PlayerController } from '../PlayerController';
-import { SHOP_CATALOG, type FotofilmHQ } from '../FotofilmHQ';
-import type { BadgeId, CameraTierId, CharacterGender, LensId, PlayerProfile } from '../types';
+import type { CameraTierId, CharacterGender, LensId, PlayerProfile } from '../types';
 import { uiIcon } from './icons';
 import './character.css';
 
 /**
- * Full del personatge (maqueta personatge.jpeg): identitat a l'esquerra, opcions al centre i
- * model 3D girable a la dreta. És el mateix model que es veu al món i cada canvi s'hi aplica
- * a l'instant. Tres vistes: aparença, equip fotogràfic i fitxa.
+ * Full del personatge (estil de la maqueta personatge.jpeg): el model 3D en gran, girable, i al
+ * costat els controls directes de la part triada, que la càmera enquadra. És el mateix model que
+ * es veu al món i cada canvi s'hi aplica a l'instant. Aquí només hi ha el que es porta posat:
+ * comprar equip és cosa de la Botiga, i les fotos i insígnies, de l'Associació FFC.
  */
 
 export interface CharacterSheetDeps {
@@ -41,12 +41,11 @@ export interface CharacterSheetDeps {
   customization: CustomizationManager;
   cameraSystem: CameraSystem;
   player: PlayerController;
-  hq: FotofilmHQ;
   /** Es crida després de qualsevol canvi (tiquets, equip...) per refrescar el HUD. */
   onChanged?: () => void;
 }
 
-type SheetTab = 'aparenca' | 'equip' | 'fitxa';
+type SheetTab = 'aparenca' | 'equip' | 'habilitats';
 
 const CAMERA_INFO: Record<CameraTierId, { label: string; spec: string }> = {
   mobil_basic: {
@@ -79,23 +78,8 @@ const LENS_INFO: Record<LensId, { label: string; spec: string }> = {
   '45mm': { label: 'Fix natural 45 mm', spec: 'Perspectiva natural amb una mica més d’abast.' },
   '50mm': { label: 'Fix estàndard 50 mm', spec: 'Perspectiva natural per a façanes modernistes.' },
   '55mm': { label: 'Fix estàndard 55 mm', spec: 'Detall quotidià i retrats amb proporcions naturals.' },
-  '85mm': { label: 'Retrat 85 mm', spec: 'Bokeh i màxima puntuació en retrats.' },
+  '85mm': { label: 'Retrat 85 mm', spec: 'Bokeh i nota màxima en retrats.' },
   '200mm': { label: 'Teleobjectiu 200 mm', spec: 'Detalls elevats i marcatge des de Les Torretes.' },
-};
-
-const BADGE_LABELS: Partial<Record<BadgeId, string>> = {
-  emblema_bronze: 'Emblema de Bronze',
-  emblema_plata: 'Emblema de Plata',
-  emblema_or: "Emblema d'Or",
-  mestre_fotograf: 'Mestre Fotògraf',
-  ull_unic: 'Ull Únic',
-  purista: 'Purista',
-  mes_votat: 'Més Votat',
-  cronista_nucli_antic: 'Cronista del Nucli Antic',
-  especialista_modernisme: 'Especialista en Modernisme',
-  vigilant_litoral_far: 'Vigilant del Litoral i del Far',
-  cacador_r1: 'Caçador de l’R1',
-  diploma_enquadrament: 'Diploma d’Enquadrament',
 };
 
 const ALL_CAMERAS: CameraTierId[] = ['mobil_basic', 'compacta_bridge', 'reflex_mirrorless', 'reflex_4_3', 'reflex_medium_format'];
@@ -113,8 +97,42 @@ const IDENTITIES: { id: CharacterGender; label: string; desc: string }[] = [
 const TABS: { id: SheetTab; label: string }[] = [
   { id: 'aparenca', label: 'Aparença' },
   { id: 'equip', label: 'Equip fotogràfic' },
-  { id: 'fitxa', label: 'Fitxa' },
+  { id: 'habilitats', label: 'Habilitats' },
 ];
+
+/** Enquadrament de la vista prèvia: centre i mitja amplada/alçada que hi han de cabre (metres). */
+interface Frame {
+  x: number;
+  y: number;
+  halfW: number;
+  halfH: number;
+}
+
+interface Part {
+  id: string;
+  icon: string;
+  label: string;
+  frame: Frame;
+}
+
+const FULL_BODY: Frame = { x: -0.02, y: 0.86, halfW: 0.9, halfH: 1.13 };
+const ON_TABLE: Frame = { x: -0.5, y: 0.94, halfW: 0.3, halfH: 0.24 };
+
+const PARTS: Record<Exclude<SheetTab, 'habilitats'>, Part[]> = {
+  aparenca: [
+    { id: 'cap', icon: 'hat', label: 'Cabell i gorra', frame: { x: 0.3, y: 1.6, halfW: 0.34, halfH: 0.36 } },
+    { id: 'rostre', icon: 'face', label: 'Rostre i posat', frame: { x: 0.3, y: 1.56, halfW: 0.34, halfH: 0.32 } },
+    { id: 'jaqueta', icon: 'jacket', label: 'Jaqueta', frame: { x: 0.3, y: 1.22, halfW: 0.48, halfH: 0.52 } },
+    { id: 'motxilla', icon: 'bag', label: 'Motxilla', frame: { x: 0.3, y: 1.18, halfW: 0.5, halfH: 0.54 } },
+    { id: 'pantalons', icon: 'pants', label: 'Pantalons i calçat', frame: { x: 0.3, y: 0.52, halfW: 0.5, halfH: 0.6 } },
+  ],
+  equip: [
+    { id: 'cos', icon: 'camera', label: 'Càmera', frame: ON_TABLE },
+    { id: 'objectiu', icon: 'lens', label: 'Objectiu', frame: ON_TABLE },
+    { id: 'disseny', icon: 'body', label: 'Disseny', frame: ON_TABLE },
+    { id: 'detalls', icon: 'golden', label: 'Filtre i detalls', frame: ON_TABLE },
+  ],
+};
 
 const PREVIEW_MOTIONS: { id: AvatarMotion | 'posat'; label: string }[] = [
   { id: 'posat', label: 'Posat' },
@@ -144,6 +162,8 @@ const ICONS: Record<string, string> = {
   pants: svg('<path d="M7 3h10l1.5 18h-4.7L12 10l-1.8 11H5.5z"/><path d="M7 6.5h10"/>'),
   face: svg('<circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M9 15c1.8 1.6 4.2 1.6 6 0"/>'),
   eye: uiIcon('view'),
+  lens: svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M9.8 11a2.4 2.4 0 0 1 1.6-1.5"/>'),
+  body: svg('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4zM4 11.5h5M15 11.5h5"/><circle cx="12" cy="13.5" r="3"/>'),
   steady: svg('<path d="M8 4h8v6H8zM12 10v3M12 13l-5 8M12 13l5 8M12 13v7"/><circle cx="12" cy="7" r="1.5"/>'),
   golden: svg('<path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 5v3M4.5 9.5l2 2M19.5 9.5l-2 2M7 21.5h10"/>'),
   archive: svg('<path d="M4 4h16v5H4zM5.5 9v11h13V9M10 13h4"/>'),
@@ -183,11 +203,16 @@ export class CharacterSheet {
   private readonly deps: CharacterSheetDeps;
   private readonly overlay: HTMLDivElement;
   private readonly optionsCol: HTMLDivElement;
+  private readonly partsBar: HTMLDivElement;
   private readonly canvasWrap: HTMLDivElement;
   private readonly msgEl: HTMLDivElement;
   private readonly nameInput: HTMLInputElement;
 
   private tab: SheetTab = 'aparenca';
+  private readonly part = { aparenca: 'cap', equip: 'cos' };
+  /** Cos sencer (en obrir, o mentre es miren els moviments) o només la part que s'edita. */
+  private wholeBody = true;
+  private readonly frame: Frame = { ...FULL_BODY };
   private isOpen = false;
   /** Aspecte d'abans de reiniciar o de provar-ne un d'aleatori, per poder-lo desfer. */
   private undoLook: { gender: CharacterGender; look: CharacterLook } | null = null;
@@ -224,56 +249,49 @@ export class CharacterSheet {
     this.overlay.setAttribute('aria-label', "Personalització de l'avatar");
     this.overlay.innerHTML = `
       <div class="cs-sheet">
-        <header class="cs-head">
-          <div class="cs-title"><strong>Personalització de l'avatar</strong><small>Els canvis es desen sols</small></div>
-          <div class="cs-switch" role="group" aria-label="Identitat">
-            ${IDENTITIES.map((i) => `<button type="button" data-gender="${i.id}">${i.label}</button>`).join('<i>·</i>')}
+        <section class="cs-stage">
+          <div class="cs-canvas-wrap">
+            <button type="button" class="cs-turn" data-turn="-1" aria-label="Girar cap a l'esquerra">${svg('<path d="M20 7c-1-2.5-4-4-8-4-5 0-9 2.5-9 6 0 3.2 3.5 5.7 8 6"/><path d="M8 11.5l3.5 3.5L8 18.5"/>')}</button>
+            <button type="button" class="cs-turn" data-turn="1" aria-label="Girar cap a la dreta">${svg('<path d="M4 7c1-2.5 4-4 8-4 5 0 9 2.5 9 6 0 3.2-3.5 5.7-8 6"/><path d="M16 11.5L12.5 15l3.5 3.5"/>')}</button>
           </div>
+          <div class="cs-ids" role="group" aria-label="Identitat">
+            ${IDENTITIES.map(
+              (i, n) => `
+              <button type="button" class="cs-id" data-gender="${i.id}" title="${i.desc}">
+                <canvas width="${THUMB_W}" height="${THUMB_H}" data-thumb="${i.id}" aria-hidden="true"></canvas>
+                <span><strong>${i.label}</strong><kbd>${n + 1}</kbd></span>
+              </button>`
+            ).join('')}
+          </div>
+          <div class="cs-stage-foot">
+            <div class="cs-motions" role="group" aria-label="Moviments">
+              ${PREVIEW_MOTIONS.map((m) => `<button type="button" data-motion="${m.id}">${m.label}</button>`).join('')}
+            </div>
+            <p class="cs-hint"><kbd>Q</kbd> <kbd>E</kbd> Girar el model, o arrossega'l</p>
+          </div>
+        </section>
+        <section class="cs-panel">
+          <header class="cs-head">
+            <h2>Personalització de l'avatar</h2>
+            <label class="cs-name"><span>Nom</span><input id="cs-name" maxlength="28" autocomplete="off" aria-label="Nom de fotògraf/a" /></label>
+          </header>
           <div class="cs-tabs" role="tablist">
             ${TABS.map((t) => `<button type="button" role="tab" data-tab="${t.id}">${t.label}</button>`).join('')}
           </div>
-        </header>
-        <section class="cs-col cs-identity">
-          <h2>Tribut / Identitat</h2>
-          ${IDENTITIES.map(
-            (i) => `
-            <button type="button" class="cs-id" data-gender="${i.id}">
-              <span class="cs-id-text"><strong>${i.label}</strong><small>${i.desc}</small></span>
-              <canvas width="${THUMB_W}" height="${THUMB_H}" data-thumb="${i.id}" aria-hidden="true"></canvas>
-            </button>`
-          ).join('')}
-          <p class="cs-selected">Tipus seleccionat: <b></b> (personalitzable)</p>
-          <label class="cs-name"><span>Nom de fotògraf/a</span><input id="cs-name" maxlength="28" autocomplete="off" /></label>
-        </section>
-        <section class="cs-col cs-options"></section>
-        <section class="cs-col cs-preview">
-          <h2>Vista prèvia en directe</h2>
-          <div class="cs-canvas-wrap">
-            <button type="button" class="cs-turn" data-turn="-1" aria-label="Girar cap a l'esquerra">${svg('<path d="M20 7c-1-2.5-4-4-8-4-5 0-9 2.5-9 6 0 3.2 3.5 5.7 8 6"/><path d="M8 11.500l3.5 3.500L8 18.5"/>')}</button>
-            <button type="button" class="cs-turn" data-turn="1" aria-label="Girar cap a la dreta">${svg('<path d="M4 7c1-2.5 4-4 8-4 5 0 9 2.5 9 6 0 3.2-3.5 5.7-8 6"/><path d="M16 11.500L12.5 15l3.5 3.5"/>')}</button>
-          </div>
-          <p class="cs-hint"><kbd>Q</kbd> <kbd>E</kbd> Girar el model <span>o arrossega'l</span></p>
-          <div class="cs-motions" role="group" aria-label="Moviments">
-            ${PREVIEW_MOTIONS.map((m) => `<button type="button" data-motion="${m.id}">${m.label}</button>`).join('')}
-          </div>
-          <div class="cs-skills" title="Encara no tenen efecte al joc">
-            <h3>Habilitats <span>En preparació</span></h3>
-            <div>${SKILLS.map((s) => `<span class="cs-skill">${ICONS[s.icon]}${s.label}</span>`).join('')}</div>
-          </div>
-          <button type="button" class="cs-confirm" data-act="confirm">Confirmar avatar <kbd>Enter</kbd></button>
-        </section>
-        <footer class="cs-foot">
+          <div class="cs-parts" role="group" aria-label="Què vols canviar"></div>
+          <div class="cs-options"></div>
           <div class="cs-msg" role="status"></div>
-          <div class="cs-keys">
-            ${IDENTITIES.map((i, n) => `<button type="button" data-gender="${i.id}"><kbd>${n + 1}</kbd> ${i.label}</button>`).join('')}
+          <footer class="cs-foot">
             <button type="button" data-act="reset"><kbd>R</kbd> Reiniciar</button>
             <button type="button" data-act="random"><kbd>F</kbd> Aleatori</button>
-          </div>
-        </footer>
+            <button type="button" class="cs-confirm" data-act="confirm">Confirmar avatar <kbd>Enter</kbd></button>
+          </footer>
+        </section>
       </div>`;
     document.body.appendChild(this.overlay);
 
     this.optionsCol = this.overlay.querySelector('.cs-options') as HTMLDivElement;
+    this.partsBar = this.overlay.querySelector('.cs-parts') as HTMLDivElement;
     this.canvasWrap = this.overlay.querySelector('.cs-canvas-wrap') as HTMLDivElement;
     this.msgEl = this.overlay.querySelector('.cs-msg') as HTMLDivElement;
     this.nameInput = this.overlay.querySelector('#cs-name') as HTMLInputElement;
@@ -313,7 +331,9 @@ export class CharacterSheet {
     this.overlay.classList.add('open');
     this.setMessage('');
     this.undoLook = null;
+    this.wholeBody = true;
     this.ensureRenderer();
+    Object.assign(this.frame, this.targetFrame());
     this.queueThumbs();
     this.rebuildPreview();
     this.render();
@@ -355,7 +375,13 @@ export class CharacterSheet {
     });
     this.overlay.querySelectorAll<HTMLElement>('[data-motion]').forEach((b) => b.classList.toggle('active', b.dataset.motion === this.previewMotion));
     this.overlay.dataset.tab = this.tab;
-    (this.overlay.querySelector('.cs-selected b') as HTMLElement).textContent = IDENTITIES.find((i) => i.id === character.gender)!.label;
+    const tab = this.tab;
+    this.partsBar.innerHTML =
+      tab === 'habilitats'
+        ? ''
+        : PARTS[tab]
+            .map((p) => `<button type="button" data-part="${p.id}" class="${p.id === this.part[tab] ? 'active' : ''}" aria-pressed="${p.id === this.part[tab]}">${ICONS[p.icon]}<span>${p.label}</span></button>`)
+            .join('');
     if (document.activeElement !== this.nameInput) this.nameInput.value = character.photographerName;
     this.renderOptions();
   }
@@ -365,7 +391,7 @@ export class CharacterSheet {
     const f = document.activeElement as HTMLElement | null;
     const key = f && this.optionsCol.contains(f) ? f.dataset.key : undefined;
     this.optionsCol.innerHTML =
-      this.tab === 'aparenca' ? this.renderAppearance() : this.tab === 'equip' ? this.renderGear() : this.renderInfo();
+      this.tab === 'aparenca' ? this.renderAppearance() : this.tab === 'equip' ? this.renderGear() : this.renderSkills();
     if (key) this.optionsCol.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   }
 
@@ -374,8 +400,8 @@ export class CharacterSheet {
     return ({ ...character, ...gear } as unknown as Record<string, string>)[field];
   }
 
-  private card(icon: string, title: string, body: string): string {
-    return `<article class="cs-block"><h3>${ICONS[icon]}<span>${title}</span></h3>${body}</article>`;
+  private group(title: string, body: string): string {
+    return `<div class="cs-group"><h3>${title}</h3>${body}</div>`;
   }
 
   private chips(group: string): string {
@@ -386,7 +412,7 @@ export class CharacterSheet {
         const on = o.id === current;
         const title = o.description ? ` title="${esc(o.description)}"` : '';
         return `<button type="button" class="cs-chip${on ? ' active' : ''}${unlocked ? '' : ' locked'}" data-group="${group}" data-id="${o.id}" data-key="${group}-${o.id}" aria-pressed="${on}"${title}>
-          <span class="cs-step" data-step="-1">‹</span><span class="cs-chip-l">${esc(o.label)}${unlocked ? '' : `<small>${o.costTickets} tiquets</small>`}</span><span class="cs-step" data-step="1">›</span></button>`;
+          <span class="cs-step" data-step="-1">‹</span><span class="cs-chip-l">${esc(o.label)}${unlocked ? '' : `<small>${o.costTickets} punts</small>`}</span><span class="cs-step" data-step="1">›</span></button>`;
       })
       .join('')}</div>`;
   }
@@ -408,104 +434,84 @@ export class CharacterSheet {
 
   private renderAppearance(): string {
     const c = this.deps.profile.character;
-    const phone = this.deps.cameraSystem.getState().activeCamera === 'mobil_basic';
-    return [
-      this.card(
-        'hat',
-        'Cabell / Gorra',
-        this.colors('hatColor', 'Gorra', c.hat === 'cap' || c.hat === 'caputxa') + this.chips('hat') + this.colors('hairColor', 'Cabell') + this.chips('hairStyle')
-      ),
-      this.card('jacket', 'Jaqueta / Superior', this.colors('jacketColor', 'Peça') + this.chips('topStyle') + this.colors('shirtColor', 'Samarreta')),
-      this.card('bag', 'Motxilla', this.colors('backpackColor', 'Bossa', c.bag === 'cap') + this.chips('bag') + this.colors('strapColor', 'Corretges')),
-      this.card(
-        'camera',
-        'Càmera',
-        this.colors('gripColor', 'Folre') +
-          this.chips('cameraStyle') +
-          (phone
-            ? "<p class=\"cs-note\">Ara portes el mòbil a la mà. Aquest disseny el lluiràs al carrer quan equipis una compacta o una rèflex.</p>"
-            : '<p class="cs-note">Només en canvia el disseny: les prestacions són les de la càmera equipada.</p>')
-      ),
-      this.card('pants', 'Pantalons / Calçat', this.colors('pantsColor', 'Pantalons') + this.chips('pantsStyle') + this.colors('shoeColor', 'Calçat') + this.chips('shoes')),
-      this.card(
-        'face',
-        'Rostre i posat',
-        `<div class="cs-colors"><span class="cs-colors-l">Pell</span><span class="cs-grow"></span>${SKIN_TONES.map(
-          (s) => `<button type="button" class="cs-swatch${s.id === c.skinTone ? ' active' : ''}" style="background:${s.id}" data-color-field="skinTone" data-color="${s.id}" data-key="skin-${s.id}" title="${s.label}" aria-label="${s.label}"></button>`
-        ).join('')}</div>` +
-          this.chips('glasses') +
-          this.chips('pose')
-      ),
-    ].join('');
+    switch (this.part.aparenca) {
+      case 'cap':
+        return (
+          this.group('Gorra', this.chips('hat') + this.colors('hatColor', 'Color', c.hat === 'cap' || c.hat === 'caputxa')) +
+          this.group('Cabell', this.chips('hairStyle') + this.colors('hairColor', 'Color'))
+        );
+      case 'rostre':
+        return (
+          this.group(
+            'Pell',
+            `<div class="cs-colors">${SKIN_TONES.map(
+              (s) => `<button type="button" class="cs-swatch${s.id === c.skinTone ? ' active' : ''}" style="background:${s.id}" data-color-field="skinTone" data-color="${s.id}" data-key="skin-${s.id}" title="${s.label}" aria-label="${s.label}"></button>`
+            ).join('')}</div>`
+          ) +
+          this.group('Ulleres', this.chips('glasses')) +
+          this.group(
+            'Posat',
+            this.chips('pose') +
+              (c.pose === 'camera_a_punt' && this.deps.cameraSystem.getState().activeCamera === 'mobil_basic'
+                ? '<p class="cs-note">Ara portes el mòbil: aquest posat es veurà amb una compacta o una rèflex.</p>'
+                : '')
+          )
+        );
+      case 'jaqueta':
+        return this.group('Jaqueta / Superior', this.chips('topStyle') + this.colors('jacketColor', 'Peça') + this.colors('shirtColor', 'Samarreta'));
+      case 'motxilla':
+        return this.group('Motxilla', this.chips('bag') + this.colors('backpackColor', 'Bossa', c.bag === 'cap') + this.colors('strapColor', 'Corretges'));
+      default:
+        return (
+          this.group('Pantalons', this.chips('pantsStyle') + this.colors('pantsColor', 'Color')) +
+          this.group('Calçat', this.chips('shoes') + this.colors('shoeColor', 'Color'))
+        );
+    }
   }
 
   private renderGear(): string {
     const p = this.deps.profile;
     const state = this.deps.cameraSystem.getState();
+    const phone = state.activeCamera === 'mobil_basic';
+    const item = (id: string, info: { label: string; spec: string }, active: boolean, attr: string) =>
+      `<button type="button" class="cs-item${active ? ' active' : ''}" data-key="item-${id}" data-${attr}="${id}" aria-pressed="${active}">
+        <span><strong>${info.label}</strong><small>${info.spec}</small></span>${active ? '<em>En ús</em>' : ''}</button>`;
+    const shopNote = "<p class=\"cs-note\">Aquí tries entre el que ja tens. L'equip nou es compra a la Botiga.</p>";
+    const phoneNote = phone ? '<p class="cs-note">Ara portes el mòbil a la mà: al carrer, això es veurà quan equipis una compacta o una rèflex.</p>' : '';
 
-    const item = (o: { title: string; spec: string; owned: boolean; active: boolean; verb: string; done: string; equip: string; shopKind: 'camera' | 'lens'; id: string }) => {
-      const shop = SHOP_CATALOG.find((s) => s.kind === o.shopKind && s.targetId === o.id);
-      const tag = o.active ? o.done : o.owned ? o.verb : shop ? `Comprar · ${shop.costTickets} tiquets` : 'Bloquejat';
-      const action = o.owned ? `${o.equip}="${o.id}"` : shop ? `data-buy="${shop.id}"` : 'disabled';
-      return `<button type="button" class="cs-item${o.active ? ' active' : ''}${o.owned ? '' : ' locked'}" data-key="item-${o.id}" ${action}>
-        <span><strong>${o.title}</strong><small>${o.spec}</small></span><em>${tag}</em></button>`;
-    };
-
-    const cameras = ALL_CAMERAS.map((id) =>
-      item({ ...CAMERA_INFO[id], title: CAMERA_INFO[id].label, id, owned: p.unlockedCameras.includes(id), active: state.activeCamera === id, verb: 'Equipar', done: 'Equipada', equip: 'data-equip-camera', shopKind: 'camera' })
-    ).join('');
-    const lenses = ALL_LENSES.map((id) =>
-      item({ ...LENS_INFO[id], title: LENS_INFO[id].label, id, owned: p.unlockedLenses.includes(id) || state.borrowedLens === id, active: state.activeLens === id, verb: 'Muntar', done: 'Muntat', equip: 'data-equip-lens', shopKind: 'lens' })
-    ).join('');
-    const note =
-      state.activeCamera === 'mobil_basic'
-        ? "<p class=\"cs-note\">El mòbil no té objectius intercanviables: l'objectiu, l'anell, el filtre i el para-sol es veuran quan equipis una compacta o una rèflex.</p>"
-        : '';
-
-    return [
-      this.card('camera', 'Cos de càmera', `<div class="cs-items">${cameras}</div>`),
-      this.card('camera', 'Objectiu', `<div class="cs-items">${lenses}</div>${note}`),
-      this.card('camera', 'Disseny i acabat', this.colors('gripColor', 'Folre') + this.chips('cameraStyle') + this.chips('cameraFinish')),
-      this.card('camera', "Anell de l'objectiu", this.chips('lensRing')),
-      this.card('camera', 'Accessori', this.chips('accessory')),
-      this.card('camera', 'Filtre òptic', this.chips('opticalFilter')),
-      this.card('camera', 'Retícula del visor', this.colors('reticleColor')),
-    ].join('');
+    switch (this.part.equip) {
+      case 'cos':
+        return this.group(
+          'Càmera equipada',
+          `<div class="cs-items">${ALL_CAMERAS.filter((id) => p.unlockedCameras.includes(id))
+            .map((id) => item(id, CAMERA_INFO[id], state.activeCamera === id, 'equip-camera'))
+            .join('')}</div>${shopNote}`
+        );
+      case 'objectiu':
+        return this.group(
+          'Objectiu muntat',
+          `<div class="cs-items">${ALL_LENSES.filter((id) => p.unlockedLenses.includes(id) || state.borrowedLens === id)
+            .map((id) => item(id, LENS_INFO[id], state.activeLens === id, 'equip-lens'))
+            .join('')}</div>${phone ? '<p class="cs-note">El mòbil no té objectius intercanviables.</p>' : ''}${shopNote}`
+        );
+      case 'disseny':
+        return (
+          this.group('Cos', this.chips('cameraStyle') + this.colors('gripColor', 'Folre') + phoneNote) + this.group('Acabat', this.chips('cameraFinish'))
+        );
+      default:
+        return (
+          this.group("Anell de l'objectiu", this.chips('lensRing')) +
+          this.group('Accessori', this.chips('accessory')) +
+          this.group('Filtre òptic', this.chips('opticalFilter')) +
+          this.group('Retícula del visor', this.colors('reticleColor')) +
+          phoneNote
+        );
+    }
   }
 
-  private renderInfo(): string {
-    const p = this.deps.profile;
-    const state = this.deps.cameraSystem.getState();
-    const delivered = p.deliveredPhotosCount;
-    const goal = delivered < 50 ? 50 : delivered < 100 ? 100 : 200;
-    const goalName = delivered >= 200 ? "Emblema d'Or assolit" : goal === 50 ? 'Emblema de Bronze' : goal === 100 ? 'Emblema de Plata' : "Emblema d'Or";
-    const pct = Math.min(100, Math.round((delivered / goal) * 100));
-    const badges = p.badges.map((b) => `<span>${esc(BADGE_LABELS[b] ?? b.replace(/_/g, ' '))}</span>`).join('');
-    const stat = (label: string, value: string | number) => `<div class="cs-stat"><span>${label}</span><b>${value}</b></div>`;
-
-    return [
-      this.card(
-        'archive',
-        'Fitxa de soci',
-        stat('Carnet', p.isMember ? 'Soci/a de Fotofilm' : 'Sense carnet de soci') +
-          stat('Tiquets', p.tickets) +
-          stat('Fotos entregades', delivered) +
-          stat("Curs d'enquadrament", `${p.completedCourseExercises.length} / 16`) +
-          stat('Equip actiu', `${CAMERA_INFO[state.activeCamera].label} · ${state.activeLens}`)
-      ),
-      this.card(
-        'golden',
-        'Propera medalla',
-        `${stat(goalName, `${Math.min(delivered, goal)} / ${goal}`)}<div class="cs-bar"><span style="width:${pct}%"></span></div>
-        ${p.isMember ? '' : '<p class="cs-note">Les medalles per volum són només per a socis.</p>'}`
-      ),
-      this.card('archive', 'Insígnies', badges ? `<div class="cs-badges">${badges}</div>` : '<p class="cs-note">Encara cap. Entrega fotos a l’Oficina per guanyar-ne.</p>'),
-      this.card(
-        'camera',
-        "Col·lecció d'equip",
-        stat('Càmeres', `${p.unlockedCameras.length} / ${ALL_CAMERAS.length}`) + stat('Objectius', `${p.unlockedLenses.length} / ${ALL_LENSES.length}`) + stat('Accessoris', p.unlockedCosmetics.length)
-      ),
-    ].join('');
+  private renderSkills(): string {
+    return `<div class="cs-skills">${SKILLS.map((s) => `<div class="cs-skill">${ICONS[s.icon]}<strong>${s.label}</strong><small>En preparació</small></div>`).join('')}</div>
+      <p class="cs-note">Encara no tenen cap efecte al joc. Falta decidir què fa cadascuna i com s'aconsegueix.</p>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -554,7 +560,7 @@ export class CharacterSheet {
     const el = target.closest<HTMLButtonElement>('button');
     if (!el) return;
     const d = el.dataset;
-    const { profile, cameraSystem, hq } = this.deps;
+    const { profile, cameraSystem } = this.deps;
 
     if (d.gender) this.selectIdentity(d.gender as CharacterGender);
     else if (d.act === 'confirm') this.close();
@@ -564,10 +570,20 @@ export class CharacterSheet {
     else if (d.tab) {
       this.tab = d.tab as SheetTab;
       this.optionsCol.scrollTop = 0;
+      this.wholeBody = this.tab === 'habilitats';
+      this.setMessage('');
+      this.rebuildPreview();
+      this.render();
+    } else if (d.part && this.tab !== 'habilitats') {
+      // Tornar a prémer la part activa alterna entre el detall i el cos sencer
+      this.wholeBody = this.part[this.tab] === d.part && !this.wholeBody;
+      this.part[this.tab] = d.part;
+      this.optionsCol.scrollTop = 0;
       this.setMessage('');
       this.rebuildPreview();
       this.render();
     } else if (d.motion) {
+      this.wholeBody = true;
       this.previewMotion = d.motion as AvatarMotion | 'posat';
       this.applyPreviewMotion();
       this.render();
@@ -578,10 +594,6 @@ export class CharacterSheet {
     } else if (d.equipLens) {
       cameraSystem.selectLens(d.equipLens as LensId, profile);
       this.setMessage(`Objectiu muntat: ${LENS_INFO[d.equipLens as LensId].label}.`);
-      this.afterChange(false);
-    } else if (d.buy) {
-      const res = hq.buyItem(d.buy, profile);
-      this.setMessage(res.message, !res.ok);
       this.afterChange(false);
     } else if (d.colorField && d.color) this.applyColor(d.colorField, d.color);
     else if (d.group && d.id) {
@@ -622,7 +634,10 @@ export class CharacterSheet {
       (profile[entry.target] as unknown as Record<string, string>)[group] = opt.id;
     });
     this.setMessage(!res.ok || wasLocked ? res.message : '', !res.ok);
-    if (group === 'pose') this.previewMotion = 'posat';
+    if (group === 'pose') {
+      this.previewMotion = 'posat';
+      this.wholeBody = true;
+    }
     this.afterChange(entry.target === 'character');
   }
 
@@ -760,16 +775,18 @@ export class CharacterSheet {
     this.frameCamera();
   }
 
-  /** Allunya la càmera el just perquè hi càpiga tot, sigui quina sigui la forma del requadre. */
+  private targetFrame(): Frame {
+    if (this.wholeBody || this.tab === 'habilitats') return FULL_BODY;
+    return PARTS[this.tab].find((p) => p.id === this.part[this.tab as keyof typeof this.part])!.frame;
+  }
+
+  /** Allunya la càmera el just perquè l'enquadrament hi càpiga, sigui quina sigui la forma del requadre. */
   private frameCamera(): void {
-    const close = this.tab === 'equip';
-    const halfW = close ? 0.27 : 0.86;
-    const halfH = close ? 0.2 : 1.04;
+    const f = this.frame;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const dist = Math.max(halfH / tan, halfW / (tan * this.camera.aspect)) + 0.2;
-    const y = close ? 0.92 : 0.95;
-    this.camera.position.set(close ? this.pedestal.position.x : 0, y + dist * (close ? 0.2 : 0.06), dist);
-    this.camera.lookAt(this.camera.position.x, y, 0);
+    const dist = Math.max(f.halfH / tan, f.halfW / (tan * this.camera.aspect)) + 0.2;
+    this.camera.position.set(f.x, f.y + dist * 0.07, dist);
+    this.camera.lookAt(f.x, f.y, 0);
     this.camera.updateProjectionMatrix();
   }
 
@@ -777,24 +794,22 @@ export class CharacterSheet {
     if (!this.renderer) return;
     const { profile, cameraSystem } = this.deps;
     const state = cameraSystem.getState();
-    const close = this.tab === 'equip';
 
     this.avatarModel.setLook(profile.character, profile.gear, state.activeCamera, state.activeLens);
     this.avatarModel.group.position.x = 0.3;
-    this.avatarModel.group.visible = !close;
     this.applyPreviewMotion();
 
     disposeObject(this.cameraModel);
     this.cameraModel.clear();
-    // A l'aparença es veu el disseny triat encara que ara es porti el mòbil; a l'equip, la càmera equipada
-    const phone = state.activeCamera === 'mobil_basic';
-    const mesh = buildCameraMesh(profile.gear, close || !phone ? state.activeCamera : 'reflex_mirrorless', close || !phone ? state.activeLens : '50mm');
+    // El mòbil només surt a la tauleta quan es tria càmera o objectiu; si no, es veu el disseny escollit
+    const phone = state.activeCamera === 'mobil_basic' && this.tab === 'equip' && (this.part.equip === 'cos' || this.part.equip === 'objectiu');
+    const sample = state.activeCamera === 'mobil_basic' && !phone;
+    const mesh = buildCameraMesh(profile.gear, sample ? 'reflex_mirrorless' : state.activeCamera, sample ? '50mm' : state.activeLens);
     mesh.scale.setScalar(1.65);
     const box = new THREE.Box3().setFromObject(mesh);
-    mesh.position.set(0, -box.min.y, phone && close ? 0 : 0.05);
+    mesh.position.set(0, -box.min.y, phone ? 0 : 0.05);
     this.cameraModel.add(mesh);
     this.pedestal.position.x = -0.52;
-    this.frameCamera();
   }
 
   /** Animació de la previsualització: el posat triat o un cicle de mostra. */
@@ -866,6 +881,10 @@ export class CharacterSheet {
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.yaw += ((this.turnKeys.has('KeyE') ? 1 : 0) - (this.turnKeys.has('KeyQ') ? 1 : 0)) * dt * 2.4;
+    const target = this.targetFrame();
+    const k = 1 - Math.exp(-dt * 7);
+    for (const key of ['x', 'y', 'halfW', 'halfH'] as const) this.frame[key] += (target[key] - this.frame[key]) * k;
+    this.frameCamera();
     this.avatarModel.group.rotation.y = this.yaw;
     this.cameraModel.rotation.y = this.yaw;
     this.avatarModel.update(dt);
