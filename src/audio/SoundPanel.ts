@@ -2,7 +2,7 @@ import type { AudioSettingsStore, SoundCategory } from './AudioSettings';
 import type { CitySoundscape } from './CitySoundscape';
 
 /**
- * Panell «So i música» (menú de pausa, tecla U): volums de l'ambient de la
+ * Panell «So i música» (dins de Configuració, tecla U): volums de l'ambient de la
  * ciutat per famílies. La música amb Spotify és una app del mòbil del joc
  * (src/audio/MusicPlayer.ts); aquí només hi ha l'accés directe.
  */
@@ -37,7 +37,6 @@ export class SoundPanel {
 
     const s = opts.store.settings;
     el.innerHTML = `
-      <h3 class="snd-h">🔊 So i música</h3>
       <label class="snd-row snd-switch"><input type="checkbox" data-k="enabled" ${s.enabled ? 'checked' : ''}/> <span>So ambient de Calella</span></label>
       <label class="snd-row"><span>🎚️ Volum general</span><input type="range" min="0" max="100" data-k="master" value="${Math.round(s.master * 100)}"/></label>
       ${CATEGORY_ROWS.map(
@@ -108,7 +107,6 @@ function injectStyles(): void {
   stylesInjected = true;
   const css = document.createElement('style');
   css.textContent = `
-#ffc-sound-panel .snd-h { margin: 0 0 10px; font-size: 16px; color: var(--ui-accent); }
 #ffc-sound-panel .snd-h2 { margin: 16px 0 6px; font-size: 14px; color: var(--ui-accent); border-top: 1px solid var(--ui-line); padding-top: 12px; }
 #ffc-sound-panel .snd-h2 small { color: var(--ui-soft); font-weight: 400; }
 #ffc-sound-panel .snd-row { display: grid; grid-template-columns: 1fr 130px; align-items: center; gap: 10px; margin: 7px 0; }

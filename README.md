@@ -178,11 +178,10 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | `Q` | **Quadern de Tasques** (16 reptes amb premi i accés a les fotos dels altres) |
 | `E` (a la Llobet-Guri) | **Botiga Foto-Film**: entrar per la porta del rètol «Botiga», inspeccionar una peça de les vitrines, obrir el catàleg al taulell o sortir al carrer |
 | `L` (dins la botiga) | **Catàleg Imprès**: `←` `→` passar pàgina, `Z` zoom, `I` índex, `Enter` comprar, `Esc` tornar |
-| `E` (a la resta de llocs) | **Estacions i Esdeveniments** (clima estacional, fauna, esports, sardanes, focs, pesca) |
+| `U` | **Configuració · So i música**. «Estacions i clima» és a l’altra pestanya de Configuració, des del menú (`M`) |
 | `M` | **Mòbil / Mapa OSM** (GPS real, OpenStreetMap, missatges de trobada grupal i galeria) |
 | `G` | **Grup / Multi** (bots fotògrafs, foto de grup i intercanvi temporal d'objectius) |
 | `B` | **Carrilet** (viatge ràpid: les parades s’activen en arribar-hi caminant; des de qualsevol parada vas a l’instant a una altra d’activada) |
-| `U` | **So i música**: volums de l'ambient de la ciutat (la música és l'app 🎵 del mòbil, tecla `O`) |
 
 ### So ambient i música (`src/audio/`)
 

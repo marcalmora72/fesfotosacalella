@@ -603,9 +603,6 @@ async function bootstrap(): Promise<void> {
   toggleNotebookBtn.textContent = '📔 Quadern de Tasques (Q)';
   toolbar.appendChild(toggleNotebookBtn);
 
-  const toggleEventsBtn = document.createElement('button');
-  toggleEventsBtn.textContent = '🌦️ Estacions i Esdeveniments (E)';
-  toolbar.appendChild(toggleEventsBtn);
 
   const toggleGroupBtn = document.createElement('button');
   toggleGroupBtn.textContent = '👥 Grup / Multi (G)';
@@ -683,7 +680,18 @@ async function bootstrap(): Promise<void> {
     getTrain: () => environment.getR1Train(),
   });
   const audioSettings = new AudioSettingsStore();
+  // Configuració té dues pestanyes: Estacions i clima, i So i música (també amb la tecla U).
+  const settingsTabs = (active: 'settings' | 'sound') =>
+    `<div class="office-tabs">${([['settings', '🌦️ Estacions i clima'], ['sound', '🔊 So i música']] as const)
+      .map(([id, label]) => `<button type="button" data-settings-tab="${id}" class="${id === active ? 'is-active' : ''}">${label}</button>`)
+      .join('')}</div>`;
+  const onSettingsTab = (e: Event): void => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-settings-tab]')?.dataset.settingsTab;
+    if (id) screens.open(id);
+  };
   const soundPanel = new SoundPanel({ store: audioSettings, soundscape, openMusicApp: () => openMusicApp() });
+  soundPanel.el.insertAdjacentHTML('afterbegin', settingsTabs('sound'));
+  for (const panel of [eventsPanel, soundPanel.el]) panel.addEventListener('click', onSettingsTab);
   // App «Música» del mòbil del joc (Spotify); el reproductor sobreviu als redibuixos del mòbil
   const musicPlayer = new Lazy(
     async () =>
@@ -703,7 +711,7 @@ async function bootstrap(): Promise<void> {
   };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  for (const [id, panel] of Object.entries({ notebook: notebookPanel, events: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el })) {
+  for (const [id, panel] of Object.entries({ notebook: notebookPanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el })) {
     panel.classList.add('ffc-panel');
     panel.dataset.panel = id;
   }
@@ -767,9 +775,8 @@ async function bootstrap(): Promise<void> {
       { id: 'phone', label: 'Mòbil', desc: 'Missatges, galeria, fotos i música', key: 'O', action: () => screens.open('phone') },
       { id: 'carrilet', label: 'Carrilet', desc: 'Viatja entre parades', key: 'C', action: () => screens.open('carrilet') },
       { id: 'group', label: 'Grup', desc: 'Sortides amb altres fotògrafs', key: 'G', action: () => screens.open('group') },
-      { id: 'events', label: 'Estacions', desc: 'Clima, hora i esdeveniments', key: 'E', action: () => screens.open('events') },
       { id: 'mobility', label: 'Desplaçament', desc: 'A peu, corrent, patinet o bici', key: 'X', action: () => screens.open('mobility') },
-      { id: 'sound', label: 'So i música', desc: 'Ambient de la ciutat i Spotify', key: 'U', action: () => screens.open('sound') },
+      { id: 'settings', label: 'Configuració', desc: 'Estacions, clima i so', key: '', action: () => screens.open('settings') },
       { id: 'streets', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', action: () => toggleStreetNamesBtn.click() },
       { id: 'view', label: 'Vista 1a / 3a', desc: 'Canvia el punt de vista', key: 'V', action: () => player.toggleViewMode() },
       { id: 'restart', label: 'Tornar a començar', desc: 'Torna a la plaça de Muriel Casals, davant la seu (no esborra el progrés)', key: '', action: () => void returnToStart() },
@@ -1222,9 +1229,7 @@ async function bootstrap(): Promise<void> {
       .join('');
 
     eventsPanel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>🌦️ Estacions, Clima i Vida a Calella</strong>
-      </div>
+      ${settingsTabs('settings')}
       <div style="margin-bottom:8px;">
         <small style="color:#94a3b8;">Estació de l'any (condiciona clima i festes):</small>
         <div style="display:flex;gap:4px;margin-top:4px;">${seasonButtons}</div>
@@ -1964,14 +1969,13 @@ async function bootstrap(): Promise<void> {
     { id: 'phone', label: 'Mòbil', sub: 'Mapa, missatges, fotos i música', key: 'O', ...panelScreen(mobileWebPanel, () => renderMobileWebPanel()) },
     { id: 'carrilet', label: 'Carrilet', sub: 'Viatge ràpid entre parades', key: 'C', ...panelScreen(carriletPanel, () => renderCarriletPanel()) },
     { id: 'group', label: 'Grup', sub: 'Sortides amb altres fotògrafs', key: 'G', ...panelScreen(groupPanel, () => renderGroupPanel()) },
-    { id: 'events', label: 'Estacions', sub: 'Clima, hora i esdeveniments', key: 'E', ...panelScreen(eventsPanel, () => renderEventsPanel()) },
     { id: 'mobility', label: 'Desplaçament', sub: 'Com et vols moure per Calella?', open: () => mobilityPicker.toggle(true), close: () => mobilityPicker.toggle(false), isOpen: () => mobilityPicker.isOpen() },
-    { id: 'sound', label: 'So i música', sub: 'Ambient de la ciutat i Spotify', key: 'U', panel: true, open: () => soundPanel.toggle(true), close: () => soundPanel.toggle(false), isOpen: () => soundPanel.isOpen() },
+    { id: 'settings', label: 'Configuració', sub: 'Estacions, clima i esdeveniments', ...panelScreen(eventsPanel, () => renderEventsPanel()) },
+    { id: 'sound', label: 'So i música', sub: 'So · ambient de la ciutat i Spotify', key: 'U', navTab: 'settings', panel: true, open: () => soundPanel.toggle(true), close: () => soundPanel.toggle(false), isOpen: () => soundPanel.isOpen() },
   ]);
 
   toggleCustomBtn.addEventListener('click', () => screens.toggle('character'));
   toggleNotebookBtn.addEventListener('click', () => screens.toggle('notebook'));
-  toggleEventsBtn.addEventListener('click', () => screens.toggle('events'));
   toggleCarriletBtn.addEventListener('click', () => screens.toggle('carrilet'));
   toggleGroupBtn.addEventListener('click', () => screens.toggle('group'));
   toggleMobileWebBtn.addEventListener('click', () => screens.toggle('phone'));
@@ -2207,9 +2211,9 @@ async function bootstrap(): Promise<void> {
     if (e.code === 'KeyH') deliverPhotos();
     if (e.code === 'KeyP') toggleCustomBtn.click();
     if (e.code === 'KeyQ') toggleNotebookBtn.click();
-    // E: acció de la botiga (entrar, inspeccionar, taulell, sortir) si n'hi ha; si no, Estacions.
+    // E: només acció de la botiga (entrar, inspeccionar, taulell, sortir).
     // L: Catàleg imprès des de qualsevol punt de la botiga (C ja és ajupir-se).
-    if (e.code === 'KeyE' && !shop.interact()) toggleEventsBtn.click();
+    if (e.code === 'KeyE') shop.interact();
     if (e.code === 'KeyL' && shop.isInside() && !cameraSystem.isViewfinderActive()) shop.openCatalog();
     // Dins el visor, G canvia la guia de composició; fora, obre el panell de Grup.
     if (e.code === 'KeyG') {

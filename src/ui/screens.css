@@ -57,7 +57,7 @@ body.ui-open #touch-controls, body.ui-open #ffc-tutorial, body.ui-open .shop-tip
 body.panel-open #ffc-screen-backdrop { display: block; }
 .hud-overlay { top: var(--nav-h); }
 
-/* ---------- Finestres (Quadern, Oficina, Carrilet, Grup, Estacions, Mòbil, So) ---------- */
+/* ---------- Finestres (Quadern, Oficina, Carrilet, Grup, Configuració, Mòbil) ---------- */
 .ffc-panel {
   position: fixed; z-index: 31; top: calc(var(--nav-h) + 14px) !important; left: 50%; transform: translateX(-50%);
   width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - var(--nav-h) - 28px) !important; overflow-y: auto; padding: 18px 20px;
@@ -67,7 +67,6 @@ body.panel-open #ffc-screen-backdrop { display: block; }
 @keyframes screen-in { from { opacity: 0; } }
 .ffc-panel[data-panel='hq'] { width: min(1180px, calc(100vw - 24px)); }
 .ffc-panel[data-panel='phone'] { width: min(440px, calc(100vw - 24px)); }
-.ffc-panel[data-panel='sound'] { width: min(560px, calc(100vw - 24px)); }
 .ffc-panel button { min-height: 30px; }
 .ffc-panel button.is-active { background: var(--ui-primary) !important; border-color: var(--ui-accent) !important; }
 .ffc-panel button:disabled { opacity: 0.5; }
@@ -88,7 +87,14 @@ body.panel-open #ffc-screen-backdrop { display: block; }
 .menu-bento-icon, .menu-utility-icon { display: grid; color: var(--ui-text); filter: none; }
 .menu-bento-icon .ic { width: 28px; height: 28px; }
 .menu-utility-icon .ic { width: 24px; height: 24px; }
-.menu-utility-btn { font-size: 12px; }
+/* Sense flex: none, la barra s'aixafava fins a desaparèixer en pantalles de menys de 900 px d'alt */
+.menu-utility-bar { flex: none; }
+.menu-utility-btn { min-height: 54px; font-size: 12px; }
+@media (max-height: 860px) {
+  #ffc-menu .menu-avatar-summary { margin: 6px 0; padding-bottom: 6px; }
+  #ffc-menu .menu-avatar-mark { width: 38px; height: 38px; font-size: 20px; }
+  #ffc-menu .menu-skill-card { padding: 5px 10px; }
+}
 .menu-more-row { font-size: 11px; }
 .menu-more-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 12px; color: var(--ui-text); }
 .menu-more-btn .ic { width: 17px; height: 17px; color: var(--ui-accent); }
