@@ -503,7 +503,7 @@ export class CharacterSheet {
       <div class="cs-section"><h3>Col·lecció d'equip</h3>
         <div class="cs-stat"><span>Càmeres</span><b>${p.unlockedCameras.length} / ${ALL_CAMERAS.length}</b></div>
         <div class="cs-stat"><span>Objectius</span><b>${p.unlockedLenses.length} / ${ALL_LENSES.length}</b></div>
-        <div class="cs-stat"><span>Cosmètics</span><b>${p.unlockedCosmetics.length}</b></div>
+        <div class="cs-stat"><span>Accessoris</span><b>${p.unlockedCosmetics.length}</b></div>
       </div>`;
   }
 
