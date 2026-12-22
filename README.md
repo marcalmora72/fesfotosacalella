@@ -164,7 +164,7 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | `W A S D` / Fletxes | Caminar (`Shift` córrer, `Ctrl` ajupir-se, `Espai` saltar) |
 | `X` / Menú → Vehicles | Obre **Vehicles i mobilitat** per triar com et mous (`1`-`4`): **a peu, corrent, patinet o bicicleta** (al patinet i la bici, `W`/`S` acceleren i frenen, `A`/`D` giren, `Shift` pedala fort). Al mòbil, botó al costat del joystick. Per fer fotos baixes i el vehicle queda aparcat; tornes a pujar en sortir del Modo Foto o caminant fins a ell |
 | Quadern (`Q`) → Rutes i llocs | Una pàgina per localització de `locations.json` amb **una via proposada** per arribar-hi des de la seu (a peu, bici o Carrilet, parada més propera, desnivell) i per fer la foto (consell, objectiu, llum i clima). És una proposta, no l'única manera. «◆ Marcar al mapa» la fixa com a objectiu |
-| Tutorial inicial | En una partida nova, una nota pas a pas: sortir cap al lloc més proper, triar desplaçament, arribar-hi amb el mapa, fer la foto i entregar-la a l'Oficina. «Saltar tutorial» el tanca per sempre (es desa al perfil); es pot repetir des del quadern |
+| Tutorial inicial | En una partida nova, una nota pas a pas: sortir cap al lloc més proper, triar desplaçament, arribar-hi amb el mapa, fer la foto i entregar-la a l'Associació FFC. «Saltar tutorial» el tanca per sempre (es desa al perfil); es pot repetir des del quadern |
 | Arribada i destí al mapa | Cada localització té un **radi d'arribada** (`arrivalRadiusM` a `locations.json`, 35–100 m segons la mida de l'edifici o l'espai; lògica a `src/world/ArrivalZones.ts`): compta que hi has arribat quan ets al carrer o la plaça de davant. Al minimapa i al mapa gran el destí és un ◆ groc gran amb anella i la seva zona d'arribada (cercle discontinu); a dins, la distància diu «Hi ets». El protagonista és una **fletxa verda** que apunta cap on camina (també de lateral o enrere) i un con suau mostra cap on mira |
 | `V` | Canviar entre vista en **3a persona** i **1a persona** (sense HUD de càmera) |
 | `F` | Entrar / sortir del **Modo Foto**. El visor surt per defecte amb guia dels terços, contorn negre i format 4:3 (o «Tot l'espai»). A sobre del quadre es veu quina càmera portes; a sota, el HUD propi de cada càmera (mòbil, compacta en mode S, rèflex en mode M amb fotòmetre), sense tapar mai la imatge |
@@ -173,7 +173,7 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | `Tab` (Modo Foto) | Opcions del visor en un panell lateral amb ✕ (guia, contorn, quadre, format). El quadre s'encongeix per no quedar tapat |
 | `Enter` / Clic | Disparar fotografia |
 | `T` | Marcar monument a distància amb teleobjectiu (`85 mm` / `200 mm`) |
-| `H` | **Oficina Foto-Film** (entregar fotos; des del Modo Foto desmunta la càmera i obre el taulell, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
+| `H` | **Associació FFC** (entregar fotos; des del Modo Foto desmunta la càmera i obre el taulell, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
 | `K` | **Personatge** (aparença i equip fotogràfic) |
 | `Q` | **Quadern**, amb dues pestanyes: «Encàrrecs i curs» i «Rutes i llocs» |
 | `E` (a la Llobet-Guri) | **Botiga Foto-Film**: entrar per la porta del rètol «Botiga», inspeccionar una peça de les vitrines, obrir el catàleg al taulell o sortir al carrer |

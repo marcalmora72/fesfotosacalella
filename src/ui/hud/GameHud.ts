@@ -300,7 +300,7 @@ export class GameHud {
     this.updateObjectiveSub();
     const ticketState = s.tickets <= 0 ? ' is-warning' : s.tickets < 10 ? ' is-low' : '';
     const chips: string[] = [
-      `<span class="hud-chip glass is-accent hud-chip-tickets${ticketState}" title="Tiquets"><span class="ic">🎟️</span>${s.tickets} tiquets</span>`,
+      `<span class="hud-chip glass is-accent hud-chip-tickets${ticketState}" title="Punts">${s.tickets} punts</span>`,
       ...(s.cameraLabel ? [`<span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats"><span class="ic">📷</span>${esc(s.cameraLabel)}</span>`] : []),
       `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
     ];

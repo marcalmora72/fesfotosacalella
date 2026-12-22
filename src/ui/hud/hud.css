@@ -28,7 +28,7 @@
 .hud-loc-name { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
 .hud-loc-sub { font-size: 11px; color: var(--hud-muted); text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 
-/* Indicadors discrets: hora, clima, tiquets... */
+/* Indicadors discrets: hora, clima, punts... */
 .hud-stats { position: absolute; top: 72px; left: var(--hud-safe-l); display: flex; gap: 6px; flex-wrap: wrap; max-width: 40vw; }
 .hud-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .hud-chip .ic { font-size: 13px; }
@@ -211,7 +211,7 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
   .menu-tile-label { font-size: 11.5px; }
   .menu-tile-desc { font-size: 10px; }
 }
-/* Panells existents (Quadern, Oficina, Carrilet...) amb la mateixa pell càlida */
+/* Panells existents (Quadern, Associació FFC, Carrilet...) amb la mateixa pell càlida */
 .ffc-panel { background: linear-gradient(165deg, rgba(48, 32, 21, 0.94), rgba(24, 16, 11, 0.95)) !important; border: 1px solid var(--hud-border-strong) !important; border-radius: 16px !important; box-shadow: 0 20px 50px rgba(8, 5, 3, 0.55) !important; color: var(--hud-text) !important; font-family: var(--hud-font) !important; top: 120px !important; animation: hud-in 0.25s ease; }
 .ffc-panel button { background: rgba(253,246,227,0.08); border-color: var(--hud-border); border-radius: 9px; }
 .ffc-panel button:hover { background: rgba(253,246,227,0.16); }
@@ -473,7 +473,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .hud-landmark[data-kind='arbre'] .hud-landmark-name { border-bottom-color: rgba(187, 247, 208, 0.6); }
 
 /* ---------- Fase 3: HUD com la referència d'estil ----------
-   Objectiu gran a dalt a l'esquerra (sense caixa, amb una línia daurada), tiquets i càmera a dalt
+   Objectiu gran a dalt a l'esquerra (sense caixa, amb una línia daurada), punts i càmera a dalt
    a la dreta, minimapa dins la pantalla d'un mòbil i barra d'accions amb icones a baix a la dreta. */
 .hud-objective { position: absolute; top: 18px; left: var(--hud-safe-l); display: none; flex-direction: column; gap: 2px; padding: 2px 0 2px 14px; border-left: 3px solid var(--hud-gold); max-width: min(460px, 38vw); text-shadow: 0 1px 2px rgba(0,0,0,0.65), 0 0 14px rgba(0,0,0,0.35); }
 .hud-objective.is-on { display: flex; animation: hud-in 0.4s ease; }
@@ -486,7 +486,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 #ffc-hud.has-objective .hud-loc { display: none; }
 
 @media (min-width: 901px) and (pointer: fine) {
-  /* Tiquets i càmera a dalt a la dreta; el menú passa a la barra d'accions */
+  /* Punts i càmera a dalt a la dreta; el menú passa a la barra d'accions */
   .hud-menu-btn { display: none; }
   .hud-stats { top: 14px; left: auto; right: var(--hud-safe-r); flex-direction: column; align-items: flex-end; max-width: 30vw; gap: 8px; }
   .hud-stats .hud-chip { font-size: 13px; padding: 7px 14px; }
@@ -879,7 +879,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 .menu-more-btn:hover, .menu-more-btn:focus-visible { outline: none; color: #fff7ed; border-color: #fb923c; }
 
-/* Panells Bento compartits: Quadern, Oficina, transports, Configuració, Grup i Mòbil. */
+/* Panells Bento compartits: Quadern, Associació FFC, transports, Configuració, Grup i Mòbil. */
 .ffc-panel {
   background: linear-gradient(145deg, rgba(28,32,38,.96), rgba(32,20,15,.96)) !important;
   border: 1px solid rgba(253,186,116,.32) !important;
@@ -932,7 +932,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .ffc-exit-actions .is-primary { background: linear-gradient(145deg,#c2410c,#9a3412); border-color: rgba(255,237,213,.42); }
 
 
-/* Oficina Foto-Film: composició de tres columnes segons la proposta visual. */
+/* Associació FFC: composició de tres columnes segons la proposta visual. */
 .ffc-panel:has(.office-layout) { overflow-x: hidden; }
 .office-header-bento { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:2px 2px 14px; border-bottom:1px solid rgba(226,232,240,.15); }
 .office-brand { display:flex; align-items:center; gap:10px; color:#f8fafc; font-size:19px; font-weight:900; letter-spacing:.04em; }

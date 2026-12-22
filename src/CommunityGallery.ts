@@ -306,7 +306,7 @@ export class CommunityGallery {
 
   /**
    * Puntua la fotografia d'un altre jugador (1 a 5 estrelles).
-   * Atorga +2 tiquets de participació cívica la primera vegada que es vota cada foto.
+   * Atorga +2 punts de participació cívica la primera vegada que es vota cada foto.
    */
   ratePhoto(
     photoId: string,
@@ -336,7 +336,7 @@ export class CommunityGallery {
 
     return {
       ok: true,
-      message: `Has puntuat "${entry.locationName}" amb ${stars}★ (+${ticketsEarned} 🎟️ de participació).`,
+      message: `Has puntuat "${entry.locationName}" amb ${stars}★ (+${ticketsEarned} punts de participació).`,
       ticketsEarned,
     };
   }

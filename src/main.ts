@@ -137,7 +137,7 @@ const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
     objective: 'Fotografia 3 localitzacions diferents de Calella.',
     target: 3,
     rewardTickets: 120,
-    rewardLabel: '+120 🎟️',
+    rewardLabel: '+120 punts',
   },
   {
     id: 'capvespre',
@@ -146,7 +146,7 @@ const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
     objective: 'Aconsegueix 2 fotografies fetes al capvespre.',
     target: 2,
     rewardTickets: 90,
-    rewardLabel: '+90 🎟️',
+    rewardLabel: '+90 punts',
   },
   {
     id: 'detall',
@@ -155,7 +155,7 @@ const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
     objective: 'Fes 2 fotografies amb un teleobjectiu de 85 mm o 200 mm.',
     target: 2,
     rewardTickets: 110,
-    rewardLabel: '+110 🎟️',
+    rewardLabel: '+110 punts',
   },
 ];
 
@@ -193,7 +193,7 @@ async function bootstrap(): Promise<void> {
   setPreloadProgress(15, 'Inicialitzant el món 3D…');
   const loader = new CalellaLoader(engine.scene);
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
-  setPreloadProgress(24, 'Carregant els punts fotogràfics…');
+  setPreloadProgress(24, 'Carregant els llocs fotogràfics…');
   const colorProgress = new WorldColorProgress();
 
   let lowPolyWorld: LowPolyWorld | null = null;
@@ -233,7 +233,7 @@ async function bootstrap(): Promise<void> {
     if (heroAssets) colorProgress.registerRoot(heroAssets);
   }
 
-  setPreloadProgress(78, 'Afegint carrers, piscina i punts urbans…');
+  setPreloadProgress(78, 'Afegint carrers, piscina i mobiliari urbà…');
   // Correccions urbanes modulars: piscina, bungalous, benzineres, carrers i arbrat.
   const worldCorrections = new WorldCorrections(engine.scene, loader);
   colorProgress.registerRoot(worldCorrections.group);
@@ -346,7 +346,7 @@ async function bootstrap(): Promise<void> {
   const archivedPhotos: PhotoMetadata[] = [];
   let activeCompetition: CompetitionType = 'arxiu_general';
   let lastOfficeNotice = '';
-  /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Oficina. */
+  /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Associació FFC. */
   let lastDeliveryDetail = '';
   let lastCommunityNotice = '';
   let activeHqTab: 'office' | 'community' = 'office';
@@ -613,7 +613,7 @@ async function bootstrap(): Promise<void> {
   toolbar.appendChild(toggleMobileWebBtn);
 
   const toggleHqBtn = document.createElement('button');
-  toggleHqBtn.textContent = '🏛️ Oficina Foto-Film (H)';
+  toggleHqBtn.textContent = '🏛️ Associació FFC (H)';
   toolbar.appendChild(toggleHqBtn);
 
   const toggleCarriletBtn = document.createElement('button');
@@ -770,7 +770,7 @@ async function bootstrap(): Promise<void> {
     },
     menu: [
       // Bloc A: exploració i fotografia
-      { id: 'map', label: 'Mapa', desc: 'Carrers reals, llocs d’interès i objectiu', key: 'M', metric: () => { const name = hud.getSummary().objective; return name ? `◆ ${shortName(name)}` : 'Sense objectiu marcat'; }, action: () => screens.open('map') },
+      { id: 'map', label: 'Mapa', desc: 'Carrers reals, llocs d’interès i objectiu', key: 'M', metric: () => { const name = hud.getSummary().objective; return name ? `◆ ${name.replace(/^Fotografia: /, '')}` : 'Sense objectiu marcat'; }, action: () => screens.open('map') },
       {
         id: 'photo', label: 'Modo Foto', desc: 'Visor, exposició, objectius i guies', key: 'F',
         metric: () => {
@@ -786,7 +786,7 @@ async function bootstrap(): Promise<void> {
       { id: 'mobility', label: 'Vehicles', desc: 'A peu, patinet o bicicleta', key: 'X', metric: () => MOBILITY_MODES[player.getMobilityMode()].label, action: () => screens.open('mobility') },
       { id: 'carrilet', label: 'Carrilet', desc: 'Viatge ràpid entre parades', key: 'B', action: () => screens.open('carrilet') },
       // Bloc D: ciutat, botiga i social
-      { id: 'hq', label: 'Oficina', desc: 'Entregues, catàleg i comunitat', key: 'H', action: () => screens.open('hq') },
+      { id: 'hq', label: 'Associació FFC', desc: 'Entregues, catàleg i comunitat', key: 'H', action: () => screens.open('hq') },
       { id: 'phone', label: 'Mòbil', desc: 'Fotos, missatges i música', key: 'O', action: () => screens.open('phone') },
       { id: 'group', label: 'Grup', desc: 'Sortides amb altres fotògrafs', key: 'G', action: () => screens.open('group') },
       // Bloc E: món i sistema
@@ -813,7 +813,7 @@ async function bootstrap(): Promise<void> {
   Lazy.onLoadError = (label) =>
     hud.toast(`⚠️ No s’ha pogut obrir ${label}. Si s’ha publicat una versió nova, recarrega la pàgina (el progrés és desat).`);
   // «Tornar a començar» (menú): porta el jugador al punt d'inici de la partida, amb fos a negre.
-  // Només mou el jugador: tiquets, fotos, equip i tutorial es conserven.
+  // Només mou el jugador: punts, fotos, equip i tutorial es conserven.
   let returningToStart = false;
   const returnToStart = async (): Promise<void> => {
     if (returningToStart) return;
@@ -1113,7 +1113,7 @@ async function bootstrap(): Promise<void> {
     groupPanel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <strong>👥 Sortides en Grup (${groupMembers.length}/4)</strong>
-        <span style="font-size:11px;color:#fbbf24;">+12 🎟️/company · +30 🎟️ Foto Grup</span>
+        <span style="font-size:11px;color:#fbbf24;">+12 punts/company · +30 punts Foto Grup</span>
       </div>
       ${
         camState.borrowedLens
@@ -1672,7 +1672,7 @@ async function bootstrap(): Promise<void> {
         <strong>📥 Entregues pendents: ${officeStatus.pendingCount}</strong><br/>
         <small>${
           officeStatus.emailUnlocked
-            ? 'Pots entregar des de l’Oficina o per Email.'
+            ? 'Pots entregar des de l’Associació FFC o per Email.'
             : `Porta les fotos a la Fàbrica Llobet-Guri (a ${officeStatus.distanceToOfficeM} m).`
         }</small>
       </div>
@@ -1733,7 +1733,7 @@ async function bootstrap(): Promise<void> {
     const officeStatus = office.getStatus(player.position, playerProfile);
 
     const tabsHtml = [
-      '<nav class="office-tabs" aria-label="Seccions de l’Oficina">' +
+      '<nav class="office-tabs" aria-label="Seccions de l’Associació FFC">' +
         '<button id="hq-tab-office" class="' + (activeHqTab === 'office' ? 'is-active' : '') + '">📥 Taulell i entregues</button>' +
         '<button type="button" data-hq-catalog>🛍️ Botiga i catàleg</button>' +
         '<button id="hq-tab-community" class="' + (activeHqTab === 'community' ? 'is-active' : '') + '">🖼️ Fotos de la comunitat</button>' +
@@ -1750,7 +1750,7 @@ async function bootstrap(): Promise<void> {
         renderCommunityCardsHtml('hq', communityGallery.getAllEntries()),
         '</section>',
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
-        '<div class="office-summary-card"><strong>VOTACIÓ</strong><b>+2 tiquets per vot</b><small>Vota les fotos dels altres fotògrafs.</small></div>',
+        '<div class="office-summary-card"><strong>VOTACIÓ</strong><b>+2 punts per vot</b><small>Vota les fotos dels altres fotògrafs.</small></div>',
         '<div class="office-summary-card"><strong>ARXIU PATRIMONIAL</strong><b>' + playerProfile.badges.length + ' insígnies</b><small>Continua fotografiant els edificis singulars.</small></div>',
         '</aside></div>',
       ].join('');
@@ -1792,7 +1792,7 @@ async function bootstrap(): Promise<void> {
           '<div class="office-delivery-head"><strong>📥 TAULELL D’ENTREGUES</strong><span>' + officeStatus.pendingCount + ' pendents</span></div>' +
           '<small>' +
             (officeStatus.isAtOffice
-              ? 'Ets dins l’Oficina de Foto-Film (Fàbrica Llobet-Guri).'
+              ? 'Ets dins l’Associació FFC (Fàbrica Llobet-Guri).'
               : 'Ets a ' + officeStatus.distanceToOfficeM + ' m de la Fàbrica Llobet-Guri.') +
             (officeStatus.emailUnlocked
               ? '<br/>📧 Enviament per Email desbloquejat.'
@@ -1964,11 +1964,11 @@ async function bootstrap(): Promise<void> {
       close: () => fieldGuide.current?.toggle(false),
       isOpen: () => fieldGuide.current?.isOpen() ?? false,
     },
-    { id: 'hq', label: 'Oficina', sub: 'Oficina · entregues i encàrrecs', key: 'H', ...panelScreen(hqPanel, () => renderHqPanel()) },
+    { id: 'hq', label: 'Associació FFC', sub: 'Associació FFC · entregues i encàrrecs', key: 'H', ...panelScreen(hqPanel, () => renderHqPanel()) },
     {
       id: 'catalog',
       label: 'Catàleg',
-      sub: 'Oficina · catàleg imprès',
+      sub: 'Associació FFC · catàleg imprès',
       navTab: 'hq',
       open: () => {
         if (shop.isCatalogReady()) return shop.openCatalog();
@@ -2003,7 +2003,7 @@ async function bootstrap(): Promise<void> {
     cameraSystem.toggleCamera();
   };
 
-  // H: entregar les fotos al taulell (Oficina). Si la càmera és muntada, primer es desmunta.
+  // H: entregar les fotos al taulell (Associació FFC). Si la càmera és muntada, primer es desmunta.
   const deliverPhotos = () => {
     if (cameraSystem.isViewfinderActive()) {
       cameraSystem.unmountCamera();
@@ -2013,7 +2013,7 @@ async function bootstrap(): Promise<void> {
     screens.toggle('hq');
   };
 
-  // Estat del HUD (ubicació, hora/clima, tiquets i objectiu)
+  // Estat del HUD (ubicació, hora/clima, punts i objectiu)
   const syncHud = () => {
     const state = cameraSystem.getState();
     const env = environment.getState();
@@ -2051,7 +2051,7 @@ async function bootstrap(): Promise<void> {
 
   const syncUi = () => {
     const state = cameraSystem.getState();
-    // Desa el perfil si alguna acció l'ha canviat (tiquets, equip, curs…).
+    // Desa el perfil si alguna acció l'ha canviat (punts, equip, curs…).
     if (!state.borrowedLens) profileStore.setEquipped(state.activeCamera, state.activeLens);
     onProfileChanged();
     syncHud();
@@ -2390,7 +2390,7 @@ async function bootstrap(): Promise<void> {
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Llista de cada foto entregada amb els tiquets i els motius de la puntuació. */
+/** Llista de cada foto entregada amb els punts i els motius de la nota. */
 function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationResult[]): string {
   const rows = results
     .map((r, i) => {
@@ -2398,7 +2398,7 @@ function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationRes
       const name = escapeHtml(shortName(photo?.locationName ?? 'Foto'));
       const notes = r.summaryNotes.map((n) => `<li>${escapeHtml(n)}</li>`).join('');
       return `<details class="ffc-delivery-item"${i === 0 ? ' open' : ''}>
-          <summary><strong>${name}</strong> · +${r.ticketsEarned} 🎟️</summary>
+          <summary><strong>${name}</strong> · +${r.ticketsEarned} punts</summary>
           <ul style="margin:4px 0 0 16px;padding:0;">${notes}</ul>
         </details>`;
     })
@@ -2410,9 +2410,9 @@ function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationRes
   );
   const bestPhoto = Math.max(...results.map((result) => result.ticketsEarned));
   return `<div class="ffc-delivery-summary">
-      <strong>📊 RESUM DE PUNTUACIÓ</strong>
-      <span>+${totalTickets} 🎟️ en aquesta entrega · tècnica mitjana ${averageTechnique}</span>
-      <small>Millor fotografia de la sèrie: +${bestPhoto} 🎟️</small>
+      <strong>📊 RESUM DE L’ENTREGA</strong>
+      <span>+${totalTickets} punts en aquesta entrega · nota tècnica mitjana ${averageTechnique}</span>
+      <small>Millor fotografia de la sèrie: +${bestPhoto} punts</small>
     </div>
     <div style="margin-top:6px;font-size:12px;line-height:1.35;">${rows}</div>`;
 }

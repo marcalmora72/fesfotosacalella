@@ -1,4 +1,4 @@
-/* Pell comuna de totes les pantalles (menú, mapa, Quadern, Oficina, mòbil, catàleg…).
+/* Pell comuna de totes les pantalles (menú, mapa, Quadern, Associació FFC, mòbil, catàleg…).
    Referència: maquetes menus.jpeg, oficinA.jpeg i personatge.jpeg de l'usuari.
    Colors, vores i ombres es canvien aquí, no pantalla per pantalla. */
 :root {
@@ -58,7 +58,7 @@ body.ui-open #touch-controls, body.ui-open #ffc-tutorial, body.ui-open .shop-tip
 body.panel-open #ffc-screen-backdrop { display: block; }
 .hud-overlay { top: var(--nav-h); }
 
-/* ---------- Finestres (Quadern, Oficina, Carrilet, Grup, Configuració, Mòbil) ---------- */
+/* ---------- Finestres (Quadern, Associació FFC, Carrilet, Grup, Configuració, Mòbil) ---------- */
 .ffc-panel {
   position: fixed; z-index: 31; top: calc(var(--nav-h) + 14px) !important; left: 50%; transform: translateX(-50%);
   width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - var(--nav-h) - 28px) !important; overflow-y: auto; padding: 18px 20px;

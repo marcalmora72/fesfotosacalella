@@ -2,7 +2,7 @@ import './screens.css';
 import { uiIcon } from './icons';
 
 /**
- * Gestor únic de pantalles: menú principal, mapa, Quadern, Oficina, mòbil, catàleg, etc.
+ * Gestor únic de pantalles: menú principal, mapa, Quadern, Associació FFC, mòbil, catàleg, etc.
  *
  * - Només n'hi ha una d'oberta alhora, amb la mateixa barra a dalt per saltar de l'una a l'altra.
  * - Esc tanca la pantalla oberta: torna al menú (o a la pantalla) d'on venies o, si no, al joc.
@@ -68,7 +68,7 @@ export class ScreenManager {
         <div><strong>FOTO-FILM CALELLA 3D</strong><small></small></div>
       </div>
       <div class="nav-tabs"></div>
-      <div class="nav-res" title="Tiquets"></div>
+      <div class="nav-res" title="Punts"></div>
       <button type="button" class="nav-back"><span class="hud-key">Esc</span><span class="nav-back-lbl"></span></button>`;
     this.tabs = this.nav.querySelector('.nav-tabs') as HTMLElement;
     this.subEl = this.nav.querySelector('.nav-brand small') as HTMLElement;
@@ -168,7 +168,7 @@ export class ScreenManager {
   /** Cridat cada fotograma: detecta pantalles obertes o tancades sense passar per aquí. */
   sync(): void {
     if (this.current) {
-      const text = `🎟️ ${this.getTickets()}`;
+      const text = `${this.getTickets()} punts`;
       if (this.resEl.textContent !== text) this.resEl.textContent = text;
     }
     if (this.pending) return;

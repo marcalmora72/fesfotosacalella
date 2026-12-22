@@ -126,7 +126,7 @@
 .cat-gear-hint { color: #92400e; font-weight: 700; }
 
 
-/* Segells d'estat: «Ja el tens», «Disponible», «Et falten X tiquets» */
+/* Segells d'estat: «Ja el tens», «Disponible», «Et falten X punts» */
 .cat-stamp {
   display: inline-block; padding: 2px 9px; border: 2px solid currentColor; border-radius: 3px;
   font: 700 12px var(--hud-font, system-ui, sans-serif); letter-spacing: 0.08em; text-transform: uppercase;
