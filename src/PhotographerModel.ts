@@ -195,6 +195,9 @@ export class PhotographerAvatar {
   private cameraSocket: THREE.Object3D | null = null;
   private handSocket: THREE.Object3D | null = null;
   private readonly gearHolder = new THREE.Group();
+  /** Detalls de la variant femenina, enganxats a l'os Chest perquè segueixin l'animació. */
+  private readonly genderDetails = new THREE.Group();
+  private walkPhase = 0;
   private motion: AvatarMotion = 'idle';
   private currentAction: THREE.AnimationAction | null = null;
   private ridePose: RidePose | null = null;
@@ -239,7 +242,8 @@ export class PhotographerAvatar {
     }
     const natural = NATURAL_SPEED[motion];
     if (natural && this.currentAction) {
-      this.currentAction.timeScale = THREE.MathUtils.clamp(speed / natural, 0.6, 1.8);
+      const genderCadence = this.look?.c.gender === 'femeni' && (motion === 'walk' || motion === 'run') ? 1.12 : 1;
+      this.currentAction.timeScale = THREE.MathUtils.clamp((speed / natural) * genderCadence, 0.6, 1.8);
     }
   }
 
@@ -249,6 +253,7 @@ export class PhotographerAvatar {
 
   update(deltaSec: number): void {
     this.mixer?.update(deltaSec);
+    this.updateGenderWalkPose(deltaSec);
     if (this.ridePose && this.rideBones.size > 0) this.applyRidePose(this.ridePose);
   }
 
@@ -486,6 +491,47 @@ export class PhotographerAvatar {
     this.currentAction = next;
   }
 
+  /**
+   * El GLB comparteix cos i animacions, però la variant femenina afegeix un
+   * volum de tors enganxat a Chest i una cadència de passa pròpia.
+   */
+  private rebuildGenderDetails(c: CharacterCustomization): void {
+    disposeObject(this.genderDetails);
+    this.genderDetails.clear();
+    this.genderDetails.removeFromParent();
+    if (c.gender !== 'femeni' || !this.rig) return;
+
+    const chestBone = this.rig.getObjectByName('Chest') ?? this.rig;
+    this.rig.updateMatrixWorld(true);
+    const chestMat = new THREE.MeshStandardMaterial({
+      color: c.jacketColor,
+      roughness: 0.78,
+      flatShading: true,
+    });
+    this.genderDetails.name = 'Gender_Femeni_Detalls';
+    for (const x of [-0.105, 0.105]) {
+      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.112, 8, 6), chestMat);
+      chest.name = `Gender_Femeni_Pit_${x < 0 ? 'L' : 'R'}`;
+      chest.scale.set(0.86, 0.70, 0.48);
+      chest.position.copy(chestBone.worldToLocal(new THREE.Vector3(x, 1.145, -0.218)));
+      chest.castShadow = true;
+      chest.receiveShadow = true;
+      this.genderDetails.add(chest);
+    }
+    chestBone.add(this.genderDetails);
+  }
+
+  private updateGenderWalkPose(deltaSec: number): void {
+    if (!this.rig || (this.motion !== 'walk' && this.motion !== 'run')) return;
+    this.walkPhase += deltaSec * (this.motion === 'run' ? 12 : 8);
+    const gender = this.look?.c.gender ?? 'neutre';
+    const sway = gender === 'femeni' ? 0.055 : gender === 'masculi' ? 0.018 : 0.03;
+    const spine = this.rideBones.get('Spine')?.bone;
+    const chest = this.rideBones.get('Chest')?.bone;
+    if (spine) spine.rotateZ(Math.sin(this.walkPhase) * sway);
+    if (chest) chest.rotateY(gender === 'femeni' ? Math.sin(this.walkPhase * 0.5) * 0.018 : 0);
+  }
+
   private applyLook(): void {
     if (!this.look || !this.rig) return;
     const { c, gear, tier, lens } = this.look;
@@ -499,6 +545,7 @@ export class PhotographerAvatar {
     };
     this.rig.scale.copy(variantScale[c.gender] ?? variantScale.neutre);
     this.rig.userData.modelVariant = `photographer_${c.gender}`;
+    this.rebuildGenderDetails(c);
 
     const visible = new Set<string>();
     visible.add(TOP_MESH[c.topStyle]);
