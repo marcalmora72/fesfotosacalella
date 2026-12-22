@@ -178,17 +178,17 @@ export class GameHud {
         <div class="obj-sub"></div>
       </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">Esc</span></button>
-      <div class="hud-minimap" role="button" aria-label="Obrir el mapa (M)" title="Mapa de Calella (M)">
+      <div class="hud-minimap" role="button" aria-label="Obrir el mapa" title="Mapa de Calella">
         <div class="hud-minimap-disc"><canvas></canvas><span class="hud-mm-scale"></span></div>
         <div class="hud-mm-north">N</div>
         <div class="hud-mm-street glass"></div>
       </div>
       <div class="hud-hints glass">
         <button type="button" class="hud-hint is-primary" data-hint="photo">${ICON.photo}<span class="lbl"><span class="hud-key">F</span>Foto</span></button>
-        <button type="button" class="hud-hint" data-hint="map">${ICON.map}<span class="lbl"><span class="hud-key">M</span>Mapa</span></button>
+        <button type="button" class="hud-hint" data-hint="map">${ICON.map}<span class="lbl">Mapa</span></button>
         <button type="button" class="hud-hint" data-hint="ride">${ICON.bike}<span class="lbl"><span class="hud-key">X</span>Bici</span></button>
         <button type="button" class="hud-hint" data-hint="view">${ICON.eye}<span class="lbl"><span class="hud-key">V</span>Vista</span></button>
-        <button type="button" class="hud-hint" data-hint="menu">${ICON.menu}<span class="lbl"><span class="hud-key">Esc</span>Menú</span></button>
+        <button type="button" class="hud-hint" data-hint="menu">${ICON.menu}<span class="lbl"><span class="hud-key">M</span>Menú</span></button>
       </div>
       <div class="hud-actions" aria-live="polite"></div>
       <button type="button" class="hud-photo-exit glass"><span class="hud-key">F</span>Sortir del Modo Foto</button>
@@ -848,7 +848,7 @@ export class GameHud {
       return (
         '<button type="button" class="menu-bento-card" data-menu="' + m.id + '">' +
         '<span class="menu-bento-card-head"><span class="menu-bento-icon">' + m.icon + '</span>' +
-        '<span class="menu-bento-key">' + esc(m.key) + '</span></span>' +
+        (m.key ? '<span class="menu-bento-key">' + esc(m.key) + '</span>' : '') + '</span>' +
         '<strong>' + title + '</strong><span>' + esc(m.desc) + '</span>' +
         '<em>' + metric + '</em></button>'
       );
@@ -880,7 +880,7 @@ export class GameHud {
       '<div class="menu-brand-title">FOTO-FILM CALELLA 3D</div>',
       '<div class="menu-brand-sub">MENÚ DE PAUSA · HABILITATS DEL PERSONATGE (K)</div>',
       '</div></div>',
-      '<button type="button" class="menu-return" data-menu="resume">[ESC] TORNAR AL JOC</button>',
+      '<button type="button" class="menu-return" data-menu="resume">[M] TORNAR AL JOC</button>',
       '</header>',
       statsHtml,
       '<main class="menu-bento">',
