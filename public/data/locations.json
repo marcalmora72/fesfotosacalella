@@ -1236,6 +1236,111 @@
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
         "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-179"
       ]
+    },
+    {
+      "id": "piscines_municipals_calella",
+      "name": "Piscines Municipals de Calella",
+      "circuit": "litoral_natura",
+      "address": "Carrer del Puig de Popa",
+      "lat": 41.612,
+      "lon": 2.6436,
+      "elevationM": 12,
+      "arrivalRadiusM": 45,
+      "style": "Equipament esportiu municipal",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "12mm",
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Enquadra el volum de la piscina i la relació amb el Puig de Popa.",
+      "sources": [
+        "Ajuntament de Calella / entorn del carrer del Puig de Popa",
+        "OpenStreetMap: Carrer del Puig de Popa"
+      ]
+    },
+    {
+      "id": "escola_bressol_el_carrilet",
+      "name": "Escola Bressol Municipal El Carrilet",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Jaume, 341",
+      "lat": 41.6207,
+      "lon": 2.6667,
+      "elevationM": 20,
+      "arrivalRadiusM": 45,
+      "style": "Equipament educatiu municipal",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "45mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Busca la façana baixa, el pati i els colors de l'escola bressol.",
+      "sources": [
+        "Ajuntament de Calella, inventari d'equipaments municipals",
+        "Carrer de Sant Jaume, 341"
+      ]
+    },
+    {
+      "id": "benzineria_cred_calella",
+      "name": "Benzinera CRED Calella · Repsol",
+      "circuit": "litoral_natura",
+      "address": "Carretera N-II, 667",
+      "lat": 41.61272,
+      "lon": 2.651694,
+      "elevationM": 6,
+      "arrivalRadiusM": 50,
+      "style": "Estació de servei",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol",
+        "plujos"
+      ],
+      "specialEvents": [],
+      "photoTips": "Fotografia la marquesina i la línia de la carretera sense entrar a la calçada.",
+      "sources": [
+        "Repsol: CR N-2, 667, Calella",
+        "Coordenades publicades per la guia de gasolineres"
+      ]
     }
   ]
 }
