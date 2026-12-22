@@ -987,3 +987,56 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   .menu-skill-title-row strong { font-size: 11px; }
   .menu-skill-desc, .menu-skill-value { font-size: 9px; }
 }
+
+
+/* Panells Bento compartits: Quadern, Oficina, transports, Estacions, Grup i Mòbil. */
+.ffc-panel {
+  background: linear-gradient(145deg, rgba(28,32,38,.96), rgba(32,20,15,.96)) !important;
+  border: 1px solid rgba(253,186,116,.32) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.07) !important;
+  color: #f8fafc !important;
+  font-family: var(--hud-font) !important;
+}
+.ffc-panel h1, .ffc-panel h2, .ffc-panel h3, .ffc-panel h4 {
+  color: #fb923c !important; letter-spacing: .04em;
+}
+.ffc-panel button, .ffc-panel select, .ffc-panel input:not([type="range"]) {
+  border: 1px solid rgba(226,232,240,.2) !important;
+  border-radius: 9px !important;
+  background: rgba(51,65,85,.34) !important;
+  color: #f8fafc !important;
+}
+.ffc-panel button:hover, .ffc-panel button:focus-visible {
+  outline: none; border-color: #fb923c !important; background: rgba(124,67,30,.42) !important;
+}
+.ffc-panel button.is-primary, .ffc-panel .primary {
+  background: linear-gradient(145deg,#c2410c,#9a3412) !important;
+  border-color: rgba(255,237,213,.42) !important;
+}
+.ffc-panel a { color: #fbbf24; }
+.ffc-panel hr { border-color: rgba(226,232,240,.14); }
+
+/* Pantalla «desar i sortir»: al navegador no es pot tancar una pestanya aliena automàticament. */
+#ffc-exit-screen {
+  position: fixed; inset: 0; z-index: 260; display: none; place-items: center;
+  background: rgba(8,11,16,.82); backdrop-filter: blur(12px); color: #f8fafc;
+}
+#ffc-exit-screen.is-open { display: grid; animation: hud-fade .2s ease; }
+.ffc-exit-card {
+  width: min(470px, calc(100vw - 32px)); padding: 28px; text-align: center;
+  border: 1px solid rgba(251,146,60,.45); border-radius: 20px;
+  background: linear-gradient(145deg, rgba(28,32,38,.98), rgba(32,20,15,.98));
+  box-shadow: 0 24px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.ffc-exit-icon { font-size: 32px; }
+.ffc-exit-card h2 { margin-top: 10px; color: #fb923c; font-size: 22px; }
+.ffc-exit-card p { margin-top: 9px; color: #c4cad4; font-size: 13px; line-height: 1.45; }
+.ffc-exit-time { margin-top: 12px; color: #fbbf24; font-size: 11px; font-weight: 800; }
+.ffc-exit-actions { display: flex; justify-content: center; gap: 9px; margin-top: 20px; flex-wrap: wrap; }
+.ffc-exit-actions button {
+  min-height: 38px; padding: 0 14px; border: 1px solid rgba(226,232,240,.22); border-radius: 9px;
+  color: #f8fafc; background: rgba(51,65,85,.34); cursor: pointer; font: 800 11px var(--hud-font);
+}
+.ffc-exit-actions button:hover { border-color: #fb923c; background: rgba(124,67,30,.42); }
+.ffc-exit-actions .is-primary { background: linear-gradient(145deg,#c2410c,#9a3412); border-color: rgba(255,237,213,.42); }
