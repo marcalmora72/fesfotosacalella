@@ -222,13 +222,13 @@ El mapa base integra més de **30 localitzacions reals** documentades als catàl
 10. **Teatre de l'Orfeó Calellenc** — C. de l'Església, 249-251 (`41.61593, 2.66560`) — Eclecticisme / Noucentisme.
 11. **Fàbrica Llobet-Guri (Seu del Festimatge)** — C. Sant Jaume, 139 (`41.61761, 2.66137`) — Monumentalisme academicista (Eusebi Bona).
 12. **Mercat Municipal i Torre d'aigua del Mercat** — Pl. del Rei / C. Sant Jaume, 88 (`41.61610, 2.66021`) — Noucentisme (Jeroni Martorell).
-13. **Antiga Biblioteca Popular Costa i Fornaguera** — C. Sant Jaume, 151 (`41.61771, 2.66225`) — Noucentisme (Jeroni Martorell).
+13. **Antiga Biblioteca Popular Costa i Fornaguera (avui Escola Bressol El Carrilet)** — C. Sant Jaume, 341 (la fitxa de la Diputació en diu 151) (`41.61779, 2.66217`) — Noucentisme (Jeroni Martorell).
 14. **Escorxador Municipal i Torre de l'Aigua** — Rierany d'en Valldenguli, 1 (`41.60985, 2.64750`) — Noucentisme (1927).
 15. **Torre Macaya (Can Lluís Macaya)** — C. Anselm Clavé, 93-96 (`41.61333, 2.66205`) — Modernisme.
 16. **Els Filipinos** — C. Anselm Clavé, 86 / C. Jovara, 166 (`41.61351, 2.661025`) — Modernisme.
 17. **Cal Menuts i Casa del c. Sant Josep, 16** — C. Jovara, 156 / C. Sant Josep, 16 (`41.61334, 2.66073` / `41.61364, 2.66129`) — Modernisme.
 18. **Ca l'Aleix Serra i Can Dalmau** — C. de l'Església, 139 (`41.61470, 2.66208`) / C. Sant Pere, 1-15 (`41.61413, 2.66313`).
-19. **Convent de Sant Agustí i Companyia de Maria (Escola Lestonnac)** — C. Balmes, 152 (`41.62036, 2.66657`) / C. Sant Pere, 12 (`41.61678, 2.66194`).
+19. **Convent de Sant Agustí i Escola Pia de Calella (antiga Escola Lestonnac de la Companyia de Maria)** — C. Balmes, 152 (`41.62036, 2.66657`) / C. Sant Pere, 120 (la fitxa en diu 12) (`41.61676, 2.66189`).
 20. **Capelleta neogòtica de Can Quadras** — C. Romaní, 26 - C. Església, 20 (`41.61339, 2.65825`) — Modernisme.
 21. **Museu del Turisme** — Antiga fàbrica tèxtil de Calella — Neoclàssic.
 

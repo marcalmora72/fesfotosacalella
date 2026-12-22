@@ -11,7 +11,7 @@ Fulls de referència de l'estil «3D Mediterrani Estilitzat a l'Hora Daurada» (
 | `full_localitzacions_passeig_i_mercat.png` | Mercat Municipal, Passeig Puigvert i La Fira, Pl. de l'Ajuntament, Parc Dalmau |
 | `full_nucli_antic_carrers.png` | Hostal Vell, Capella de Sant Elm, Can Bartrina i Can Llort, Can Rodona, Museu-Arxiu, Can Mainegre |
 | `full_modernisme_eixample.png` | Torre Macaya, Els Filipinos, Cal Menuts, Sant Josep 16, Ca l'Aleix Serra, Capelleta de Can Quadras |
-| `full_noucentisme_i_equipaments.png` | Biblioteca Costa i Fornaguera, Escorxador, Can Dalmau, Convent de Sant Agustí, Escola Lestonnac, Can Galceran |
+| `full_noucentisme_i_equipaments.png` | Biblioteca Costa i Fornaguera, Escorxador, Can Dalmau, Convent de Sant Agustí, Escola Pia (antiga Escola Lestonnac), Can Galceran |
 | `full_natura_i_patrimoni_periferic.png` | Refugi antiaeri del Parc Dalmau, Mas Salvador de Capaspre |
 | `full_mobiliari_i_accessoris_urba.png` | Fanal del nucli antic, bicicleta, trípode, terrassa i palmeres |
 | `full_fauna_mar_i_pesca.png` | Gavines, dofins, barca de pesca, xarxes i cistells |

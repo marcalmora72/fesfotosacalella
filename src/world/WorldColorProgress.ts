@@ -1,25 +1,11 @@
 import * as THREE from 'three';
 
-type TintableMaterial = THREE.Material & {
-  color?: THREE.Color;
-  map?: THREE.Texture | null;
-  emissive?: THREE.Color;
-  emissiveMap?: THREE.Texture | null;
-};
-
-interface MaterialSnapshot {
-  material: TintableMaterial;
-  color: THREE.Color | null;
-  grayColor: THREE.Color | null;
-  map: THREE.Texture | null | undefined;
-  emissive: THREE.Color | null;
-  emissiveMap: THREE.Texture | null | undefined;
-}
-
 interface TrackedMesh {
-  mesh: THREE.Mesh;
   bounds: THREE.Box3;
-  snapshots: MaterialSnapshot[];
+  /** Edifici singular al qual pertany la malla: es pinta sencer, no peça a peça. */
+  building: string | null;
+  /** 0 = gris, 1 = color original. Compartit amb els shaders dels materials de la malla. */
+  saturation: { value: number };
   revealed: boolean;
   transition: { elapsed: number; duration: number } | null;
 }
@@ -28,6 +14,31 @@ interface RevealedArea {
   point: THREE.Vector3;
   radius: number;
   progress: number;
+}
+
+/** `Hero_Fabrica_parets` → `Fabrica`; l'entrada de la seu és part de la mateixa fàbrica. */
+function heroBuilding(meshName: string): string | null {
+  const match = /^Hero_(Ajuntament_Vell|Heroi_[^_]+|[^_]+)/.exec(meshName);
+  if (!match) return null;
+  return match[1] === 'Heroi_FabricaEntrada' ? 'Fabrica' : match[1];
+}
+
+/**
+ * Dessatura el material dins del shader. Les textures es conserven: si es traguessin, els materials
+ * texturats (color base blanc) deixarien l'edifici completament blanc.
+ */
+function addSaturationControl(material: THREE.Material, saturation: { value: number }): void {
+  const mixGray = (variable: string): string =>
+    `${variable} = mix(vec3(dot(${variable}, vec3(0.299, 0.587, 0.114))), ${variable}, ffcSaturation);`;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.ffcSaturation = saturation;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float ffcSaturation;\nvoid main() {')
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${mixGray('diffuseColor.rgb')}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${mixGray('totalEmissiveRadiance')}`);
+  };
+  material.customProgramCacheKey = () => 'ffc-saturation';
+  material.needsUpdate = true;
 }
 
 export interface RevealZone {
@@ -60,40 +71,30 @@ export class WorldColorProgress {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh || this.tracked.has(mesh)) return;
 
-      const sourceMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      const snapshots: MaterialSnapshot[] = [];
-      const grayscaleMaterials = sourceMaterials.map((source) => {
-        const material = source.clone() as TintableMaterial;
-        const snapshot: MaterialSnapshot = {
-          material,
-          color: material.color?.clone() ?? null,
-          grayColor: null,
-          map: material.map,
-          emissive: material.emissive?.clone() ?? null,
-          emissiveMap: material.emissiveMap,
-        };
-        snapshots.push(snapshot);
-        this.desaturate(material);
-        snapshot.grayColor = material.color?.clone() ?? null;
+      const saturation = { value: 0 };
+      const cloneMaterial = (source: THREE.Material): THREE.Material => {
+        const material = source.clone();
+        addSaturationControl(material, saturation);
         return material;
-      });
-
-      mesh.material = Array.isArray(mesh.material) ? grayscaleMaterials : grayscaleMaterials[0];
+      };
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map(cloneMaterial)
+        : cloneMaterial(mesh.material);
       mesh.updateMatrixWorld(true);
 
-      const entry: TrackedMesh = {
-        mesh,
+      this.tracked.set(mesh, {
         bounds: new THREE.Box3().setFromObject(mesh),
-        snapshots,
+        building: heroBuilding(mesh.name),
+        saturation,
         revealed: false,
         transition: null,
-      };
-      this.tracked.set(mesh, entry);
-
-      if (this.revealedAreas.some((area) => area.progress >= 1 && this.intersects(entry.bounds, area))) {
-        this.restore(entry);
-      }
+      });
     });
+
+    // Zones ja fotografiades abans que arribés aquesta part de la ciutat
+    for (const area of this.revealedAreas) {
+      for (const entry of this.entriesInArea(area)) this.restore(entry);
+    }
   }
 
   /**
@@ -105,10 +106,7 @@ export class WorldColorProgress {
     this.revealedAreas.push(area);
     let restored = 0;
 
-    for (const entry of this.tracked.values()) {
-      if (!this.intersects(entry.bounds, area)) continue;
-      entry.transition = null;
-      if (entry.revealed) continue;
+    for (const entry of this.entriesInArea(area)) {
       this.restore(entry);
       restored += 1;
     }
@@ -119,8 +117,7 @@ export class WorldColorProgress {
   beginReveal(point: THREE.Vector3, radiusM = 42, durationSec = 1.35): void {
     const area = { point: point.clone(), radius: radiusM, progress: 0 };
     this.revealedAreas.push(area);
-    for (const entry of this.tracked.values()) {
-      if (entry.revealed || !this.intersects(entry.bounds, area)) continue;
+    for (const entry of this.entriesInArea(area)) {
       entry.transition = { elapsed: 0, duration: durationSec };
     }
   }
@@ -133,19 +130,8 @@ export class WorldColorProgress {
     for (const entry of this.tracked.values()) {
       if (!entry.transition || entry.revealed) continue;
       entry.transition.elapsed = Math.min(entry.transition.duration, entry.transition.elapsed + deltaSec);
-      const progress = entry.transition.elapsed / entry.transition.duration;
-      for (const snapshot of entry.snapshots) {
-        const from = snapshot.grayColor;
-        const to = snapshot.color;
-        if (from && to && snapshot.material.color) {
-          snapshot.material.color.copy(from).lerp(to, progress);
-          snapshot.material.needsUpdate = true;
-        }
-      }
-      if (progress >= 1) {
-        entry.transition = null;
-        this.restore(entry);
-      }
+      entry.saturation.value = entry.transition.elapsed / entry.transition.duration;
+      if (entry.saturation.value >= 1) this.restore(entry);
     }
   }
 
@@ -158,28 +144,23 @@ export class WorldColorProgress {
     }));
   }
 
-  private desaturate(material: TintableMaterial): void {
-    if (material.color) {
-      const luminance =
-        material.color.r * 0.299 + material.color.g * 0.587 + material.color.b * 0.114;
-      material.color.setRGB(luminance, luminance, luminance);
-    }
-    if (material.map !== undefined) material.map = null;
-    if (material.emissive) material.emissive.setRGB(0.08, 0.08, 0.08);
-    if (material.emissiveMap !== undefined) material.emissiveMap = null;
-    material.needsUpdate = true;
+  private restore(entry: TrackedMesh): void {
+    entry.saturation.value = 1;
+    entry.transition = null;
+    entry.revealed = true;
   }
 
-  private restore(entry: TrackedMesh): void {
-    for (const snapshot of entry.snapshots) {
-      const material = snapshot.material;
-      if (snapshot.color && material.color) material.color.copy(snapshot.color);
-      if (material.map !== undefined) material.map = snapshot.map ?? null;
-      if (snapshot.emissive && material.emissive) material.emissive.copy(snapshot.emissive);
-      if (material.emissiveMap !== undefined) material.emissiveMap = snapshot.emissiveMap ?? null;
-      material.needsUpdate = true;
-    }
-    entry.revealed = true;
+  /**
+   * Malles encara grises dins de l'àrea. Si l'àrea toca un edifici singular, hi entren totes les
+   * seves peces: la Llobet-Guri fa més de 100 m i el radi sol no n'abasta la façana ni la teulada.
+   */
+  private entriesInArea(area: RevealedArea): TrackedMesh[] {
+    const entries = [...this.tracked.values()];
+    const touched = new Set(entries.filter((entry) => this.intersects(entry.bounds, area)));
+    const buildings = new Set([...touched].map((entry) => entry.building).filter((name) => name !== null));
+    return entries.filter(
+      (entry) => !entry.revealed && (touched.has(entry) || (entry.building !== null && buildings.has(entry.building)))
+    );
   }
 
   private intersects(bounds: THREE.Box3, area: RevealedArea): boolean {
