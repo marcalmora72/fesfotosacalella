@@ -435,7 +435,7 @@ async function bootstrap(): Promise<void> {
 
     return [
       '<section class="phase6-challenges ' + (compact ? 'is-compact' : '') + '">',
-      '<div class="phase6-heading"><div><strong>📸 REPTES FOTOGRÀFICS</strong><small>Objectius de la tasca 6 · compten les fotos pendents i les de l’àlbum.</small></div>',
+      '<div class="phase6-heading"><div><strong>📸 REPTES FOTOGRÀFICS</strong><small>Objectius actius de la tasca 6 · compten les fotos pendents i les de l’àlbum.</small></div>',
       '<span>' + claimedCount + '/' + PHASE6_CHALLENGES.length + ' cobrats</span></div>',
       lastPhase6Notice ? '<div class="phase6-notice">' + lastPhase6Notice + '</div>' : '',
       '<div class="phase6-challenge-grid">' + cards + '</div></section>',
