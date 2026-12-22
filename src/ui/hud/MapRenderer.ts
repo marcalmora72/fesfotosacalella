@@ -38,6 +38,13 @@ export interface MapObjective extends MapMarker {
   radiusM?: number;
 }
 
+export interface MapRevealZone {
+  x: number;
+  z: number;
+  radius: number;
+  progress: number;
+}
+
 export interface DrawOptions {
   labels: boolean;
   poiRadius: number;
@@ -48,6 +55,8 @@ export interface DrawOptions {
   skipPlayer?: boolean;
   /** Altres fotògrafs del grup o bots (punts petits). */
   companions?: MapMarker[];
+  /** Zones fotografiades (color) i pendents (escala de grisos). */
+  revealedZones?: MapRevealZone[];
 }
 
 export const MAP_COLORS = {
@@ -205,6 +214,7 @@ export class MapRenderer {
 
     ctx.restore();
 
+    if (opts.revealedZones) this.drawRevealState(ctx, view, w, h, opts.revealedZones);
     if (opts.labels) this.drawStreetLabels(ctx, view, w, h);
     this.drawPois(ctx, view, w, h, opts);
     for (const c of opts.companions ?? []) {
@@ -218,6 +228,49 @@ export class MapRenderer {
       ctx.stroke();
     }
     if (!opts.skipPlayer) this.drawPlayer(ctx, view, opts.player);
+  }
+
+  private drawRevealState(
+    ctx: CanvasRenderingContext2D,
+    view: MapView,
+    w: number,
+    h: number,
+    zones: MapRevealZone[]
+  ): void {
+    const colored = ctx.getImageData(0, 0, w, h);
+    const gray = new ImageData(w, h);
+    for (let i = 0; i < colored.data.length; i += 4) {
+      const luminance =
+        colored.data[i] * 0.299 + colored.data[i + 1] * 0.587 + colored.data[i + 2] * 0.114;
+      const muted = Math.round(luminance * 0.62 + 24);
+      gray.data[i] = muted;
+      gray.data[i + 1] = muted;
+      gray.data[i + 2] = muted;
+      gray.data[i + 3] = colored.data[i + 3];
+    }
+    ctx.putImageData(gray, 0, 0);
+
+    for (const zone of zones) {
+      if (zone.progress <= 0) continue;
+      const { sx, sy } = worldToScreen(view, zone.x, zone.z);
+      const radius = Math.max(0, zone.radius * zone.progress * view.scale);
+      if (radius <= 0) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.putImageData(colored, 0, 0);
+      ctx.restore();
+      if (zone.progress < 1) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(251,146,60,0.9)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
   }
 
   private drawStreetLabels(ctx: CanvasRenderingContext2D, view: MapView, w: number, h: number): void {
