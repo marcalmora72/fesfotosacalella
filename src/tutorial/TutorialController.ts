@@ -133,7 +133,7 @@ export class TutorialController {
     return false;
   }
 
-  /** Accions que el tutorial no pot veure tot sol (`waypoint`, `travel`, `mode`, `value`). */
+  /** Accions que el tutorial no pot veure tot sol (`waypoint`, `zoom`, `travel`, `mode`, `value`). */
   notify(action: string): void {
     if (this.phase === 'step') this.seen.add(action);
   }
@@ -171,6 +171,9 @@ export class TutorialController {
     const before = this.detour?.title;
     this.detour = findDetour(step, this.host, this.key);
     if (this.detour?.title !== before) this.begun = false;
+    // El que es fa abans de complir els requisits del pas no compta. Excepció: els passos lligats a
+    // un lloc, perquè el viatge amb Carrilet t'allunya de la parada just quan s'acompleix.
+    if (this.detour && !step.near) this.seen.clear();
     if (!this.detour && step.done?.(this.host, this.progress)) {
       this.complete();
       return;
@@ -205,7 +208,6 @@ export class TutorialController {
     this.reset();
     const step = this.step!;
     this.save(step.id);
-    if (step.when && !step.when()) return this.nextStep();
     // Entregar sense cap foto (p. ex. si el navegador les ha esborrat): cal tornar-ne a fer.
     if (step.id === 'entregar' && this.host.getPendingCount() === 0) return this.goToId('arribar');
     this.detour = findDetour(step, this.host, this.key);
@@ -229,7 +231,8 @@ export class TutorialController {
     let i = this.stepIdx + 1;
     const steps = this.chapter.steps;
     // El que ja és fet (p. ex. la missió ja acceptada) no es torna a demanar.
-    const fresh = this.freshProgress();
+    // (sense les accions del pas que s'acaba de fer: cada pas demana la seva)
+    const fresh = { ...this.freshProgress(), seen: new Set<string>() };
     while (i < steps.length && !steps[i].info && steps[i].done?.(this.host, fresh)) i++;
     if (i < steps.length) this.goToStep(i);
     else this.finishChapter('done');
@@ -297,6 +300,7 @@ export class TutorialController {
         look: h.getLookKey(),
         weather: h.getWeatherKey(),
         guide: h.getGuide(),
+        view: h.getView(),
       },
     };
   }
@@ -358,16 +362,6 @@ export class TutorialController {
           return;
         }
         if (this.step?.click && el?.closest(this.step.click)) this.seen.add('click');
-        const hint = el?.closest<HTMLElement>('[data-hint]')?.dataset.hint;
-        if (hint) this.seen.add(`hint:${hint}`);
-      },
-      { capture: true }
-    );
-    window.addEventListener(
-      'pointerdown',
-      (e) => {
-        const act = e.target instanceof Element ? e.target.closest<HTMLElement>('#touch-controls [data-act]')?.dataset.act : undefined;
-        if (act && this.phase === 'step') this.seen.add(`act:${act}`);
       },
       { capture: true }
     );
@@ -377,7 +371,6 @@ export class TutorialController {
         if (!this.phase || document.body.classList.contains('start-open')) return;
         const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
         if (typing || e.repeat || e.ctrlKey && e.code !== 'ControlLeft' && e.code !== 'ControlRight') return;
-        if (this.phase === 'step') this.seen.add(`key:${e.code}`);
         const act = { Enter: 'primary', NumpadEnter: 'primary', Backspace: 'skip-chapter', KeyY: 'bring' }[e.code];
         // Un botó amb el focus ja fa el seu clic amb Enter
         if (!act || (act === 'primary' && (e.target as HTMLElement).closest?.('#ffc-tutorial'))) return;

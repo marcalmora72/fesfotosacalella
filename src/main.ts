@@ -803,6 +803,7 @@ async function bootstrap(): Promise<void> {
       }
       syncUi();
     },
+    onMapZoom: () => tutorial.notify('zoom'),
     getCarriletTravel: (stopId) => {
       const check = carrilet.canTravel(player.position, stopId);
       return { activated: carrilet.isActivated(stopId), canTravel: check.ok, reason: check.message };
@@ -1023,6 +1024,9 @@ async function bootstrap(): Promise<void> {
         return { headY: box ? toY(box) : null, horizonY };
       },
       isRiding: () => MOBILITY_MODES[player.getMobilityMode()].isVehicle,
+      isJumping: () => player.isJumping(),
+      isCrouching: () => player.isCrouched(),
+      getView: () => player.getViewMode(),
       isPlaceVisible: (place) => canSeeFromPlayer(place.x, place.z),
       getPlace: getTutorialPlace,
       bringTo: async (id) => {
