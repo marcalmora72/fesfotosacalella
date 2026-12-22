@@ -238,7 +238,7 @@ class Wall:
         """Paret amb obertures de veritat: [(polígon, fondària, material del fons)], amb els brancals."""
         self.face(outline, mat, [o[0] for o in openings], d=d)
         for poly, depth, fill in openings:
-            self.face(poly, fill, d=-depth)
+            if fill: self.face(poly, fill, d=-depth)
             ring = np.array(orient(poly).exterior.coords)
             for a, b in zip(ring[:-1], ring[1:]):
                 quad(reveal or mat, self.p(*a), self.p(*b), self.p(*b, -depth), self.p(*a, -depth))
@@ -684,6 +684,23 @@ def chimney():
     prism(ring(1.3), 49.4, 49.9, "mao"); prism(ring(1.18), 49.9, 50.9, "mao"); prism(ring(1.36), 50.9, 51.4, "mao", top="ombra")
 
 
+def add_meshes(sc, group, srgb=False):
+    """Passa la geometria acumulada a `buf` a coordenades del joc i l'afegeix al GLB (una malla per material).
+    `srgb`: els colors plans es donen en sRGB, com les textures, i es passen a lineal, que és el que espera el glTF."""
+    total = 0
+    for name, (vs, fs, us) in buf.items():
+        if not fs: continue
+        v = np.array(vs); xz = {}; pos = np.array([(*(xz.get((a, b)) or xz.setdefault((a, b), game(a, b))), z) for a, b, z in v])[:, [0, 2, 1]]
+        src, r = MATS[name]; img = src if isinstance(src, Image.Image) else None
+        m = trimesh.Trimesh(pos, np.array(fs), process=False)
+        ok = m.area_faces > 1e-7; m.update_faces(ok)
+        mat = trimesh.visual.material.PBRMaterial(name=f"Calella_Hero_{group}_{name}", baseColorTexture=img, metallicFactor=0.0, roughnessFactor=.45 if name.startswith("vidre") else .9,
+                                                  baseColorFactor=None if img else [*(round(255 * (c / 255) ** 2.2) if srgb else c for c in src), 255])
+        m.visual = trimesh.visual.TextureVisuals(uv=np.array(us) if img else None, material=mat)
+        sc.add_geometry(m, node_name=f"Hero_{group}_{name}", geom_name=f"Hero_{group}_{name}"); total += len(m.faces)
+    return total
+
+
 def main():
     global TERRACE_W
     TERRACE_W = street_gap(); print(f"terrassa de {TERRACE_W:.1f} m")
@@ -692,17 +709,7 @@ def main():
     own = re.compile(r"^Hero_(Fabrica_|Heroi_FabricaEntrada_)")
     for node in [n for n in sc.graph.nodes_geometry if own.match(n)]: sc.graph.transforms.remove_node(node)
     for g in [g for g in sc.geometry if own.match(g)]: sc.geometry.pop(g)
-    total = 0
-    for name, (vs, fs, us) in buf.items():
-        if not fs: continue
-        v = np.array(vs); xz = {}; pos = np.array([(*(xz.get((a, b)) or xz.setdefault((a, b), game(a, b))), z) for a, b, z in v])[:, [0, 2, 1]]
-        src, r = MATS[name]; img = src if isinstance(src, Image.Image) else None
-        m = trimesh.Trimesh(pos, np.array(fs), process=False)
-        ok = m.area_faces > 1e-7; m.update_faces(ok)
-        mat = trimesh.visual.material.PBRMaterial(name=f"Calella_Hero_Fabrica_{name}", baseColorTexture=img, metallicFactor=0.0, roughnessFactor=.45 if name.startswith("vidre") else .9,
-                                                  baseColorFactor=None if img else [*src, 255])
-        m.visual = trimesh.visual.TextureVisuals(uv=np.array(us) if img else None, material=mat)
-        sc.add_geometry(m, node_name=f"Hero_Fabrica_{name}", geom_name=f"Hero_Fabrica_{name}"); total += len(m.faces)
+    total = add_meshes(sc, "Fabrica")
     # planta sòlida: el conjunt sencer (el pati queda tancat i no s'hi pot entrar)
     rings = [[A, B, NE1, RC, RB, RA, TOWER[3], TOWER[0], PORXO[0], PORXO[1]], terr, [V(*p) for p in ((471725.18, 4607459.67), (471732.45, 4607449.79), (471742.13, 4607457.31), (471734.76, 4607466.95))],
              [V(*p) for p in ((471714.91, 4607436.43), (471719.2, 4607430.72), (471724.53, 4607434.95), (471720.32, 4607440.6))],

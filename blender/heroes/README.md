@@ -11,6 +11,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Església de Santa Maria i Sant Nicolau | `esglesia.py` |
 | Ajuntament i Ajuntament Vell (Pl. de l'Ajuntament) | `ajuntaments.py` |
 | Fàbrica Llobet-Guri, amb el porxo blau, la torre i la xemeneia | `llobet_guri.py` (substitueix `fabrica.py` i `fabrica_entrada`) |
+| Escola Pia de Calella, amb els dos claustres i l'església | `escola_pia.py` (edificis) + `patrimoni_heroes.py` (recinte) |
 | Far de Calella | `far.py` |
 | Les Torretes | `torretes.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
@@ -29,9 +30,10 @@ for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3
 python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
 # 4. Poliment sobre el GLB ja exportat (Mercat, Can Salvador, Can Saleta, treu la torre del Mercat)
 python3 polish_heroes.py
-# 4b. Patrimoni i fàbrica Llobet-Guri (aquesta porta alçades absolutes: reseat_heroes.py se la salta)
+# 4b. Patrimoni, fàbrica Llobet-Guri i Escola Pia (aquestes dues porten alçades absolutes: reseat_heroes.py se les salta)
 python3 patrimoni_heroes.py
 python3 llobet_guri.py
+python3 escola_pia.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -83,14 +85,13 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   segur), Can Rodona (95736) i Can Quadras amb la capelleta (96248). Les plantes noves es retallen per no
   trepitjar cap altre edifici singular.
   Tanda 3: Can Liro / Museu-Arxiu (95975), Can Mainegre (96136) i Can Marrè (96400).
-  Tanda 4 (2026-12-22): Escola Pia de Calella (96172; l'antiga «Escola Lestonnac» de locations.json, C. Sant Pere
-  120 a OSM, 12 a la fitxa), un sol volum al rectangle exterior del conjunt (`hull`), amb la façana de l'església
-  pintada al mig de la de Sant Pere. Antiga Biblioteca Costa i Fornaguera, avui Escola Bressol El Carrilet
+  Tanda 4 (2026-12-22): recinte de l'Escola Pia de Calella (tanca, mural i murs; els edificis són a
+  `escola_pia.py`). Antiga Biblioteca Costa i Fornaguera, avui Escola Bressol El Carrilet
   (96402): substitueix el `Heroi_Biblioteca` de `herois2.py` (un sol bloc de 7 m) per un cos central de dues
   plantes amb el pòrtic de tres arcs i dues ales d'una planta (`Heroi_BibliotecaAlaO/AlaE`, triades amb `pick`).
   Façanes, colors i pinacles de terracota de les ales segons dues fotos de Street View de l'usuari (2017 i 2023),
   que no es desen al repositori. Provisional: les parets que no surten a les fotos i el cos baix amb pavelló de llevant.
-  Opcions noves de SPECS: `hull`, `pick`, `all_facades` (totes les parets amb façana), `street_d` (façana
+  Opcions noves de SPECS: `pick`, `all_facades` (totes les parets amb façana), `street_d` (façana
   reculada darrere un pati o un mur), `px` (menys píxels per metre en façanes molt llargues), `main_full`,
   `roof_color`, `ov` (ràfec), `ridge_long` (carener al llarg d'una ala) i `finial` (pinacle a l'extrem del carener).
 - Fàbrica Llobet-Guri (2026-12-22, `llobet_guri.py`): planta del Catastro (1876601/1876602/1876603DG7017N i
@@ -99,3 +100,9 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   les fotos de l'usuari, que no es desen al repositori. El terreny de sota surt de
   `blender/data/relleu/lidar_llobet_guri.json`. **Provisional**: façana de muntanya, finestres del pati i de l'ala
   del Carrilet més enllà del primer tram, i annexos de la sala de calderes (no surten a cap foto).
+- Escola Pia de Calella (2026-12-22, `escola_pia.py`; fitxa 96172, l'antiga «Escola Lestonnac» de locations.json, C. Sant
+  Pere 120 a OSM, 12 a la fitxa): planta del Catastro (1974201DG7017S), alçades absolutes del LiDAR de l'ICGC (ràfec
+  22,2 m, carener 23,7 m, església 24,4 m, terrats dels claustres 15,9 i 16,9 m) i cobertes de l'ortofoto ICGC 2025.
+  Façanes de Sant Pere, de mar i de Sant Jaume segons les fotos de l'usuari, que no es desen al repositori. L'ala de
+  llevant porta un footprint amb `slot`: el nivell no dibuixa el volum genèric de sota i la resta de la ciutat no canvia.
+  **Provisional**: arcs i finestres dels claustres, façana de llevant, ala de llevant i lletra del rètol.

@@ -924,14 +924,20 @@ if _hero_json_clip.exists():
     _hero_solids = []
     for _f in json.loads(_hero_json_clip.read_text(encoding="utf-8")).get("footprints", []):
         _ring = _f.get("solid") or _f.get("polygon")
-        if _ring and len(_ring) >= 3:
+        if _ring and len(_ring) >= 3 and not _f.get("slot"):
             _hero_solids.append(Polygon([(x, -z) for x, z in _ring]).buffer(0))
+    # Plantes amb "slot": el volum genèric de sota no es dibuixa però es queda a la llista (vegeu undrawn)
+    _slots = [_f for _f in json.loads(_hero_json_clip.read_text(encoding="utf-8")).get("footprints", []) if _f.get("slot")]
+    _slot_u = unary_union([Polygon([(x, -z) for x, z in _f["solid"]]).buffer(0) for _f in _slots])
     _hero_u = unary_union(_hero_solids)
     _hero_clip = _hero_u.buffer(0.25, join_style=2)
     _clipped, _dropped, _kept = 0, 0, []
     for _p, _lv, _tags in buildings:
         if not _p.intersects(_hero_clip):
             _kept.append((_p, _lv, _tags))
+            continue
+        if _p.intersection(_slot_u).area > 0.4 * _p.area:
+            _kept.append((_p, _lv, {**_tags, "no_dibuixar": "1"}))
             continue
         _ov = _p.intersection(_hero_u).area
         if _ov > 0.4 * _p.area:
@@ -1088,10 +1094,11 @@ LIDAR_COUNT: dict[str, int] = {}
 
 
 def undrawn(poly, tags):
-    """Cos annex de la Policia Local (Catastro, part 8: 29 m², una planta). El tapava la planta antiga de la
+    """Volums que no es dibuixen: els de sota una planta amb "slot" (ala de llevant de l'Escola Pia) i el
+    cos annex de la Policia Local (Catastro, part 8: 29 m², una planta). El tapava la planta antiga de la
     fàbrica; és a tocar de l'inici de partida i no en tenim cap foto: no es dibuixa ni fa col·lisió. Es queda
     a la llista perquè, si se'n tragués, la seqüència aleatòria canviaria façanes i arbres de tota la ciutat."""
-    return tags.get("catastro") == "1876603DG7017N" and poly.area < 35 and poly.distance(Point(197.5, 428.0)) < 4
+    return "no_dibuixar" in tags or tags.get("catastro") == "1876603DG7017N" and poly.area < 35 and poly.distance(Point(197.5, 428.0)) < 4
 
 
 LIDAR_BLOCKS = lidar_roofs.block_areas(DATA / "icgc", ll2xy)
