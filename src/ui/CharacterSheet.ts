@@ -211,7 +211,7 @@ export class CharacterSheet {
           </div>
           <div style="display:flex;gap:10px;align-items:center;">
             <span id="cs-tickets" style="font-weight:700;color:#fbbf24;"></span>
-            <button id="cs-close" type="button" title="Tancar (K o Esc)">✕ Tancar</button>
+            <button id="cs-close" type="button" title="Tancar (P o Esc)">✕ Tancar</button>
           </div>
         </header>
         <section class="cs-col cs-preview">
@@ -370,6 +370,14 @@ export class CharacterSheet {
     const c = this.deps.profile.character;
     return `
       ${this.renderTabs()}
+      <div class="cs-section cs-gender-section"><h3>Model del personatge</h3>
+        <div class="cs-desc">Tria la variant corporal del fotògraf/a. Es veu igual al món i a la previsualització 3D.</div>
+        <div class="cs-row">
+          <button type="button" class="cs-chip ${c.gender === 'masculi' ? 'active' : ''}" data-group="gender" data-id="masculi">♂ Masculí</button>
+          <button type="button" class="cs-chip ${c.gender === 'femeni' ? 'active' : ''}" data-group="gender" data-id="femeni">♀ Femení</button>
+          <button type="button" class="cs-chip ${c.gender === 'neutre' ? 'active' : ''}" data-group="gender" data-id="neutre">◈ Neutre</button>
+        </div>
+      </div>
       <div class="cs-section"><h3>To de pell</h3>
         ${this.swatches('skinTone', SKIN_TONES.map((s) => s.id), c.skinTone)}
       </div>
@@ -506,7 +514,7 @@ export class CharacterSheet {
   private onKeyDownCapture(e: KeyboardEvent): void {
     if (!this.isOpen) return;
     const typing = (e.target as HTMLElement | null)?.tagName === 'INPUT';
-    if (!typing && (e.code === 'KeyK' || e.code === 'Escape') && !e.repeat) {
+    if (!typing && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) {
       e.preventDefault();
       this.close();
     } else if (typing && e.code === 'Escape') {
@@ -564,6 +572,13 @@ export class CharacterSheet {
 
     if (group === 'hasBackpack') {
       profile.character.hasBackpack = id === 'si';
+      this.afterChange(true);
+      return;
+    }
+
+    if (group === 'gender') {
+      profile.character.gender = id as CharacterCustomization['gender'];
+      this.setMessage(`Model seleccionat: ${id}.`);
       this.afterChange(true);
       return;
     }
