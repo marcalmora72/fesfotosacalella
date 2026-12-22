@@ -1,0 +1,75 @@
+/* Missions i carret: mateixes variables que la resta de menús (screens.css). */
+.mission-card { margin-bottom: 12px; padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-card); color: var(--ui-text); }
+.mission-card header, .mission-card footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mission-card header small { display: block; color: var(--ui-soft); font-size: 11px; }
+.mission-card header strong { font-size: 16px; }
+.mission-card header b { flex: none; padding: 4px 9px; border: 1px solid var(--ui-line); border-radius: 999px; color: var(--ui-gold); font-size: 11px; }
+.mission-card p { margin: 8px 0; color: var(--ui-soft); font-size: 13px; line-height: 1.4; }
+.mission-card footer > span { color: var(--ui-gold); font-size: 14px; font-weight: 800; }
+.mission-card footer small { color: var(--ui-soft); font-weight: 600; }
+.mission-card .mission-btn { min-height: 36px; padding: 0 16px; font-weight: 800; }
+.mission-card .mission-btn.is-primary { background: var(--ui-primary) !important; border-color: var(--ui-accent) !important; }
+.mission-card .mission-next { margin-bottom: 0; color: var(--ui-gold); }
+.mission-card.is-claimed { opacity: 0.72; }
+
+.mission-shots { margin: 8px 0; padding: 0; list-style: none; }
+.mission-shots li { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; font-size: 13px; line-height: 1.3; }
+.mission-shots i { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid var(--ui-soft); border-radius: 5px; font: 800 11px var(--hud-font); }
+.mission-shots em { margin-left: auto; color: #bef264; font-size: 11px; font-style: normal; }
+.mission-shots .is-ready i, .mission-shots .is-done i { border-color: #a3e635; background: #a3e635; color: #14210a; }
+.mission-shots .is-extra { color: var(--ui-soft); }
+
+/* Visor: sota la barra de dalt, a la dreta i fora del quadre */
+#ffc-mission-vf { position: fixed; z-index: 15; top: 58px; right: calc(var(--hud-safe-r) + 2px); display: none; width: 220px; padding: 9px 11px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(12, 9, 6, 0.78); color: #fff; font-family: var(--hud-font); pointer-events: none; }
+#ffc-mission-vf.is-on { display: block; }
+#ffc-mission-vf > strong { display: block; margin-top: 6px; font-size: 12.5px; }
+#ffc-mission-vf .mission-shots { margin: 5px 0 0; }
+#ffc-mission-vf .mission-shots em { display: none; }
+#ffc-mission-vf .mission-shots li { font-size: 12px; }
+.mission-roll { font-size: 13px; font-weight: 800; color: var(--ui-gold); font-variant-numeric: tabular-nums; }
+.mission-roll.is-low { color: #fb923c; }
+.mission-roll.is-empty { color: #fca5a5; }
+
+/* En finestres baixes no hi caben la llista de la missió i la llegenda de tecles. */
+@media (max-height: 780px) {
+  body:has(#ffc-mission-vf.is-on .mission-shots) .vf-legend { display: none; }
+}
+
+/* Taula de revelat */
+.office-delivery-section .office-delivery-head { margin-top: 14px; }
+.office-delivery-section > .office-delivery-head:first-child { margin-top: 0; }
+.roll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 9px; margin: 10px 0; }
+.roll-photo { position: relative; margin: 0; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 10px; background: rgba(15, 23, 42, 0.5); }
+.roll-photo.is-off img { opacity: 0.35; filter: grayscale(1); }
+.roll-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.roll-photo > b { position: absolute; top: 6px; left: 6px; padding: 3px 7px; border-radius: 6px; background: #a3e635; color: #14210a; font-size: 10px; }
+.roll-photo figcaption { padding: 6px 8px 0; }
+.roll-photo figcaption strong { display: block; overflow: hidden; color: var(--ui-text); font-size: 11.5px; white-space: nowrap; text-overflow: ellipsis; }
+.roll-photo-actions { display: flex; gap: 5px; padding: 6px 8px 8px; }
+.roll-photo-actions button { flex: 1; min-height: 30px; padding: 0 4px !important; font-size: 11px !important; font-weight: 700; }
+.roll-photo-actions button[aria-pressed='true'] { border-color: #a3e635 !important; color: #d9f99d !important; }
+.roll-photo-actions .is-confirm { border-color: #f87171 !important; background: #991b1b !important; }
+.roll-mission { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--ui-border); border-radius: 10px; }
+.roll-mission > strong { grid-column: 1 / -1; color: var(--ui-gold); font-size: 13px; }
+.roll-slot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ui-text); }
+.roll-slot img, .roll-slot > i { flex: none; display: grid; place-items: center; width: 52px; height: 39px; border: 1px dashed var(--ui-soft); border-radius: 7px; object-fit: cover; font-style: normal; }
+.roll-slot.is-ready img, .roll-slot.is-ready > i { border: 2px solid #a3e635; }
+.roll-slot button { margin-left: auto; padding: 5px 8px !important; font-size: 11px !important; }
+
+.nav-res .nav-roll { margin-left: 9px; padding-left: 9px; border-left: 1px solid rgba(251, 191, 36, 0.4); color: var(--ui-text); }
+
+@media (max-width: 1000px) {
+  .nav-res .nav-roll i { display: none; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  /* A l'esquerra: a la dreta hi ha el disparador. */
+  #ffc-mission-vf { top: 46px; right: auto; left: var(--hud-safe-l); width: 168px; padding: 6px 8px; }
+  #ffc-mission-vf .mission-shots li { font-size: 10.5px; gap: 5px; padding: 2px 0; }
+  #ffc-mission-vf > strong { font-size: 11px; margin-top: 3px; }
+  .roll-photo-actions button { min-height: 36px; }
+}
+
+/* HUD del carrer: just sota els punts, abans de la càmera */
+#ffc-hud .hud-stats .hud-chip-tickets { order: -2; }
+#ffc-hud .hud-stats .hud-chip-roll { order: -1; font-variant-numeric: tabular-nums; }
+#ffc-hud .hud-stats .hud-chip-roll ~ .hud-chip-camera { order: 0; }

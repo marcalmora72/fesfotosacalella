@@ -1,0 +1,214 @@
+/** Pantalles de les missions i del carret: targeta del Quadern, llista del visor i taula de revelat. */
+import './missions.css';
+import type { CameraTierId, PhotoMetadata } from '../types';
+import type { MissionController } from './MissionController';
+import { ROLL_CAPACITY, type Mission } from './MissionLogic';
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+const TIME_NAME: Record<PhotoMetadata['timeOfDay'], string> = { dia: 'dia', capvespre: 'capvespre', nit: 'nit' };
+
+/** Un mòbil no porta pel·lícula: hi diem «captures». El límit és el mateix amb totes les càmeres. */
+export function rollUnit(camera: CameraTierId): 'captures' | 'poses' {
+  return camera === 'mobil_basic' ? 'captures' : 'poses';
+}
+
+export function rollText(left: number, camera: CameraTierId): string {
+  return `${left}/${ROLL_CAPACITY} ${rollUnit(camera)}`;
+}
+
+function shotListHtml(ctl: MissionController, mission: Mission): string {
+  const items = ctl.getShots(mission).map(({ shot, delivered, ready }) => {
+    const state = delivered ? 'is-done' : ready ? 'is-ready' : '';
+    const note = delivered ? 'entregada' : ready ? 'feta' : '';
+    return `<li class="${state}"><i>${state ? '✓' : ''}</i><span>${esc(shot.label)}</span>${note ? `<em>${note}</em>` : ''}</li>`;
+  });
+  if (mission.extra) {
+    const met = ctl.isExtraMet(mission);
+    items.push(`<li class="is-extra ${met ? 'is-ready' : ''}"><i>${met ? '✓' : ''}</i><span>${esc(mission.extra.label)}</span></li>`);
+  }
+  return `<ul class="mission-shots">${items.join('')}</ul>`;
+}
+
+// ----------------------------------------------------------------------------- Quadern
+
+export function missionCardsHtml(ctl: MissionController): string {
+  return ctl
+    .getMissions()
+    .map((m) => {
+      const { status } = ctl.store.getProgress(m.id);
+      const ready = status === 'accepted' && ctl.isReady(m);
+      const state = status === 'claimed' ? 'Cobrada' : ready ? 'A punt per validar' : status === 'accepted' ? 'Acceptada' : 'Disponible';
+      const extra = m.extra ? ` <small>+${m.extra.rewardPoints} amb l’extra</small>` : '';
+      const actions =
+        status === 'available'
+          ? `<button type="button" class="mission-btn is-primary" data-mission-accept="${m.id}">Acceptar</button>`
+          : status === 'accepted'
+            ? `<button type="button" class="mission-btn" data-mission-map="${m.id}">Marcar al mapa</button>`
+            : '';
+      return `<article class="mission-card is-${status}">
+        <header><div><small>Missió · ${esc(m.client)}</small><strong>${esc(m.title)}</strong></div><b>${state}</b></header>
+        <p>${esc(m.brief)}</p>
+        ${shotListHtml(ctl, m)}
+        <footer><span>+${m.rewardPoints} punts${extra}</span>${actions}</footer>
+        ${ready ? '<p class="mission-next">Porta les fotos a l’Associació FFC per revelar-les i cobrar.</p>' : ''}
+      </article>`;
+    })
+    .join('');
+}
+
+// ----------------------------------------------------------------------------- Visor
+
+/** Requadre del visor amb les captures que queden i les fotos que demana la missió. */
+export class MissionViewfinderPanel {
+  private readonly el = document.createElement('div');
+  private lastHtml = '';
+
+  constructor(private readonly ctl: MissionController) {
+    this.el.id = 'ffc-mission-vf';
+    document.body.appendChild(this.el);
+  }
+
+  update(visible: boolean, camera: CameraTierId): void {
+    this.el.classList.toggle('is-on', visible);
+    if (!visible) return;
+    const left = this.ctl.store.getPosesLeft();
+    const mission = this.ctl.getActive();
+    const html = `<div class="mission-roll ${left === 0 ? 'is-empty' : left <= 3 ? 'is-low' : ''}">${rollText(left, camera)}</div>${
+      mission ? `<strong>${esc(mission.title)}</strong>${shotListHtml(this.ctl, mission)}` : ''
+    }`;
+    if (html === this.lastHtml) return;
+    this.lastHtml = html;
+    this.el.innerHTML = html;
+  }
+}
+
+// ----------------------------------------------------------------------------- Associació FFC
+
+export interface DarkroomContext {
+  /** Pot revelar i entregar ara (és a l'Associació o té l'enviament per correu)? */
+  atOffice: boolean;
+  emailUnlocked: boolean;
+  distanceM: number;
+  camera: CameraTierId;
+  notice: string;
+  detailHtml: string;
+}
+
+/** Foto que s'ha tocat un cop a «Descartar»: el segon toc l'esborra. */
+let confirmDiscardId: string | null = null;
+
+function photoCardHtml(p: PhotoMetadata, tag: string, actions: string, off = false): string {
+  return `<figure class="roll-photo ${off ? 'is-off' : ''}">
+    <img src="${p.dataUrl}" alt="${esc(p.locationName)}" loading="lazy" />
+    ${tag ? `<b>${esc(tag)}</b>` : ''}
+    <figcaption><strong>${esc(p.locationName)}</strong><small>${p.lens.replace('mm', ' mm')} · ${TIME_NAME[p.timeOfDay]}</small></figcaption>
+    <div class="roll-photo-actions">${actions}</div>
+  </figure>`;
+}
+
+const discardButton = (p: PhotoMetadata) =>
+  `<button type="button" data-roll-discard="${p.id}" class="${confirmDiscardId === p.id ? 'is-confirm' : ''}">${
+    confirmDiscardId === p.id ? 'Segur?' : 'Descartar'
+  }</button>`;
+
+export function darkroomHtml(ctl: MissionController, ctx: DarkroomContext, pending: readonly PhotoMetadata[]): string {
+  const canWork = ctx.atOffice || ctx.emailUnlocked;
+  const inRoll = pending.filter((p) => ctl.store.isInRoll(p.id));
+  const developed = ctl.getDeveloped();
+  const selected = ctl.getSelected();
+  const mission = ctl.getActive();
+  const assignment = mission ? ctl.getAssignment(mission) : {};
+  const shotOf = (id: string) => mission?.shots.find((s) => assignment[s.id] === id);
+  const unit = rollUnit(ctx.camera);
+
+  const where = ctx.atOffice
+    ? 'Ets a l’Associació FFC.'
+    : `Ets a ${ctx.distanceM} m de l’Associació FFC.${ctx.emailUnlocked ? ' Pots revelar i entregar per correu.' : ' Des d’aquí pots descartar fotos per recuperar captures.'}`;
+
+  const roll = `<div class="office-delivery-head"><strong>1. REVELAT</strong><span>${rollText(ctl.store.getPosesLeft(), ctx.camera)}</span></div>
+    <small>${where}</small>
+    ${
+      inRoll.length
+        ? `<div class="roll-grid">${inRoll.map((p) => photoCardHtml(p, '', discardButton(p))).join('')}</div>
+           <div class="office-delivery-actions"><button type="button" class="office-action is-primary" data-roll-develop ${canWork ? '' : 'disabled'}>🧪 Revelar ${inRoll.length} ${inRoll.length === 1 ? 'foto' : 'fotos'}</button></div>
+           <small>En revelar, tornes a tenir ${ROLL_CAPACITY} ${unit}, sense cap cost.</small>`
+        : '<small>No tens cap foto per revelar.</small>'
+    }`;
+
+  const missionBox = mission
+    ? `<div class="roll-mission"><strong>${esc(mission.title)}</strong>${mission.shots
+        .map((s) => {
+          const delivered = !!ctl.store.getProgress(mission.id).delivered[s.id];
+          const photo = developed.find((p) => p.id === assignment[s.id]);
+          const more = ctl.getCandidates(mission, s.id).length;
+          return `<div class="roll-slot ${delivered || photo ? 'is-ready' : ''}">
+            ${photo ? `<img src="${photo.dataUrl}" alt="" />` : `<i>${delivered ? '✓' : '?'}</i>`}
+            <span>${esc(s.label)}<small>${delivered ? 'Ja entregada' : photo ? 'Compleix' : 'Encara falta'}</small></span>
+            ${!delivered && more > 1 ? `<button type="button" data-roll-cycle="${s.id}">Canviar (${more})</button>` : ''}
+          </div>`;
+        })
+        .join('')}</div>`
+    : '';
+
+  const choose = developed.length
+    ? `<div class="office-delivery-head"><strong>2. TRIA I ENTREGA</strong><span>${selected.length} de ${developed.length}</span></div>
+       ${missionBox}
+       <div class="roll-grid">${developed
+         .map((p) => {
+           const on = ctl.isSelected(p.id);
+           return photoCardHtml(
+             p,
+             shotOf(p.id) ? 'Missió' : '',
+             `<button type="button" data-roll-toggle="${p.id}" aria-pressed="${on}">${on ? '✓ Entregar' : 'Guardar'}</button>${discardButton(p)}`,
+             !on
+           );
+         })
+         .join('')}</div>
+       <div class="office-delivery-actions">
+         <button type="button" id="btn-deliver-office" class="office-action is-primary" ${selected.length && ctx.atOffice ? '' : 'disabled'}>🏛️ Entregar ${selected.length} ${selected.length === 1 ? 'foto' : 'fotos'}</button>
+         ${ctx.emailUnlocked ? `<button type="button" id="btn-deliver-email" class="office-action" ${selected.length ? '' : 'disabled'}>📧 Enviar per correu</button>` : ''}
+       </div>`
+    : '';
+
+  return `<div class="office-delivery-section">
+    ${ctx.notice ? `<div class="office-notice">${ctx.notice}</div>` : ''}${ctx.detailHtml}
+    ${roll}${choose}</div>`;
+}
+
+export interface DarkroomActions {
+  onDevelop: () => void;
+  onDiscard: (photoId: string) => void;
+  onDeliver: (method: 'presencial' | 'email') => void;
+  refresh: () => void;
+}
+
+export function bindDarkroom(root: HTMLElement, ctl: MissionController, a: DarkroomActions): void {
+  root.querySelector('[data-roll-develop]')?.addEventListener('click', () => a.onDevelop());
+  root.querySelector('#btn-deliver-office')?.addEventListener('click', () => a.onDeliver('presencial'));
+  root.querySelector('#btn-deliver-email')?.addEventListener('click', () => a.onDeliver('email'));
+  root.querySelectorAll<HTMLButtonElement>('[data-roll-toggle]').forEach((b) =>
+    b.addEventListener('click', () => {
+      ctl.toggleSelected(b.dataset.rollToggle!);
+      a.refresh();
+    })
+  );
+  root.querySelectorAll<HTMLButtonElement>('[data-roll-cycle]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const mission = ctl.getActive();
+      if (mission) ctl.cycleCandidate(mission, b.dataset.rollCycle!);
+      a.refresh();
+    })
+  );
+  root.querySelectorAll<HTMLButtonElement>('[data-roll-discard]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const id = b.dataset.rollDiscard!;
+      if (confirmDiscardId === id) {
+        confirmDiscardId = null;
+        a.onDiscard(id);
+      } else confirmDiscardId = id;
+      a.refresh();
+    })
+  );
+}
