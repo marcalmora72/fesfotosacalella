@@ -498,7 +498,7 @@ export class CalellaLoader implements WorldQuery {
    * Cert si (x, z) és lliure i connecta amb una zona prou gran (carrers), no amb un pati tancat.
    * Fa un recorregut en amplada limitat sobre la màscara de col·lisions.
    */
-  private isOpenArea(x: number, z: number, minArea = 16000): boolean {
+  isOpenArea(x: number, z: number, minArea = 16000): boolean {
     const c = this.levelData?.collision;
     if (!c || this.isBlocked(x, z)) return false;
     // En cel·les, perquè no depengui de la resolució de la màscara (ara 1 m)

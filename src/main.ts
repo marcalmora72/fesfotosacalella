@@ -16,7 +16,7 @@ import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
-import { CarriletSystem } from './CarriletSystem';
+import { CARRILET_STOP_RADIUS_M, CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { MissionController } from './missions/MissionController';
 import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, rollText, rollUnit } from './missions/MissionUi';
@@ -55,8 +55,9 @@ import { AudioSettingsStore } from './audio/AudioSettings';
 import { GAME_VERSION_RULE, GAME_VERSION_TEXT } from './gameVersion';
 import { CitySoundscape } from './audio/CitySoundscape';
 import { SoundPanel } from './audio/SoundPanel';
-import { pickFirstOutingLocation, suggestRoute } from './ui/guide/GuideRoutes';
 import { TutorialController } from './tutorial/TutorialController';
+import type { TutorialPlace } from './tutorial/TutorialSteps';
+import { StartScreen, bindChapterList, chapterListHtml } from './ui/StartScreen';
 import {
   CustomizationManager,
   DEFAULT_CHARACTER_CUSTOMIZATION,
@@ -525,13 +526,17 @@ async function bootstrap(): Promise<void> {
 
   /** Viatge ràpid en Carrilet (el fa servir el panell i el pot fer servir el mapa gran del HUD). */
   const travelWithCarrilet = async (destStopId: string): Promise<void> => {
+    if (!tutorial.allows('travel')) return;
     const dest = carrilet.getStops().find((s) => s.id === destStopId);
     if (cameraSystem.getState().isMounted) cameraSystem.toggleCamera();
     screenFade.setLabel(dest ? `🚌 Carrilet cap a ${dest.name}…` : '');
     const res = await carrilet.travelTo(player.position, destStopId);
     lastCarriletNotice = res.message;
     hud.toast(res.message);
-    if (res.ok) screens.closeAll();
+    if (res.ok) {
+      tutorial.notify('travel');
+      screens.closeAll();
+    }
     if (carriletPanel.style.display === 'block') renderCarriletPanel();
     syncUi();
   };
@@ -586,6 +591,9 @@ async function bootstrap(): Promise<void> {
     viewfinder,
     isTouchDevice()
   );
+
+  // Pantalla d'inici: abans que cap altra, perquè mentre és oberta el joc no rebi cap tecla.
+  const startScreen = new StartScreen();
 
   // Gestor de pantalles (barra comuna i Esc). Es crea abans que cap altra pantalla perquè la
   // seva captura de la tecla Esc sigui la primera; les pantalles s'hi registren més avall.
@@ -682,6 +690,10 @@ async function bootstrap(): Promise<void> {
   mobileWebPanel.style.display = 'none';
   document.body.appendChild(mobileWebPanel);
 
+  const tutorialPanel = document.createElement('aside');
+  tutorialPanel.style.display = 'none';
+  document.body.appendChild(tutorialPanel);
+
   const hqPanel = document.createElement('aside');
   hqPanel.style.display = 'none';
   document.body.appendChild(hqPanel);
@@ -698,7 +710,7 @@ async function bootstrap(): Promise<void> {
   // Pantalles agrupades: cada pestanya és una pantalla registrada (Configuració i Quadern).
   const SCREEN_TABS = {
     settings: [['settings', '🌦️ Estacions i clima'], ['sound', '🔊 So i música']],
-    notebook: [['notebook', '📔 Encàrrecs i curs'], ['guide', '🧭 Rutes i llocs']],
+    notebook: [['notebook', '📔 Encàrrecs i curs'], ['guide', '🧭 Rutes i llocs'], ['tutorial', '🎓 Tutorial']],
   } as const;
   const screenTabs = (group: keyof typeof SCREEN_TABS, active: string): string =>
     `<div class="office-tabs">${SCREEN_TABS[group]
@@ -730,7 +742,7 @@ async function bootstrap(): Promise<void> {
   };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  for (const [id, panel] of Object.entries({ notebook: notebookPanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el })) {
+  for (const [id, panel] of Object.entries({ notebook: notebookPanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, tutorial: tutorialPanel })) {
     panel.classList.add('ffc-panel');
     panel.dataset.panel = id;
   }
@@ -772,7 +784,10 @@ async function bootstrap(): Promise<void> {
     onPhotoMode: () => togglePhotoMode(),
     onSetWaypoint: (poi) => {
       waypoint = poi;
-      if (poi) hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
+      if (poi) {
+        tutorial.notify('waypoint');
+        hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
+      }
       syncUi();
     },
     getCarriletTravel: (stopId) => {
@@ -808,6 +823,7 @@ async function bootstrap(): Promise<void> {
       { id: 'settings', label: 'Estacions i clima', desc: 'Hora, estació de l’any i temps', key: 'X', metric: () => { const env = environment.getState(); return `${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
       { id: 'view', label: 'Vista', desc: 'Alterna tercera i primera persona', key: 'V', stay: true, metric: () => (player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => player.toggleViewMode() },
       { id: 'streets', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', stay: true, metric: () => (streetNames.isEnabled() ? 'sí' : 'no'), action: () => toggleStreetNamesBtn.click() },
+      { id: 'tutorial', label: 'Tutorial', desc: 'Cinc capítols per aprendre a jugar', key: '', action: () => screens.open('tutorial') },
       { id: 'sound', label: 'So i música', desc: 'Volum de l’ambient i Spotify', key: 'U', action: () => screens.open('sound') },
       { id: 'restart', label: 'Tornar a començar', desc: 'Torna a la plaça de Muriel Casals, davant la seu (no esborra el progrés)', key: '', confirm: 'Segur? Prem un altre cop', action: () => void returnToStart() },
       { id: 'exit', label: 'Desar o sortir', desc: 'Desa la partida', key: '', action: () => exitScreen.open() },
@@ -889,6 +905,7 @@ async function bootstrap(): Promise<void> {
         player.setGroundSampler(() => 0);
       }
     },
+    canEnter: () => tutorial.allows('door'),
     onProfileChanged: () => {
       onProfileChanged();
       characterSheet.current?.refresh();
@@ -917,7 +934,7 @@ async function bootstrap(): Promise<void> {
   carrilet.onChange(syncCarriletMapStops);
 
   // ---------------------------------------------------------------- Quadern (rutes i llocs) i tutorial
-  // Propostes per a cada lloc (J o menú) i tutorial pas a pas de partida nova (es desa al perfil).
+  // Propostes per a cada lloc (menú) i tutorial per capítols (es desa al perfil).
   const markLocationOnMap = (locationId: string) => {
     const poi = mapData.pois.find((p) => p.id === locationId);
     if (!poi) return;
@@ -932,50 +949,115 @@ async function bootstrap(): Promise<void> {
         stops: carrilet.getStops(),
         tabsHtml: screenTabs('notebook', 'guide'),
         onMarkOnMap: markLocationOnMap,
-        onReplayTutorial: () => tutorial?.restart(),
         isPhotographed: (id) => photographedLocationIds.has(id),
       }),
     'el Quadern'
   );
-  const hqLocation = catalog.locations.find((l) => l.isHQ) ?? null;
-  const firstOuting = pickFirstOutingLocation(catalog.locations);
-  const tutorialTarget = firstOuting ? mapData.pois.find((p) => p.id === firstOuting.id) : undefined;
-  const tutorialHq = mapData.pois.find((p) => p.kind === 'hq');
-  const tutorial =
-    firstOuting && hqLocation && tutorialTarget && tutorialHq
-      ? new TutorialController(
-          {
-            getPlayerXZ: () => ({ x: player.position.x, z: player.position.z }),
-            getMobilityMode: () => player.getMobilityMode(),
-            isMobilityPickerOpen: () => mobilityPicker.isOpen(),
-            openMobilityPicker: () => screens.open('mobility'),
-            isMapOpen: () => hud.isMapOpen(),
-            isSidePanelOpen: () => screens.isOpen(),
-            canSee: (place) => canSeeFromPlayer(place.x, place.z),
-            openMap: () => screens.open('map'),
-            isViewfinderActive: () => cameraSystem.isViewfinderActive(),
-            getPendingCount: () => office.getStatus(player.position, playerProfile).pendingCount,
-            getDeliveredCount: () => playerProfile.deliveredPhotosCount,
-            isAtOffice: () => office.getStatus(player.position, playerProfile).isAtOffice,
-            openOffice: () => screens.open('hq'),
-            openGuideAt: (id) => {
-              guideTarget = id;
-              screens.open('guide');
-            },
-            isTouch: () => document.body.classList.contains('is-touch'),
-          },
-          { get: () => profileStore.getTutorial(), set: (p) => profileStore.setTutorial(p) },
-          {
-            id: tutorialTarget.id,
-            name: shortName(tutorialTarget.name),
-            x: tutorialTarget.x,
-            z: tutorialTarget.z,
-            radiusM: tutorialTarget.arrivalRadiusM,
-          },
-          suggestRoute(firstOuting, hqLocation, carrilet.getStops()),
-          { id: tutorialHq.id, name: 'Foto-Film Calella', x: tutorialHq.x, z: tutorialHq.z, radiusM: OFFICE_INTERACTION_RADIUS_M }
-        )
-      : null;
+  const tutorialMission = missions.getMissions()[0];
+  let tutorialStop: TutorialPlace | null = null;
+  /** Llocs del tutorial. La parada no canvia mentre s'hi va, encara que se'n trobi una altra de camí. */
+  const getTutorialPlace = (id: TutorialPlace['id']): TutorialPlace => {
+    if (id === 'stop') {
+      const near = carrilet.getNearestStop(player.position);
+      const me = player.position;
+      const keep = tutorialStop && Math.hypot(tutorialStop.x - me.x, tutorialStop.z - me.z) < near.distanceM + 120;
+      if (!keep) {
+        const at = carrilet.getMapStops().find((s) => s.stop.id === near.stop.id)!;
+        tutorialStop = { id, label: shortName(near.stop.name), x: at.worldX, z: at.worldZ, radiusM: CARRILET_STOP_RADIUS_M };
+      }
+      return tutorialStop!;
+    }
+    const poi = mapData.pois.find((p) => (id === 'hq' ? p.kind === 'hq' : p.id === tutorialMission.locationId))!;
+    // A l'Associació, el rombe és a la porta i no al mig de la fàbrica
+    const door = id === 'hq' ? shop.getDoorApproach(0).pos : null;
+    return {
+      id,
+      label: id === 'hq' ? 'Associació FFC' : shortName(poi.name),
+      x: door?.x ?? poi.x,
+      z: door?.z ?? poi.z,
+      radiusM: id === 'hq' ? OFFICE_INTERACTION_RADIUS_M : poi.arrivalRadiusM,
+    };
+  };
+  /** Punt de carrer davant d'un lloc, amb el lloc a la vista i com més enrere millor (hi cap sencer). */
+  const findViewpoint = (place: TutorialPlace): { pos: THREE.Vector3; yaw: number } => {
+    for (let r = place.radiusM * 0.95; r > 4; r -= 4) {
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2;
+        const x = place.x + Math.cos(a) * r;
+        const z = place.z + Math.sin(a) * r;
+        if (loader.isBlocked(x, z) || loader.getClearance(x, z, 4) < 2) continue;
+        if (!hasLineOfSight(x, z, place.x, place.z, (qx, qz) => loader.isBlocked(qx, qz)) || !loader.isOpenArea(x, z)) continue;
+        return { pos: new THREE.Vector3(x, streetGroundAt(x, z) + 1.7, z), yaw: Math.atan2(x - place.x, z - place.z) };
+      }
+    }
+    const pos = loader.findStreetSpawn(new THREE.Vector3(place.x, 0, place.z), 1.7, Math.max(12, place.radiusM * 0.8), 1.5);
+    return { pos, yaw: Math.atan2(pos.x - place.x, pos.z - place.z) };
+  };
+  const tutorial: TutorialController = new TutorialController(
+    {
+      isTouch: () => document.body.classList.contains('is-touch'),
+      getPlayerXZ: () => ({ x: player.position.x, z: player.position.z }),
+      getBearing: () => {
+        const dir = engine.camera.getWorldDirection(new THREE.Vector3());
+        return Math.atan2(dir.x, -dir.z);
+      },
+      isRiding: () => MOBILITY_MODES[player.getMobilityMode()].isVehicle,
+      isPlaceVisible: (place) => canSeeFromPlayer(place.x, place.z),
+      getPlace: getTutorialPlace,
+      bringTo: async (id) => {
+        if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
+        screens.closeAll();
+        await shop.leaveIfInside();
+        const place = getTutorialPlace(id);
+        screenFade.setLabel(place.label);
+        await screenFade.fadeOut();
+        const at = id === 'hq' ? shop.getDoorApproach(5) : findViewpoint(place);
+        player.teleportTo(at.pos, at.yaw);
+        multiplayerBots.repositionGroupWithPlayer(at.pos);
+        await screenFade.fadeIn();
+      },
+      getScreen: () => screens.getCurrent(),
+      isInsideOffice: () => shop.isInside(),
+      isAtOffice: () => office.getStatus(player.position, playerProfile).isAtOffice,
+      isAtStop: () => carrilet.getStatus(player.position).atStop !== null,
+      isViewfinderActive: () => cameraSystem.isViewfinderActive(),
+      isViewfinderOptionsOpen: () => viewfinder.isSettingsOpen(),
+      getGuide: () => cameraSystem.getState().activeGuide,
+      getAvatarTab: () => document.querySelector<HTMLElement>('.cs-overlay.open')?.dataset.tab ?? null,
+      getLookKey: () => JSON.stringify(playerProfile.character),
+      getWeatherKey: () => {
+        const env = environment.getState();
+        return `${env.timeOfDay}|${env.season}|${env.weather}`;
+      },
+      isLookingAtItem: () => shop.isLookingAtItem(),
+      getMissionStatus: () => missions.store.getProgress(tutorialMission.id).status,
+      hasMissionShot: (lens) => {
+        const wanted = tutorialMission.shots.find((s) => s.conditions.lenses?.includes(lens));
+        const delivered = missions.store.getProgress(tutorialMission.id);
+        if (wanted && delivered.status === 'accepted' && delivered.delivered[wanted.id]) return true;
+        return office.getPendingPhotos().some((p) => p.locationId === tutorialMission.locationId && p.lens === lens);
+      },
+      getPosesLeft: () => missions.store.getPosesLeft(),
+      getPendingCount: () => office.getPendingPhotos().length,
+      getUndevelopedCount: () => office.getPendingPhotos().filter((p) => missions.store.isInRoll(p.id)).length,
+      getDeliveredCount: () => playerProfile.deliveredPhotosCount,
+      getPoints: () => playerProfile.tickets,
+      clearScreen: () => {
+        if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
+        screens.closeAll();
+        screens.releasePointer();
+      },
+      releasePointer: () => screens.releasePointer(),
+    },
+    { get: () => profileStore.getTutorial(), set: (p) => profileStore.setTutorial(p) }
+  );
+  screens.canOpen = (id) => tutorial.allows(id);
+  const renderTutorialPanel = () => {
+    tutorialPanel.innerHTML = `${screenTabs('notebook', 'tutorial')}
+      <p style="margin:0 0 12px;">Repeteix el capítol que vulguis. Fa servir la teva partida: no perds res del que tens.</p>
+      ${chapterListHtml(tutorial)}`;
+    bindChapterList(tutorialPanel, tutorial, () => screens.closeAll());
+  };
 
   /** La missió en curs mana, tret que el jugador hagi marcat un altre lloc al mapa. */
   const computeMissionObjective = (): HudObjective | null => {
@@ -994,8 +1076,9 @@ async function bootstrap(): Promise<void> {
   };
 
   const computeObjective = (pendingCount: number): HudObjective | null => {
-    const tutorialObjective = tutorial?.getObjective();
-    if (tutorialObjective) return tutorialObjective;
+    const tutorialObjective = tutorial.getObjective();
+    // Durant el tutorial només hi ha l'objectiu del pas: cap altre no l'ha de distreure
+    if (tutorialObjective || tutorial.isActive()) return tutorialObjective;
     const missionObjective = computeMissionObjective();
     if (missionObjective) return missionObjective;
     if (waypoint) {
@@ -2036,6 +2119,7 @@ async function bootstrap(): Promise<void> {
       close: () => fieldGuide.current?.toggle(false),
       isOpen: () => fieldGuide.current?.isOpen() ?? false,
     },
+    { id: 'tutorial', label: 'Tutorial', sub: 'Quadern · tutorial per capítols', navTab: 'notebook', ...panelScreen(tutorialPanel, () => renderTutorialPanel()) },
     { id: 'hq', label: 'Associació FFC', sub: 'Associació FFC · entregues i encàrrecs', key: 'H', ...panelScreen(hqPanel, () => renderHqPanel()) },
     {
       id: 'catalog',
@@ -2072,6 +2156,7 @@ async function bootstrap(): Promise<void> {
 
   /** F: entra o surt del Modo Foto; si hi ha cap pantalla oberta, primer es tanca. */
   const togglePhotoMode = (): void => {
+    if (!cameraSystem.isViewfinderActive() && !tutorial.allows('photo')) return;
     screens.closeAll();
     // Recordatori en obrir el visor: què fan el botó dret i la rodeta.
     if (cameraSystem.toggleCamera() && !touchMode) showCameraMode(true);
@@ -2079,6 +2164,7 @@ async function bootstrap(): Promise<void> {
 
   // H: entregar les fotos al taulell (Associació FFC). Si la càmera és muntada, primer es desmunta.
   const deliverPhotos = () => {
+    if (!screens.isOpen() && !tutorial.allows('hq')) return;
     if (cameraSystem.isViewfinderActive()) {
       cameraSystem.unmountCamera();
       screens.open('hq');
@@ -2266,6 +2352,7 @@ async function bootstrap(): Promise<void> {
         onToggleCamera: () => togglePhotoMode(),
         onToggleView: () => player.toggleViewMode(),
         onShutter: () => triggerCapture(),
+        canCycleMobility: () => tutorial.allows('vehicle'),
       })
     : null;
 
@@ -2296,10 +2383,12 @@ async function bootstrap(): Promise<void> {
   };
   const nextCameraMode = () => {
     cameraHud.cycleMode();
+    tutorial.notify('mode');
     showCameraMode();
   };
   const changeCameraValue = (dir: 1 | -1) => {
     cameraHud.nudgeSelected(dir);
+    tutorial.notify('value');
     showCameraMode();
   };
   // «mousedown» i no «contextmenu»: també arriba sempre amb el ratolí capturat.
@@ -2408,7 +2497,7 @@ async function bootstrap(): Promise<void> {
     const id = inside?.id ?? null;
     if (id === currentZoneId) return;
     currentZoneId = id;
-    if (inside && inside.kind !== 'hq' && !tutorial?.isActive()) {
+    if (inside && inside.kind !== 'hq' && !tutorial.isActive()) {
       hud.toast(`📍 ${shortName(inside.name)} · ${touchMode ? 'botó de càmera' : 'F'} per fotografiar`);
     }
   };
@@ -2452,7 +2541,7 @@ async function bootstrap(): Promise<void> {
     streetNames.update(deltaSec, player.position);
     screens.sync();
     hud.update(deltaSec);
-    tutorial?.update();
+    if (!startScreen.isOpen()) tutorial.update(deltaSec);
     hudSyncAccum += deltaSec;
     if (hudSyncAccum > 0.75) {
       hudSyncAccum = 0;
@@ -2462,11 +2551,11 @@ async function bootstrap(): Promise<void> {
         isWithinArrival(player.position.x, player.position.z, waypoint.x, waypoint.z, waypoint.arrivalRadiusM) &&
         canSeeFromPlayer(waypoint.x, waypoint.z)
       ) {
-        hud.toast(`✅ Has arribat a ${shortName(waypoint.name)}`);
+        if (!tutorial.isActive()) hud.toast(`✅ Has arribat a ${shortName(waypoint.name)}`);
         waypoint = null;
       }
       announceZone();
-      const titleOff = cameraSystem.isViewfinderActive() || shop.isInside() || !!tutorial?.isActive() || hud.isMapOpen();
+      const titleOff = cameraSystem.isViewfinderActive() || shop.isInside() || !!tutorial.isActive() || hud.isMapOpen();
       if (titleOff) landmarkTitle.hide();
       landmarkTitle.update(player.position.x, player.position.z, titleOff);
       syncHud();
@@ -2484,7 +2573,9 @@ async function bootstrap(): Promise<void> {
   });
 
   syncUi();
-  tutorial?.startIfNeeded();
+  const { deliveredPhotosCount: delivered, tickets } = playerProfile;
+  const hasSavedGame = delivered > 0 || tickets !== DEFAULT_PLAYER_PROFILE.tickets || missions.getActive() !== null;
+  startScreen.open(tutorial, hasSavedGame ? `${tickets} punts · ${delivered} ${delivered === 1 ? 'foto entregada' : 'fotos entregades'}` : null);
   engine.start();
   finishPreload();
   // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa
@@ -2496,7 +2587,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, fieldGuide, worldCorrections, colorProgress, missions, office };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office };
   }
 }
 

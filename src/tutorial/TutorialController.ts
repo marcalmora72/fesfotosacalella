@@ -1,310 +1,528 @@
 /**
- * TutorialController — Tutorial inicial de partida nova, pas a pas.
+ * TutorialController — Tutorial per capítols, un missatge cada vegada.
  *
- * Només ensenya el bucle bàsic: sortir de la seu cap a una localització propera real,
- * triar com et mous, arribar-hi amb el mapa i el minimapa, fer la foto amb el visor i
- * tornar a Foto-Film Calella a entregar-la a l'Associació FFC. La resta del joc no s'explica.
- *
- * - Es pot saltar en qualsevol moment i no torna a sortir (es desa amb ProfileStore).
- * - Si es recarrega la pàgina a mig tutorial, es reprèn al mateix pas.
- * - La targeta és una nota de quadern discreta; s'amaga dins el visor (sense HUD de càmera).
- * - El tutorial no toca el joc directament: tot passa per `TutorialHost`, que implementa main.ts.
+ * - Cada pas demana una acció de debò: quan el jugador la fa, surt el missatge següent.
+ * - Mentre dura, la resta del joc queda bloquejada (`allows()`); el menú, desar i sortir, mai.
+ * - Es pot saltar un capítol o tot el tutorial en qualsevol moment.
+ * - Es juga amb la mateixa partida: les fotos i els punts són els de debò, i repetir un capítol
+ *   no dona cap premi propi (la missió només es cobra un cop i les fotos repetides paguen menys).
+ * - El contingut és a TutorialSteps.ts i el missatge a TutorialCard.ts. Tot el que cal saber del joc
+ *   passa per `TutorialHost`, que implementa main.ts.
  */
-import './tutorial.css';
-import type { HudObjective } from '../ui/hud/GameHud';
 import type { TutorialProgress } from '../ProfileStore';
-import { formatMeters, type RouteSuggestion } from '../ui/guide/GuideRoutes';
-
-/** El que el tutorial necessita saber i fer del joc. */
-export interface TutorialHost {
-  getPlayerXZ(): { x: number; z: number };
-  getMobilityMode(): string;
-  isMobilityPickerOpen(): boolean;
-  openMobilityPicker(): void;
-  isMapOpen(): boolean;
-  openMap(): void;
-  /** Cert si hi ha un panell lateral obert (Associació FFC…) que ocuparia el lloc de la nota. */
-  isSidePanelOpen?(): boolean;
-  /** Cert si des d'on és el jugador es veu el lloc (cap edifici al mig). Sense, compta el radi. */
-  canSee?(place: { x: number; z: number }): boolean;
-  isViewfinderActive(): boolean;
-  getPendingCount(): number;
-  getDeliveredCount(): number;
-  isAtOffice(): boolean;
-  openOffice(): void;
-  openGuideAt(locationId: string): void;
-  isTouch(): boolean;
-}
+import type { HudObjective } from '../ui/hud/GameHud';
+import { formatMeters } from '../ui/guide/GuideRoutes';
+import { TutorialCard, type CardButton } from './TutorialCard';
+import {
+  TUTORIAL_CHAPTERS,
+  findDetour,
+  type Detour,
+  type KeyText,
+  type StepProgress,
+  type TutorialChapter,
+  type TutorialHost,
+  type TutorialPlace,
+  type TutorialStep,
+} from './TutorialSteps';
 
 export interface TutorialStorage {
   get(): TutorialProgress | null;
   set(progress: TutorialProgress): void;
 }
 
-export interface TutorialPlace {
-  id: string;
-  name: string;
-  x: number;
-  z: number;
-  /** Radi d'arribada (m); les localitzacions són edificis i compta ser-ne davant. */
-  radiusM: number;
-}
+export type ChapterStatus = 'pending' | 'done' | 'skipped';
 
-const STEPS = ['benvinguda', 'mobilitat', 'mapa', 'arribar', 'foto', 'tornar', 'entregar', 'fi'] as const;
-type StepId = (typeof STEPS)[number];
-/** Passos numerats que veu el jugador (la targeta final no compta). */
-const VISIBLE_STEPS = STEPS.length - 1;
+const TUNING = {
+  /** Pausa amb el «Fet!» abans del pas següent (s). */
+  tickSec: 0.7,
+  /** Sense acostar-se al lloc durant aquesta estona, s'ofereix portar-hi el jugador (s). */
+  stallSec: 40,
+  /** Metres que cal acostar-se perquè compti com a avenç. */
+  stallGainM: 4,
+  /** Si s'allunya això més que al principi, es torna al jugador davant del lloc (m). */
+  leashM: 180,
+  /** Un salt més gran que això en un fotograma és un viatge, no caminar (m). */
+  maxStepM: 4,
+  /** Segons que queda armat el botó de saltar (cal prémer-lo dues vegades). */
+  skipArmSec: 4,
+};
 
-interface StepButton {
-  label: string;
-  primary?: boolean;
-  onClick: () => void;
-}
+/** Sempre disponibles: menú (Esc), so, i el que hi ha al peu del menú. */
+const ALWAYS_ALLOWED = new Set(['menu', 'sound', 'view', 'streets', 'restart', 'exit']);
 
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+type Phase = 'intro' | 'step' | 'end';
 
 export class TutorialController {
-  private readonly card: HTMLDivElement;
-  private step: StepId | null = null;
-  private pickerSeenOpen = false;
-  private startMode = '';
-  private basePending = 0;
-  private baseDelivered = 0;
-  private lastBodyKey = '';
+  private readonly card: TutorialCard;
+  private phase: Phase | null = null;
+  private chapterIdx = 0;
+  private stepIdx = 0;
+  private readonly seen = new Set<string>();
+  private progress: StepProgress;
+  private detour: Detour | null = null;
+  /** Segons que falten per passar al pas següent, un cop fet; null si encara no s'ha fet. */
+  private tick: number | null = null;
+  private begun = false;
+  private lastPos: { x: number; z: number } | null = null;
+  private lastBearing: number | null = null;
+  private goalTrack: { id: string; start: number; best: number; stalled: number } | null = null;
+  private bringing = false;
+  private skipArmed: { what: 'chapter' | 'all'; left: number } | null = null;
+  private markAccum = 0;
 
   constructor(
     private readonly host: TutorialHost,
-    private readonly storage: TutorialStorage,
-    private readonly target: TutorialPlace,
-    private readonly route: RouteSuggestion | null,
-    private readonly hq: TutorialPlace
+    private readonly storage: TutorialStorage
   ) {
-    this.card = document.createElement('div');
-    this.card.id = 'ffc-tutorial';
-    this.card.setAttribute('role', 'status');
-    this.card.setAttribute('aria-live', 'polite');
-    document.body.appendChild(this.card);
+    this.progress = this.freshProgress();
+    this.card = new TutorialCard();
+    this.bindInput();
   }
 
-  /**
-   * Arrenca el tutorial si toca: partida nova (sense estat desat i sense fotos entregades)
-   * o un tutorial començat que es va quedar a mig fer.
-   */
-  startIfNeeded(): void {
-    const saved = this.storage.get();
-    if (saved) {
-      if (saved.status !== 'active') return;
-      this.goTo(STEPS[Math.min(saved.step, STEPS.length - 1)] ?? 'benvinguda');
-      return;
-    }
-    // Desats d'abans que existís el tutorial: si ja ha entregat fotos, no és partida nova.
-    if (this.host.getDeliveredCount() > 0) {
-      this.storage.set({ status: 'done', step: 0 });
-      return;
-    }
-    this.goTo('benvinguda');
-  }
-
-  /** Torna a començar el tutorial des del principi (des del Quadern del fotògraf). */
-  restart(): void {
-    this.goTo('benvinguda');
-  }
+  // ------------------------------------------------------------------ API
 
   isActive(): boolean {
-    return this.step !== null;
+    return this.phase === 'intro' || this.phase === 'step';
   }
 
-  /** Objectiu de la brúixola i del minimapa mentre dura el tutorial (o null). */
+  getChapters(): readonly TutorialChapter[] {
+    return TUTORIAL_CHAPTERS;
+  }
+
+  getStatus(chapterId: string): ChapterStatus {
+    return this.storage.get()?.chapters?.[chapterId] ?? 'pending';
+  }
+
+  /** On es va quedar un tutorial a mig fer, o null. */
+  getResume(): { chapter: TutorialChapter; number: number; step: number } | null {
+    const saved = this.storage.get();
+    if (!saved || saved.status === 'done') return null;
+    const i = TUTORIAL_CHAPTERS.findIndex((c) => c.id === saved.chapter);
+    if (i < 0) return null;
+    const chapter = TUTORIAL_CHAPTERS[i];
+    return { chapter, number: i + 1, step: Math.max(0, chapter.steps.findIndex((s) => s.id === saved.stepId)) };
+  }
+
+  /** Comença (o repeteix) un capítol des del principi. */
+  start(chapterId: string): void {
+    const i = TUTORIAL_CHAPTERS.findIndex((c) => c.id === chapterId);
+    this.openChapter(Math.max(0, i));
+  }
+
+  /** Continua pel mateix pas on es va deixar. */
+  resume(): void {
+    const at = this.getResume();
+    if (!at) return this.openChapter(0);
+    this.chapterIdx = at.number - 1;
+    const saved = this.storage.get();
+    if (!saved?.stepId) return this.openChapter(this.chapterIdx);
+    this.goToStep(at.step);
+    // La posició no es desa: si el pas es fa davant d'un lloc, s'hi torna directament.
+    const near = this.step?.near;
+    if (near && this.detour?.goal === near) void this.bring(near, '');
+  }
+
+  /** Es pot fer servir ara aquesta pantalla o acció? Si no, ho recorda al missatge. */
+  allows(id: string): boolean {
+    if (this.isAllowed(id)) return true;
+    this.card.nudge();
+    return false;
+  }
+
+  /** Accions que el tutorial no pot veure tot sol (`waypoint`, `travel`, `mode`, `value`). */
+  notify(action: string): void {
+    if (this.phase === 'step') this.seen.add(action);
+  }
+
+  /** Objectiu de la brúixola i del plànol mentre dura el tutorial. */
   getObjective(): HudObjective | null {
-    switch (this.step) {
-      case 'benvinguda':
-      case 'mobilitat':
-      case 'mapa':
-      case 'arribar':
-      case 'foto':
-        return {
-          id: `tutorial_${this.target.id}`,
-          label: `Primera foto: ${this.target.name}`,
-          x: this.target.x,
-          z: this.target.z,
-          radiusM: this.target.radiusM,
-        };
-      case 'tornar':
-      case 'entregar':
-        return { id: 'tutorial_hq', label: `Entrega la foto a ${this.hq.name}`, x: this.hq.x, z: this.hq.z, radiusM: this.hq.radiusM };
-      default:
-        return null;
+    const goal = this.currentGoal();
+    return goal ? { id: `tutorial_${goal.id}`, label: goal.label, x: goal.x, z: goal.z, radiusM: goal.radiusM } : null;
+  }
+
+  /** Cridar a cada fotograma. */
+  update(deltaSec: number): void {
+    if (!this.phase) return;
+    const screen = this.host.getScreen();
+    this.card.setLayout(screen ? 'bar' : this.host.isViewfinderActive() ? 'side' : this.phase === 'step' && this.begun ? 'top' : 'center');
+    if (this.skipArmed && (this.skipArmed.left -= deltaSec) <= 0) {
+      this.skipArmed = null;
+      this.render();
+    }
+    this.markAccum += deltaSec;
+    if (this.markAccum > 0.2) {
+      this.markAccum = 0;
+      this.syncMarks();
+    }
+    if (this.phase !== 'step' || this.bringing) return;
+    this.measure();
+
+    if (this.tick !== null) {
+      this.tick -= deltaSec;
+      if (this.tick <= 0) this.nextStep();
+      return;
+    }
+    const step = this.step!;
+    const before = this.detour?.title;
+    this.detour = findDetour(step, this.host, this.key);
+    if (this.detour?.title !== before) this.begun = false;
+    if (!this.detour && step.done?.(this.host, this.progress)) {
+      this.complete();
+      return;
+    }
+    if (!this.begun && (this.progress.moved > 4 || screen)) this.begun = true;
+    this.trackGoal(deltaSec, screen !== null);
+    this.render();
+  }
+
+  // ------------------------------------------------------------------ Capítols i passos
+
+  private get chapter(): TutorialChapter {
+    return TUTORIAL_CHAPTERS[this.chapterIdx];
+  }
+
+  private get step(): TutorialStep | null {
+    return this.phase === 'step' ? this.chapter.steps[this.stepIdx] : null;
+  }
+
+  private openChapter(index: number): void {
+    this.chapterIdx = index;
+    this.phase = 'intro';
+    this.reset();
+    this.save('');
+    this.host.clearScreen();
+    this.render();
+  }
+
+  private goToStep(index: number): void {
+    this.phase = 'step';
+    this.stepIdx = index;
+    this.reset();
+    const step = this.step!;
+    this.save(step.id);
+    if (step.when && !step.when()) return this.nextStep();
+    // Entregar sense cap foto (p. ex. si el navegador les ha esborrat): cal tornar-ne a fer.
+    if (step.id === 'entregar' && this.host.getPendingCount() === 0) return this.goToId('arribar');
+    this.detour = findDetour(step, this.host, this.key);
+    if (step.info) this.host.releasePointer();
+    this.render();
+  }
+
+  private goToId(id: string): void {
+    this.goToStep(Math.max(0, this.chapter.steps.findIndex((s) => s.id === id)));
+  }
+
+  private complete(): void {
+    this.tick = TUNING.tickSec;
+    this.render();
+  }
+
+  private nextStep(): void {
+    let i = this.stepIdx + 1;
+    const steps = this.chapter.steps;
+    // El que ja és fet (p. ex. la missió ja acceptada) no es torna a demanar.
+    const fresh = this.freshProgress();
+    while (i < steps.length && !steps[i].info && steps[i].done?.(this.host, fresh)) i++;
+    if (i < steps.length) this.goToStep(i);
+    else this.finishChapter('done');
+  }
+
+  private finishChapter(status: 'done' | 'skipped'): void {
+    const saved = this.storage.get();
+    const id = this.chapter.id;
+    // Saltar un capítol que ja s'havia fet no li treu el «fet»
+    const value = status === 'skipped' && saved?.chapters?.[id] === 'done' ? 'done' : status;
+    this.storage.set({ status: 'active', step: 0, chapter: id, stepId: '', chapters: { ...saved?.chapters, [id]: value } });
+    const next = TUTORIAL_CHAPTERS.findIndex((c, i) => i > this.chapterIdx && this.getStatus(c.id) === 'pending');
+    if (next >= 0) this.openChapter(next);
+    else this.finishAll('done');
+  }
+
+  private finishAll(status: 'done' | 'skipped'): void {
+    const saved = this.storage.get();
+    if (status === 'skipped') {
+      this.storage.set({ status, step: 0, chapters: {}, ...pick(saved) });
+      this.close();
+      return;
+    }
+    this.storage.set({ status, step: 0, chapters: saved?.chapters ?? {} });
+    this.phase = 'end';
+    this.reset();
+    this.host.clearScreen();
+    this.render();
+  }
+
+  private close(): void {
+    this.phase = null;
+    this.reset();
+    this.syncMarks();
+    this.card.hide();
+  }
+
+  private save(stepId: string): void {
+    this.storage.set({ status: 'active', step: 0, chapter: this.chapter.id, stepId, chapters: { ...this.storage.get()?.chapters } });
+  }
+
+  private reset(): void {
+    this.seen.clear();
+    this.progress = this.freshProgress();
+    this.detour = null;
+    this.tick = null;
+    this.begun = false;
+    this.lastPos = null;
+    this.lastBearing = null;
+    this.goalTrack = null;
+    this.skipArmed = null;
+    this.markAccum = 1;
+  }
+
+  private freshProgress(): StepProgress {
+    const h = this.host;
+    return {
+      moved: 0,
+      ridden: 0,
+      turned: 0,
+      seen: this.seen,
+      base: {
+        delivered: h.getDeliveredCount(),
+        pending: h.getPendingCount(),
+        look: h.getLookKey(),
+        weather: h.getWeatherKey(),
+        guide: h.getGuide(),
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------ Bloqueig
+
+  private isAllowed(id: string): boolean {
+    if (!this.isActive() || ALWAYS_ALLOWED.has(id)) return true;
+    if (this.phase === 'intro') return false;
+    if (this.detour) return this.detour.allow?.includes(id) ?? false;
+    return this.step?.allow?.includes(id) ?? false;
+  }
+
+  /** Botons i pestanyes que ara no toquen. */
+  private isLocked(el: Element): boolean {
+    const d = (el as HTMLElement).dataset;
+    const target =
+      d.screen ?? d.menu ?? d.screenTab ??
+      (d.hqCatalog !== undefined || el.id === 'btn-open-catalog' ? 'catalog' : undefined) ??
+      (d.card === 'travel' || d.carriletDest !== undefined ? 'travel' : undefined) ??
+      (d.card === 'carrilet' ? 'carrilet' : undefined);
+    if (target) return !this.isAllowed(target);
+    const panel = el.closest<HTMLElement>('.ffc-panel');
+    if (!panel || panel.dataset.panel === 'sound') return false;
+    const free = this.detour ? this.detour.free : this.step?.free;
+    return free !== undefined && !el.matches(free);
+  }
+
+  private static readonly LOCKABLE =
+    '#ffc-nav [data-screen], #ffc-menu [data-menu], #ffc-map [data-card], .ffc-panel button, .ffc-panel [role="button"], .ffc-panel [data-screen-tab], #ffc-guide [data-screen-tab]';
+
+  private syncMarks(): void {
+    const active = this.isActive();
+    const wanted = new Set<Element>();
+    const mark = active ? (this.detour ? this.detour.mark : this.step?.mark) : undefined;
+    if (mark && this.tick === null) document.querySelectorAll(mark).forEach((el) => wanted.add(el));
+    document.querySelectorAll('.tut-target').forEach((el) => !wanted.has(el) && el.classList.remove('tut-target'));
+    const fresh = [...wanted].filter((el) => !el.classList.contains('tut-target'));
+    fresh.forEach((el) => el.classList.add('tut-target'));
+    // El botó pot quedar més avall del que es veu (sobretot al mòbil)
+    if (fresh.length === wanted.size) fresh.find((el) => el.closest('.ffc-panel'))?.scrollIntoView({ block: 'center' });
+    document.querySelectorAll('.tut-locked').forEach((el) => (!active || !this.isLocked(el)) && el.classList.remove('tut-locked'));
+    if (active && this.host.getScreen()) {
+      document.querySelectorAll(TutorialController.LOCKABLE).forEach((el) => el.classList.toggle('tut-locked', this.isLocked(el)));
     }
   }
 
-  /** Cridar a cada fotograma (és barat: només compara estat). */
-  update(): void {
-    if (!this.step) return;
-    this.card.classList.toggle(
-      'is-hidden',
-      this.host.isViewfinderActive() || this.host.isMapOpen() || (this.host.isSidePanelOpen?.() ?? false)
+  private bindInput(): void {
+    window.addEventListener(
+      'click',
+      (e) => {
+        if (!this.isActive()) return;
+        const el = e.target instanceof Element ? e.target : null;
+        const lockable = el?.closest(TutorialController.LOCKABLE);
+        if (lockable && this.isLocked(lockable)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.card.nudge();
+          return;
+        }
+        if (this.step?.click && el?.closest(this.step.click)) this.seen.add('click');
+        const hint = el?.closest<HTMLElement>('[data-hint]')?.dataset.hint;
+        if (hint) this.seen.add(`hint:${hint}`);
+      },
+      { capture: true }
     );
-    switch (this.step) {
-      case 'mobilitat': {
-        if (this.host.isMobilityPickerOpen()) this.pickerSeenOpen = true;
-        const changed = this.host.getMobilityMode() !== this.startMode;
-        if (changed || (this.pickerSeenOpen && !this.host.isMobilityPickerOpen())) this.goTo('mapa');
-        break;
-      }
-      case 'mapa':
-        if (this.host.isMapOpen()) this.goTo('arribar');
-        break;
-      case 'arribar':
-        if (this.distanceTo(this.target) <= this.target.radiusM && (this.host.canSee?.(this.target) ?? true)) this.goTo('foto');
-        else this.renderLiveDistance();
-        break;
-      case 'foto':
-        if (this.host.getPendingCount() > this.basePending) this.goTo('tornar');
-        break;
-      case 'tornar':
-        if (this.host.getDeliveredCount() > this.baseDelivered) this.goTo('fi');
-        else if (this.host.isAtOffice()) this.goTo('entregar');
-        else this.renderLiveDistance();
-        break;
-      case 'entregar':
-        if (this.host.getDeliveredCount() > this.baseDelivered) this.goTo('fi');
-        break;
-      default:
-        break;
-    }
+    window.addEventListener(
+      'pointerdown',
+      (e) => {
+        const act = e.target instanceof Element ? e.target.closest<HTMLElement>('#touch-controls [data-act]')?.dataset.act : undefined;
+        if (act && this.phase === 'step') this.seen.add(`act:${act}`);
+      },
+      { capture: true }
+    );
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!this.phase || document.body.classList.contains('start-open')) return;
+        const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
+        if (typing || e.repeat || e.ctrlKey && e.code !== 'ControlLeft' && e.code !== 'ControlRight') return;
+        if (this.phase === 'step') this.seen.add(`key:${e.code}`);
+        const act = { Enter: 'primary', NumpadEnter: 'primary', Backspace: 'skip-chapter', KeyY: 'bring' }[e.code];
+        // Un botó amb el focus ja fa el seu clic amb Enter
+        if (!act || (act === 'primary' && (e.target as HTMLElement).closest?.('#ffc-tutorial'))) return;
+        if (!this.card.has(act)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.card.press(act);
+      },
+      { capture: true }
+    );
   }
 
-  private distanceTo(p: TutorialPlace): number {
+  // ------------------------------------------------------------------ Objectiu i ajudes
+
+  private currentGoal(): TutorialPlace | null {
+    if (this.phase !== 'step') return null;
+    const id = this.detour ? this.detour.goal : (this.step?.goal ?? this.step?.near);
+    return id ? this.host.getPlace(id) : null;
+  }
+
+  private measure(): void {
+    const p = this.host.getPlayerXZ();
+    if (this.lastPos) {
+      const d = Math.hypot(p.x - this.lastPos.x, p.z - this.lastPos.z);
+      if (d < TUNING.maxStepM) {
+        this.progress.moved += d;
+        if (this.host.isRiding()) this.progress.ridden += d;
+      }
+    }
+    this.lastPos = p;
+    const b = this.host.getBearing();
+    if (this.lastBearing !== null) {
+      const turn = Math.abs(Math.atan2(Math.sin(b - this.lastBearing), Math.cos(b - this.lastBearing)));
+      if (turn < 1) this.progress.turned += turn;
+    }
+    this.lastBearing = b;
+  }
+
+  /** Si no s'hi acosta, ofereix portar-l'hi; si s'allunya massa, l'hi torna. */
+  private trackGoal(deltaSec: number, paused: boolean): void {
+    const goal = this.currentGoal();
+    if (!goal) {
+      this.goalTrack = null;
+      return;
+    }
+    const d = this.distanceTo(goal);
+    if (this.goalTrack?.id !== goal.id) this.goalTrack = { id: goal.id, start: d, best: d, stalled: 0 };
+    const t = this.goalTrack;
+    if (paused) return;
+    if (d < t.best - TUNING.stallGainM) {
+      t.best = d;
+      t.stalled = 0;
+    } else if (this.step?.goal || this.detour?.goal) t.stalled += deltaSec;
+    if (d > Math.max(t.start, goal.radiusM) + TUNING.leashM) void this.bring(goal.id, 'T’allunyaves massa: hi tornem.');
+  }
+
+  private distanceTo(p: { x: number; z: number }): number {
     const me = this.host.getPlayerXZ();
     return Math.hypot(p.x - me.x, p.z - me.z);
   }
 
-  private skip(): void {
-    this.storage.set({ status: 'skipped', step: this.step ? STEPS.indexOf(this.step) : 0 });
-    this.close();
-  }
-
-  private close(): void {
-    this.step = null;
-    this.card.classList.remove('is-open');
-  }
-
-  private goTo(step: StepId): void {
-    this.step = step;
-    // Punts de partida de cada pas (també en reprendre després de recarregar)
-    if (step === 'mobilitat') {
-      this.pickerSeenOpen = false;
-      this.startMode = this.host.getMobilityMode();
+  private async bring(id: TutorialPlace['id'], why: string): Promise<void> {
+    if (this.bringing) return;
+    this.bringing = true;
+    if (why) this.card.nudge(why);
+    try {
+      await this.host.bringTo(id);
+    } finally {
+      this.bringing = false;
+      this.lastPos = null;
+      this.goalTrack = null;
     }
-    if (step === 'foto') this.basePending = this.host.getPendingCount();
-    if (step === 'tornar' || step === 'entregar') {
-      // En reprendre sense cap foto pendent (p. ex. esborrada), cal tornar a fer-ne una.
-      if (this.host.getPendingCount() === 0 && step !== 'entregar') {
-        this.goTo('arribar');
-        return;
-      }
-      if (step === 'tornar') this.baseDelivered = this.host.getDeliveredCount();
-    }
-    if (step === 'fi') this.storage.set({ status: 'done', step: STEPS.indexOf('fi') });
-    else this.storage.set({ status: 'active', step: STEPS.indexOf(step) });
-    this.lastBodyKey = '';
-    this.render();
   }
 
-  private renderLiveDistance(): void {
-    const el = this.card.querySelector<HTMLElement>('[data-live="dist"]');
-    if (!el) return;
-    const place = this.step === 'tornar' ? this.hq : this.target;
-    const txt = formatMeters(this.distanceTo(place));
-    if (el.textContent !== txt) el.textContent = txt;
+  // ------------------------------------------------------------------ Missatge
+
+  private readonly key: KeyText = (key, touch) =>
+    this.host.isTouch() ? touch : key.split(' ').every((k) => k.length === 1) ? key.split(' ').map(kbd).join('') : kbd(key);
+
+  private skip(what: 'chapter' | 'all'): void {
+    if (this.skipArmed?.what !== what) {
+      this.skipArmed = { what, left: TUNING.skipArmSec };
+      this.render();
+      return;
+    }
+    if (what === 'all') this.finishAll('skipped');
+    else this.finishChapter('skipped');
   }
 
   private render(): void {
-    if (!this.step) return;
-    const key = (k: string, touch: string) =>
-      this.host.isTouch() ? esc(touch) : `<span class="tut-key">${esc(k)}</span>`;
-    const name = `<strong>${esc(this.target.name)}</strong>`;
-    const r = this.route;
-    const dist = r ? formatMeters(r.distanceFromHqM) : '';
-    const dir = r?.directionFromHq ?? '';
+    if (!this.phase) return;
+    const armed = this.skipArmed?.what;
+    const skips: CardButton[] =
+      this.phase === 'end'
+        ? []
+        : [
+            { act: 'skip-chapter', label: armed === 'chapter' ? 'Segur? Prem un altre cop' : 'Saltar capítol', key: '⌫', onClick: () => this.skip('chapter') },
+            { act: 'skip-all', label: armed === 'all' ? 'Segur? Prem un altre cop' : 'Saltar-ho tot', onClick: () => this.skip('all') },
+          ];
 
-    let title = '';
-    let body = '';
-    let buttons: StepButton[] = [];
-
-    switch (this.step) {
-      case 'benvinguda':
-        title = 'Primera sortida';
-        body = `Ets a la seu de Foto-Film Calella, a la Fàbrica Llobet-Guri. La primera feina: fotografiar ${name}, a uns ${esc(dist)} cap al ${esc(dir)}. Et guio pas a pas.`;
-        buttons = [{ label: 'Som-hi', primary: true, onClick: () => this.goTo('mobilitat') }];
-        break;
-      case 'mobilitat':
-        title = 'Tria com et mous';
-        body = `A peu, corrent, en patinet o en bici. Obre el selector amb ${key('B', 'el botó del costat del joystick')}. Quan vulguis fer fotos, baixaràs del vehicle i el deixaràs aparcat.`;
-        buttons = [
-          { label: '🚲 Triar desplaçament', primary: true, onClick: () => this.host.openMobilityPicker() },
-          { label: 'Hi vaig a peu', onClick: () => this.goTo('mapa') },
-        ];
-        break;
-      case 'mapa':
-        title = 'Mira el plànol';
-        body = `Obre el plànol amb ${key('P', 'un toc al minimapa')}. ${name} ja hi és marcat amb el rombe ◆.`;
-        buttons = [{ label: '🗺️ Obrir el plànol', primary: true, onClick: () => this.host.openMap() }];
-        break;
-      case 'arribar':
-        title = 'Arriba-hi';
-        body = `Tanca el plànol i segueix el ◆ de la brúixola (a dalt) i del minimapa fins a ${name}. Hi ha <strong data-live="dist">${esc(formatMeters(this.distanceTo(this.target)))}</strong>.`;
-        buttons = [{ label: '📔 Proposta del quadern', onClick: () => this.host.openGuideAt(this.target.id) }];
-        break;
-      case 'foto': {
-        title = 'Fes la foto';
-        const tip = r?.howToShoot[0] ? `<span class="tut-tip">Proposta: ${esc(r.howToShoot[0])}</span>` : '';
-        body = `Ja hi ets. Obre el visor amb ${key('F', 'el botó de càmera')}, enquadra i dispara (${this.host.isTouch() ? 'botó rodó' : 'clic o Enter'}). ${this.host.isTouch() ? '' : `Dins el visor, el ${key('Botó dret', '')} tria què ajustes (zoom, obturació, ISO…) i la ${key('Rodeta', '')} en canvia el valor. `}${tip}`;
-        break;
-      }
-      case 'tornar':
-        title = 'Torna a Foto-Film';
-        body = `Foto feta! Ara torna a la Fàbrica Llobet-Guri seguint el ◆. Hi ha <strong data-live="dist">${esc(formatMeters(this.distanceTo(this.hq)))}</strong>.`;
-        break;
-      case 'entregar':
-        title = 'Entrega la foto';
-        body = `Obre l’Associació FFC amb ${key('H', 'el menú ☰ → Associació FFC')}, prem «🧪 Revelar» i després «🏛️ Entregar». A canvi rebràs punts.`;
-        buttons = [{ label: '🏛️ Obrir l’Associació FFC', primary: true, onClick: () => this.host.openOffice() }];
-        break;
-      case 'fi':
-        title = 'Ja tens el ritme';
-        body = `Sortir, arribar, fotografiar i entregar: això és tot. A la pestanya «Rutes i llocs» del Quadern (${key('Q', 'menú ☰')}) tens una proposta per arribar a cada lloc i fer-hi la foto. És una via possible, no l’única.`;
-        buttons = [
-          { label: '📔 Obrir el quadern', primary: true, onClick: () => { this.close(); this.host.openGuideAt(this.target.id); } },
-          { label: 'Tancar', onClick: () => this.close() },
-        ];
-        break;
+    if (this.phase === 'intro') {
+      const c = this.chapter;
+      this.card.render({
+        kicker: `Capítol ${this.chapterIdx + 1} de ${TUTORIAL_CHAPTERS.length}`,
+        title: c.title,
+        body: c.summary,
+        buttons: [{ act: 'primary', label: 'Començar', key: 'Enter', primary: true, onClick: () => this.beginChapter() }],
+        skips,
+      });
+      return;
+    }
+    if (this.phase === 'end') {
+      this.card.render({
+        kicker: 'Tutorial acabat',
+        title: 'Calella és teva',
+        body: 'Ja ho tens tot obert. Pots repetir qualsevol capítol des del <strong>Quadern → 🎓 Tutorial</strong>.',
+        buttons: [{ act: 'primary', label: 'Jugar', key: 'Enter', primary: true, onClick: () => this.close() }],
+        skips,
+      });
+      return;
     }
 
-    const idx = STEPS.indexOf(this.step);
-    const counter = this.step === 'fi' ? 'Tutorial acabat' : `Pas ${idx + 1} de ${VISIBLE_STEPS}`;
-    const bodyKey = `${this.step}|${this.host.isTouch()}`;
-    if (bodyKey === this.lastBodyKey) return;
-    this.lastBodyKey = bodyKey;
-
-    this.card.innerHTML = `
-      <div class="tut-top">
-        <span class="tut-count">${counter}</span>
-        ${this.step === 'fi' ? '' : '<button type="button" class="tut-skip" data-act="skip">Saltar tutorial</button>'}
-      </div>
-      <h3 class="tut-title">${esc(title)}</h3>
-      <p class="tut-body">${body}</p>
-      ${buttons.length ? `<div class="tut-actions">${buttons.map((b, i) => `<button type="button" class="tut-btn ${b.primary ? 'is-primary' : ''}" data-btn="${i}">${esc(b.label)}</button>`).join('')}</div>` : ''}
-      <div class="tut-dots">${STEPS.slice(0, VISIBLE_STEPS).map((_, i) => `<i class="${i < idx ? 'is-done' : i === idx ? 'is-on' : ''}"></i>`).join('')}</div>`;
-    this.card.querySelector('[data-act="skip"]')?.addEventListener('click', () => this.skip());
-    this.card.querySelectorAll<HTMLButtonElement>('[data-btn]').forEach((el) => {
-      const b = buttons[Number(el.dataset.btn)];
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        b?.onClick();
-      });
+    const step = this.step!;
+    const show = this.detour ?? { title: step.title, text: step.text(this.host, this.key) };
+    const goal = this.currentGoal();
+    const buttons: CardButton[] = [];
+    if (step.info && !this.detour) buttons.push({ act: 'primary', label: 'Entesos', key: 'Enter', primary: true, onClick: () => this.nextStep() });
+    if (goal && this.goalTrack && this.goalTrack.stalled > TUNING.stallSec) {
+      buttons.push({ act: 'bring', label: 'Porta-m’hi', key: 'Y', onClick: () => void this.bring(goal.id, '') });
+    }
+    const showDist = goal && (this.detour?.goal || step.goal) && this.distanceTo(goal) > 10;
+    this.card.render({
+      kicker: `${this.chapterIdx + 1}. ${this.chapter.title} · pas ${this.stepIdx + 1} de ${this.chapter.steps.length}`,
+      title: show.title,
+      body: show.text,
+      distance: showDist ? formatMeters(this.distanceTo(goal)) : undefined,
+      progress: this.stepIdx / this.chapter.steps.length,
+      done: this.tick !== null,
+      buttons: this.tick === null ? buttons : [],
+      skips,
     });
-    this.card.classList.add('is-open');
   }
+
+  private beginChapter(): void {
+    this.stepIdx = -1;
+    this.phase = 'step';
+    this.nextStep();
+  }
+}
+
+const kbd = (k: string): string => `<kbd>${k}</kbd>`;
+
+/** El que es conserva del desat en saltar-ho tot, per poder-hi tornar. */
+function pick(p: TutorialProgress | null): Partial<TutorialProgress> {
+  return p ? { chapter: p.chapter, stepId: p.stepId, chapters: p.chapters } : {};
 }

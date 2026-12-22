@@ -44,11 +44,16 @@ export interface EquippedGear {
   lens: LensId;
 }
 
-/** Estat del tutorial inicial (partida nova). Si no n'hi ha, el tutorial no s'ha començat mai. */
+/** Estat del tutorial per capítols. Si no n'hi ha, el tutorial no s'ha començat mai. */
 export interface TutorialProgress {
   status: 'active' | 'done' | 'skipped';
-  /** Índex del pas en curs (només té sentit amb `status: 'active'`). */
+  /** Pas del tutorial antic, d'un sol capítol. Es conserva perquè els desats vells es puguin llegir. */
   step: number;
+  /** Capítol i pas on s'ha quedat, per continuar-hi. `stepId` buit = presentació del capítol. */
+  chapter?: string;
+  stepId?: string;
+  /** Capítols ja fets o saltats. */
+  chapters?: Record<string, 'done' | 'skipped'>;
 }
 
 interface SaveFileV1 {
@@ -158,7 +163,17 @@ function sanitizeTutorial(raw: unknown): TutorialProgress | null {
   if (!isRecord(raw)) return null;
   const status = raw.status;
   if (status !== 'active' && status !== 'done' && status !== 'skipped') return null;
-  return { status, step: pickNonNegativeInt(raw.step, 0) };
+  const chapters: Record<string, 'done' | 'skipped'> = {};
+  if (isRecord(raw.chapters)) {
+    for (const [id, st] of Object.entries(raw.chapters)) if (st === 'done' || st === 'skipped') chapters[id] = st;
+  }
+  return {
+    status,
+    step: pickNonNegativeInt(raw.step, 0),
+    ...(typeof raw.chapter === 'string' ? { chapter: raw.chapter } : {}),
+    ...(typeof raw.stepId === 'string' ? { stepId: raw.stepId } : {}),
+    chapters,
+  };
 }
 
 export class ProfileStore {
