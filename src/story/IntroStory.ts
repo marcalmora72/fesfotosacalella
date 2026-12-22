@@ -12,7 +12,7 @@ import { StoryBackdrop } from './StoryBackdrop';
 import { STORY_PAGES, STORY_REMINDERS, STORY_TITLE } from './introText';
 
 const SEEN_KEY = 'ffc_intro_v1';
-/** El negatiu té 24 fotogrames; l'últim sempre queda buit, com el de la Remei. */
+/** El negatiu té 24 fotogrames; l'últim sempre queda buit, com el de l'àvia. */
 const FRAMES = 24;
 const GAME_EVENTS = ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'click', 'wheel', 'touchstart', 'touchmove', 'touchend', 'contextmenu'];
 
@@ -159,7 +159,8 @@ class IntroStory {
     for (const line of STORY_PAGES[this.page]) {
       const p = document.createElement('p');
       if (line.kind) p.className = `is-${line.kind}`;
-      p.textContent = line.text;
+      // Uneix guions i guionets amb la paraula següent: ni «Foto-/Film» ni «—/dius tu» en dues ratlles
+      p.textContent = line.text.replace(/[-—](?=\p{L})/gu, '$&\u2060');
       page.appendChild(p);
     }
     this.story.querySelector('.story-page')!.replaceChildren(page);
