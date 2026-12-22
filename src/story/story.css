@@ -1,4 +1,11 @@
 /* Història «L'última foto» a la pantalla de càrrega. Reaprofita els colors de #ffc-preload (index.html). */
+/* Fotos en blanc i negre: prou fosques perquè el text s'hi llegeixi a sobre, també amb cel blanc */
+.story-backdrop { position: absolute; inset: 0; z-index: -1; background: #0b0d12; opacity: 0; transition: opacity .6s ease; }
+.story-backdrop:has(img) { opacity: 1; }
+.story-backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.6s ease; }
+.story-backdrop img.is-on { opacity: 1; }
+.story-backdrop::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(8, 10, 14, .7), rgba(8, 10, 14, .66) 50%, rgba(8, 10, 14, .82)); }
+#ffc-preload { isolation: isolate; }
 #ffc-preload .story { display: none; }
 #ffc-preload.is-reading { grid-template-rows: minmax(0, 1fr) auto; place-items: stretch; }
 #ffc-preload.is-reading .story {
@@ -37,7 +44,10 @@
   #ffc-preload.is-reading .ffc-preload-shell { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 @keyframes story-in { from { opacity: 0; transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .story-page > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .story-page > div { animation: none; }
+  .story-backdrop, .story-backdrop img { transition: none; }
+}
 
 /* Recomanació de la versió lite (només mòbil, abans de descarregar res) */
 #ffc-preload.is-lite-offer .ffc-preload-shell { display: none; }

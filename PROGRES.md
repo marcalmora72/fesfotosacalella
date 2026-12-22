@@ -75,6 +75,7 @@ Decisió de l'usuari: la història surt quan es carrega el joc.
 - El progrés és un negatiu de 24 fotos amb l'última sempre buida.
 - Al mòbil, abans de descarregar la ciutat, es recomana la versió lite (`src/story/LiteOffer.ts`). La tria es recorda.
 - Una foto ja només torna el color al seu voltant. Abans, la del Mercat pintava terra i arbres de més d'un quilòmetre, i el plànol sencer.
+- De fons hi passen fotos de Calella en blanc i negre, a l'atzar (`src/story/StoryBackdrop.ts`). Són onze captures del joc, uns 65 KB cadascuna; només es baixa la que toca.
 
 Pendent: el nus, el gir, el final i l'exposició de la història. Provar-ho en un mòbil real.
 
