@@ -1,0 +1,107 @@
+/**
+ * Desa l'estat de les missions i del carret al navegador. És un desat a part del perfil:
+ * les partides antigues no el tenen i comencen amb un carret nou i la missió disponible.
+ */
+import {
+  EMPTY_PROGRESS,
+  ROLL_CAPACITY,
+  posesLeft,
+  reconcileRoll,
+  type MissionProgress,
+} from './MissionLogic';
+
+const STORAGE_KEY = 'ffc_missions_v1';
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function sanitizeProgress(raw: unknown): MissionProgress {
+  if (!isRecord(raw)) return { ...EMPTY_PROGRESS, delivered: {} };
+  const status = raw.status === 'accepted' || raw.status === 'claimed' ? raw.status : 'available';
+  const delivered: MissionProgress['delivered'] = {};
+  if (isRecord(raw.delivered)) {
+    for (const [shotId, d] of Object.entries(raw.delivered)) {
+      if (isRecord(d) && typeof d.photoId === 'string') {
+        delivered[shotId] = { photoId: d.photoId, extraMet: d.extraMet === true };
+      }
+    }
+  }
+  return { status, delivered };
+}
+
+export class MissionStore {
+  private progress: Record<string, MissionProgress> = {};
+  private roll: string[] = [];
+  private readonly sessionIds = new Set<string>();
+
+  constructor() {
+    try {
+      const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+      if (!isRecord(raw)) return;
+      if (isRecord(raw.missions)) {
+        for (const [id, p] of Object.entries(raw.missions)) this.progress[id] = sanitizeProgress(p);
+      }
+      if (Array.isArray(raw.roll)) {
+        this.roll = raw.roll.filter((id): id is string => typeof id === 'string').slice(0, ROLL_CAPACITY);
+      }
+    } catch (err) {
+      console.warn('[MissionStore] No s’ha pogut llegir l’estat de les missions.', err);
+    }
+  }
+
+  getProgress(missionId: string): MissionProgress {
+    return this.progress[missionId] ?? EMPTY_PROGRESS;
+  }
+
+  setProgress(missionId: string, progress: MissionProgress): void {
+    this.progress[missionId] = progress;
+    this.save();
+  }
+
+  getPosesLeft(): number {
+    return posesLeft(this.roll);
+  }
+
+  isInRoll(photoId: string): boolean {
+    return this.roll.includes(photoId);
+  }
+
+  addToRoll(photoId: string): void {
+    this.roll.push(photoId);
+    this.sessionIds.add(photoId);
+    this.save();
+  }
+
+  removeFromRoll(photoId: string): void {
+    this.roll = this.roll.filter((id) => id !== photoId);
+    this.save();
+  }
+
+  /** Revela el carret: les fotos queden a punt per triar i en comença un de nou. */
+  developRoll(): number {
+    const n = this.roll.length;
+    this.roll = [];
+    this.save();
+    return n;
+  }
+
+  /**
+   * Treu del carret desat les fotos que el navegador ha perdut. Les fetes en aquesta sessió
+   * (posteriors a la càrrega) no es toquen: potser encara s'estan desant.
+   */
+  reconcile(existingIds: ReadonlySet<string>): void {
+    const next = reconcileRoll(this.roll, new Set([...existingIds, ...this.sessionIds]));
+    if (next.length === this.roll.length) return;
+    this.roll = next;
+    this.save();
+  }
+
+  private save(): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ missions: this.progress, roll: this.roll }));
+    } catch (err) {
+      console.warn('[MissionStore] No s’ha pogut desar l’estat de les missions.', err);
+    }
+  }
+}

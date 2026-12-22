@@ -18,6 +18,9 @@ import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
 import { CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
+import { MissionController } from './missions/MissionController';
+import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, rollText, rollUnit } from './missions/MissionUi';
+import { ROLL_CAPACITY } from './missions/MissionLogic';
 import { ArchiveHistory } from './ArchiveHistory';
 import { PhotoEvaluator, type EvaluationResult } from './PhotoEvaluator';
 import { NpcCrowdSystem } from './NpcCrowdSystem';
@@ -324,6 +327,8 @@ async function bootstrap(): Promise<void> {
   const communityGallery = new CommunityGallery();
   const album = new AlbumView();
   const archive = new ArchiveHistory();
+  const missions = new MissionController(() => office.getPendingPhotos());
+  const missionPanel = new MissionViewfinderPanel(missions);
 
   // Fotos pròpies persistents: les pendents d'entregar i les ja entregades (àlbum).
   const PENDING_STORAGE_KEY = 'fotofilm_calella_pending_v1';
@@ -339,6 +344,7 @@ async function bootstrap(): Promise<void> {
       for (const p of [...storedPending].reverse()) {
         if (!known.has(p.id)) office.addPendingPhoto(p);
       }
+      missions.store.reconcile(new Set(storedPending.map((p) => p.id)));
     }
   );
 
@@ -585,7 +591,10 @@ async function bootstrap(): Promise<void> {
     else if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
     else if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
     else if (!screenFade.isActive()) screens.open('menu'); // porta «Desar o sortir» i «Continuar»
-  }, () => playerProfile.tickets);
+  }, () => playerProfile.tickets, () => ({
+    left: `${missions.store.getPosesLeft()}/${ROLL_CAPACITY}`,
+    unit: rollUnit(cameraSystem.getState().activeCamera),
+  }));
   const exitScreen = new ExitScreen({
     save: async () => {
       const profileSaved = profileStore.saveNow();
@@ -966,9 +975,27 @@ async function bootstrap(): Promise<void> {
         )
       : null;
 
+  /** La missió en curs mana, tret que el jugador hagi marcat un altre lloc al mapa. */
+  const computeMissionObjective = (): HudObjective | null => {
+    const mission = missions.getActive();
+    if (!mission || (waypoint && waypoint.id !== mission.locationId)) return null;
+    const ready = missions.isReady(mission);
+    const poi = mapData.pois.find((p) => (ready ? p.kind === 'hq' : p.id === mission.locationId));
+    if (!poi) return null;
+    return {
+      id: `missio_${mission.id}_${ready ? 'entrega' : 'fotos'}`,
+      label: ready ? 'Missió a punt: revela a l’Associació FFC' : `Missió: ${mission.title}`,
+      x: poi.x,
+      z: poi.z,
+      radiusM: ready ? OFFICE_INTERACTION_RADIUS_M : poi.arrivalRadiusM,
+    };
+  };
+
   const computeObjective = (pendingCount: number): HudObjective | null => {
     const tutorialObjective = tutorial?.getObjective();
     if (tutorialObjective) return tutorialObjective;
+    const missionObjective = computeMissionObjective();
+    if (missionObjective) return missionObjective;
     if (waypoint) {
       const alreadyDone = waypoint.kind === 'location' && photographedLocationIds.has(waypoint.id);
       return {
@@ -1659,6 +1686,8 @@ async function bootstrap(): Promise<void> {
         <span>🏅 ${playerProfile.badges.length}</span>
       </div>
 
+      ${missionCardsHtml(missions)}
+
       <div style="margin-bottom:10px;padding:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
         <strong>👀 Comunitat i Mapa OpenStreetMap</strong><br/>
         <small>Mira les fotos dels altres jugadors o consulta les coordenades reals a OpenStreetMap.</small><br/>
@@ -1721,6 +1750,20 @@ async function bootstrap(): Promise<void> {
       renderNotebookPanel();
       if (hqPanel.style.display === 'block') renderHqPanel();
     });
+
+    notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-accept]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const mission = missions.accept(btn.dataset.missionAccept!);
+        if (mission) markLocationOnMap(mission.locationId);
+        renderNotebookPanel();
+      })
+    );
+    notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-map]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const mission = missions.getMissions().find((m) => m.id === btn.dataset.missionMap);
+        if (mission) markLocationOnMap(mission.locationId);
+      })
+    );
 
     const exBtn = notebookPanel.querySelector<HTMLButtonElement>('#btn-notebook-complete-ex');
     exBtn?.addEventListener('click', () => {
@@ -1791,24 +1834,18 @@ async function bootstrap(): Promise<void> {
       const randomLeagueTheme =
         SOCIAL_LEAGUE_THEMES[Math.floor(Math.random() * SOCIAL_LEAGUE_THEMES.length)];
 
-      const deliverySection =
-        '<div class="office-delivery-section">' +
-          '<div class="office-delivery-head"><strong>📥 TAULELL D’ENTREGUES</strong><span>' + officeStatus.pendingCount + ' pendents</span></div>' +
-          '<small>' +
-            (officeStatus.isAtOffice
-              ? 'Ets dins l’Associació FFC (Fàbrica Llobet-Guri).'
-              : 'Ets a ' + officeStatus.distanceToOfficeM + ' m de la Fàbrica Llobet-Guri.') +
-            (officeStatus.emailUnlocked
-              ? '<br/>📧 Enviament per Email desbloquejat.'
-              : '<br/>🔒 Aconsegueix 1 emblema per enviar fotos per Email.') +
-          '</small>' +
-          '<div class="office-delivery-actions">' +
-            '<button id="btn-deliver-office" class="office-action is-primary" ' + (officeStatus.pendingCount === 0 || !officeStatus.isAtOffice ? 'disabled' : '') + '>🏛️ Entregar aquí</button>' +
-            '<button id="btn-deliver-email" class="office-action" ' + (officeStatus.pendingCount === 0 || !officeStatus.emailUnlocked ? 'disabled' : '') + '>📧 Enviar per Email</button>' +
-          '</div>' +
-          (lastOfficeNotice ? '<div class="office-notice">' + lastOfficeNotice + '</div>' : '') +
-          lastDeliveryDetail +
-        '</div>';
+      const deliverySection = darkroomHtml(
+        missions,
+        {
+          atOffice: officeStatus.isAtOffice,
+          emailUnlocked: officeStatus.emailUnlocked,
+          distanceM: officeStatus.distanceToOfficeM,
+          camera: cameraSystem.getState().activeCamera,
+          notice: lastOfficeNotice,
+          detailHtml: lastDeliveryDetail,
+        },
+        office.getPendingPhotos()
+      );
 
       hqPanel.innerHTML = [
         tabsHtml,
@@ -1834,14 +1871,16 @@ async function bootstrap(): Promise<void> {
         '</div>' + shopSection + '</div>',
         '</section>',
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
-        '<div class="office-summary-card"><strong>📥 PER ENTREGAR</strong><b>' + officeStatus.pendingCount + (officeStatus.pendingCount === 1 ? ' foto' : ' fotos') + '</b><small>Es revelen i es valoren en entregar-les al taulell.</small></div>',
+        '<div class="office-summary-card"><strong>📥 PER ENTREGAR</strong><b>' + officeStatus.pendingCount + (officeStatus.pendingCount === 1 ? ' foto' : ' fotos') + '</b><small>Revela-les, tria les bones i entrega-les.</small></div>',
         '<div class="office-summary-card"><strong>📸 PROGRÉS FOTOGRÀFIC</strong><b>' + playerProfile.deliveredPhotosCount + ' fotos entregades</b><small>' + playerProfile.badges.length + ' insígnies · ' + ownedEquipment + '/' + SHOP_CATALOG.length + ' equip</small></div>',
         '</aside></div>',
       ].join('');
  
       const handleDelivery = (method: 'presencial' | 'email') => {
         const env = environment.getState();
-        const deliveredBatch = [...office.getPendingPhotos()];
+        const deliveredBatch = missions.getSelected();
+        const activeMission = missions.getActive();
+        const assignment = activeMission ? missions.getAssignment(activeMission) : {};
         const res = office.deliverPendingPhotos(
           method,
           player.position,
@@ -1854,15 +1893,25 @@ async function bootstrap(): Promise<void> {
           {
             isTrainPassing: env.isTrainPassing,
             isLighthouseBeamVisible: env.timeOfDay === 'nit' || env.timeOfDay === 'capvespre',
-          }
+          },
+          new Set(deliveredBatch.map((p) => p.id))
         );
+        let missionNotice = '';
         if (res.ok) {
+          const outcome = missions.deliver(assignment, deliveredBatch);
+          if (outcome?.completed) {
+            playerProfile.tickets += outcome.points;
+            missionNotice = `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${outcome.extraMet ? ' (extra inclòs)' : ''}.`;
+            if (waypoint?.id === outcome.mission.locationId) waypoint = null;
+          } else if (outcome?.acceptedShots.length) {
+            missionNotice = `<br/>Missió «${outcome.mission.title}»: foto acceptada. Encara en falta alguna.`;
+          }
           for (const p of deliveredBatch) {
             communityGallery.publishOwnPhoto(p);
           }
           void savePendingPhotos();
         }
-        lastOfficeNotice = res.message;
+        lastOfficeNotice = res.message + missionNotice;
         lastDeliveryDetail = res.ok ? renderDeliveryBreakdown([...deliveredBatch].reverse(), res.results) : '';
         renderHqPanel();
         if (notebookPanel.style.display === 'block') renderNotebookPanel();
@@ -1875,8 +1924,24 @@ async function bootstrap(): Promise<void> {
         if (notebookPanel.style.display === 'block') renderNotebookPanel();
       });
 
-      hqPanel.querySelector('#btn-deliver-office')?.addEventListener('click', () => handleDelivery('presencial'));
-      hqPanel.querySelector('#btn-deliver-email')?.addEventListener('click', () => handleDelivery('email'));
+      bindDarkroom(hqPanel, missions, {
+        onDevelop: () => {
+          const n = missions.store.developRoll();
+          lastOfficeNotice = `${n === 1 ? '1 foto revelada' : `${n} fotos revelades`}. Tria quines entregues.`;
+          lastDeliveryDetail = '';
+          renderHqPanel();
+          syncUi();
+        },
+        onDiscard: (id) => {
+          office.removePendingPhoto(id);
+          missions.store.removeFromRoll(id);
+          contactStrip?.querySelector(`[data-photo-id="${id}"]`)?.remove();
+          void savePendingPhotos();
+          syncUi();
+        },
+        onDeliver: handleDelivery,
+        refresh: () => renderHqPanel(),
+      });
 
       hqPanel.querySelector('#btn-toggle-member')?.addEventListener('click', () => {
         hq.toggleMembership(playerProfile);
@@ -2035,6 +2100,7 @@ async function bootstrap(): Promise<void> {
       weather: env.weather,
       season: env.season,
       tickets: playerProfile.tickets,
+      rollLabel: rollText(missions.store.getPosesLeft(), state.activeCamera),
       pendingPhotos: officeStatus.pendingCount,
       groupCount: multiplayerBots.getGroupMembers().length,
       atStopName: carriletStatus.atStop?.name ?? null,
@@ -2063,6 +2129,7 @@ async function bootstrap(): Promise<void> {
     viewfinder.update(state);
     viewfinder.setSubjectCompleted(Boolean(state.targetedLocation?.id && photographedLocationIds.has(state.targetedLocation.id)));
     cameraHud.update(state);
+    missionPanel.update(state.isMounted, state.activeCamera);
     if (contactStrip) contactStrip.style.display = state.isMounted ? 'flex' : 'none';
   };
 
@@ -2100,6 +2167,7 @@ async function bootstrap(): Promise<void> {
       if (!wasAlreadyPhotographed) pendingColorReveals.add(photo.locationId);
     }
     photo.competition = activeCompetition;
+    missions.store.addToRoll(photo.id);
 
     const labSettings = { ...DEFAULT_LAB_SETTINGS };
     if (photo.opticalFilter === 'polaritzador_cpl') {
@@ -2119,6 +2187,7 @@ async function bootstrap(): Promise<void> {
       img.src = photo.dataUrl;
       img.title = `${photo.locationName} (${photo.geoCoord.lat.toFixed(5)}, ${photo.geoCoord.lon.toFixed(5)}) · clic per veure al Mapa OSM`;
       img.className = 'thumb';
+      img.dataset.photoId = photo.id;
       img.style.cursor = 'pointer';
       img.addEventListener('click', () => {
         selectedMapPhotoId = photo.id;
@@ -2152,6 +2221,11 @@ async function bootstrap(): Promise<void> {
   };
 
   const triggerCapture = () => {
+    if (missions.store.getPosesLeft() === 0) {
+      const unit = rollUnit(cameraSystem.getState().activeCamera);
+      hud.toast(`No et queden ${unit}. ${touchMode ? 'Obre l’Associació FFC al menú' : 'Prem H'} per descartar una foto, o ves-hi a revelar.`, { strong: true });
+      return;
+    }
     const personCategory = npcCrowd.detectPersonCategoryInView(engine.camera);
     const livingSubjects = livingEvents.detectVisibleSubjects(engine.camera);
     const groupCtx = multiplayerBots.detectGroupPhotoContext(engine.camera);
@@ -2387,7 +2461,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, fieldGuide, worldCorrections, colorProgress };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, fieldGuide, worldCorrections, colorProgress, missions, office };
   }
 }
 
