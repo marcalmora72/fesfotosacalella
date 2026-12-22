@@ -52,3 +52,13 @@ Implementat:
 - Regla documentada: cada bloc de 20 canvis publicats incrementa la versió.
 - La versió es defineix en un únic fitxer perquè la precàrrega i la documentació no quedin desincronitzades.
 
+## Tasca 8.2 — Menús unificats i tecla Esc (2026-12-22)
+
+Implementat:
+
+- `src/ui/ScreenManager.ts` gestiona les 13 pantalles (menú, mapa, personatge, quaderns, Oficina, catàleg, mòbil, Carrilet, grup, estacions, desplaçament i so): només n'hi ha una d'oberta i totes comparteixen la barra superior.
+- Des de qualsevol menú es pot saltar a qualsevol altre.
+- Esc tanca el menú obert i torna a l'anterior o al joc. Només sense cap menú obert mostra «Vols desar o sortir?» (`src/ui/ExitScreen.ts`). Dins el visor, Esc tanca les opcions i després surt del visor.
+- Aspecte comú a `src/ui/screens.css` (variables `--ui-*`). Una pantalla nova s'ha de registrar a `screens.register` de `main.ts`.
+
+Pendent de verificar amb navegador real: Esc amb el ratolí capturat (només s'ha simulat).

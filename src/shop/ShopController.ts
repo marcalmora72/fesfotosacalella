@@ -151,6 +151,15 @@ export class ShopController {
     return this.catalog?.isOpen() ?? false;
   }
 
+  /** El catàleg ja s'ha baixat i es pot obrir a l'instant. */
+  isCatalogReady(): boolean {
+    return this.catalog !== null;
+  }
+
+  closeCatalog(): void {
+    this.catalog?.close();
+  }
+
   /** On és el jugador «a efectes del carrer» (pluja, fanals): a la porta quan és a dins. */
   getOutdoorAnchor(playerPos: THREE.Vector3): THREE.Vector3 {
     return this.inside ? this.entrance : playerPos;

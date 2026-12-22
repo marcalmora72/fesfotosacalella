@@ -174,6 +174,7 @@ export class ProfileStore {
   private equipped: EquippedGear | null;
   private tutorial: TutorialProgress | null = null;
   private lastSnapshot = '';
+  private lastPersistOk = true;
   private lastTickets: number;
   private readonly listeners = new Set<ChangeListener>();
   private readonly ticketListeners = new Set<TicketsListener>();
@@ -282,6 +283,12 @@ export class ProfileStore {
     return true;
   }
 
+  /** Desa ara mateix, encara que no hi hagi canvis. Retorna fals si el navegador no ho ha permès. */
+  saveNow(): boolean {
+    if (!this.commit()) this.persist(this.lastSnapshot);
+    return this.lastPersistOk;
+  }
+
   /** S'avisa després de qualsevol canvi del perfil. Retorna la funció per donar-se de baixa. */
   onChange(cb: ChangeListener): () => void {
     this.listeners.add(cb);
@@ -319,7 +326,9 @@ export class ProfileStore {
       const file = JSON.parse(snapshot) as SaveFileV1;
       file.savedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(file));
+      this.lastPersistOk = true;
     } catch (err) {
+      this.lastPersistOk = false;
       console.warn('[ProfileStore] No s’ha pogut desar el perfil.', err);
     }
   }

@@ -1,0 +1,28 @@
+/** Icones de línia compartides pel menú principal i la barra de navegació (mateix traç que el HUD). */
+const svg = (d: string): string =>
+  `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+export const UI_ICONS = {
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  map: svg('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+  photo: svg('<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/>'),
+  character: svg('<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4.5 4-6 8-6s7 1.5 8 6"/>'),
+  notebook: svg('<path d="M6 3h13v18H6z"/><path d="M3.5 7H8M3.5 12H8M3.5 17H8M11 8h5M11 12h5"/>'),
+  guide: svg('<path d="M12 6c-2-1.7-5-2-9-2v14c4 0 7 .3 9 2 2-1.7 5-2 9-2V4c-4 0-7 .3-9 2z"/><path d="M12 6v14"/>'),
+  hq: svg('<path d="M3 9l9-5 9 5z"/><path d="M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18"/>'),
+  catalog: svg('<path d="M5 8h14l1 12H4z"/><path d="M8.5 8V7a3.5 3.5 0 0 1 7 0v1"/>'),
+  phone: svg('<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'),
+  carrilet: svg('<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M4 11h16M12 5v6"/><circle cx="8" cy="18.5" r="1.6"/><circle cx="16" cy="18.5" r="1.6"/>'),
+  group: svg('<circle cx="9" cy="8" r="3.3"/><path d="M2.5 19c.7-3.8 3-5 6.5-5s5.8 1.2 6.5 5"/><path d="M15.5 5.2a3.3 3.3 0 0 1 0 5.8M18 14.5c2 .7 3 2.1 3.5 4.5"/>'),
+  events: svg('<circle cx="8.5" cy="8.5" r="3"/><path d="M8.5 2.5v1M2.5 8.5h1M4.3 4.3l.7.7M12.7 4.3l-.7.7"/><path d="M9 19.5h8a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.3 1.3A3 3 0 0 0 9 19.5z"/>'),
+  mobility: svg('<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l-1.5-3H6M15 9l-1-3h2"/>'),
+  sound: svg('<path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
+  streets: svg('<path d="M12 3v18M5 6h11l3 2.5L16 11H5z"/>'),
+  view: svg('<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  restart: svg('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>'),
+  exit: svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
+} as const;
+
+export type UiIconId = keyof typeof UI_ICONS;
+
+export const uiIcon = (id: string): string => (UI_ICONS as Record<string, string>)[id] ?? '';

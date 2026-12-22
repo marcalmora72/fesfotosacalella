@@ -23,6 +23,11 @@ export class ScreenFade implements CarriletTransition {
     document.body.appendChild(this.el);
   }
 
+  /** Hi ha un fos en marxa (viatge, entrada a la botiga…). */
+  isActive(): boolean {
+    return this.el.style.pointerEvents === 'auto';
+  }
+
   setLabel(text: string): void {
     this.label.textContent = text;
   }
