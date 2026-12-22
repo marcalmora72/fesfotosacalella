@@ -110,27 +110,6 @@ export function eventLabel(id: string): string {
   return EVENT_LABEL[id] ?? id.replace(/_/g, ' ');
 }
 
-/**
- * Localització de la primera sortida del tutorial: la més propera a la seu que sigui
- * a una distància que valgui la pena caminar i de dificultat baixa.
- */
-export function pickFirstOutingLocation(locations: CalellaLocation[], minDistanceM = 150): CalellaLocation | null {
-  const hq = locations.find((l) => l.isHQ);
-  if (!hq) return null;
-  let best: CalellaLocation | null = null;
-  let bestD = Infinity;
-  for (const l of locations) {
-    if (l.isHQ || l.difficulty > 2) continue;
-    // des del centre de l'edifici (lat/lon de la seu marquen l'entrada exterior)
-    const d = distanceM(hq.interiorLat ?? hq.lat, hq.interiorLon ?? hq.lon, l.lat, l.lon);
-    if (d >= minDistanceM && d < bestD) {
-      bestD = d;
-      best = l;
-    }
-  }
-  return best;
-}
-
 /** Calcula la via suggerida per a una localització. */
 export function suggestRoute(loc: CalellaLocation, hq: CalellaLocation, stops: GuideStop[]): RouteSuggestion {
   const distanceFromHqM = distanceM(hq.lat, hq.lon, loc.lat, loc.lon);
