@@ -1085,6 +1085,15 @@ LOD_PEDRA = tuple(srgb2lin(c) for c in PALETTE["Pedra_Esglesia"][0])
 
 BUILDINGS_DRAWN = []  # (planta dibuixada, cota del ràfec més baix) per al mobiliari
 LIDAR_COUNT: dict[str, int] = {}
+
+
+def undrawn(poly, tags):
+    """Cos annex de la Policia Local (Catastro, part 8: 29 m², una planta). El tapava la planta antiga de la
+    fàbrica; és a tocar de l'inici de partida i no en tenim cap foto: no es dibuixa ni fa col·lisió. Es queda
+    a la llista perquè, si se'n tragués, la seqüència aleatòria canviaria façanes i arbres de tota la ciutat."""
+    return tags.get("catastro") == "1876603DG7017N" and poly.area < 35 and poly.distance(Point(197.5, 428.0)) < 4
+
+
 LIDAR_BLOCKS = lidar_roofs.block_areas(DATA / "icgc", ll2xy)
 for idx, (poly, levels, tags) in enumerate(buildings):
     poly = poly.simplify(0.35)
@@ -1146,6 +1155,10 @@ for idx, (poly, levels, tags) in enumerate(buildings):
         colors = facade_atlas.TYPOLOGIES[typ].colors
         color = colors[(idx * 7 + int(poly.centroid.x)) % len(colors)]
         FACADE_COUNT[typ] = FACADE_COUNT.get(typ, 0) + 1
+        if undrawn(poly, tags):
+            facade_rng.randrange(4), facade_rng.randrange(2)  # els mateixos sorteigs que facade_walls
+            BUILDINGS_DRAWN.pop()
+            continue
         wall = facade_walls(ring, z0, z1, g_min, typ, color, levels)
     # Versió LOD: caixa amb l'alçada mitjana de la coberta i el color de la façana
     lod_top = z1 + (1.3 if hip else 0.6)
@@ -1775,7 +1788,9 @@ def draw_poly(p, fill=1):
 
 
 draw_poly(Polygon([(T_MINX - 10, T_MINY - 10), (T_MAXX + 10, T_MINY - 10), (T_MAXX + 10, T_MAXY + 10), (T_MINX - 10, T_MAXY + 10)]).difference(LAND.buffer(-1.5).union(BEACH)))
-for poly, _, _ in buildings:
+for poly, _, _tags in buildings:
+    if undrawn(poly, _tags):
+        continue
     draw_poly(poly.buffer(-0.1))
 for p in HERO_FOOTPRINTS:
     draw_poly(p)

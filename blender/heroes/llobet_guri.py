@@ -170,6 +170,15 @@ def tex_museu():
     return im
 
 
+def tex_court():       # pista pintada del pati: bandes blaves, cercles rosa i taronja i línies blanques (disseny propi)
+    im = noise_img(256, 384, (196, 194, 188), 3); d = ImageDraw.Draw(im); BL, PK, OR = (92, 166, 206), (206, 130, 180), (238, 142, 84)
+    for y in (70, 190, 290): d.polygon([(0, y + 40), (256, y), (256, y + 44), (0, y + 84)], fill=BL)
+    d.pieslice([48, -80, 208, 80], 0, 180, fill=PK); d.pieslice([48, 304, 208, 464], 180, 360, fill=PK); d.ellipse([88, 152, 168, 232], fill=PK)
+    for x, y in ((40, 110), (216, 96), (44, 290), (206, 300)): d.ellipse([x - 26, y - 26, x + 26, y + 26], fill=OR)
+    d.rectangle([8, 8, 247, 375], outline=(246, 246, 242), width=3); d.line([8, 192, 247, 192], fill=(246, 246, 242), width=3); d.ellipse([88, 152, 168, 232], outline=(246, 246, 242), width=3)
+    return im
+
+
 # nom → (imatge o color, metres per repetició de la textura; None = UV 0..1 per peça)
 MATS = {
     "facana_pedra": (tex_ashlar(), 4.0), "facana_granit": (tex_granite(), 4.0),
@@ -180,7 +189,7 @@ MATS = {
     "vidre_ferro": (tex_glass(4, 5, (212, 208, 196)), None),
     "porticons": (tex_shutter(), None), "retol": (tex_sign(), None), "retol_seu": (tex_label(), None), "retol_museu": (tex_museu(), None),
     "ombra": ((58, 54, 50), 0), "forja": (IRON, 0), "blau": (BLUE, 0), "cornisa_fosca": ((38, 38, 42), 0),
-    "tanca_blanca": ((232, 232, 228), 0), "taronja": ((238, 116, 34), 0), "mao": ((168, 100, 74), 0), "graons": ((192, 188, 178), 0),
+    "tanca_blanca": ((232, 232, 228), 0), "pista": (tex_court(), None), "sorra": ((206, 190, 152), 0), "taronja": ((238, 116, 34), 0), "mao": ((168, 100, 74), 0), "graons": ((192, 188, 178), 0),
 }
 buf = {k: ([], [], []) for k in MATS}   # vèrtexs (e, n, z), triangles, uv
 
@@ -575,6 +584,23 @@ def rear():
         gable(ring[0], ring[1], ring[3], ring[2], e, r, ends="mur_blanc") if r else flat(ring, e, "terrat")
 
 
+def courtyard():
+    """Terra del pati (ortofoto): paviment, pista pintada i jardí de sorra davant del cos interior."""
+    q = lambda f, k: (1 - k) * (SW_IN0 + (SW_IN1 - SW_IN0) * f) + k * (NE_IN0 + (NE_IN1 - NE_IN0) * f)
+
+    def drape(mat, f0, f1, k0, k1, dz, n=10, m=4):                       # segueix el terreny, com els plafons del Festimatge
+        P = [[(*q(f0 + (f1 - f0) * i / n, k0 + (k1 - k0) * j / m),) for j in range(m + 1)] for i in range(n + 1)]
+        v = [(*p, ground(p) + dz) for r in P for p in r]; uv = [(j / m, i / n) for i in range(n + 1) for j in range(m + 1)]
+        w = m + 1; emit(mat, v, [t for i in range(n) for j in range(m) for a in [i * w + j] for t in ((a, a + 1, a + w + 1), (a, a + w + 1, a + w))], uv)
+    drape("formigo", 0, 1, 0, 1, .10, 20, 8); drape("pista", .17, .60, .06, .94, .15, 16, 8); drape("sorra", .62, .76, .04, .96, .15)
+    for a, b in ((q(.61, .03), q(.61, .97)), (q(.61, .97), q(.61, .03))):
+        z = ground(q(.61, .5)); f = Wall(a, b); f.bar(0, f.L, z - .5, z + 1.1, .08, "mur_blanc")
+    print("pati:", [round(ground(q(f, .5)), 2) for f in np.linspace(0, 1, 11)])
+    # cos baix que uneix el cos interior amb l'ala de Sant Pere (teulada vermella a l'ortofoto)
+    r = [V(471753.5, 4607402.0), V(471760.3, 4607405.8), V(471750.0, 4607419.4), V(471743.0, 4607411.5)]
+    stucco(r[0], r[1], 21.5, [LOW, UP]); flat(r, 21.5, "terrat")
+
+
 def tower():
     z0 = min(ground(p) for p in TOWER) - .6
     for i, (P, Q) in enumerate(zip(TOWER, TOWER[1:] + TOWER[:1])):
@@ -661,7 +687,7 @@ def chimney():
 def main():
     global TERRACE_W
     TERRACE_W = street_gap(); print(f"terrassa de {TERRACE_W:.1f} m")
-    front(); terr = sant_pere_side(); carrilet_side(); wings(); rear(); tower(); porch(); chimney()
+    front(); terr = sant_pere_side(); carrilet_side(); wings(); rear(); courtyard(); tower(); porch(); chimney()
     sc = trimesh.load(GLB); foot = json.load(open(JSON))
     own = re.compile(r"^Hero_(Fabrica_|Heroi_FabricaEntrada_)")
     for node in [n for n in sc.graph.nodes_geometry if own.match(n)]: sc.graph.transforms.remove_node(node)
