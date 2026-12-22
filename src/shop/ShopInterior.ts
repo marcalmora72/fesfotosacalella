@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type { WorldQuery } from '../CalellaLoader';
-import type { TimeOfDay } from '../types';
+import { buildCameraMesh } from '../CameraModels';
+import { DEFAULT_GEAR_CUSTOMIZATION } from '../CustomizationManager';
+import { SHOP_CATALOG } from '../FotofilmHQ';
+import type { CameraTierId, LensId, TimeOfDay } from '../types';
 import type { ComplementGroup } from './ShopData';
 
 /**
@@ -238,41 +241,26 @@ function cylinderZ(r: number, len: number, m: THREE.Material, seg = 14): THREE.M
   return mesh;
 }
 
+/** Objectiu amb què s'exposa cada càmera. */
+const CAMERA_LENS: Partial<Record<CameraTierId, LensId>> = {
+  compacta_bridge: '24mm',
+  reflex_mirrorless: '50mm',
+  reflex_4_3: '24mm',
+  reflex_medium_format: '55mm',
+};
+
 /** Model de cada article, mirant cap a +z (cap al passadís). Mides reals aproximades x1,6. */
 function buildProduct(kind: string): THREE.Group {
   const g = new THREE.Group();
+  if (kind in CAMERA_LENS) {
+    // La mateixa càmera que portarà el personatge, asseguda al prestatge i de tres quarts
+    const cam = buildCameraMesh(DEFAULT_GEAR_CUSTOMIZATION, kind as CameraTierId, CAMERA_LENS[kind as CameraTierId]!);
+    cam.scale.setScalar(1.75);
+    cam.rotation.y = Math.PI - 0.25;
+    cam.position.y = -0.13 - new THREE.Box3().setFromObject(cam).min.y + 0.02;
+    g.add(cam);
+  }
   switch (kind) {
-    case 'compacta': {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.16), M_BODY_LIGHT);
-      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.2), M_GRIP);
-      grip.position.set(0.14, -0.005, 0.02);
-      const lens = cylinderZ(0.075, 0.14, M_LENS_RING);
-      lens.position.set(-0.03, -0.01, 0.13);
-      const glass = cylinderZ(0.055, 0.01, M_GLASS);
-      glass.position.set(-0.03, -0.01, 0.205);
-      const flash = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.1), M_BODY);
-      flash.position.set(-0.04, 0.13, 0);
-      g.add(body, grip, lens, glass, flash);
-      break;
-    }
-    case 'reflex': {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.16), M_BODY);
-      const prism = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.11, 0.1, 4), M_BODY);
-      prism.rotation.y = Math.PI / 4;
-      prism.position.set(0, 0.17, 0);
-      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.22), M_GRIP);
-      grip.position.set(0.17, -0.01, 0.03);
-      const lens = cylinderZ(0.1, 0.2, M_LENS_RING);
-      lens.position.set(-0.02, -0.02, 0.17);
-      const ring = cylinderZ(0.106, 0.03, M_RED);
-      ring.position.set(-0.02, -0.02, 0.24);
-      const glass = cylinderZ(0.078, 0.01, M_GLASS);
-      glass.position.set(-0.02, -0.02, 0.275);
-      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10), M_SILVER);
-      dial.position.set(0.13, 0.145, 0);
-      g.add(body, prism, grip, lens, ring, glass, dial);
-      break;
-    }
     case 'lens85': {
       const barrel = cylinderZ(0.1, 0.26, M_LENS_RING);
       const grip = cylinderZ(0.106, 0.1, M_GRIP);
@@ -701,7 +689,9 @@ export class ShopInterior {
     // Articles: els dos primers al prestatge de dalt, la resta a baix
     const kindOf = (t: ShopTarget): string => {
       if (t.type === 'equipment') {
-        return { cam_compacta: 'compacta', cam_reflex: 'reflex', lens_85: 'lens85', lens_200: 'tele200' }[t.itemId] ?? 'reflex';
+        const item = SHOP_CATALOG.find((i) => i.id === t.itemId);
+        if (item?.kind === 'camera') return item.targetId;
+        return t.itemId === 'lens_200' ? 'tele200' : 'lens85';
       }
       return t.group === 'opticalFilter' ? 'filtre' : t.optionId;
     };

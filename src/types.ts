@@ -58,8 +58,6 @@ export type PantsStyle = 'cargo' | 'curts' | 'llargs';
 
 export type ShoeStyle = 'botes' | 'vambes';
 
-/** Disseny del cos de la càmera (només aspecte: les prestacions són les de la càmera equipada). */
-export type CameraBodyStyle = 'classica' | 'compacta_retro' | 'analogica' | 'moderna';
 
 export type GlassesStyle = 'cap' | 'ulleres_vista' | 'ulleres_sol';
 
@@ -107,7 +105,6 @@ export interface CharacterCustomization {
 }
 
 export interface GearCustomization {
-  cameraStyle: CameraBodyStyle;
   cameraFinish: CameraFinish;
   gripColor: string;
   accessory: CameraAccessory;

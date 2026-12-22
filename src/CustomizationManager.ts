@@ -1,7 +1,6 @@
 import type {
   AvatarPose,
   BagStyle,
-  CameraBodyStyle,
   CameraAccessory,
   CameraFinish,
   CharacterCustomization,
@@ -89,7 +88,6 @@ export const DEFAULT_CHARACTER_CUSTOMIZATION: CharacterCustomization = {
 };
 
 export const DEFAULT_GEAR_CUSTOMIZATION: GearCustomization = {
-  cameraStyle: 'classica',
   cameraFinish: 'plata_retro',
   gripColor: '#4a2c1d',
   accessory: 'cap',
@@ -159,14 +157,6 @@ export const PANTS_STYLES: CosmeticOption<PantsStyle>[] = [
 export const SHOE_STYLES: CosmeticOption<ShoeStyle>[] = [
   { id: 'botes', label: 'Botes de muntanya', costTickets: 0 },
   { id: 'vambes', label: 'Vambes', costTickets: 0 },
-];
-
-/** Només canvia l'aspecte: zoom, soroll i controls depenen de la càmera equipada. */
-export const CAMERA_STYLES: CosmeticOption<CameraBodyStyle>[] = [
-  { id: 'classica', label: 'Rèflex clàssica', costTickets: 0 },
-  { id: 'compacta_retro', label: 'Compacta retro', costTickets: 0 },
-  { id: 'analogica', label: 'Analògica de rodet', costTickets: 0 },
-  { id: 'moderna', label: 'Moderna', costTickets: 0 },
 ];
 
 export const GLASSES_STYLES: CosmeticOption<GlassesStyle>[] = [

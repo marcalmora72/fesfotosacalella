@@ -15,7 +15,7 @@ export type ShopItemStatus =
   | { kind: 'available' }
   | { kind: 'missing'; missingTickets: number };
 
-export type IllustrationId = 'compacta' | 'reflex' | 'lens85' | 'tele200' | 'filtre' | 'accessori';
+export type IllustrationId = 'compacta' | 'reflex' | 'micro' | 'mig_format' | 'lens85' | 'tele200' | 'filtre' | 'accessori';
 
 /** Fitxa d'equipament (càmera o objectiu) tal com surt al catàleg i a les vitrines. */
 export interface EquipmentSheet {
@@ -65,7 +65,7 @@ const EXTRA: Record<string, Omit<EquipmentSheet, 'item'>> = {
   },
   cam_reflex_43: {
     typeLabel: 'Rèflex · Micro quatre terços',
-    illustration: 'reflex',
+    illustration: 'micro',
     tagline: 'Sensor 4/3 · Lleugera · Gran profunditat de camp',
     unlocks: [
       `Obturació de ${FASTEST} a ${SLOWEST}`,
@@ -76,7 +76,7 @@ const EXTRA: Record<string, Omit<EquipmentSheet, 'item'>> = {
   },
   cam_reflex_medium: {
     typeLabel: 'Rèflex · Mig format',
-    illustration: 'reflex',
+    illustration: 'mig_format',
     tagline: 'Mig format · Detall i separació de plans',
     unlocks: [
       `Obturació de ${FASTEST} a ${SLOWEST}`,

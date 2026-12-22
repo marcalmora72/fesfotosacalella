@@ -55,7 +55,14 @@ const esc = (s: string) =>
 /** Etiquetes curtes de les vitrines, com a la maqueta. */
 const SHORT_LABEL: Record<string, string> = {
   cam_compacta: 'Bridge',
-  cam_reflex: 'Mirrorless',
+  cam_reflex: 'Full Frame',
+  cam_reflex_43: 'Micro 4/3',
+  cam_reflex_medium: 'Mig format',
+  lens_12: '12 mm',
+  lens_18: '18 mm',
+  lens_22: '22 mm',
+  lens_45: '45 mm',
+  lens_55: '55 mm',
   lens_85: '85 mm',
   lens_200: '200 mm',
   uv_protector: 'UV',

@@ -91,7 +91,7 @@ Implementat:
 Pendent:
 
 - Decidir què fan les quatre habilitats i com s'aconsegueixen (ara surten «En preparació»).
-- Els complements de pagament (boina, ulleres de sol, acabats, filtres...) encara es desbloquegen des d'aquesta pantalla: la Botiga no en ven.
+- La roba i els acabats de pagament (boina, ulleres de sol, acabats de càmera, anells) encara es desbloquegen des d'aquesta pantalla: la Botiga no en ven.
 
 ## Tasca 8.4 — Menú de pausa per blocs (2026-12-22)
 
@@ -110,4 +110,12 @@ Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
 - Dreceres de l'usuari: M menú, A avatar, P plànol, T telèfon, C Carrilet, X configuració. La lletra surt subratllada a la barra; si el nom no la té (H, X), surt al costat.
 - Pendent que l'usuari ho validi: B per a Mobilitat (T ja és telèfon) i A només amb una pantalla oberta (al carrer camina; K obre l'avatar).
 - La E ja no fa res. L obre el catàleg a la peça que es mira.
-- Catàleg nou (`ShopCatalogView.ts`, `ItemArt.ts`): seccions, articles i fitxa. Cada objectiu, filtre i accessori té el seu dibuix. Els de les tres rèflex els fa la feina de l'avatar.
+- Catàleg nou (`ShopCatalogView.ts`, `ItemArt.ts`): seccions, articles i fitxa. Cada objectiu, filtre i accessori té el seu dibuix.
+
+## Càmeres amb model propi i retícula (22-12-2026)
+
+- `src/CameraModels.ts`: cada càmera té el seu cos. Compacta telemètrica, full frame clàssica amb pentaprisma, micro 4/3 moderna amb empunyadura i mig format modular amb visor de caputxa. Són les mateixes al personatge, a la pantalla de l'avatar i a les vitrines de la Botiga; el catàleg té un dibuix per a cada una.
+- El disseny ja no es tria a part: depèn de la càmera equipada. Se'n poden canviar el folre, l'acabat i l'anell.
+- La retícula es tria veient-ne un exemple damunt del personatge. Al visor conserva sempre el color triat (abans, en enfocar, es tornava verda); l'enfocament es nota perquè les cantonades es tanquen i la distància passa a verd.
+- Els filtres i accessoris que no es tenen només surten a la Botiga.
+- El model de l'avatar es gira amb ← i →.
