@@ -20,16 +20,24 @@
 .mission-shots .is-extra { color: var(--ui-soft); }
 
 /* Visor: sota la barra de dalt, a la dreta i fora del quadre */
-#ffc-mission-vf { position: fixed; z-index: 15; top: 58px; right: calc(var(--hud-safe-r) + 2px); display: none; width: 210px; padding: 9px 11px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(12, 9, 6, 0.78); color: #fff; font-family: var(--hud-font); pointer-events: none; }
+#ffc-mission-vf { position: fixed; z-index: 15; top: 58px; right: calc(var(--hud-safe-r) + 2px); display: none; width: 220px; padding: 9px 11px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(12, 9, 6, 0.78); color: #fff; font-family: var(--hud-font); pointer-events: none; }
 #ffc-mission-vf.is-on { display: block; }
 #ffc-mission-vf > strong { display: block; margin-top: 6px; font-size: 12.5px; }
 #ffc-mission-vf .mission-shots { margin: 5px 0 0; }
+#ffc-mission-vf .mission-shots em { display: none; }
 #ffc-mission-vf .mission-shots li { font-size: 12px; }
 .mission-roll { font-size: 13px; font-weight: 800; color: var(--ui-gold); font-variant-numeric: tabular-nums; }
 .mission-roll.is-low { color: #fb923c; }
 .mission-roll.is-empty { color: #fca5a5; }
 
+/* En finestres baixes no hi caben la llista de la missió i la llegenda de tecles. */
+@media (max-height: 780px) {
+  body:has(#ffc-mission-vf.is-on .mission-shots) .vf-legend { display: none; }
+}
+
 /* Taula de revelat */
+.office-delivery-section .office-delivery-head { margin-top: 14px; }
+.office-delivery-section > .office-delivery-head:first-child { margin-top: 0; }
 .roll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 9px; margin: 10px 0; }
 .roll-photo { position: relative; margin: 0; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 10px; background: rgba(15, 23, 42, 0.5); }
 .roll-photo.is-off img { opacity: 0.35; filter: grayscale(1); }
@@ -54,9 +62,14 @@
   .nav-res .nav-roll i { display: none; }
 }
 @media (max-width: 900px), (pointer: coarse) {
-  #ffc-mission-vf { top: 46px; width: 150px; padding: 6px 8px; }
+  /* A l'esquerra: a la dreta hi ha el disparador. */
+  #ffc-mission-vf { top: 46px; right: auto; left: var(--hud-safe-l); width: 168px; padding: 6px 8px; }
   #ffc-mission-vf .mission-shots li { font-size: 10.5px; gap: 5px; padding: 2px 0; }
   #ffc-mission-vf > strong { font-size: 11px; margin-top: 3px; }
-  #ffc-mission-vf .mission-shots em { display: none; }
   .roll-photo-actions button { min-height: 36px; }
 }
+
+/* HUD del carrer: just sota els punts, abans de la càmera */
+#ffc-hud .hud-stats .hud-chip-tickets { order: -2; }
+#ffc-hud .hud-stats .hud-chip-roll { order: -1; font-variant-numeric: tabular-nums; }
+#ffc-hud .hud-stats .hud-chip-roll ~ .hud-chip-camera { order: 0; }

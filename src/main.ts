@@ -984,7 +984,7 @@ async function bootstrap(): Promise<void> {
     if (!poi) return null;
     return {
       id: `missio_${mission.id}_${ready ? 'entrega' : 'fotos'}`,
-      label: ready ? 'Missió a punt: revela a l’Associació FFC' : `Missió: ${mission.title}`,
+      label: ready ? 'Revela a l’Associació FFC' : mission.title,
       x: poi.x,
       z: poi.z,
       radiusM: ready ? OFFICE_INTERACTION_RADIUS_M : poi.arrivalRadiusM,
@@ -2128,7 +2128,8 @@ async function bootstrap(): Promise<void> {
     syncHud();
 
     viewfinder.update(state);
-    viewfinder.setSubjectCompleted(Boolean(state.targetedLocation?.id && photographedLocationIds.has(state.targetedLocation.id)));
+    const subjectId = state.targetedLocation?.id;
+    viewfinder.setSubjectCompleted(Boolean(subjectId && photographedLocationIds.has(subjectId) && !missions.needsPhotoOf(subjectId)));
     cameraHud.update(state);
     missionPanel.update(state.isMounted, state.activeCamera);
     if (contactStrip) contactStrip.style.display = state.isMounted ? 'flex' : 'none';
@@ -2207,7 +2208,8 @@ async function bootstrap(): Promise<void> {
     if (cameraSystem.isViewfinderActive()) {
       const pending = office.getStatus(player.position, playerProfile).pendingCount;
       const subject = photo.locationId ? shortName(photo.locationName) : 'Carrers de Calella';
-      const captureState = wasAlreadyPhotographed ? '⚠️ Ja tens aquest repte' : '✓ Repte nou completat';
+      const missionShot = missions.getShotCoveredBy(photo.id);
+      const captureState = missionShot ? `✓ Missió: ${missionShot.label}` : wasAlreadyPhotographed ? '⚠️ Ja tens aquest repte' : '✓ Repte nou completat';
       viewfinder.showCaptureThumb(photo.dataUrl, `${captureState} · ${subject} · ${pending} per entregar${touchMode ? '' : ' (H)'}`);
     }
   });
@@ -2224,14 +2226,18 @@ async function bootstrap(): Promise<void> {
   const triggerCapture = () => {
     if (missions.store.getPosesLeft() === 0) {
       const unit = rollUnit(cameraSystem.getState().activeCamera);
-      hud.toast(`No et queden ${unit}. ${touchMode ? 'Obre l’Associació FFC al menú' : 'Prem H'} per descartar una foto, o ves-hi a revelar.`, { strong: true });
+      hud.toast(`Sense ${unit}: descarta una foto o revela-les (${touchMode ? 'menú ☰' : 'H'})`, { strong: true });
       return;
     }
     const personCategory = npcCrowd.detectPersonCategoryInView(engine.camera);
     const livingSubjects = livingEvents.detectVisibleSubjects(engine.camera);
     const groupCtx = multiplayerBots.detectGroupPhotoContext(engine.camera);
     const targetBeforeCapture = cameraSystem.getState().targetedLocation;
-    if (targetBeforeCapture?.id && photographedLocationIds.has(targetBeforeCapture.id)) {
+    if (
+      targetBeforeCapture?.id &&
+      photographedLocationIds.has(targetBeforeCapture.id) &&
+      !missions.needsPhotoOf(targetBeforeCapture.id)
+    ) {
       hud.toast(`⚠️ Ja tens la foto de ${shortName(targetBeforeCapture.name)}. La pots repetir, però no la confonguis amb un repte pendent.`, { strong: true });
     }
     multiplayerBots.notifyPlayerShutter();

@@ -21,7 +21,7 @@ export const MISSIONS: readonly Mission[] = [
       },
     ],
     extra: {
-      label: 'Extra: una de les dues, al capvespre',
+      label: 'Extra: una al capvespre',
       conditions: { timeOfDay: ['capvespre'] },
       rewardPoints: 30,
     },

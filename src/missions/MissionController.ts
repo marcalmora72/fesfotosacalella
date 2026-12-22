@@ -69,6 +69,23 @@ export class MissionController {
     return this.getPending().some((p) => ids.includes(p.id) && meetsConditions(p, extra.conditions));
   }
 
+  /** La missió en curs encara necessita fotos d'aquest lloc? */
+  needsPhotoOf(locationId: string | null | undefined): boolean {
+    const mission = this.getActive();
+    if (!mission || !locationId) return false;
+    return this.getShots(mission).some(
+      (s) => !s.delivered && !s.ready && s.shot.conditions.locationId === locationId
+    );
+  }
+
+  /** Foto demanada per la missió que ha quedat coberta amb aquesta captura. */
+  getShotCoveredBy(photoId: string): MissionShot | null {
+    const mission = this.getActive();
+    if (!mission) return null;
+    const assignment = this.assignmentFor(mission, this.getPending());
+    return mission.shots.find((s) => assignment[s.id] === photoId) ?? null;
+  }
+
   // --------------------------------------------------------------------------- Revelat i tria
 
   /** Fotos ja revelades: les úniques que es poden entregar. */
