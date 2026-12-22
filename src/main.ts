@@ -7,6 +7,8 @@ import type { LowPolyWorld } from './style/LowPolyWorld';
 import { LandmarkTitle } from './ui/hud/LandmarkTitle';
 import { Lazy, prefetchWhenIdle } from './ui/LazyModule';
 import * as THREE from 'three';
+import { introStory, replayStory } from './story/IntroStory';
+import { LITE_URL, offerLiteVersion } from './story/LiteOffer';
 import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
@@ -168,24 +170,24 @@ const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
 
 // Fase 8: la versió visible es llegeix de src/gameVersion.ts.
 function setPreloadProgress(progress: number, label: string): void {
-  const screen = document.getElementById('ffc-preload');
-  const bar = document.getElementById('ffc-preload-bar') as HTMLElement | null;
   const text = document.getElementById('ffc-preload-label');
   const percent = document.getElementById('ffc-preload-percent');
   const version = document.getElementById('ffc-preload-version');
   const value = Math.max(0, Math.min(100, Math.round(progress)));
   if (version) version.textContent = GAME_VERSION_TEXT + ' · ' + GAME_VERSION_RULE;
-  if (bar) bar.style.width = String(value) + '%';
+  introStory.setProgress(value);
   if (text) text.textContent = label;
   if (percent) percent.textContent = String(value) + '%';
-  if (!screen) return;
 }
-function finishPreload(): void {
-  setPreloadProgress(100, 'Calella preparada. Entrem al carrer…');
-  window.setTimeout(() => document.getElementById('ffc-preload')?.classList.add('is-done'), 220);
+/** Es resol quan la pantalla de càrrega ha marxat: si s'està llegint la història, espera que s'acabi. */
+function finishPreload(): Promise<void> {
+  setPreloadProgress(100, 'Calella ja és a punt.');
+  return introStory.finish();
 }
 
 async function bootstrap(): Promise<void> {
+  await offerLiteVersion();
+  introStory.begin();
   setPreloadProgress(5, 'Preparant la càmera i el perfil…');
   const appContainer = document.getElementById('app');
   if (!appContainer) {
@@ -1295,7 +1297,12 @@ async function bootstrap(): Promise<void> {
       <div class="ffc-cols">
         ${eventsListHtml}
       </div>
+      <div class="game-links">
+        <button type="button" data-replay-story>Llegir la història</button>
+        <a href="${LITE_URL}" target="_blank" rel="noopener">Versió lite, recomanada al mòbil</a>
+      </div>
     `;
+    eventsPanel.querySelector('[data-replay-story]')!.addEventListener('click', () => void replayStory());
 
     eventsPanel.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2484,9 +2491,7 @@ async function bootstrap(): Promise<void> {
   });
 
   syncUi();
-  tutorial?.startIfNeeded();
   engine.start();
-  finishPreload();
   // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa
   cityZones?.startBackground();
 
@@ -2498,6 +2503,10 @@ async function bootstrap(): Promise<void> {
   if (import.meta.env.DEV) {
     (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, fieldGuide, worldCorrections, colorProgress, missions, office };
   }
+
+  // Mentre es llegeix la història, la ciutat es continua baixant per sota.
+  await finishPreload();
+  tutorial?.startIfNeeded();
 }
 
 const escapeHtml = (s: string) =>
@@ -2550,6 +2559,6 @@ function showStartupError(err: unknown): void {
 
 bootstrap().catch((err) => {
   console.error('Error iniciant Fotofilm Calella 3D:', err);
-  document.getElementById('ffc-preload')?.classList.add('is-error');
+  introStory.abort();
   showStartupError(err);
 });
