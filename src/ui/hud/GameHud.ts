@@ -172,12 +172,12 @@ export class GameHud {
       <div class="hud-compass">
         <div class="hud-compass-tape glass"><canvas></canvas></div>
       </div>
-      <div class="hud-objective" role="status" aria-live="polite" title="Objectiu actual: el rombe ◆ el marca a la brúixola, al minimapa i al mapa (M)">
+      <div class="hud-objective" role="status" aria-live="polite" title="Objectiu actual: el rombe ◆ el marca a la brúixola, al minimapa i al mapa">
         <div class="obj-tag"><span class="dia"></span>Objectiu</div>
         <div class="obj-main"><span class="txt"></span><span class="sep"> · </span><span class="dist"></span></div>
         <div class="obj-sub"></div>
       </div>
-      <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">Esc</span></button>
+      <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
       <div class="hud-minimap" role="button" aria-label="Obrir el mapa" title="Mapa de Calella">
         <div class="hud-minimap-disc"><canvas></canvas><span class="hud-mm-scale"></span></div>
         <div class="hud-mm-north">N</div>
