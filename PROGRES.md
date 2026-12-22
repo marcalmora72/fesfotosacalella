@@ -120,8 +120,8 @@ Provar ordinador, tauleta i mòbil amb el joc publicat, revisar FPS/memòria i c
 
 Implementat:
 
-- La precàrrega mostra la versió actual del joc.
-- Versió actual: **8.0.0**.
+- La càrrega, la història i Configuració mostren «L'última foto · Versió X» (`GAME_EDITION_TEXT`).
+- Versió actual: **9.0.0** (22-12-2026), amb 22 propostes fusionades des de la 8.0.0.
 - Regla documentada: cada bloc de 20 canvis publicats incrementa la versió.
 - La versió es defineix en un únic fitxer perquè la precàrrega i la documentació no quedin desincronitzades.
 
