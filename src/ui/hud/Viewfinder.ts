@@ -15,7 +15,8 @@
  *
  * Dins el quadre només hi ha el mínim: la retícula (que es torna verda quan el centre
  * és nítid) amb la distància mesurada a sota, i, en disparar, la cortina de l'obturador
- * i una miniatura breu de la foto desada.
+ * i una miniatura breu de la foto desada. En canviar de mode o de valor (botó dret i
+ * rodeta) surt un moment, a baix, el rètol amb el mode actiu i el valor.
  */
 import type { CompositionGuide } from '../../types';
 import { shortName } from './MapRenderer';
@@ -94,6 +95,20 @@ export function renderGuideSvg(guide: CompositionGuide, color: string): string {
   return '';
 }
 
+/** Rètol del mode que controla la rodeta (el prepara CameraHud). */
+export interface ModeCard {
+  name: string;
+  /** Valors veïns (rodeta avall i amunt); buits si ja és al límit. */
+  prev: string;
+  value: string;
+  next: string;
+  modes: Array<{ name: string; active: boolean; auto: boolean }>;
+}
+
+/** Durada del rètol del mode (ms): en obrir el visor, més estona i amb l'explicació. */
+const MODE_CARD_MS = 1800;
+const MODE_CARD_INTRO_MS = 4500;
+
 export interface ViewfinderDeps {
   /** El quadre ha canviat (mida, format o finestra): cal reajustar FOV i retall de captura. */
   onRectChange: (rect: ViewfinderRect) => void;
@@ -116,6 +131,8 @@ export class Viewfinder {
   private readonly curtain: HTMLDivElement;
   private readonly shot: HTMLDivElement;
   private shotTimer = 0;
+  private readonly mode: HTMLDivElement;
+  private modeTimer = 0;
   private readonly legend: HTMLDivElement;
   private readonly options: HTMLElement;
   private readonly optionsBody: HTMLDivElement;
@@ -139,6 +156,7 @@ export class Viewfinder {
         <div class="vf-curtain" aria-hidden="true"></div>
         <div class="vf-shot" aria-live="polite"><img alt="" /><span></span></div>
         <div class="vf-subject" aria-live="polite"></div>
+        <div class="vf-mode" aria-live="polite"></div>
       </div>
       <div class="vf-legend"></div>
       <aside class="vf-options" aria-label="Opcions del visor">
@@ -156,6 +174,7 @@ export class Viewfinder {
     this.curtain = q<HTMLDivElement>('.vf-curtain');
     this.shot = q<HTMLDivElement>('.vf-shot');
     this.subject = q<HTMLDivElement>('.vf-subject');
+    this.mode = q<HTMLDivElement>('.vf-mode');
     this.legend = q<HTMLDivElement>('.vf-legend');
     this.options = q<HTMLElement>('.vf-options');
     this.optionsBody = q<HTMLDivElement>('.vf-opt-body');
@@ -253,6 +272,26 @@ export class Viewfinder {
     this.shotTimer = window.setTimeout(() => this.shot.classList.remove('is-on'), 2600);
   }
 
+  /** Ensenya un moment el mode actiu i el valor, a baix del quadre. */
+  showModeCard(card: ModeCard, intro = false): void {
+    const modes = card.modes
+      .map((m) => `<i class="${m.active ? 'is-on' : m.auto ? 'is-auto' : ''}">${m.name}${m.auto ? ' AUTO' : ''}</i>`)
+      .join('');
+    this.mode.innerHTML = `
+      <div class="vf-mode-name">${card.name}</div>
+      <div class="vf-mode-value"><span>${card.prev}</span><b>${card.value}</b><span>${card.next}</span></div>
+      <div class="vf-mode-list">${modes}</div>
+      ${intro ? '<div class="vf-mode-hint"><kbd>Botó dret</kbd> canvia de mode · <kbd>Rodeta</kbd> canvia el valor</div>' : ''}`;
+    this.mode.classList.add('is-on');
+    window.clearTimeout(this.modeTimer);
+    this.modeTimer = window.setTimeout(() => this.hideModeCard(), intro ? MODE_CARD_INTRO_MS : MODE_CARD_MS);
+  }
+
+  hideModeCard(): void {
+    window.clearTimeout(this.modeTimer);
+    this.mode.classList.remove('is-on');
+  }
+
   /**
    * Telèmetre a la retícula: distància real al centre del visor i confirmació
    * d'enfocament (verd = nítid). En MF mostra també on és l'anell.
@@ -270,7 +309,10 @@ export class Viewfinder {
     if (show !== this.visible) {
       this.visible = show;
       this.root.classList.toggle('is-on', show);
-      if (!show) this.toggleSettings(false);
+      if (!show) {
+        this.toggleSettings(false);
+        this.hideModeCard();
+      }
     }
     if (!show) return;
 
@@ -357,9 +399,9 @@ export class Viewfinder {
   private renderLegend(): void {
     const rows: Array<[string, string]> = [
       ['Clic', 'Disparar'],
-      ['Roda · 1-4', 'Objectiu'],
-      ['R', 'Canviar dial'],
-      ['− / +', 'Ajustar dial'],
+      ['Botó dret · R', 'Canviar mode'],
+      ['Rodeta · − / +', 'Canviar valor'],
+      ['1-9', 'Objectiu'],
       ['Z', 'AF / MF'],
       ['G', 'Guia'],
       ['Ctrl', 'Ajupir-se'],

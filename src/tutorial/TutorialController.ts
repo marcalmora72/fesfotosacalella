@@ -260,7 +260,7 @@ export class TutorialController {
       case 'foto': {
         title = 'Fes la foto';
         const tip = r?.howToShoot[0] ? `<span class="tut-tip">Proposta: ${esc(r.howToShoot[0])}</span>` : '';
-        body = `Ja hi ets. Obre el visor amb ${key('F', 'el botó de càmera')}, enquadra i dispara (${this.host.isTouch() ? 'botó rodó' : 'clic o Enter'}). ${tip}`;
+        body = `Ja hi ets. Obre el visor amb ${key('F', 'el botó de càmera')}, enquadra i dispara (${this.host.isTouch() ? 'botó rodó' : 'clic o Enter'}). ${this.host.isTouch() ? '' : `Dins el visor, el ${key('Botó dret', '')} tria què ajustes (zoom, obturació, ISO…) i la ${key('Rodeta', '')} en canvia el valor. `}${tip}`;
         break;
       }
       case 'tornar':

@@ -104,3 +104,14 @@ Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
 - Normes de pantalles: els punts només surten a la capçalera comuna (o al HUD del carrer); l'equip que portes, la botiga i l'arxiu no es barregen; tres columnes només a l'Associació FFC i la Botiga.
 - Trets de l'Associació FFC els textos fixos sense mecànica («2 carrets llestos», «3 noves ofertes», capacitat de carrets).
 - Noms (decisió de l'usuari, 22-12-2026): l'Oficina es diu «Associació FFC» i els tiquets es diuen «punts». La qualitat d'una foto es diu «nota» per no confondre-la amb els punts. Al codi els noms interns (`tickets`, `hq`) no canvien, i les partides desades tampoc.
+
+## Botó dret i rodeta al Modo Foto (22-12-2026)
+
+Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.
+
+- Ordre dels modes: objectiu (o zoom), obturació, obertura, ISO i enfocament. En obrir el visor sempre comença per l'objectiu. Els que la càmera ajusta sola surten com a AUTO i se salten.
+- El mode actiu es veu en taronja a dalt, amb un marc als controls de sota i, en canviar-lo, en un rètol breu dins el quadre que no surt a la foto.
+- `R` i `−` / `+` fan el mateix amb teclat; `1`-`9` van directament a un objectiu.
+- La sensibilitat de la rodeta és a `WHEEL_TUNING` (`src/ui/hud/WheelStepper.ts`).
+
+Pendent de verificar amb un ratolí i un trackpad reals: el tacte de la rodeta (només s'ha simulat).
