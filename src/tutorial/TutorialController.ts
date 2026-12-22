@@ -12,7 +12,7 @@
 import type { TutorialProgress } from '../ProfileStore';
 import type { HudObjective } from '../ui/hud/GameHud';
 import { formatMeters } from '../ui/guide/GuideRoutes';
-import { TutorialCard, type CardButton } from './TutorialCard';
+import { TutorialCard, type CardButton, type CardContent } from './TutorialCard';
 import {
   TUTORIAL_CHAPTERS,
   findDetour,
@@ -33,8 +33,16 @@ export interface TutorialStorage {
 export type ChapterStatus = 'pending' | 'done' | 'skipped';
 
 const TUNING = {
+  /** Estona que es veu cada missatge abans d'esvair-se (s). Decisió de l'usuari. */
+  showSec: 5,
+  /** Durada de l'esvaïment (s); la mateixa que a tutorial.css. */
+  fadeSec: 0.4,
+  /** Sense avançar durant aquesta estona, el missatge torna a sortir; cada cop s'espera el doble (s). */
+  remindSec: 40,
   /** Pausa amb el «Fet!» abans del pas següent (s). */
   tickSec: 0.7,
+  /** El mateix, quan el «Fet!» porta un resultat per llegir, com els punts guanyats (s). */
+  resultSec: 3,
   /** Sense acostar-se al lloc durant aquesta estona, s'ofereix portar-hi el jugador (s). */
   stallSec: 40,
   /** Metres que cal acostar-se perquè compti com a avenç. */
@@ -66,6 +74,8 @@ export class TutorialController {
   private detour: Detour | null = null;
   /** Segons que falten per passar al pas següent, un cop fet; null si encara no s'ha fet. */
   private tick: number | null = null;
+  /** Resultat que s'ensenya en lloc de «Fet!». */
+  private result: string | null = null;
   private begun = false;
   private lastPos: { x: number; z: number } | null = null;
   private lastBearing: number | null = null;
@@ -73,6 +83,10 @@ export class TutorialController {
   private bringing = false;
   private skipArmed: { what: 'chapter' | 'all'; left: number } | null = null;
   private markAccum = 0;
+  /** Quin missatge es veu, i quants segons fa. */
+  private shown = { key: '', age: 0, idle: 0, remindAt: TUNING.remindSec };
+  private lastScreen: string | null = null;
+  private lastTime = 0;
 
   constructor(
     private readonly host: TutorialHost,
@@ -148,7 +162,12 @@ export class TutorialController {
   update(deltaSec: number): void {
     if (!this.phase) return;
     const screen = this.host.getScreen();
-    this.card.setLayout(screen ? 'bar' : this.host.isViewfinderActive() ? 'side' : this.phase === 'step' && this.begun ? 'compact' : 'center');
+    if (document.body.classList.contains('start-open')) return;
+    this.ageMessage(screen);
+    const resting = this.isResting();
+    const eye = this.host.isViewfinderActive();
+    this.card.setRest(resting, !resting && this.shown.age >= TUNING.showSec);
+    this.card.setLayout(screen ? 'bar' : resting ? (eye ? 'line-vf' : 'line') : eye ? 'side' : this.phase === 'step' && this.begun ? 'compact' : 'center');
     this.placeCard();
     if (this.skipArmed && (this.skipArmed.left -= deltaSec) <= 0) {
       this.skipArmed = null;
@@ -208,8 +227,8 @@ export class TutorialController {
     this.reset();
     const step = this.step!;
     this.save(step.id);
-    // Entregar sense cap foto (p. ex. si el navegador les ha esborrat): cal tornar-ne a fer.
-    if (step.id === 'entregar' && this.host.getPendingCount() === 0) return this.goToId('arribar');
+    // Lliurar sense cap foto (p. ex. si el navegador l'ha esborrada): cal tornar-ne a fer.
+    if (step.id === 'lliurar' && !this.host.hasTargetPhoto()) return this.goToId('foto');
     this.detour = findDetour(step, this.host, this.key);
     if (step.info) {
       this.host.closeViewfinderOptions();
@@ -223,8 +242,9 @@ export class TutorialController {
   }
 
   private complete(): void {
-    this.tick = TUNING.tickSec;
-    this.render();
+    this.tick = this.result ? TUNING.resultSec : TUNING.tickSec;
+    if (this.result) this.showMessage();
+    else this.render();
   }
 
   private nextStep(): void {
@@ -279,6 +299,7 @@ export class TutorialController {
     this.progress = this.freshProgress();
     this.detour = null;
     this.tick = null;
+    this.result = null;
     this.begun = false;
     this.lastPos = null;
     this.lastBearing = null;
@@ -291,12 +312,10 @@ export class TutorialController {
     const h = this.host;
     return {
       moved: 0,
-      ridden: 0,
       turned: 0,
       seen: this.seen,
       base: {
         delivered: h.getDeliveredCount(),
-        pending: h.getPendingCount(),
         look: h.getLookKey(),
         weather: h.getWeatherKey(),
         guide: h.getGuide(),
@@ -335,7 +354,8 @@ export class TutorialController {
   private syncMarks(): void {
     const active = this.isActive();
     const wanted = new Set<Element>();
-    const mark = active ? (this.detour ? this.detour.mark : this.step?.mark) : undefined;
+    const own = this.step?.mark;
+    const mark = !active ? undefined : this.detour ? this.detour.mark : typeof own === 'function' ? own(this.host) : own;
     if (mark && this.tick === null) document.querySelectorAll(mark).forEach((el) => wanted.add(el));
     document.querySelectorAll('.tut-target').forEach((el) => !wanted.has(el) && el.classList.remove('tut-target'));
     const fresh = [...wanted].filter((el) => !el.classList.contains('tut-target'));
@@ -371,7 +391,7 @@ export class TutorialController {
         if (!this.phase || document.body.classList.contains('start-open')) return;
         const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
         if (typing || e.repeat || e.ctrlKey && e.code !== 'ControlLeft' && e.code !== 'ControlRight') return;
-        const act = { Enter: 'primary', NumpadEnter: 'primary', Backspace: 'skip-chapter', KeyY: 'bring' }[e.code];
+        const act = { Enter: 'primary', NumpadEnter: 'primary', Backspace: 'skip-chapter', KeyY: 'bring', KeyI: 'show' }[e.code];
         // Un botó amb el focus ja fa el seu clic amb Enter
         if (!act || (act === 'primary' && (e.target as HTMLElement).closest?.('#ffc-tutorial'))) return;
         if (!this.card.has(act)) return;
@@ -397,7 +417,6 @@ export class TutorialController {
       const d = Math.hypot(p.x - this.lastPos.x, p.z - this.lastPos.z);
       if (d < TUNING.maxStepM) {
         this.progress.moved += d;
-        if (this.host.isRiding()) this.progress.ridden += d;
       }
     }
     this.lastPos = p;
@@ -460,6 +479,47 @@ export class TutorialController {
 
   // ------------------------------------------------------------------ Missatge
 
+  /** El missatge sencer ja s'ha esvaït i només en queda la línia. */
+  private isResting(): boolean {
+    return this.shown.age >= TUNING.showSec + TUNING.fadeSec;
+  }
+
+  private showMessage(): void {
+    this.shown.age = 0;
+    this.shown.idle = 0;
+    this.render();
+  }
+
+  /** Compta els segons del missatge; el torna a ensenyar en obrir un menú o si el jugador no avança. */
+  private ageMessage(screen: string | null): void {
+    // Temps de rellotge: el del joc va més a poc a poc quan un dispositiu perd fotogrames
+    const now = performance.now();
+    const deltaSec = Math.min(1, (now - this.lastTime) / 1000);
+    this.lastTime = now;
+    const opened = screen !== null && this.lastScreen === null;
+    this.lastScreen = screen;
+    const s = this.shown;
+    const was = this.isResting();
+    s.age += deltaSec;
+    if (opened) return this.showMessage();
+    if (!this.isResting()) return;
+    if (!was) this.render();
+    if (this.phase !== 'step' || this.tick !== null) return;
+    // Mentre s'acosta al lloc ja sap què ha de fer
+    s.idle = this.goalTrack?.stalled === 0 ? 0 : s.idle + deltaSec;
+    if (s.idle < s.remindAt) return;
+    s.remindAt *= 2;
+    this.showMessage();
+  }
+
+  /** Dibuixa el missatge; si és un de nou, torna a comptar des de zero. */
+  private draw(content: CardContent): void {
+    const key = `${content.kicker}|${content.title}|${content.body}`;
+    if (key !== this.shown.key) this.shown = { key, age: 0, idle: 0, remindAt: TUNING.remindSec };
+    const show: CardButton | undefined = this.isResting() && this.tick === null ? { act: 'show', label: 'Veure', key: 'I', onClick: () => this.showMessage() } : undefined;
+    this.card.render({ ...content, show });
+  }
+
   private readonly key: KeyText = (key, touch) =>
     this.host.isTouch() ? touch : key.split(' ').every((k) => k.length === 1) ? key.split(' ').map(kbd).join('') : kbd(key);
 
@@ -477,26 +537,29 @@ export class TutorialController {
     if (!this.phase) return;
     const armed = this.skipArmed?.what;
     const skips: CardButton[] =
-      this.phase === 'end'
+      this.phase === 'end' || this.tick !== null
         ? []
         : [
             { act: 'skip-chapter', label: armed === 'chapter' ? 'Segur? Prem un altre cop' : 'Saltar capítol', key: '⌫', onClick: () => this.skip('chapter') },
-            { act: 'skip-all', label: armed === 'all' ? 'Segur? Prem un altre cop' : 'Saltar-ho tot', onClick: () => this.skip('all') },
+            this.phase === 'intro' && this.chapterIdx > 0
+              ? { act: 'skip-all', label: 'Anar a jugar', onClick: () => this.finishAll('skipped') }
+              : { act: 'skip-all', label: armed === 'all' ? 'Segur? Prem un altre cop' : 'Saltar-ho tot', onClick: () => this.skip('all') },
           ];
 
     if (this.phase === 'intro') {
       const c = this.chapter;
-      this.card.render({
+      this.draw({
         kicker: `Capítol ${this.chapterIdx + 1} de ${TUTORIAL_CHAPTERS.length}`,
         title: c.title,
         body: c.summary,
+        intro: true,
         buttons: [{ act: 'primary', label: 'Començar', key: 'Enter', primary: true, onClick: () => this.beginChapter() }],
         skips,
       });
       return;
     }
     if (this.phase === 'end') {
-      this.card.render({
+      this.draw({
         kicker: 'Tutorial acabat',
         title: 'Calella és teva',
         body: 'Ja ho tens tot obert. Pots repetir qualsevol capítol des del <strong>Quadern → 🎓 Tutorial</strong>.',
@@ -511,23 +574,34 @@ export class TutorialController {
     const goal = this.currentGoal();
     const buttons: CardButton[] = [];
     if (step.info && !this.detour) buttons.push({ act: 'primary', label: 'Entesos', key: 'Enter', primary: true, onClick: () => this.nextStep() });
-    if (goal && this.goalTrack && this.goalTrack.stalled > TUNING.stallSec) {
+    const action = this.detour ? undefined : step.action;
+    if (action?.ready(this.host)) {
+      buttons.push({ act: 'primary', label: action.label, key: 'Enter', primary: true, onClick: () => this.runAction(action.run) });
+    } else if (goal && this.goalTrack && this.goalTrack.stalled > TUNING.stallSec) {
       buttons.push({ act: 'bring', label: 'Porta-m’hi', key: 'Y', onClick: () => void this.bring(goal.id, '') });
     }
-    const showDist = goal && (this.detour?.goal || step.goal) && this.distanceTo(goal) > 10;
-    this.card.render({
+    const showDist = goal && !this.host.isViewfinderActive() && (this.detour?.goal || step.goal) && this.distanceTo(goal) > 10;
+    this.draw({
       kicker: `${this.chapterIdx + 1}. ${this.chapter.title} · pas ${this.stepIdx + 1} de ${this.chapter.steps.length}`,
       title: show.title,
       body: show.text,
       distance: showDist ? formatMeters(this.distanceTo(goal)) : undefined,
       progress: this.stepIdx / this.chapter.steps.length,
-      done: this.tick !== null,
+      done: this.tick === null ? undefined : (this.result ?? 'Fet!'),
       buttons: this.tick === null ? buttons : [],
       skips,
     });
   }
 
+  private runAction(run: (h: TutorialHost) => string | null): void {
+    if (this.tick !== null) return;
+    this.result = run(this.host);
+    if (this.result === null) this.card.nudge('No s’ha pogut fer. Torna-ho a provar.');
+  }
+
   private beginChapter(): void {
+    // El primer capítol no passa per cap menú: la missió s'accepta sola
+    if (this.chapter.id === 'punts') this.host.acceptMission();
     this.stepIdx = -1;
     this.phase = 'step';
     this.nextStep();

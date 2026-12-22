@@ -1,24 +1,29 @@
 /* Missatge del tutorial. Colors i vores: variables --ui-* de screens.css.
    Quatre llocs (data-layout): center, compact, bar (amb un menú obert) i side (dins el visor). */
 #ffc-tutorial {
+  /* Fons transparent al 70 % (decisió de l'usuari); les lletres, opaques i amb contorn fosc. */
+  --tut-glass: rgba(14, 11, 9, 0.3);
+  --tut-ink: 0 0 2px #000, 0 0 3px #000, 0 1px 2px #000, 0 0 9px rgba(0, 0, 0, 0.85);
   position: fixed; z-index: 76; display: none; left: 50%; top: var(--tut-bottom, 50%); transform: translate(-50%, -100%);
   width: min(480px, calc(100vw - 32px)); padding: 20px 24px 18px; overflow: hidden;
-  border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-window); box-shadow: var(--ui-shadow);
-  color: var(--ui-text); font: 15.5px/1.5 var(--hud-font, system-ui, sans-serif); text-align: center;
+  border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--tut-glass);
+  color: #fff; text-shadow: var(--tut-ink); font: 15.5px/1.5 var(--hud-font, system-ui, sans-serif); text-align: center;
   /* Els clics passen al joc: només es toquen els botons */
   pointer-events: none; user-select: none; -webkit-user-select: none;
-  transition: top 0.35s ease, transform 0.35s ease, width 0.35s ease, padding 0.35s ease;
+  transition: opacity 0.4s ease;
 }
+#ffc-tutorial.is-fading { opacity: 0; }
 #ffc-tutorial.is-open { display: block; }
 #ffc-tutorial button { pointer-events: auto; }
 #ffc-tutorial .tut-kicker { color: var(--ui-gold); font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; }
 #ffc-tutorial h3 { margin: 6px 0; font-size: 24px; line-height: 1.15; }
-#ffc-tutorial p { margin: 0; color: #dde2ea; text-wrap: pretty; }
-#ffc-tutorial p strong { color: #fff; }
+#ffc-tutorial p { margin: 0; color: #fff; font-weight: 600; text-wrap: pretty; }
+#ffc-tutorial p strong { color: #fff; font-weight: 800; }
 #ffc-tutorial kbd {
   display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin: 0 1px; padding: 0 6px; border: 1px solid rgba(226, 232, 240, 0.4); border-bottom: 2px solid var(--ui-accent);
-  border-radius: 6px; background: rgba(255, 255, 255, 0.1); color: #fff; font: 700 12px var(--hud-font, system-ui, sans-serif); vertical-align: 1px;
+  border-radius: 6px; background: rgba(14, 11, 9, 0.72); color: #fff; text-shadow: none; font: 700 12px var(--hud-font, system-ui, sans-serif); vertical-align: 1px;
 }
+#ffc-tutorial .tut-key { white-space: nowrap; }
 body.is-touch #ffc-tutorial button kbd { display: none; }
 #ffc-tutorial .tut-dist { color: var(--ui-gold); font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #ffc-tutorial .tut-check { color: #a3e635; }
@@ -26,11 +31,11 @@ body.is-touch #ffc-tutorial button kbd { display: none; }
 #ffc-tutorial.is-nudged .tut-note { display: block; }
 #ffc-tutorial .tut-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
 #ffc-tutorial .tut-btn { min-height: 40px; padding: 0 20px; border: 1px solid var(--ui-line); border-radius: 11px; background: var(--ui-card); color: var(--ui-text); font: 800 14px var(--hud-font, system-ui, sans-serif); cursor: pointer; }
-#ffc-tutorial .tut-btn.is-primary { border-color: var(--ui-accent); background: var(--ui-primary); }
+#ffc-tutorial .tut-btn.is-primary { border-color: var(--ui-accent); background: var(--ui-primary); text-shadow: none; }
 #ffc-tutorial .tut-skips { display: flex; justify-content: center; gap: 4px 16px; }
 /* Amb un botó principal, els de saltar van sota */
 #ffc-tutorial .tut-btn ~ .tut-skips { flex-basis: 100%; }
-#ffc-tutorial .tut-skip { min-height: 32px; padding: 0 4px; border: 0; background: none; color: var(--ui-soft); font: 600 12.5px var(--hud-font, system-ui, sans-serif); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+#ffc-tutorial .tut-skip { min-height: 32px; padding: 0 4px; border: 0; background: none; color: #fff; text-shadow: inherit; font: 700 12.5px var(--hud-font, system-ui, sans-serif); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
 #ffc-tutorial .tut-skip kbd { height: 18px; min-width: 18px; padding: 0 4px; font-size: 11px; }
 #ffc-tutorial button:hover, #ffc-tutorial button:focus-visible { outline: none; color: #fff; border-color: var(--ui-accent); }
 #ffc-tutorial .tut-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(226, 232, 240, 0.12); }
@@ -51,8 +56,12 @@ body.tut-on.ui-open { --nav-only: 58px; --tut-bar: 62px; --nav-h: calc(var(--nav
 body.tut-on.ui-open #ffc-nav { height: var(--nav-only); }
 #ffc-tutorial[data-layout='bar'] {
   left: 0; top: var(--nav-only, 58px); transform: none; display: none; align-items: center; gap: 18px; width: 100%; height: var(--tut-bar, 62px); padding: 0 20px;
-  border-width: 0 0 1px; border-radius: 0; box-shadow: none; background: #26180f; font-size: 14px; line-height: 1.35; text-align: left; transition: none; pointer-events: auto;
+  border-width: 0 0 1px; border-radius: 0; text-shadow: none; background: #26180f; font-size: 14px; line-height: 1.35; text-align: left; pointer-events: auto;
 }
+/* La franja no tapa res i no canvia d'alçada: només se n'esvaeix el text */
+#ffc-tutorial[data-layout='bar'].is-fading { opacity: 1; }
+#ffc-tutorial[data-layout='bar'] .tut-body { transition: opacity 0.4s ease; }
+#ffc-tutorial[data-layout='bar']:is(.is-fading, .is-resting) .tut-body { opacity: 0; }
 #ffc-tutorial[data-layout='bar'].is-open { display: flex; }
 #ffc-tutorial[data-layout='bar'] .tut-kicker { flex: none; width: 150px; }
 #ffc-tutorial[data-layout='bar'] .tut-main { flex: 1; min-width: 0; }
@@ -65,10 +74,28 @@ body.tut-on.ui-open #ffc-nav { height: var(--nav-only); }
 #ffc-tutorial[data-layout='bar'] .tut-btn { min-height: 36px; }
 
 /* Dins el visor: a l'esquerra, fora del quadre */
-#ffc-tutorial[data-layout='side'] { left: max(14px, env(safe-area-inset-left)); top: 58px; transform: none; width: clamp(170px, calc(22vw - 26px), 300px); padding: 13px 15px 14px; font-size: 13.5px; line-height: 1.42; text-align: left; transition: none; }
+#ffc-tutorial[data-layout='side'] { left: max(14px, env(safe-area-inset-left)); top: 58px; transform: none; width: clamp(170px, calc(22vw - 26px), 300px); padding: 13px 15px 14px; font-size: 13.5px; line-height: 1.42; text-align: left; }
 #ffc-tutorial[data-layout='side'] h3 { font-size: 17px; }
 #ffc-tutorial[data-layout='side'] .tut-actions { justify-content: flex-start; margin-top: 10px; }
 #ffc-tutorial[data-layout='side'] .tut-skips { flex-wrap: wrap; justify-content: flex-start; }
+
+/* Un cop esvaït: què falta fer, en una línia a dalt i al centre */
+#ffc-tutorial[data-layout^='line'] {
+  top: 62px; transform: translateX(-50%); display: none; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 3px 14px; border: 0; border-radius: 99px;
+  font-size: 13px; line-height: 1.3; white-space: nowrap;
+}
+#ffc-tutorial[data-layout='line-vf'] { top: 84px; }
+#ffc-tutorial[data-layout^='line'].is-open { display: flex; }
+#ffc-tutorial[data-layout^='line'] :is(.tut-kicker, .tut-body, .tut-bar) { display: none; }
+#ffc-tutorial[data-layout^='line']:not(.is-intro) [data-tut='skip-all'] { display: none; }
+#ffc-tutorial[data-layout^='line'] .tut-main { display: flex; align-items: baseline; gap: 7px; }
+#ffc-tutorial[data-layout^='line'] h3 { margin: 0; font-size: 13.5px; }
+#ffc-tutorial[data-layout^='line'] .tut-actions { flex-wrap: nowrap; gap: 12px; margin: 0; }
+#ffc-tutorial[data-layout^='line'] .tut-btn { min-height: 28px; padding: 0 12px; font-size: 12.5px; }
+#ffc-tutorial[data-layout^='line'] .tut-btn ~ .tut-skips { flex-basis: auto; }
+#ffc-tutorial[data-layout^='line'] .tut-skip { min-height: 28px; font-size: 12px; }
+#ffc-tutorial[data-layout^='line'].is-nudged .tut-main { display: none; }
+#ffc-tutorial[data-layout^='line'].is-nudged .tut-note { margin: 0; }
 
 /* El que toca prémer i el que ara no toca */
 .tut-target { outline: 3px solid var(--ui-accent) !important; outline-offset: 2px; animation: tut-pulse 1.2s ease-in-out infinite; }
@@ -84,6 +111,9 @@ body.tut-on.ui-open #ffc-nav { height: var(--nav-only); }
   #ffc-tutorial[data-layout='compact'] h3 { font-size: 14.5px; }
   #ffc-tutorial[data-layout='compact'] .tut-kicker { display: none; }
   #ffc-tutorial[data-layout='compact'] .tut-actions { margin-top: 2px; }
+  #ffc-tutorial[data-layout^='line'] { width: max-content; max-width: 62vw; padding: 1px 12px; }
+  #ffc-tutorial[data-layout='line'] { top: 86px; }
+  #ffc-tutorial[data-layout='line-vf'] { top: 74px; }
   body.tut-on.ui-open { --nav-only: 46px; --tut-bar: 48px; }
   #ffc-tutorial[data-layout='bar'] { gap: 12px; padding: 0 12px; font-size: 12.5px; line-height: 1.25; }
   #ffc-tutorial[data-layout='bar'] .tut-kicker { display: none; }

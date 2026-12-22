@@ -830,6 +830,7 @@ async function bootstrap(): Promise<void> {
     const pos = loader.findStreetSpawn(new THREE.Vector3(place.x, 0, place.z), 1.7, Math.max(12, place.radiusM * 0.8), 1.5);
     return { pos, yaw: Math.atan2(pos.x - place.x, pos.z - place.z) };
   };
+  const getTargetPhotos = () => office.getPendingPhotos().filter((p) => p.locationId === tutorialMission.locationId);
   const tutorial: TutorialController = new TutorialController(
     {
       isTouch: () => document.body.classList.contains('is-touch'),
@@ -850,7 +851,6 @@ async function bootstrap(): Promise<void> {
       isJumping: () => player.isJumping(),
       isCrouching: () => player.isCrouched(),
       getView: () => player.getViewMode(),
-      isPlaceVisible: (place) => canSeeFromPlayer(place.x, place.z),
       getPlace: getTutorialPlace,
       bringTo: async (id) => {
         if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
@@ -881,16 +881,23 @@ async function bootstrap(): Promise<void> {
         return `${env.timeOfDay}|${env.season}|${env.weather}`;
       },
       isLookingAtItem: () => shop.isLookingAtItem(),
-      getMissionStatus: () => missions.store.getProgress(tutorialMission.id).status,
-      hasMissionShot: (lens) => {
-        const wanted = tutorialMission.shots.find((s) => s.conditions.lenses?.includes(lens));
-        const delivered = missions.store.getProgress(tutorialMission.id);
-        if (wanted && delivered.status === 'accepted' && delivered.delivered[wanted.id]) return true;
-        return office.getPendingPhotos().some((p) => p.locationId === tutorialMission.locationId && p.lens === lens);
+      // Si ja n'hi ha una altra en curs, no es toca: la foto del Mercat es cobra igualment
+      acceptMission: () => {
+        if (!missions.getActive()) missions.accept(tutorialMission.id);
+        syncUi();
+      },
+      hasTargetPhoto: () => getTargetPhotos().length > 0,
+      deliverTargetPhotos: () => {
+        const before = playerProfile.tickets;
+        missions.store.developRoll();
+        const photos = getTargetPhotos();
+        const active = missions.getActive();
+        const wanted = active?.id === tutorialMission.id ? Object.values(missions.getAssignment(active)) : [];
+        const forMission = photos.filter((p) => wanted.includes(p.id));
+        const ok = deliverBatch('presencial', forMission.length ? forMission : photos.slice(-1));
+        return ok ? playerProfile.tickets - before : null;
       },
       getPosesLeft: () => missions.store.getPosesLeft(),
-      getPendingCount: () => office.getPendingPhotos().length,
-      getUndevelopedCount: () => office.getPendingPhotos().filter((p) => missions.store.isInRoll(p.id)).length,
       getDeliveredCount: () => playerProfile.deliveredPhotosCount,
       getPoints: () => playerProfile.tickets,
       clearScreen: () => {
@@ -1732,6 +1739,51 @@ async function bootstrap(): Promise<void> {
   };
 
 
+  /** Entrega unes fotos ja revelades i cobra la missió, si queda completa. Cert si s'han pogut entregar. */
+  const deliverBatch = (method: 'presencial' | 'email', deliveredBatch: PhotoMetadata[]): boolean => {
+    const env = environment.getState();
+    const activeMission = missions.getActive();
+    const assignment = activeMission ? missions.getAssignment(activeMission) : {};
+    const res = office.deliverPendingPhotos(
+      method,
+      player.position,
+      playerProfile,
+      archive,
+      photoEvaluator,
+      npcCrowd,
+      exhibitions,
+      album,
+      {
+        isTrainPassing: env.isTrainPassing,
+        isLighthouseBeamVisible: env.timeOfDay === 'nit' || env.timeOfDay === 'capvespre',
+      },
+      new Set(deliveredBatch.map((p) => p.id))
+    );
+    let missionNotice = '';
+    if (res.ok) {
+      const outcome = missions.deliver(assignment, deliveredBatch);
+      if (outcome?.completed) {
+        playerProfile.tickets += outcome.points;
+        missionNotice = `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${outcome.extraMet ? ' (extra inclòs)' : ''}.`;
+        if (waypoint && isMissionPlaceDone(outcome.mission, waypoint.id)) waypoint = null;
+      } else if (outcome?.acceptedShots.length) {
+        const n = outcome.acceptedShots.length;
+        missionNotice = `<br/>Missió «${outcome.mission.title}»: ${n === 1 ? '1 foto acceptada' : `${n} fotos acceptades`}. Encara no és completa.`;
+      }
+      for (const p of deliveredBatch) {
+        communityGallery.publishOwnPhoto(p);
+      }
+      void savePendingPhotos();
+    }
+    lastOfficeNotice = res.message + missionNotice;
+    lastDeliveryDetail = res.ok ? renderDeliveryBreakdown([...deliveredBatch].reverse(), res.results) : '';
+    if (hqPanel.style.display === 'block') renderHqPanel();
+    if (notebookPanel.style.display === 'block') renderNotebookPanel();
+    if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
+    syncUi();
+    return res.ok;
+  };
+
   const renderHqPanel = () => {
     const officeStatus = office.getStatus(player.position, playerProfile);
 
@@ -1824,50 +1876,6 @@ async function bootstrap(): Promise<void> {
           (playerProfile.badges.length ? '<small>' + playerProfile.badges.map((b) => BADGE_LABELS[b] ?? b).join(' · ') + '</small>' : '') + '</div>',
         '</aside></div>',
       ].join('');
- 
-      const handleDelivery = (method: 'presencial' | 'email') => {
-        const env = environment.getState();
-        const deliveredBatch = missions.getSelected();
-        const activeMission = missions.getActive();
-        const assignment = activeMission ? missions.getAssignment(activeMission) : {};
-        const res = office.deliverPendingPhotos(
-          method,
-          player.position,
-          playerProfile,
-          archive,
-          photoEvaluator,
-          npcCrowd,
-          exhibitions,
-          album,
-          {
-            isTrainPassing: env.isTrainPassing,
-            isLighthouseBeamVisible: env.timeOfDay === 'nit' || env.timeOfDay === 'capvespre',
-          },
-          new Set(deliveredBatch.map((p) => p.id))
-        );
-        let missionNotice = '';
-        if (res.ok) {
-          const outcome = missions.deliver(assignment, deliveredBatch);
-          if (outcome?.completed) {
-            playerProfile.tickets += outcome.points;
-            missionNotice = `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${outcome.extraMet ? ' (extra inclòs)' : ''}.`;
-            if (waypoint && isMissionPlaceDone(outcome.mission, waypoint.id)) waypoint = null;
-          } else if (outcome?.acceptedShots.length) {
-            const n = outcome.acceptedShots.length;
-            missionNotice = `<br/>Missió «${outcome.mission.title}»: ${n === 1 ? '1 foto acceptada' : `${n} fotos acceptades`}. Encara no és completa.`;
-          }
-          for (const p of deliveredBatch) {
-            communityGallery.publishOwnPhoto(p);
-          }
-          void savePendingPhotos();
-        }
-        lastOfficeNotice = res.message + missionNotice;
-        lastDeliveryDetail = res.ok ? renderDeliveryBreakdown([...deliveredBatch].reverse(), res.results) : '';
-        renderHqPanel();
-        if (notebookPanel.style.display === 'block') renderNotebookPanel();
-        if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
-        syncUi();
-      };
 
       bindDarkroom(hqPanel, missions, {
         onDevelop: () => {
@@ -1884,7 +1892,7 @@ async function bootstrap(): Promise<void> {
           void savePendingPhotos();
           syncUi();
         },
-        onDeliver: handleDelivery,
+        onDeliver: (method) => void deliverBatch(method, missions.getSelected()),
         refresh: () => renderHqPanel(),
       });
 
