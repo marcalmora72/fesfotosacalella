@@ -142,6 +142,79 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
 @keyframes hud-tile { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 .menu-foot { display: flex; gap: 10px; align-items: center; color: var(--hud-muted); font-size: 12px; flex-wrap: wrap; justify-content: center; }
 
+/* Menú modern de pausa: jerarquia clara sense tapar el joc durant l'exploració. */
+#ffc-menu .menu-wrap {
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  padding: clamp(18px, 4vh, 42px) clamp(14px, 4vw, 58px);
+}
+#ffc-menu .menu-shell {
+  width: min(1120px, 100%);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.menu-header-modern {
+  padding: 4px 2px 18px;
+  border-bottom: 1px solid rgba(253, 230, 190, 0.18);
+}
+.menu-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fbbf24;
+  font: 800 11px/1.2 var(--hud-font);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.menu-kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: #fb923c; box-shadow: 0 0 12px rgba(251,146,60,.8); }
+.menu-kicker-rule { width: 34px; height: 1px; background: rgba(253,230,190,.35); }
+.menu-title-row { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-top: 10px; }
+.menu-title-row h2 { font-size: clamp(26px, 4vw, 42px); line-height: 1; letter-spacing: -.025em; }
+.menu-title-row p { margin-top: 8px; color: var(--hud-muted); font-size: 13px; }
+.menu-progress-badge { display: flex; align-items: center; gap: 10px; color: var(--hud-muted); font-size: 11px; }
+.menu-progress-badge strong { color: #fff7ed; font-size: 11px; padding: 7px 10px; border: 1px solid rgba(253,230,190,.3); border-radius: 8px; background: rgba(15, 23, 42, .42); }
+.menu-status { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+.menu-status-item { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; color: #f6e8d2; font-size: 11.5px; background: rgba(15,23,42,.38); border: 1px solid rgba(253,230,190,.13); border-radius: 999px; }
+.menu-status-item.is-accent { color: #fff7ed; background: rgba(184,90,58,.38); border-color: rgba(253,190,115,.45); }
+.menu-status-item.is-alert { color: #fde68a; border-color: rgba(250,204,21,.35); }
+.menu-content-modern { display: flex; flex-direction: column; gap: 20px; }
+.menu-section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
+.menu-section-head h3 { color: #fff7ed; font-size: 13px; font-weight: 800; letter-spacing: .04em; }
+.menu-section-head span { color: var(--hud-muted); font-size: 10.5px; }
+.menu-section-line { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(253,230,190,.22), transparent); }
+.menu-grid-modern { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.menu-tile-modern {
+  position: relative; min-height: 84px; display: flex; align-items: flex-start; gap: 10px;
+  padding: 13px 12px; text-align: left; color: var(--hud-text); cursor: pointer;
+  background: linear-gradient(145deg, rgba(64,42,26,.76), rgba(22,16,12,.82));
+  border: 1px solid rgba(253,230,190,.15); border-radius: 13px;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.menu-tile-modern:hover, .menu-tile-modern:focus-visible { transform: translateY(-2px); outline: none; border-color: rgba(251,146,60,.75); background: linear-gradient(145deg, rgba(124,67,30,.82), rgba(39,25,16,.9)); box-shadow: 0 10px 24px rgba(8,5,3,.25); }
+.menu-tile-modern.is-on { border-color: rgba(252,211,77,.78); box-shadow: inset 0 0 0 1px rgba(252,211,77,.24); }
+.menu-tile-modern.is-primary { background: linear-gradient(145deg, rgba(184,90,58,.92), rgba(113,44,28,.9)); border-color: rgba(255,237,213,.38); }
+.menu-tile-icon { flex: 0 0 auto; display: grid; place-items: center; width: 29px; height: 29px; font-size: 22px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.menu-tile-copy { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-right: 22px; }
+.menu-tile-label { color: #fff7ed; font-size: 12px; line-height: 1.15; font-weight: 800; }
+.menu-tile-desc { color: #d6c3a3; font-size: 10.5px; line-height: 1.28; }
+.menu-tile-key { position: absolute; top: 9px; right: 9px; min-width: 21px; height: 21px; font-size: 9px; }
+.menu-footer-modern { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; padding-top: 2px; color: rgba(253,246,227,.64); font-size: 11px; }
+.menu-footer-modern > span { display: inline-flex; align-items: center; gap: 5px; }
+@media (max-width: 980px) {
+  .menu-grid-modern { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  #ffc-menu .menu-wrap { padding: 16px 12px 22px; }
+  .menu-title-row { align-items: flex-start; }
+  .menu-progress-badge { flex-direction: column-reverse; gap: 6px; }
+  .menu-grid-modern { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .menu-tile-modern { min-height: 78px; padding: 11px 9px; }
+  .menu-tile-label { font-size: 11.5px; }
+  .menu-tile-desc { font-size: 10px; }
+}
 /* Panells existents (Quadern, Oficina, Carrilet...) amb la mateixa pell càlida */
 .ffc-panel { background: linear-gradient(165deg, rgba(48, 32, 21, 0.94), rgba(24, 16, 11, 0.95)) !important; border: 1px solid var(--hud-border-strong) !important; border-radius: 16px !important; box-shadow: 0 20px 50px rgba(8, 5, 3, 0.55) !important; color: var(--hud-text) !important; font-family: var(--hud-font) !important; top: 120px !important; animation: hud-in 0.25s ease; }
 .ffc-panel button { background: rgba(253,246,227,0.08); border-color: var(--hud-border); border-radius: 9px; }
