@@ -25,7 +25,7 @@ export interface CarriletStatus {
 /** Dades d'una parada pensades per al mapa gran / minimapa del HUD. */
 export interface CarriletMapStop {
   stop: CarriletStop;
-  /** Parada descoberta (el jugador hi ha passat caminant): ja s'hi pot viatjar. */
+  /** Parada disponible per al viatge ràpid. Totes les parades estan obertes des de l'inici. */
   activated: boolean;
   /** El jugador és ara mateix en aquesta parada. */
   isCurrent: boolean;
@@ -73,8 +73,8 @@ const CALELLA_CARRILET_STOPS: CarriletStop[] = CARRILET_KERB_PLACEMENTS.map((k) 
 
 /**
  * Carrilet de Calella com a viatge ràpid:
- * - Les parades s'activen quan el jugador hi passa caminant (la de la seu ja ve activada).
- * - Des de qualsevol parada, el jugador pot anar a l'instant a una altra parada activada,
+ * - Totes les parades estan obertes des del primer minut.
+ * - Des de qualsevol parada, el jugador pot anar a l'instant a qualsevol altra parada,
  *   amb una transició curta (fos a negre). No hi ha teletransport lliure fora de les parades.
  * - El punt d'arribada sempre és al mig del carrer, mai dins d'un edifici.
  */
@@ -227,12 +227,6 @@ export class CarriletSystem {
       };
     }
     if (dest.id === status.atStop.id) return { ok: false, message: 'Ja ets en aquesta parada.' };
-    if (!this.activated.has(dest.id)) {
-      return {
-        ok: false,
-        message: `La parada ${dest.name} encara no està activada: arriba-hi caminant una vegada per activar-la.`,
-      };
-    }
     return { ok: true, message: '', destination: dest };
   }
 
@@ -241,7 +235,7 @@ export class CarriletSystem {
   // ---------------------------------------------------------------------------
 
   /**
-   * Viatge ràpid: des de la parada actual fins a una parada activada.
+   * Viatge ràpid: des de la parada actual fins a qualsevol parada oberta.
    * Fa la transició (si n'hi ha), mou el jugador amb `onArrival` i torna a mostrar l'escena.
    */
   async travelTo(playerPos: THREE.Vector3, destinationStopId: string): Promise<CarriletTravelResult> {
@@ -511,7 +505,9 @@ export class CarriletSystem {
   }
 
   private loadActivated(): void {
-    this.activated.add(CARRILET_HOME_STOP_ID);
+    // Les parades són transport públic, no una recompensa bloquejada:
+    // totes estan disponibles des de l'inici, també en partides antigues.
+    for (const stop of CALELLA_CARRILET_STOPS) this.activated.add(stop.id);
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
