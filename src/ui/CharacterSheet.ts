@@ -161,6 +161,35 @@ const STYLES = `
   .cs-preview { grid-column:1 / -1; height:300px; }
   .cs-col { overflow:visible; }
 }
+
+/* Pell Bento compartida amb el menú principal. */
+.cs-overlay { background: linear-gradient(135deg, rgba(8,11,16,.72), rgba(52,29,18,.78)); backdrop-filter: blur(12px); }
+.cs-sheet {
+  background: linear-gradient(145deg, rgba(28,32,38,.97), rgba(32,20,15,.97));
+  border: 1px solid rgba(253,186,116,.34); border-radius: 22px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.07);
+}
+.cs-header { border-bottom-color: rgba(226,232,240,.16); }
+.cs-header h2 { color: #fb923c; font-weight: 900; letter-spacing: .06em; }
+.cs-header .cs-sub { color: #aeb6c4; letter-spacing: .06em; }
+.cs-header button { border-color: rgba(226,232,240,.28); background: rgba(15,23,42,.42); color: #f8fafc; font-weight: 800; }
+.cs-header button:hover { border-color: #fb923c; background: rgba(251,146,60,.2); }
+.cs-col { background: rgba(15,23,42,.38); border-color: rgba(226,232,240,.14); border-radius: 15px; }
+.cs-canvas-wrap { background: linear-gradient(180deg,#8ec5dd 0%,#d98a54 58%,#2b211b 100%); border: 1px solid rgba(226,232,240,.12); }
+.cs-section h3 { color: #fb923c; }
+.cs-chip { background: rgba(51,65,85,.34); border-color: rgba(226,232,240,.2); }
+.cs-chip:hover { background: rgba(124,67,30,.42); border-color: #fb923c; }
+.cs-chip.active { background: linear-gradient(145deg,#c2410c,#9a3412); border-color: #fb923c; }
+.cs-card { background: rgba(51,65,85,.27); border-color: rgba(226,232,240,.14); }
+.cs-card.active { background: rgba(124,67,30,.42); border-color: #fb923c; }
+.cs-card .cs-card-spec { color: #c4cad4; }
+.cs-stat { border-bottom-color: rgba(226,232,240,.14); }
+.cs-stat b { color: #fbbf24; }
+.cs-bar { background: rgba(148,163,184,.25); }
+.cs-bar > span { background: linear-gradient(90deg,#fb923c,#fbbf24); }
+.cs-name { background: rgba(15,23,42,.48); border-color: rgba(251,146,60,.42); }
+.cs-badges span { background: rgba(51,65,85,.34); }
+
 `;
 
 export class CharacterSheet {
@@ -206,12 +235,12 @@ export class CharacterSheet {
       <div class="cs-sheet">
         <header class="cs-header">
           <div>
-            <h2>🧑‍🎨 Full del personatge</h2>
-            <div class="cs-sub">Aparença del fotògraf/a i equip fotogràfic · els canvis es desen sols</div>
+            <h2>📷 FOTO-FILM CALELLA 3D</h2>
+            <div class="cs-sub">PERSONALITZACIÓ DE L'AVATAR (P) · MODIFICABLE</div>
           </div>
           <div style="display:flex;gap:10px;align-items:center;">
             <span id="cs-tickets" style="font-weight:700;color:#fbbf24;"></span>
-            <button id="cs-close" type="button" title="Tancar (P o Esc)">✕ Tancar</button>
+            <button id="cs-close" type="button" title="Desar i tornar (P o Esc)">[ESC] DESAR I TORNAR</button>
           </div>
         </header>
         <section class="cs-col cs-preview">
