@@ -217,7 +217,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'tornar',
         title: 'Torna a l’Associació FFC',
-        text: () => 'Mira: el Mercat ha recuperat el color. Segueix el <strong>◆</strong> fins a la fàbrica Llobet-Guri i <strong>creua la porta</strong> sota el rètol «Associació».',
+        text: () => 'Segueix el <strong>◆</strong> fins a la fàbrica Llobet-Guri i <strong>creua la porta</strong> sota el rètol «Associació».',
         allow: ['door'],
         world: true,
         viewfinder: false,
@@ -309,7 +309,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'planol',
         title: 'Obre el plànol',
-        text: (_h, k) => `Prem ${k('P', 'el minimapa')}. Els llocs grisos encara no els has fotografiat; els de color, sí.`,
+        text: (_h, k) => `Prem ${k('P', 'el minimapa')}. Hi veuràs on ets i els llocs que pots fotografiar.`,
         allow: ['map'],
         outdoors: true,
         mark: `.hud-minimap, ${nav('map')}`,
