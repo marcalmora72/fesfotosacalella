@@ -8,7 +8,8 @@ import type {
   GearCustomization,
   LensId,
 } from './types';
-import { buildCameraMesh, buildPhotographerAvatar, disposeObject } from './AvatarBuilder';
+import { buildPhotographerAvatar, disposeObject } from './AvatarBuilder';
+import { buildCameraMesh } from './CameraModels';
 import { BIKE_GEOMETRY, SCOOTER_GEOMETRY } from './mobility/VehicleModels';
 
 /**
