@@ -112,6 +112,48 @@ const LIVING_LABELS: Record<LivingSubjectType, string> = {
   tirada_xarxa: '🎣 Tirada de Xarxa',
 };
 
+type Phase6ChallengeId = 'patrimoni' | 'capvespre' | 'detall';
+
+interface Phase6Challenge {
+  id: Phase6ChallengeId;
+  icon: string;
+  title: string;
+  objective: string;
+  target: number;
+  rewardTickets: number;
+  rewardLabel: string;
+}
+
+const PHASE6_CHALLENGES: readonly Phase6Challenge[] = [
+  {
+    id: 'patrimoni',
+    icon: '🏛️',
+    title: 'Ruta patrimonial',
+    objective: 'Fotografia 3 localitzacions diferents de Calella.',
+    target: 3,
+    rewardTickets: 120,
+    rewardLabel: '+120 🎟️',
+  },
+  {
+    id: 'capvespre',
+    icon: '🌇',
+    title: 'Llum de Calella',
+    objective: 'Aconsegueix 2 fotografies fetes al capvespre.',
+    target: 2,
+    rewardTickets: 90,
+    rewardLabel: '+90 🎟️',
+  },
+  {
+    id: 'detall',
+    icon: '🔭',
+    title: 'Mirada detallista',
+    objective: 'Fes 2 fotografies amb un teleobjectiu de 85 mm o 200 mm.',
+    target: 2,
+    rewardTickets: 110,
+    rewardLabel: '+110 🎟️',
+  },
+];
+
 
 function setPreloadProgress(progress: number, label: string): void {
   const screen = document.getElementById('ffc-preload');
@@ -308,6 +350,107 @@ async function bootstrap(): Promise<void> {
   let lastCarriletNotice = '';
   let selectedMapPhotoId: string | null = null;
   let lastGroupNotice = '';
+  let lastPhase6Notice = '';
+
+  const PHASE6_CLAIMED_STORAGE_KEY = 'fotofilm_calella_phase6_claimed_v1';
+  const phase6Claimed = new Set<string>(
+    (() => {
+      try {
+        const raw = localStorage.getItem(PHASE6_CLAIMED_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+      } catch {
+        return [];
+      }
+    })()
+  );
+
+  const getPhase6Photos = (): PhotoMetadata[] => {
+    const byId = new Map<string, PhotoMetadata>();
+    for (const photo of [...office.getPendingPhotos(), ...album.getPhotos()]) {
+      byId.set(photo.id, photo);
+    }
+    return [...byId.values()];
+  };
+
+  const getPhase6Progress = (challenge: Phase6Challenge): number => {
+    const photos = getPhase6Photos();
+    if (challenge.id === 'patrimoni') {
+      return new Set(
+        photos
+          .filter((photo) => photo.locationId || photo.locationName)
+          .map((photo) => photo.locationId ?? 'name:' + photo.locationName)
+      ).size;
+    }
+    if (challenge.id === 'capvespre') {
+      return photos.filter((photo) => photo.timeOfDay === 'capvespre').length;
+    }
+    return photos.filter((photo) => photo.lens === '85mm' || photo.lens === '200mm').length;
+  };
+
+  const savePhase6Claims = (): void => {
+    try {
+      localStorage.setItem(PHASE6_CLAIMED_STORAGE_KEY, JSON.stringify([...phase6Claimed]));
+    } catch {
+      // Si el navegador bloqueja localStorage, la sessió continua funcionant en memòria.
+    }
+  };
+
+  const claimPhase6Challenge = (id: Phase6ChallengeId): string => {
+    const challenge = PHASE6_CHALLENGES.find((item) => item.id === id);
+    if (!challenge) return 'Repte no trobat.';
+    if (phase6Claimed.has(id)) return 'Aquest repte ja està cobrat.';
+    const progress = getPhase6Progress(challenge);
+    if (progress < challenge.target) {
+      return 'Encara no està complet: ' + progress + '/' + challenge.target + '.';
+    }
+    phase6Claimed.add(id);
+    playerProfile.tickets += challenge.rewardTickets;
+    savePhase6Claims();
+    onProfileChanged();
+    return '🏆 ' + challenge.title + ' completat: ' + challenge.rewardLabel;
+  };
+
+  const renderPhase6ChallengeCards = (compact = false): string => {
+    const claimedCount = PHASE6_CHALLENGES.filter((challenge) => phase6Claimed.has(challenge.id)).length;
+    const cards = PHASE6_CHALLENGES.map((challenge) => {
+      const progress = Math.min(challenge.target, getPhase6Progress(challenge));
+      const percent = Math.round((progress / challenge.target) * 100);
+      const claimed = phase6Claimed.has(challenge.id);
+      const ready = progress >= challenge.target && !claimed;
+      return [
+        '<article class="phase6-challenge-card ' + (claimed ? 'is-claimed' : ready ? 'is-ready' : '') + '">',
+        '<div class="phase6-challenge-top"><span class="phase6-challenge-icon">' + challenge.icon + '</span>',
+        '<div><strong>' + challenge.title + '</strong><small>' + challenge.objective + '</small></div>',
+        '<b>' + (claimed ? 'COBRAT' : progress + '/' + challenge.target) + '</b></div>',
+        '<div class="phase6-progress"><i style="width:' + percent + '%"></i></div>',
+        '<div class="phase6-challenge-bottom"><span>' + challenge.rewardLabel + '</span>',
+        claimed
+          ? '<span class="phase6-status">✓ Recompensa cobrada</span>'
+          : '<button data-phase6-claim="' + challenge.id + '" class="phase6-claim" ' + (ready ? '' : 'disabled') + '>' +
+            (ready ? 'Cobrar recompensa' : 'Continua fotografiant') + '</button>',
+        '</div></article>',
+      ].join('');
+    }).join('');
+
+    return [
+      '<section class="phase6-challenges ' + (compact ? 'is-compact' : '') + '">',
+      '<div class="phase6-heading"><div><strong>📸 REPTES FOTOGRÀFICS</strong><small>Objectius de la tasca 6 · compten les fotos pendents i les de l’àlbum.</small></div>',
+      '<span>' + claimedCount + '/' + PHASE6_CHALLENGES.length + ' cobrats</span></div>',
+      lastPhase6Notice ? '<div class="phase6-notice">' + lastPhase6Notice + '</div>' : '',
+      '<div class="phase6-challenge-grid">' + cards + '</div></section>',
+    ].join('');
+  };
+
+  const bindPhase6ChallengeActions = (container: HTMLElement, refresh: () => void): void => {
+    container.querySelectorAll<HTMLButtonElement>('[data-phase6-claim]').forEach((button) => {
+      button.addEventListener('click', () => {
+        lastPhase6Notice = claimPhase6Challenge(button.dataset.phase6Claim as Phase6ChallengeId);
+        refresh();
+        syncUi();
+      });
+    });
+  };
 
   const syncWorldWithEnv = () => {
     const env = environment.getState();
@@ -1494,6 +1637,8 @@ async function bootstrap(): Promise<void> {
         }</small>
       </div>
 
+      ${renderPhase6ChallengeCards()}
+
       <div style="margin-bottom:8px;">
         <strong>🎓 Curs Foto-Film (${playerProfile.completedCourseExercises.length}/16) — Premi en cada repte:</strong>
         ${
@@ -1526,6 +1671,11 @@ async function bootstrap(): Promise<void> {
       activeMobileTab = 'map';
       mobileWebPanel.style.display = 'block';
       renderMobileWebPanel();
+    });
+
+    bindPhase6ChallengeActions(notebookPanel, () => {
+      renderNotebookPanel();
+      if (hqPanel.style.display === 'block') renderHqPanel();
     });
 
     const exBtn = notebookPanel.querySelector<HTMLButtonElement>('#btn-notebook-complete-ex');
@@ -1631,6 +1781,7 @@ async function bootstrap(): Promise<void> {
         '</aside>',
         '<section class="office-contracts"><div class="office-section-head"><div><h3>ENCÀRRECS I CONTRACTES DE PATRIMONI</h3><p>Completa els objectius fotogràfics i cobra les recompenses.</p></div><span class="office-section-kicker">PATRIMONI</span></div>',
         deliverySection,
+        renderPhase6ChallengeCards(true),
         '<div class="office-contract-panel"><div class="office-contract-toolbar"><strong>Certamen actiu</strong><div>' + compButtons + '</div></div>',
         (playerProfile.isMember && activeCompetition === 'lliga_social'
           ? '<div class="office-notice">Tema Lliga Social: <b>' + randomLeagueTheme.title + '</b> — ' + randomLeagueTheme.rule + '</div>'
@@ -1678,6 +1829,11 @@ async function bootstrap(): Promise<void> {
         if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
         syncUi();
       };
+
+      bindPhase6ChallengeActions(hqPanel, () => {
+        renderHqPanel();
+        if (notebookPanel.style.display === 'block') renderNotebookPanel();
+      });
 
       hqPanel.querySelector('#btn-deliver-office')?.addEventListener('click', () => handleDelivery('presencial'));
       hqPanel.querySelector('#btn-deliver-email')?.addEventListener('click', () => handleDelivery('email'));
