@@ -806,33 +806,85 @@ export class GameHud {
   private renderMenu(): void {
     const s = this.status;
     const statsHtml = s
-      ? `<div class="stats">
-          <span class="hud-chip glass">${TIME_ICON[s.timeOfDay]} ${TIME_LABEL[s.timeOfDay]} · ${WEATHER_ICON[s.weather]} ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}</span>
-          <span class="hud-chip glass is-accent">🎟️ ${s.tickets} tiquets</span>
-          ${s.pendingPhotos > 0 ? `<span class="hud-chip glass">📷 ${s.pendingPhotos} per entregar</span>` : ''}
+      ? `<div class="menu-status">
+          <span class="menu-status-item is-accent">🎟️ <b>${s.tickets}</b> tiquets</span>
+          <span class="menu-status-item">${TIME_ICON[s.timeOfDay]} ${TIME_LABEL[s.timeOfDay]}</span>
+          <span class="menu-status-item">${WEATHER_ICON[s.weather]} ${WEATHER_LABEL[s.weather]}</span>
+          ${s.pendingPhotos > 0 ? `<span class="menu-status-item is-alert">📷 ${s.pendingPhotos} per entregar</span>` : ''}
         </div>`
       : '';
-    const tiles = this.opts.menu
+
+    const groups: { id: string; label: string; hint: string; ids: string[] }[] = [
+      { id: 'explore', label: 'Explora Calella', hint: 'Mou-te, orienta’t i fes fotos', ids: ['map', 'photo', 'carrilet', 'mobility', 'view'] },
+      { id: 'progress', label: 'Progrés i perfil', hint: 'Revisa les teves fites i equip', ids: ['character', 'notebook', 'guide', 'hq', 'phone', 'group'] },
+      { id: 'world', label: 'Món i ambient', hint: 'Configura la ciutat i l’experiència', ids: ['events', 'streets', 'sound'] },
+      { id: 'session', label: 'Partida', hint: 'Accions de la sessió actual', ids: ['restart', 'resume'] },
+    ];
+    const itemById = new Map(this.opts.menu.map((m) => [m.id, m]));
+    const used = new Set<string>();
+    const renderItems = (ids: string[]): string =>
+      ids
+        .map((id) => {
+          const m = itemById.get(id);
+          if (!m) return '';
+          used.add(id);
+          const active = m.isActive?.() ? ' is-on' : '';
+          const primary = id === 'photo' || id === 'resume' ? ' is-primary' : '';
+          return `
+            <button type="button" class="menu-tile-modern${active}${primary}" data-menu="${m.id}">
+              <span class="menu-tile-icon" aria-hidden="true">${m.icon}</span>
+              <span class="menu-tile-copy">
+                <span class="menu-tile-label">${esc(m.label)}</span>
+                <span class="menu-tile-desc">${esc(m.desc)}</span>
+              </span>
+              ${m.key ? `<span class="hud-key menu-tile-key">${esc(m.key)}</span>` : ''}
+            </button>`;
+        })
+        .join('');
+    const grouped = groups
       .map(
-        (m, i) => `
-        <button type="button" class="menu-tile ${m.isActive?.() ? 'is-on' : ''}" data-menu="${m.id}" style="animation-delay:${i * 22}ms">
-          <span class="ico">${m.icon}</span>
-          <span class="lbl">${esc(m.label)}</span>
-          <span class="desc">${esc(m.desc)}</span>
-          ${m.key ? `<span class="hud-key">${m.key}</span>` : ''}
-        </button>`
+        (group) => `
+          <section class="menu-section menu-section-${group.id}">
+            <div class="menu-section-head">
+              <div><h3>${group.label}</h3><span>${group.hint}</span></div>
+              <span class="menu-section-line"></span>
+            </div>
+            <div class="menu-grid-modern">${renderItems(group.ids)}</div>
+          </section>`
       )
       .join('');
+    const remaining = this.opts.menu.filter((m) => !used.has(m.id));
+    const remainingHtml = remaining.length
+      ? `
+        <section class="menu-section">
+          <div class="menu-section-head"><div><h3>Més opcions</h3><span>Altres eines del joc</span></div><span class="menu-section-line"></span></div>
+          <div class="menu-grid-modern">${renderItems(remaining.map((m) => m.id))}</div>
+        </section>`
+      : '';
+    const activeCount = this.opts.menu.filter((m) => m.isActive?.()).length;
+
     this.menuOverlay.innerHTML = `
       <div class="menu-wrap">
-        <div class="menu-head">
-          <div class="brand">Foto-Film Calella</div>
-          <h2>${esc(s?.placeName ?? 'Calella')}</h2>
-          ${statsHtml}
-        </div>
-        <div class="menu-grid">${tiles}</div>
-        <div class="menu-foot">
-          <span><span class="hud-key">Esc</span> tanca · <span class="hud-key">WASD</span> caminar · <span class="hud-key">Shift</span> córrer · <span class="hud-key">C</span> ajupir · <span class="hud-key">Espai</span> saltar</span>
+        <div class="menu-shell">
+          <header class="menu-header-modern">
+            <div class="menu-kicker"><span class="menu-kicker-dot"></span> Foto-Film Calella <span class="menu-kicker-rule"></span> Menú de partida</div>
+            <div class="menu-title-row">
+              <div>
+                <h2>${esc(s?.placeName ?? 'Calella')}</h2>
+                <p>Tria una acció i continua explorant la ciutat.</p>
+              </div>
+              <div class="menu-progress-badge"><span>${activeCount} actives</span><strong>Esc</strong></div>
+            </div>
+            ${statsHtml}
+          </header>
+          <main class="menu-content-modern">${grouped}${remainingHtml}</main>
+          <footer class="menu-footer-modern">
+            <span><span class="hud-key">Esc</span> tanca</span>
+            <span><span class="hud-key">WASD</span> mou-te</span>
+            <span><span class="hud-key">Shift</span> corre</span>
+            <span><span class="hud-key">Ctrl</span> ajupir-se</span>
+            <span><span class="hud-key">Espai</span> saltar</span>
+          </footer>
         </div>
       </div>
     `;
