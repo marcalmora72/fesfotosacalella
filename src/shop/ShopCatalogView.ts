@@ -274,8 +274,9 @@ export class ShopCatalogView {
     const status = equipmentStatus(sheet.item, profile);
     const active = this.deps.isEquipmentActive(page.itemId);
     const needsReflex = sheet.item.kind === 'lens' && !this.activeCameraIsReflex();
-    const state = active ? 'EQUIPAT' : needsReflex ? 'EQUIPA PRIMER UNA RÈFLEX' : statusLabel(status).toUpperCase();
-    const stateClass = active ? 'is-active' : needsReflex ? 'is-warning' : status.kind === 'owned' ? 'is-owned' : 'is-available';
+    const needsReflexWarning = status.kind === 'owned' && needsReflex;
+    const state = active ? 'EQUIPAT' : needsReflexWarning ? 'EQUIPA PRIMER UNA RÈFLEX' : statusLabel(status).toUpperCase();
+    const stateClass = active ? 'is-active' : needsReflexWarning ? 'is-warning' : status.kind === 'owned' ? 'is-owned' : 'is-available';
     const compatibility = sheet.item.kind === 'lens'
       ? (needsReflex ? 'Incompatible amb la càmera actual' : 'Compatible amb la rèflex activa')
       : sheet.typeLabel;
@@ -377,7 +378,7 @@ export class ShopCatalogView {
         <div><span>FORMAT</span><b>${esc(sensor)}</b></div>
         <div class="cat-tech-compat ${lensNeedsReflex ? 'is-warning' : 'is-ok'}"><span>COMPATIBILITAT</span><b>${esc(compatibility)}</b></div>
       </div>
-      ${lensNeedsReflex ? '<p class="cat-hint cat-gear-hint">Aquest objectiu és teu, però primer has d\'equipar-te amb una càmera rèflex.</p>' : ''}
+      ${lensNeedsReflex && status.kind === 'owned' ? '<p class="cat-hint cat-gear-hint">Aquest objectiu és teu, però primer has d\'equipar-te amb una càmera rèflex.</p>' : ''}
       ${action}
       ${this.noticeHtml()}
     `;
