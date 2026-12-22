@@ -173,10 +173,26 @@ export class WorldCorrections {
   }
 
   private addPoolComplex(): void {
-    // Referència visual: pavelló llarg de vidre, franja blava, mosaic marró,
-    // escales amples i entrada frontal de la Piscina Municipal Dory Strobl.
+    // Fitxa tècnica de referència de la Piscina Municipal Dory Strobl:
+    // pavelló de 48 m de llarg, 24 m d'ample i 9,5 m d'alçada.
+    // La geometria continua sent lleugera i procedural perquè el joc web
+    // mantingui un bon rendiment fins que hi hagi un GLB final de Blender.
     const p = this.local([41.6120, 2.6436], 0.05);
     const center = new THREE.Vector3(p.x - 4, p.y, p.z - 10);
+    const BUILDING_WIDTH = 24;
+    const BUILDING_LENGTH = 48;
+    const BUILDING_HEIGHT = 9.5;
+    const baseHeight = 2.65;
+    const glassHeight = 5.55;
+    const eaveY = center.y + BUILDING_HEIGHT - 1.0;
+    const frontZ = center.z - BUILDING_LENGTH / 2;
+
+    const poolRoof = new THREE.MeshStandardMaterial({
+      color: 0xd9b48d,
+      roughness: 0.82,
+      metalness: 0.02,
+    });
+
     const addBox = (
       name: string,
       size: [number, number, number],
@@ -192,75 +208,210 @@ export class WorldCorrections {
       return mesh;
     };
 
-    addBox('WorldCorrection_PiscinaMunicipal_Deck', [38, 0.24, 25], [p.x, p.y + 0.02, p.z], POOL_CONCRETE);
-    addBox('WorldCorrection_PiscinaMunicipal_Water', [22, 0.12, 12], [p.x + 2, p.y + 0.22, p.z + 4], POOL_BLUE);
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_Deck',
+      [34, 0.24, 56],
+      [center.x, center.y + 0.02, center.z],
+      POOL_CONCRETE
+    );
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_Water',
+      [13, 0.12, 31],
+      [center.x + 13.5, center.y + 0.22, center.z + 4],
+      POOL_BLUE
+    );
 
-    const width = 30;
-    const depth = 11;
-    const frontZ = center.z - depth / 2;
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_TileBase',
+      [BUILDING_WIDTH, baseHeight, BUILDING_LENGTH],
+      [center.x, center.y + baseHeight / 2, center.z],
+      POOL_TILE_COLORS[0]
+    );
 
-    addBox('WorldCorrection_PiscinaMunicipal_TileBase', [width, 2.8, depth], [center.x, center.y + 1.45, center.z], POOL_TILE_COLORS[0]);
-    addBox('WorldCorrection_PiscinaMunicipal_BlueFascia', [width + 0.25, 0.7, depth + 0.25], [center.x, center.y + 5.15, center.z], POOL_FASCIA);
-    addBox('WorldCorrection_PiscinaMunicipal_Roof', [width + 0.5, 0.32, depth + 0.5], [center.x, center.y + 5.62, center.z], POOL_FASCIA);
+    const sideX = BUILDING_WIDTH / 2;
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_BlueFascia_Left',
+      [0.65, 0.82, BUILDING_LENGTH + 0.35],
+      [center.x - sideX, eaveY + 0.18, center.z],
+      POOL_FASCIA
+    );
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_BlueFascia_Right',
+      [0.65, 0.82, BUILDING_LENGTH + 0.35],
+      [center.x + sideX, eaveY + 0.18, center.z],
+      POOL_FASCIA
+    );
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_BlueFascia_Front',
+      [BUILDING_WIDTH + 0.7, 0.82, 0.65],
+      [center.x, eaveY + 0.18, frontZ],
+      POOL_FASCIA
+    );
 
-    const glassW = 2.55;
-    const glassH = 2.45;
-    for (let i = 0; i < 10; i += 1) {
-      const x = center.x - width / 2 + 1.6 + i * glassW;
-      addBox('WorldCorrection_PiscinaMunicipal_FrontGlass_' + (i + 1), [glassW - 0.10, glassH, 0.08], [x, center.y + 3.55, frontZ - 0.04], POOL_GLASS);
-      addBox('WorldCorrection_PiscinaMunicipal_FrontMullion_' + (i + 1), [0.09, glassH + 0.18, 0.16], [x + glassW / 2 - 0.05, center.y + 3.55, frontZ - 0.12], POOL_FRAME);
-    }
-    addBox('WorldCorrection_PiscinaMunicipal_FrontTopFrame', [width, 0.12, 0.16], [center.x, center.y + 4.82, frontZ - 0.12], POOL_FRAME);
-    addBox('WorldCorrection_PiscinaMunicipal_FrontBottomFrame', [width, 0.14, 0.16], [center.x, center.y + 2.28, frontZ - 0.12], POOL_FRAME);
+    const roofRise = 1.35;
+    const roofRun = BUILDING_WIDTH / 2;
+    const roofAngle = Math.atan2(roofRise, roofRun);
+    const roofLength = Math.hypot(roofRun, roofRise);
+    const roofLeft = addBox(
+      'WorldCorrection_PiscinaMunicipal_Roof_Left',
+      [roofLength + 0.8, 0.30, BUILDING_LENGTH + 0.8],
+      [center.x - roofRun / 2, eaveY + roofRise / 2 + 0.62, center.z],
+      poolRoof
+    );
+    roofLeft.rotation.z = roofAngle;
+    const roofRight = addBox(
+      'WorldCorrection_PiscinaMunicipal_Roof_Right',
+      [roofLength + 0.8, 0.30, BUILDING_LENGTH + 0.8],
+      [center.x + roofRun / 2, eaveY + roofRise / 2 + 0.62, center.z],
+      poolRoof
+    );
+    roofRight.rotation.z = -roofAngle;
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_Roof_Ridge',
+      [0.58, 0.42, BUILDING_LENGTH + 0.85],
+      [center.x, eaveY + roofRise + 0.72, center.z],
+      POOL_FASCIA
+    );
 
+    // Vidrieres de la façana lateral llarga, dividides en mòduls regulars.
+    const sideWindowCount = 16;
+    const sidePanelLength = (BUILDING_LENGTH - 1.6) / sideWindowCount;
     for (const side of [-1, 1]) {
-      const x = center.x + side * (width / 2 + 0.04);
-      for (let i = 0; i < 4; i += 1) {
-        const z = frontZ + 1.6 + i * 2.35;
-        addBox('WorldCorrection_PiscinaMunicipal_SideGlass_' + side + '_' + (i + 1), [0.08, glassH, 2.22], [x, center.y + 3.55, z], POOL_GLASS);
-        addBox('WorldCorrection_PiscinaMunicipal_SideMullion_' + side + '_' + (i + 1), [0.16, glassH + 0.18, 0.09], [x + side * 0.08, center.y + 3.55, z + 1.16], POOL_FRAME);
+      const x = center.x + side * (sideX + 0.04);
+      for (let i = 0; i < sideWindowCount; i += 1) {
+        const z = center.z - BUILDING_LENGTH / 2 + 0.8 + sidePanelLength / 2 + i * sidePanelLength;
+        addBox(
+          'WorldCorrection_PiscinaMunicipal_SideGlass_' + side + '_' + (i + 1),
+          [0.08, glassHeight, sidePanelLength - 0.12],
+          [x, center.y + baseHeight + glassHeight / 2 + 0.10, z],
+          POOL_GLASS
+        );
+        addBox(
+          'WorldCorrection_PiscinaMunicipal_SideMullion_' + side + '_' + (i + 1),
+          [0.14, glassHeight + 0.22, 0.10],
+          [x + side * 0.08, center.y + baseHeight + glassHeight / 2 + 0.10, z + sidePanelLength / 2],
+          POOL_FRAME
+        );
+        addBox(
+          'WorldCorrection_PiscinaMunicipal_SideMosaic_' + side + '_' + (i + 1),
+          [0.07, baseHeight - 0.22, sidePanelLength - 0.18],
+          [x + side * 0.08, center.y + 1.42, z],
+          POOL_TILE_COLORS[i % POOL_TILE_COLORS.length]
+        );
       }
-    }
-
-    for (let i = 0; i < 12; i += 1) {
-      const x = center.x - width / 2 + 1.25 + i * 2.45;
       addBox(
-        'WorldCorrection_PiscinaMunicipal_Mosaic_' + (i + 1),
-        [2.2, 2.45, 0.07],
-        [x, center.y + 1.48, frontZ - 0.08],
-        POOL_TILE_COLORS[i % POOL_TILE_COLORS.length]
+        'WorldCorrection_PiscinaMunicipal_SideTopFrame_' + side,
+        [0.16, 0.12, BUILDING_LENGTH],
+        [x + side * 0.10, center.y + baseHeight + glassHeight + 0.05, center.z],
+        POOL_FRAME
+      );
+      addBox(
+        'WorldCorrection_PiscinaMunicipal_SideBottomFrame_' + side,
+        [0.16, 0.14, BUILDING_LENGTH],
+        [x + side * 0.10, center.y + baseHeight + 0.05, center.z],
+        POOL_FRAME
       );
     }
 
-    const doorX = center.x + 5.4;
-    addBox('WorldCorrection_PiscinaMunicipal_EntryGlass', [3.8, 2.25, 0.10], [doorX, center.y + 1.48, frontZ - 0.12], POOL_GLASS);
-    addBox('WorldCorrection_PiscinaMunicipal_EntryFrameL', [0.12, 2.5, 0.18], [doorX - 1.9, center.y + 1.48, frontZ - 0.18], POOL_FRAME);
-    addBox('WorldCorrection_PiscinaMunicipal_EntryFrameR', [0.12, 2.5, 0.18], [doorX + 1.9, center.y + 1.48, frontZ - 0.18], POOL_FRAME);
-    addBox('WorldCorrection_PiscinaMunicipal_EntryFrameTop', [3.95, 0.12, 0.18], [doorX, center.y + 2.68, frontZ - 0.18], POOL_FRAME);
+    // Façana curta frontal: panells de vidre, fusteria vertical i mosaic.
+    const frontPanelCount = 8;
+    const frontPanelWidth = (BUILDING_WIDTH - 1.6) / frontPanelCount;
+    for (let i = 0; i < frontPanelCount; i += 1) {
+      const x = center.x - BUILDING_WIDTH / 2 + 0.8 + frontPanelWidth / 2 + i * frontPanelWidth;
+      addBox(
+        'WorldCorrection_PiscinaMunicipal_FrontGlass_' + (i + 1),
+        [frontPanelWidth - 0.12, glassHeight, 0.08],
+        [x, center.y + baseHeight + glassHeight / 2 + 0.10, frontZ - 0.04],
+        POOL_GLASS
+      );
+      addBox(
+        'WorldCorrection_PiscinaMunicipal_FrontMullion_' + (i + 1),
+        [0.10, glassHeight + 0.22, 0.16],
+        [x + frontPanelWidth / 2 - 0.05, center.y + baseHeight + glassHeight / 2 + 0.10, frontZ - 0.12],
+        POOL_FRAME
+      );
+      addBox(
+        'WorldCorrection_PiscinaMunicipal_FrontMosaic_' + (i + 1),
+        [frontPanelWidth - 0.18, baseHeight - 0.22, 0.07],
+        [x, center.y + 1.42, frontZ - 0.08],
+        POOL_TILE_COLORS[(i + 2) % POOL_TILE_COLORS.length]
+      );
+    }
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_FrontTopFrame',
+      [BUILDING_WIDTH, 0.14, 0.16],
+      [center.x, center.y + baseHeight + glassHeight + 0.05, frontZ - 0.12],
+      POOL_FRAME
+    );
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_FrontBottomFrame',
+      [BUILDING_WIDTH, 0.16, 0.16],
+      [center.x, center.y + baseHeight + 0.05, frontZ - 0.12],
+      POOL_FRAME
+    );
 
+    // Entrada principal i senyalització a la façana lateral.
+    const entrySide = 1;
+    const entryX = center.x + sideX + 0.10;
+    const entryZ = center.z + BUILDING_LENGTH / 2 - 7.0;
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_EntryGlass',
+      [0.10, 2.45, 4.4],
+      [entryX, center.y + 1.48, entryZ],
+      POOL_GLASS
+    );
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_EntryFrameL',
+      [0.18, 2.7, 0.12],
+      [entryX + 0.10, center.y + 1.48, entryZ - 2.15],
+      POOL_FRAME
+    );
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_EntryFrameR',
+      [0.18, 2.7, 0.12],
+      [entryX + 0.10, center.y + 1.48, entryZ + 2.15],
+      POOL_FRAME
+    );
+    addBox(
+      'WorldCorrection_PiscinaMunicipal_EntryFrameTop',
+      [0.18, 0.12, 4.5],
+      [entryX + 0.10, center.y + 2.78, entryZ],
+      POOL_FRAME
+    );
+    const clubSign = addBox(
+      'WorldCorrection_PiscinaMunicipal_Sign_ClubNatacio',
+      [0.05, 0.70, 7.2],
+      [entryX + 0.16, center.y + 3.18, center.z - 1.0],
+      poolSignMaterial('CLUB NATACIÓ CALELLA')
+    );
+    clubSign.rotation.y = Math.PI / 2;
+    const municipalSign = addBox(
+      'WorldCorrection_PiscinaMunicipal_Sign_Piscina',
+      [0.05, 0.62, 6.4],
+      [entryX + 0.17, center.y + 3.05, entryZ + 0.15],
+      poolSignMaterial('PISCINA MUNICIPAL')
+    );
+    municipalSign.rotation.y = Math.PI / 2;
+
+    // Escalinata frontal ampla, tal com es veu a les fotos i al full de projecte.
     for (let i = 0; i < 5; i += 1) {
       addBox(
         'WorldCorrection_PiscinaMunicipal_Step_' + (i + 1),
         [19 - i * 1.3, 0.28, 0.95],
-        [center.x - 2, center.y + 0.14 + i * 0.27, frontZ - 0.75 - i * 0.88],
+        [center.x, center.y + 0.14 + i * 0.27, frontZ - 0.75 - i * 0.88],
         POOL_CONCRETE
       );
     }
 
-    const natacio = addBox(
-      'WorldCorrection_PiscinaMunicipal_Sign_ClubNatacio',
-      [6.8, 0.68, 0.05],
-      [center.x - 8.2, center.y + 2.08, frontZ - 0.14],
-      poolSignMaterial('CLUB NATACIO CALELLA')
-    );
-    natacio.rotation.y = Math.PI;
-    const municipal = addBox(
-      'WorldCorrection_PiscinaMunicipal_Sign_Piscina',
-      [5.8, 0.58, 0.05],
-      [center.x + 6.0, center.y + 2.98, frontZ - 0.17],
-      poolSignMaterial('PISCINA MUNICIPAL')
-    );
-    municipal.rotation.y = Math.PI;
+    // Pilars de fusta/granit al front per trencar la façana de vidre.
+    for (const x of [center.x - 10.5, center.x + 10.5]) {
+      addBox(
+        'WorldCorrection_PiscinaMunicipal_FrontPillar_' + x.toFixed(1),
+        [0.34, glassHeight + 0.38, 0.38],
+        [x, center.y + baseHeight + glassHeight / 2 + 0.08, frontZ - 0.18],
+        WOOD
+      );
+    }
   }
 
   private addBungalows(): void {
