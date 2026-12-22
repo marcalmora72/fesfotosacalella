@@ -106,6 +106,8 @@
 .cat-buy:hover:not(:disabled), .cat-mini:hover:not(:disabled) { background: linear-gradient(#5a3f28, #2e1f12); }
 .cat-buy:disabled, .cat-mini:disabled { cursor: default; background: #b8a586; color: #4a3a28; box-shadow: none; }
 .cat-buy.is-done, .cat-mini.is-done { background: #5d7a3a; color: #f7fee7; }
+.cat-gear-hint { color: #92400e; font-weight: 700; }
+
 
 /* Segells d'estat: «Ja el tens», «Disponible», «Et falten X tiquets» */
 .cat-stamp {
@@ -127,12 +129,12 @@
 .cat-notice.is-ok { background: rgba(63, 98, 18, 0.14); color: #365314; }
 .cat-notice.is-ko { background: rgba(154, 52, 18, 0.12); color: #7c2d12; }
 
-/* Panell de controls fix al marge dret (no-diegètic) */
+/* HUD del catàleg: barra compacta a sobre del llibre, adaptable a pantalla */
 .cat-controls {
-  position: absolute; right: var(--hud-safe-r, 14px); top: 50%; transform: translateY(-50%);
-  width: 186px; display: flex; flex-direction: column; gap: 2px; padding: 10px;
-  border-radius: 10px; background: rgba(26, 18, 12, 0.82); border: 1px solid rgba(253, 186, 116, 0.3);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  position: absolute; left: 50%; top: -54px; transform: translateX(-50%);
+  width: min(760px, 92vw); display: flex; flex-direction: row; justify-content: center; gap: 4px; padding: 6px;
+  border-radius: 10px; background: rgba(26, 18, 12, 0.88); border: 1px solid rgba(253, 186, 116, 0.42);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); z-index: 2;
 }
 .cat-controls button {
   all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px;
@@ -159,7 +161,7 @@
   .cat-buy { font-size: 15px; padding: 8px 14px; }
   .cat-balance { top: 10px; padding: 4px 10px; min-width: 70px; }
   .cat-balance b { font-size: 22px; }
-  .cat-controls { top: auto; bottom: 8px; left: 8px; right: 8px; transform: none; width: auto; flex-direction: row; justify-content: space-around; padding: 4px; }
+  .cat-controls { top: -50px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: min(96vw, 760px); flex-direction: row; justify-content: space-around; padding: 4px; }
   .cat-controls button { font-size: 12px; padding: 4px 6px; flex-direction: row; gap: 4px; }
   .cat-controls .cat-key { min-width: 26px; height: 26px; }
   #ffc-catalog.is-zoomed .cat-book { transform: none; }
