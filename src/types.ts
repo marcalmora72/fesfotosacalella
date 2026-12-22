@@ -1,8 +1,8 @@
 export type CircuitId = 'nucli_antic' | 'modernisme_cultura' | 'litoral_natura' | 'memoria_democratica';
 
-export type LensId = '24mm' | '50mm' | '85mm' | '200mm';
+export type LensId = '12mm' | '18mm' | '22mm' | '24mm' | '45mm' | '50mm' | '55mm' | '85mm' | '200mm';
 
-export type CameraTierId = 'mobil_basic' | 'compacta_bridge' | 'reflex_mirrorless';
+export type CameraTierId = 'mobil_basic' | 'compacta_bridge' | 'reflex_mirrorless' | 'reflex_4_3' | 'reflex_medium_format';
 
 export type CameraViewMode = 'third_person' | 'first_person';
 
