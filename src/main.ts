@@ -132,8 +132,8 @@ async function bootstrap(): Promise<void> {
     // Ciutat per zones: només s'espera la zona de la seu; la resta arriba en segon pla
     const spawnGuess = loader.getSpawnPosition();
     const zones = await loader.loadCityZones(spawnGuess, (part) => {
-      colorProgress.registerRoot(part);
       cityLampSources.push(...registerCityMaterials(part));
+      colorProgress.registerRoot(part);
     });
     if (!zones) {
       // Nivell antic d'un sol fitxer
