@@ -197,6 +197,7 @@ export class PhotographerAvatar {
   private readonly gearHolder = new THREE.Group();
   /** Detalls de la variant femenina, enganxats a l'os Chest perquè segueixin l'animació. */
   private readonly genderDetails = new THREE.Group();
+  private readonly genderHipDetails = new THREE.Group();
   private walkPhase = 0;
   private motion: AvatarMotion = 'idle';
   private currentAction: THREE.AnimationAction | null = null;
@@ -499,27 +500,42 @@ export class PhotographerAvatar {
     disposeObject(this.genderDetails);
     this.genderDetails.clear();
     this.genderDetails.removeFromParent();
+    disposeObject(this.genderHipDetails);
+    this.genderHipDetails.clear();
+    this.genderHipDetails.removeFromParent();
     if (c.gender !== 'femeni' || !this.rig) return;
 
     const chestBone = this.rig.getObjectByName('Chest') ?? this.rig;
+    const hipsBone = this.rig.getObjectByName('Hips') ?? this.rig;
     this.rig.updateMatrixWorld(true);
     const chestMat = new THREE.MeshStandardMaterial({
-      color: c.jacketColor,
-      roughness: 0.78,
+      color: new THREE.Color(c.jacketColor).lerp(new THREE.Color('#ffffff'), 0.08),
+      roughness: 0.72,
       flatShading: true,
     });
-    this.genderDetails.name = 'Gender_Femeni_Detalls';
+    this.genderDetails.name = 'Gender_Femeni_Pit';
     for (const x of [-0.105, 0.105]) {
-      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.112, 8, 6), chestMat);
+      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), chestMat);
       chest.name = `Gender_Femeni_Pit_${x < 0 ? 'L' : 'R'}`;
-      chest.scale.set(0.86, 0.70, 0.48);
-      chest.position.copy(chestBone.worldToLocal(new THREE.Vector3(x, 1.145, -0.218)));
+      chest.scale.set(0.95, 0.78, 0.70);
+      chest.position.copy(chestBone.worldToLocal(new THREE.Vector3(x, 1.18, -0.29)));
       chest.castShadow = true;
       chest.receiveShadow = true;
       this.genderDetails.add(chest);
     }
     chestBone.add(this.genderDetails);
+
+    const hipMat = new THREE.MeshStandardMaterial({ color: c.pantsColor, roughness: 0.88, flatShading: true });
+    const hips = new THREE.Mesh(new THREE.CapsuleGeometry(0.255, 0.18, 2, 8), hipMat);
+    hips.name = 'Gender_Femeni_Malucs';
+    hips.scale.set(1.08, 0.56, 0.78);
+    hips.position.copy(hipsBone.worldToLocal(new THREE.Vector3(0, 0.86, 0.025)));
+    hips.castShadow = true;
+    hips.receiveShadow = true;
+    this.genderHipDetails.add(hips);
+    hipsBone.add(this.genderHipDetails);
   }
+
 
   private updateGenderWalkPose(deltaSec: number): void {
     if (!this.rig || (this.motion !== 'walk' && this.motion !== 'run')) return;
