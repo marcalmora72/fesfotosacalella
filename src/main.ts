@@ -622,7 +622,7 @@ async function bootstrap(): Promise<void> {
       waypoint = poi;
       if (poi) {
         tutorial.notify('waypoint');
-        hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
+        hud.toast(`● Destinació marcada: ${shortName(poi.name)}`);
       }
       syncUi();
     },
@@ -637,7 +637,7 @@ async function bootstrap(): Promise<void> {
     },
     menu: [
       // Bloc A: exploració i fotografia
-      { id: 'map', label: 'Plànol', desc: 'Carrers reals, llocs d’interès i objectiu', key: 'P', metric: () => { const name = hud.getSummary().objective; return name ? `◆ ${name.replace(/^Fotografia: /, '')}` : 'Sense objectiu marcat'; }, action: () => screens.open('map') },
+      { id: 'map', label: 'Plànol', desc: 'Carrers reals, llocs d’interès i objectiu', key: 'P', metric: () => { const name = hud.getSummary().objective; return name ? `● ${name.replace(/^Fotografia: /, '')}` : 'Sense objectiu marcat'; }, action: () => screens.open('map') },
       {
         id: 'photo', label: 'Modo Foto', desc: 'Visor, exposició, objectius i guies', key: 'F',
         metric: () => {
@@ -776,7 +776,7 @@ async function bootstrap(): Promise<void> {
     const poi = mapData.pois.find((p) => p.id === locationId);
     if (!poi) return;
     waypoint = poi;
-    hud.toast(`◆ Objectiu marcat: ${shortName(poi.name)}`);
+    hud.toast(`● Destinació marcada: ${shortName(poi.name)}`);
     syncUi();
   };
   const fieldGuide = new Lazy(
@@ -805,7 +805,7 @@ async function bootstrap(): Promise<void> {
       return tutorialStop!;
     }
     const poi = mapData.pois.find((p) => (id === 'hq' ? p.kind === 'hq' : p.id === tutorialMission.locationId))!;
-    // A l'Associació, el rombe és a la porta i no al mig de la fàbrica
+    // A l'Associació, el punt groc és a la porta i no al mig de la fàbrica
     const door = id === 'hq' ? shop.getDoorApproach(0).pos : null;
     return {
       id,

@@ -161,7 +161,7 @@ export function suggestRoute(loc: CalellaLocation, hq: CalellaLocation, stops: G
     );
   }
   if (!loc.isHQ) {
-    howToGetThere.push('Marca’l al mapa i segueix el rombe ◆ de la brúixola i del minimapa.');
+    howToGetThere.push('Marca’l al mapa i segueix el punt groc del GPS.');
   }
 
   const howToShoot: string[] = [];

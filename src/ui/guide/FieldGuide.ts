@@ -15,7 +15,7 @@ export interface FieldGuideOptions {
   stops: GuideStop[];
   /** Pestanyes del Quadern (Encàrrecs i curs / Rutes i llocs). */
   tabsHtml?: string;
-  /** Marca la localització com a objectiu (rombe ◆ a la brúixola, minimapa i mapa). */
+  /** Marca la localització com a objectiu (punt groc al GPS i al plànol). */
   onMarkOnMap: (locationId: string) => void;
   /** Cert si el jugador ja hi ha fet alguna foto en aquesta partida. */
   isPhotographed?: (locationId: string) => boolean;
@@ -173,7 +173,7 @@ export class FieldGuide {
       <p class="fg-aside">Obre el visor amb <span class="fg-key">F</span>, enquadra i dispara.${document.body.classList.contains('is-touch') ? '' : ` Dins el visor, el <span class="fg-key">Botó dret</span> tria què ajustes i la <span class="fg-key">Rodeta</span> en canvia el valor.`}</p>
       ${extras}
       <p class="fg-margin">— Proposta del quadern. Si trobes un altre camí o un altre angle, també val.</p>
-      ${loc.isHQ ? '' : '<button type="button" class="fg-mark" data-act="mark">◆ Marcar al mapa</button>'}`;
+      ${loc.isHQ ? '' : '<button type="button" class="fg-mark" data-act="mark">● Marcar al mapa</button>'}`;
   }
 }
 

@@ -187,6 +187,9 @@ Decisió de l'usuari: triar «Tutorial» o «Jugar» en començar; missatges al 
 
 - Cinc capítols a `src/tutorial/TutorialSteps.ts`. Per afegir-hi una funció nova n'hi ha prou amb un pas més. La màquina és a `TutorialController.ts`; el missatge, a `TutorialCard.ts`; la tria inicial, a `src/ui/StartScreen.ts`.
 - El missatge surt al centre, va damunt del cap del protagonista i, quan camina, sobre l'horitzó, és una franja amb un menú obert i va al costat del quadre dins el visor.
+- Cada missatge dura 5 segons, amb el fons transparent al 70 %, i s'esvaeix. En queda una línia petita a dalt; «Veure» (I) el torna, i surt sol si no s'avança en 40 s.
+- Capítol 1 en quatre passos i sense menús: mirar, caminar, fer la foto i tornar a lliurar. La missió del Mercat s'accepta sola si no n'hi ha cap en curs, i es lliura amb un sol botó.
+- La guia és el GPS: la destinació és un punt groc (al GPS, al plànol i al telèfon), enganxat a la vora si queda lluny, amb el nom i la distància al costat. S'ha tret la brúixola de dalt. Els textos no diuen cap lletra per obrir menús: es ressalta el botó.
 - Plànol: dos passos, obrir-lo i fer-hi zoom (rodeta, dos dits o + i −). Cada pas mira l'efecte real (saltar, ajupir-se, canviar de vista) i no la tecla; «Entesos» només surt amb la pantalla corresponent oberta.
 - Bloqueig: `tutorial.allows(id)`. El menú, el so i «Desar o sortir» no es bloquegen mai. Sense tutorial, tot és obert.
 - Ajudes per no quedar encallat: «Porta-m'hi» al cap de 40 s sense avançar, retorn si s'allunya massa i avisos si el carret és ple o falta tornar a un lloc.

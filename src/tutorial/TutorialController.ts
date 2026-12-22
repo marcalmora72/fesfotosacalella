@@ -11,7 +11,6 @@
  */
 import type { TutorialProgress } from '../ProfileStore';
 import type { HudObjective } from '../ui/hud/GameHud';
-import { formatMeters } from '../ui/guide/GuideRoutes';
 import { TutorialCard, type CardButton, type CardContent } from './TutorialCard';
 import {
   TUTORIAL_CHAPTERS,
@@ -152,7 +151,7 @@ export class TutorialController {
     if (this.phase === 'step') this.seen.add(action);
   }
 
-  /** Objectiu de la brúixola i del plànol mentre dura el tutorial. */
+  /** Destinació del GPS i del plànol mentre dura el tutorial. */
   getObjective(): HudObjective | null {
     const goal = this.currentGoal();
     return goal ? { id: `tutorial_${goal.id}`, label: goal.label, x: goal.x, z: goal.z, radiusM: goal.radiusM } : null;
@@ -570,7 +569,7 @@ export class TutorialController {
     }
 
     const step = this.step!;
-    const show = this.detour ?? { title: step.title, text: step.text(this.host, this.key) };
+    const show = this.detour ?? { title: typeof step.title === 'function' ? step.title(this.host) : step.title, text: step.text(this.host, this.key) };
     const goal = this.currentGoal();
     const buttons: CardButton[] = [];
     if (step.info && !this.detour) buttons.push({ act: 'primary', label: 'Entesos', key: 'Enter', primary: true, onClick: () => this.nextStep() });
@@ -580,12 +579,10 @@ export class TutorialController {
     } else if (goal && this.goalTrack && this.goalTrack.stalled > TUNING.stallSec) {
       buttons.push({ act: 'bring', label: 'Porta-m’hi', key: 'Y', onClick: () => void this.bring(goal.id, '') });
     }
-    const showDist = goal && !this.host.isViewfinderActive() && (this.detour?.goal || step.goal) && this.distanceTo(goal) > 10;
     this.draw({
       kicker: `${this.chapterIdx + 1}. ${this.chapter.title} · pas ${this.stepIdx + 1} de ${this.chapter.steps.length}`,
       title: show.title,
       body: show.text,
-      distance: showDist ? formatMeters(this.distanceTo(goal)) : undefined,
       progress: this.stepIdx / this.chapter.steps.length,
       done: this.tick === null ? undefined : (this.result ?? 'Fet!'),
       buttons: this.tick === null ? buttons : [],

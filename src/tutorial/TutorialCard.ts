@@ -15,7 +15,6 @@ export interface CardContent {
   title: string;
   /** HTML ja segur (textos de TutorialSteps). */
   body: string;
-  distance?: string;
   /** Fracció del capítol ja feta, de 0 a 1. */
   progress?: number;
   /** El pas s'acaba de fer: «Fet!» o el resultat. */
@@ -35,8 +34,8 @@ export interface CardContent {
  */
 export type CardLayout = 'center' | 'compact' | 'bar' | 'side' | 'line' | 'line-vf';
 
-/** Espai de dalt reservat a la brúixola (px). */
-const COMPASS_PX = 58;
+/** Aire que es deixa a dalt (px). */
+const TOP_PX = 12;
 
 export class TutorialCard {
   private readonly el: HTMLDivElement;
@@ -69,9 +68,9 @@ export class TutorialCard {
     if (this.el.dataset.layout !== layout) this.el.dataset.layout = layout;
   }
 
-  /** Vora de baix del missatge (px), sense sortir de la pantalla ni tapar la brúixola. */
+  /** Vora de baix del missatge (px), sense sortir de la pantalla . */
   setBottom(y: number): void {
-    const min = COMPASS_PX + this.el.offsetHeight;
+    const min = TOP_PX + this.el.offsetHeight;
     const next = Math.round(Math.max(min, Math.min(y, window.innerHeight * 0.75)));
     // Els petits moviments de la càmera no l'han de fer tremolar
     if (Math.abs(next - this.bottom) < 8) return;
@@ -113,7 +112,7 @@ export class TutorialCard {
       <div class="tut-kicker">${c.kicker}</div>
       <div class="tut-main">
         <h3>${c.done ? '<span class="tut-check">✓</span> ' + c.done : c.title}</h3>
-        <p>${c.done ? '' : `<span class="tut-body">${c.body.replace(/(<kbd>[^<]*<\/kbd>[.,:;)])/g, '<span class="tut-key">$1</span>')}</span>`}${c.distance && !c.done ? ` <span class="tut-dist"></span>` : ''}</p>
+        <p>${c.done ? '' : `<span class="tut-body">${c.body.replace(/(<kbd>[^<]*<\/kbd>[.,:;)])/g, '<span class="tut-key">$1</span>')}</span>`}</p>
       </div>
       <div class="tut-note"></div>
       <div class="tut-actions">${c.show ? btn(c.show, 'tut-skip tut-show') : ''}${c.buttons.map((b) => btn(b, 'tut-btn')).join('')}<span class="tut-skips">${c.skips.map((b) => btn(b, 'tut-skip')).join('')}</span></div>
@@ -122,10 +121,6 @@ export class TutorialCard {
       this.lastHtml = html;
       this.el.innerHTML = html;
     }
-    // La distància canvia sovint: només se'n toca el text
-    const dist = this.el.querySelector('.tut-dist');
-    if (dist && c.distance && dist.textContent !== c.distance) dist.textContent = c.distance;
-
     const key = `${c.kicker}|${c.title}`;
     if (key !== this.lastKey) {
       this.lastKey = key;
