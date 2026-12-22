@@ -15,6 +15,7 @@ import type {
   OpticalFilterType,
   PersonCategory,
   PhotoMetadata,
+  CompositionReading,
   PhotoQualityReading,
   PlayerProfile,
   SeasonType,
@@ -286,6 +287,10 @@ export interface GroupCaptureContext {
 const SUBJECT_MAX_DIST_M = 120;
 /** Metres entre el marcador d'un lloc (terreny + 14 m) i el mig d'una façana corrent (uns 6 m). */
 const MARKER_ABOVE_FACADE_M = 8;
+/** Per sota d'aquesta alçada (m), un objecte es considera terra a la mesura de composició. */
+const GROUND_CLUTTER_M = 0.35;
+/** Raigs de composició per tanda: es reparteixen perquè disparar no aturi el joc. */
+const COMPOSITION_RAYS_PER_SLICE = 5;
 
 export class CameraSystem {
   private readonly engine: Engine;
@@ -302,6 +307,7 @@ export class CameraSystem {
   private activeGuide: CompositionGuide = 'thirds';
   private gearCustom: GearCustomization = { ...DEFAULT_GEAR_CUSTOMIZATION };
   /** Zona de la pantalla que ocupa el quadre del visor: és el que es desa a la foto. */
+  private readonly compositionJobs = new WeakMap<PhotoMetadata, Promise<void>>();
   private viewfinderRect: ViewfinderRect = { ...FULL_VIEWFINDER_RECT };
 
   private exposure: ExposureSettings = {
@@ -586,6 +592,15 @@ export class CameraSystem {
    * englobant i s'ordena per distància, i es para tan aviat com cap altra pot ser més a prop.
    */
   private measureCenterDistance(): number | null {
+    return this.measureDistanceAt(0, 0)?.distanceM ?? null;
+  }
+
+  /** Com `measureCenterDistance`, per a qualsevol punt de la pantalla (NDC). Diu si és terra. */
+  private measureDistanceAt(
+    ndcX: number,
+    ndcY: number,
+    camera: THREE.Camera = this.engine.camera
+  ): { distanceM: number; isGround: boolean } | null {
     // La llista de malles es refà de tant en tant (zones i esdeveniments van i vénen).
     this.focusTargetsAge += 1;
     if (this.focusTargetsAge > AF_RATE_HZ * 3) {
@@ -593,9 +608,10 @@ export class CameraSystem {
       this.refreshFocusMeshes();
     }
     const far = 600;
-    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.engine.camera);
+    this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
     const ray = this.raycaster.ray;
-    let best = this.marchGround(ray, far) ?? Infinity;
+    const groundM = this.marchGround(ray, far) ?? Infinity;
+    let best = groundM;
 
     const candidates: Array<{ mesh: THREE.Mesh; entry: number }> = [];
     for (const mesh of this.focusMeshes) {
@@ -642,7 +658,20 @@ export class CameraSystem {
     }
     this.raycaster.near = prevNear;
     this.raycaster.far = prevFar;
-    return Number.isFinite(best) && best <= far ? best : null;
+    if (!Number.isFinite(best) || best > far) return null;
+    return { distanceM: best, isGround: best === groundM || this.isNearGround(ray, best) };
+  }
+
+  /** Les voreres i els passos pintats són malles, però compten com a terra. */
+  private isNearGround(ray: THREE.Ray, distanceM: number): boolean {
+    const loader = this.loader;
+    if (!loader?.getLevelData()?.terrain) return false;
+    const y = ray.origin.y + ray.direction.y * distanceM;
+    const groundY = loader.getGroundHeight(
+      ray.origin.x + ray.direction.x * distanceM,
+      ray.origin.z + ray.direction.z * distanceM
+    );
+    return y - groundY < GROUND_CLUTTER_M;
   }
 
   /** Malles on pot enfocar l'AF, sense les capes de terra (les cobreix el relleu). */
@@ -777,34 +806,107 @@ export class CameraSystem {
       ticketValue: 0,
     };
 
+    this.compositionJobs.set(
+      photo,
+      this.readComposition().then((c) => {
+        photo.composition = c;
+      })
+    );
     this.onPhotoCaptured?.(photo);
     return photo;
   }
 
+  /** Espera que la foto tingui mesurada la composició (uns fotogrames després de disparar). */
+  async whenMeasured(photo: PhotoMetadata): Promise<void> {
+    await this.compositionJobs.get(photo);
+  }
+
   /** Exposició, enfocament i posició del motiu dins del quadre en el moment de disparar. */
   private readPhotoQuality(target: CalellaLocation | null): PhotoQualityReading {
-    const poi = target
-      ? this.engine.scene
-          .getObjectByName('Calella_POI_Markers')
-          ?.children.find((c) => c.userData?.locationId === target.id)
-      : undefined;
-    let subjectX: number | null = null;
-    let subjectY: number | null = null;
-    if (poi) {
-      // El marcador flota a 14 m: es baixa a l'alçada de la façana.
-      const facade = poi.position.clone();
-      facade.y -= MARKER_ABOVE_FACADE_M;
-      const ndc = facade.project(this.engine.camera);
-      // De la pantalla sencera (-1..1) al quadre del visor (-1..1).
-      const r = this.viewfinderRect;
-      subjectX = Number((((ndc.x + 1) / 2 - (r.x + r.w / 2)) / (r.w / 2)).toFixed(3));
-      subjectY = Number(((r.y + r.h / 2 - (1 - ndc.y) / 2) / (r.h / 2)).toFixed(3));
-    }
+    const pos = target ? this.getPlaceInFrame(target.id) : null;
     return {
       meterEv: Number(this.computeMeterEv().toFixed(2)),
-      subjectX,
-      subjectY,
+      subjectX: pos ? Number(pos.x.toFixed(3)) : null,
+      subjectY: pos ? Number(pos.y.toFixed(3)) : null,
       inFocus: this.isSubjectInFocus(),
+    };
+  }
+
+  /** De la pantalla sencera (-1..1) al quadre del visor (-1..1). */
+  private toFrame(ndc: THREE.Vector3): { x: number; y: number } {
+    const r = this.viewfinderRect;
+    return {
+      x: ((ndc.x + 1) / 2 - (r.x + r.w / 2)) / (r.w / 2),
+      y: (r.y + r.h / 2 - (1 - ndc.y) / 2) / (r.h / 2),
+    };
+  }
+
+  /** Posició d'un lloc del catàleg dins del quadre (±1 = vora), o null si queda al darrere. */
+  getPlaceInFrame(locationId: string): { x: number; y: number } | null {
+    const poi = this.findPoi(locationId);
+    if (!poi) return null;
+    // El marcador flota a 14 m: es baixa a l'alçada de la façana.
+    const facade = poi.position.clone();
+    facade.y -= MARKER_ABOVE_FACADE_M;
+    const ndc = facade.project(this.engine.camera);
+    return ndc.z > 1 ? null : this.toFrame(ndc);
+  }
+
+  getPlaceName(locationId: string): string {
+    return this.locations.find((l) => l.id === locationId)?.name ?? '';
+  }
+
+  /** Llocs del catàleg que es veuen des d'aquí a menys de `maxDistM`. */
+  findVisiblePlaces(maxDistM: number): CalellaLocation[] {
+    const p = this.player.position;
+    return this.locations.filter((loc) => {
+      const poi = this.findPoi(loc.id);
+      return (
+        !!poi &&
+        Math.hypot(poi.position.x - p.x, poi.position.z - p.z) <= maxDistM &&
+        this.isPoiVisible(poi.position)
+      );
+    });
+  }
+
+  private findPoi(locationId: string): THREE.Object3D | undefined {
+    return this.engine.scene
+      .getObjectByName('Calella_POI_Markers')
+      ?.children.find((c) => c.userData?.locationId === locationId);
+  }
+
+  /**
+   * Inclinació, alçada, horitzó i distàncies del quadre en el moment de disparar. Els raigs es fan
+   * després, amb una còpia de la càmera: moure's just després de la foto no canvia la mesura.
+   */
+  private async readComposition(): Promise<CompositionReading> {
+    const cam = this.engine.camera.clone();
+    const dir = cam.getWorldDirection(new THREE.Vector3());
+    const flat = new THREE.Vector3(dir.x, 0, dir.z);
+    let horizonY: number | null = null;
+    if (flat.lengthSq() > 1e-6) {
+      const ndc = flat.normalize().multiplyScalar(1000).add(cam.position).project(cam);
+      const y = this.toFrame(ndc).y;
+      if (ndc.z <= 1 && Math.abs(y) <= 1) horizonY = Number(y.toFixed(3));
+    }
+    const p = this.player.position;
+    const eyeHeightM = cam.position.y - (this.loader?.getGroundHeight(p.x, p.z) ?? 0);
+    const r = { ...this.viewfinderRect };
+    const cells: number[] = [];
+    for (const fy of [0.8, 0.4, 0, -0.4, -0.8]) {
+      for (const fx of [-0.8, -0.4, 0, 0.4, 0.8]) {
+        const ndcX = (r.x + ((fx + 1) / 2) * r.w) * 2 - 1;
+        const ndcY = 1 - (r.y + ((1 - fy) / 2) * r.h) * 2;
+        if (cells.length % COMPOSITION_RAYS_PER_SLICE === 0) await new Promise((done) => setTimeout(done, 0));
+        const hit = this.measureDistanceAt(ndcX, ndcY, cam);
+        cells.push(hit ? Number((hit.isGround ? -hit.distanceM : hit.distanceM).toFixed(1)) : 0);
+      }
+    }
+    return {
+      pitchDeg: Number(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1))).toFixed(1)),
+      eyeHeightM: Number(eyeHeightM.toFixed(2)),
+      horizonY,
+      cells,
     };
   }
 

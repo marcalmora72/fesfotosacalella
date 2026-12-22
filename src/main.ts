@@ -21,6 +21,11 @@ import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { MissionController } from './missions/MissionController';
 import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, rollText, rollUnit } from './missions/MissionUi';
 import { ROLL_CAPACITY } from './missions/MissionLogic';
+import { CourseController } from './course/CourseController';
+import { courseCardHtml, courseStepsHtml } from './course/CourseUi';
+import { PhotographerEye } from './skills/PhotographerEye';
+import { EYE_RANGE_M, skillLevel, upgradeSkill } from './skills/SkillLogic';
+import { skillShopHtml } from './skills/SkillUi';
 import { ArchiveHistory } from './ArchiveHistory';
 import { PhotoEvaluator, type EvaluationResult } from './PhotoEvaluator';
 import { NpcCrowdSystem } from './NpcCrowdSystem';
@@ -63,6 +68,7 @@ import {
   DEFAULT_GEAR_CUSTOMIZATION,
 } from './CustomizationManager';
 import type {
+  SkillId,
   CompetitionType,
   LensId,
   LivingSubjectType,
@@ -84,6 +90,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   unlockedCosmetics: [],
   badges: [],
   completedCourseExercises: [],
+  skills: { ull_fotograf: 0 },
   godModeUnlocked: false,
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
   gear: { ...DEFAULT_GEAR_CUSTOMIZATION },
@@ -330,7 +337,11 @@ async function bootstrap(): Promise<void> {
   const album = new AlbumView();
   const archive = new ArchiveHistory();
   const missions = new MissionController(() => office.getPendingPhotos());
-  const missionPanel = new MissionViewfinderPanel(missions);
+  const course = new CourseController(playerProfile, () => [...office.getPendingPhotos(), ...album.getPhotos()]);
+  const missionPanel = new MissionViewfinderPanel(missions, () => {
+    const view = course.getCurrent();
+    return view ? { title: `Curs · ${view.exercise.title}`, stepsHtml: courseStepsHtml(view) } : null;
+  });
 
   // Fotos pròpies persistents: les pendents d'entregar i les ja entregades (àlbum).
   const PENDING_STORAGE_KEY = 'fotofilm_calella_pending_v1';
@@ -1662,12 +1673,22 @@ async function bootstrap(): Promise<void> {
     });
   };
 
+  /** Botó de cobrar la pràctica del curs: només amb les fotos que la validen. */
+  const bindCourseClaim = (root: HTMLElement, refresh: () => void) => {
+    const btn = root.querySelector<HTMLButtonElement>('[data-course-claim]');
+    btn?.addEventListener('click', () => {
+      const id = Number(btn.dataset.courseClaim);
+      const proof = course.getProof(id);
+      const res = hq.completeCourseExercise(id, playerProfile, proof);
+      if (res.ok && proof) course.markUsed(proof);
+      hud.toast(res.message);
+      refresh();
+      syncUi();
+    });
+  };
+
   const renderNotebookPanel = () => {
     const officeStatus = office.getStatus(player.position, playerProfile);
-    const nextExercise = COURSE_EXERCISES.find(
-      (ex) => !playerProfile.completedCourseExercises.includes(ex.id)
-    );
-
     const courseListHtml = COURSE_EXERCISES.map((ex) => {
       const done = playerProfile.completedCourseExercises.includes(ex.id);
       return `
@@ -1714,21 +1735,7 @@ async function bootstrap(): Promise<void> {
 
       ${renderPhase6ChallengeCards()}
 
-      <div style="margin-bottom:8px;">
-        <strong>🎓 Curs Foto-Film (${playerProfile.completedCourseExercises.length}/16) — Premi en cada repte:</strong>
-        ${
-          nextExercise
-            ? `<div style="margin:6px 0;padding:8px;background:rgba(255,255,255,0.08);border-radius:8px;">
-                <strong>Repte actual #${nextExercise.id}: ${nextExercise.title}</strong><br/>
-                <small>${nextExercise.objective}</small><br/>
-                <small style="color:#fbbf24;">Premi: ${nextExercise.rewardSummary}</small><br/>
-                <button id="btn-notebook-complete-ex" data-ex="${nextExercise.id}" style="margin-top:6px;">
-                  🏆 Completar i cobrar premi
-                </button>
-              </div>`
-            : '<div style="margin:6px 0;color:#86efac;"><strong>🎓 Tots els reptes completats! Diploma d’Enquadrament obtingut.</strong></div>'
-        }
-      </div>
+      ${courseCardHtml(course)}
 
       <details>
         <summary style="cursor:pointer;color:#cbd5e1;margin-bottom:4px;">Veure tots els 16 reptes i premis</summary>
@@ -1767,13 +1774,9 @@ async function bootstrap(): Promise<void> {
       })
     );
 
-    const exBtn = notebookPanel.querySelector<HTMLButtonElement>('#btn-notebook-complete-ex');
-    exBtn?.addEventListener('click', () => {
-      const res = hq.completeCourseExercise(Number(exBtn.dataset.ex), playerProfile);
-      lastOfficeNotice = res.message; lastDeliveryDetail = '';
+    bindCourseClaim(notebookPanel, () => {
       renderNotebookPanel();
       if (hqPanel.style.display === 'block') renderHqPanel();
-      syncUi();
     });
   };
 
@@ -1830,9 +1833,6 @@ async function bootstrap(): Promise<void> {
           (!canBrowseCatalog ? '<small class="office-muted">Ves a l’Associació FFC (a ' + officeStatus.distanceToOfficeM + ' m) per comprar.</small>' : '') +
         '</div>';
 
-      const nextExercise = COURSE_EXERCISES.find(
-        (ex) => !playerProfile.completedCourseExercises.includes(ex.id)
-      );
       const randomLeagueTheme =
         SOCIAL_LEAGUE_THEMES[Math.floor(Math.random() * SOCIAL_LEAGUE_THEMES.length)];
 
@@ -1866,11 +1866,7 @@ async function bootstrap(): Promise<void> {
         (playerProfile.isMember && activeCompetition === 'lliga_social'
           ? '<div class="office-notice">Tema Lliga Social: <b>' + randomLeagueTheme.title + '</b> — ' + randomLeagueTheme.rule + '</div>'
           : ''),
-        '<div class="office-course-card"><strong>🎓 Curs d’Enquadrament (' + playerProfile.completedCourseExercises.length + '/16)</strong>' +
-          (nextExercise
-            ? '<small>#' + nextExercise.id + ' ' + nextExercise.title + ': ' + nextExercise.objective + '</small><em>Premi: ' + nextExercise.rewardSummary + '</em><button id="btn-complete-ex" class="office-action" data-ex="' + nextExercise.id + '">🏆 Validar repte i cobrar premi</button>'
-            : '<small>Diploma d’Enquadrament obtingut!</small>') +
-        '</div>' + shopSection + '</div>',
+        courseCardHtml(course) + skillShopHtml(playerProfile, canBrowseCatalog) + shopSection + '</div>',
         '</section>',
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
         '<div class="office-summary-card"><strong>📥 PER ENTREGAR</strong><b>' + officeStatus.pendingCount + (officeStatus.pendingCount === 1 ? ' foto' : ' fotos') + '</b><small>Revela-les, tria les bones i entrega-les.</small></div>',
@@ -1962,14 +1958,18 @@ async function bootstrap(): Promise<void> {
         screens.open('catalog', true);
       });
 
-      const exBtn = hqPanel.querySelector<HTMLButtonElement>('#btn-complete-ex');
-      exBtn?.addEventListener('click', () => {
-        const res = hq.completeCourseExercise(Number(exBtn.dataset.ex), playerProfile);
-        lastOfficeNotice = res.message; lastDeliveryDetail = '';
+      bindCourseClaim(hqPanel, () => {
         renderHqPanel();
         if (notebookPanel.style.display === 'block') renderNotebookPanel();
-        syncUi();
       });
+      hqPanel.querySelectorAll<HTMLButtonElement>('[data-skill-up]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          const res = upgradeSkill(playerProfile, btn.dataset.skillUp as SkillId);
+          hud.toast(res.message);
+          renderHqPanel();
+          syncUi();
+        })
+      );
     }
 
     hqPanel.querySelector('#hq-tab-office')?.addEventListener('click', () => {
@@ -2184,7 +2184,7 @@ async function bootstrap(): Promise<void> {
     photo.dataUrl = (await (await photoLab.load()).processPhoto(photo, labSettings)).dataUrl;
     photo.isEdited = false;
 
-    await ownPhotosReady;
+    await Promise.all([ownPhotosReady, cameraSystem.whenMeasured(photo)]);
     office.addPendingPhoto(photo);
     void savePendingPhotos();
 
@@ -2422,7 +2422,14 @@ async function bootstrap(): Promise<void> {
 
   const cityZones = loader.getCityZones();
   let hudSyncAccum = 0;
+  const photographerEye = new PhotographerEye(
+    cameraSystem,
+    () => viewfinder.getRect(),
+    () => EYE_RANGE_M[skillLevel(playerProfile, 'ull_fotograf')]
+  );
+
   engine.onUpdate((deltaSec, elapsedSec) => {
+    photographerEye.update(performance.now());
     lowPolyWorld?.update(elapsedSec);
     colorProgress.update(deltaSec);
     // Zones i LOD dels edificis: segons on mira la càmera (i el zoom del visor)
@@ -2496,7 +2503,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, fieldGuide, worldCorrections, colorProgress, missions, office };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, fieldGuide, worldCorrections, colorProgress, missions, office, course, album };
   }
 }
 

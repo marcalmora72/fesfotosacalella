@@ -1,0 +1,24 @@
+/* Ull de Fotògraf: marques dins del quadre del visor */
+#ffc-eye { position: fixed; z-index: 13; display: none; overflow: hidden; pointer-events: none; }
+#ffc-eye.is-on { display: block; }
+.eye-mark { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translate(-50%, calc(-100% + 7px)); }
+/* Al centre hi ha la retícula, i el nom ja surt a dalt del quadre. */
+.eye-mark.is-centered span { visibility: hidden; }
+.eye-mark i { width: 11px; height: 11px; border: 1.5px solid #fb923c; border-radius: 2px; background: rgba(251, 146, 60, 0.25); box-shadow: 0 0 0 1px rgba(12, 9, 6, 0.55); transform: rotate(45deg); }
+.eye-mark span { padding: 2px 7px; border-radius: 999px; background: rgba(12, 9, 6, 0.66); color: #ffedd5; font: 600 11px var(--hud-font); white-space: nowrap; }
+body.ffc-eye-lock .vf-reticle b { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: #fb923c; box-shadow: 0 0 8px rgba(251, 146, 60, 0.95); }
+
+/* Associació FFC i full de l'avatar */
+.skill-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; }
+.skill-row strong { display: block; color: var(--ui-text); font-size: 14px; }
+.skill-row small { display: block; color: var(--ui-soft); font-size: 12px; line-height: 1.4; }
+.skill-row em { display: block; margin-top: 4px; color: var(--ui-gold); font-size: 13px; font-style: normal; font-weight: 700; }
+.skill-row button { flex: none; }
+.skill-pips { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; }
+.skill-pips i { width: 12px; height: 5px; border-radius: 2px; background: rgba(226, 232, 240, 0.22); }
+.skill-pips i.is-on { background: #fb923c; }
+
+/* Curs: fotos que demana la pràctica */
+.course-card .mission-shots { text-align: left; }
+.office-contract-panel .course-card { margin-top: 12px; }
+.course-note { display: block; margin: 4px 0 10px; color: var(--ui-soft); font-size: 11.5px; }

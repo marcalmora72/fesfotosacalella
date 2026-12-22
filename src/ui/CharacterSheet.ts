@@ -26,6 +26,8 @@ import {
 import type { CameraSystem } from '../CameraSystem';
 import type { PlayerController } from '../PlayerController';
 import type { CameraTierId, CharacterGender, LensId, PlayerProfile } from '../types';
+import { SKILLS as SKILL_INFO, SKILL_MAX_LEVEL, skillLevel } from '../skills/SkillLogic';
+import { skillEffectText } from '../skills/SkillUi';
 import { uiIcon } from './icons';
 import './character.css';
 
@@ -143,7 +145,7 @@ const PREVIEW_MOTIONS: { id: AvatarMotion | 'posat'; label: string }[] = [
   { id: 'photo', label: 'Fer foto' },
 ];
 
-/** Encara sense mecànica: es mostren com a «en preparació», mai com si funcionessin. */
+/** Les que no són a SkillLogic encara no tenen mecànica i es mostren «en preparació». */
 const SKILLS: { icon: string; label: string }[] = [
   { icon: 'eye', label: 'Ull de Fotògraf' },
   { icon: 'steady', label: 'Pols Ferm' },
@@ -534,8 +536,12 @@ export class CharacterSheet {
   }
 
   private renderSkills(): string {
-    return `<div class="cs-skills">${SKILLS.map((s) => `<div class="cs-skill">${ICONS[s.icon]}<strong>${s.label}</strong><small>En preparació</small></div>`).join('')}</div>
-      <p class="cs-note">Encara no tenen cap efecte al joc. Falta decidir què fa cadascuna i com s'aconsegueix.</p>`;
+    return `<div class="cs-skills">${SKILLS.map((s) => {
+      const info = SKILL_INFO.find((i) => i.name === s.label);
+      const level = info ? skillLevel(this.deps.profile, info.id) : 0;
+      return `<div class="cs-skill">${ICONS[s.icon]}<strong>${s.label}</strong><small>${info ? `Nivell ${level} de ${SKILL_MAX_LEVEL}<br/>${skillEffectText(info, level)}` : 'En preparació'}</small></div>`;
+    }).join('')}</div>
+      <p class="cs-note">Es milloren amb punts a l'Associació FFC.</p>`;
   }
 
   // ---------------------------------------------------------------------------
