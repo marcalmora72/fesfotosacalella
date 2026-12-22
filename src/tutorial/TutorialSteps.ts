@@ -182,7 +182,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'missio',
         title: 'Accepta la missió',
-        text: () => 'En Quim, de l’<strong>Associació Foto-Film Calella (FFC)</strong>, necessita dues fotos del Mercat. Prem <strong>Acceptar</strong> a «El Mercat per a l’Arxiu».',
+        text: () => 'Un soci de l’<strong>Associació Foto-Film Calella (FFC)</strong> necessita dues fotos de l’edifici del Mercat. Prem <strong>Acceptar</strong> a «El Mercat per a l’Arxiu».',
         allow: ['notebook'],
         free: '[data-mission-accept]',
         mark: '[data-mission-accept]',
