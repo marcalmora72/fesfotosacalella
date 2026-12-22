@@ -781,6 +781,13 @@ async function bootstrap(): Promise<void> {
       { id: 'resume', icon: '▶️', label: 'Continuar', desc: 'Tornar a explorar', key: 'Esc', action: () => undefined },
     ],
   });
+
+  engine.onQualityChange((preset) => {
+    if (preset === 'low-poly') {
+      hud.toast('⚙️ Rendiment adaptat: activat el mode lleuger per mantenir la fluïdesa.', { strong: true });
+    }
+  });
+
   // «Hi ets» (HUD, tutorial i destins marcats): dins del radi i amb el lloc a la vista
   const canSeeFromPlayer = (x: number, z: number): boolean =>
     !loader.getLevelData() || hasLineOfSight(player.position.x, player.position.z, x, z, (qx, qz) => loader.isBlocked(qx, qz));
