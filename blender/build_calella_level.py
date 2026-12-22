@@ -1245,19 +1245,16 @@ if church is not None:
     cone("Teula", bx, by, bg + 36, 3.5, 3.4, sides=8, rot=math.pi / 8)
     HERO_FOOTPRINTS.append(Point(bx, by).buffer(5))
 
-# Xemeneia de la Fàbrica Llobet-Guri
-lx_, ly_ = LOC_XY["fabrica_llobet_guri"]
-if "Fabrica" in HERO_SOLID:   # el volum genèric de la fàbrica ja no hi és: es pren la planta del hero
-    _fab_c = HERO_SOLID["Fabrica"].centroid
-    chx, chy = _fab_c.x + 6, _fab_c.y + 14
-else:
+# Xemeneia de la Fàbrica Llobet-Guri: si hi ha el hero (blender/heroes/llobet_guri.py) ja la porta, al lloc real
+if "Fabrica" not in HERO_SOLID:
+    lx_, ly_ = LOC_XY["fabrica_llobet_guri"]
     llobet = min(buildings, key=lambda b: b[0].distance(Point(lx_, ly_)))
     chx, chy = llobet[0].centroid.x + 6, llobet[0].centroid.y + 14
-chg = ground(chx, chy)
-cylinder("Maó", chx, chy, chg - 1, chg + 3, 2.6, 2.6, sides=8)
-cylinder("Maó", chx, chy, chg + 3, chg + 38, 1.9, 1.15, sides=10)
-cylinder("Metall_Fosc", chx, chy, chg + 38, chg + 39, 1.35, 1.35, sides=10)
-HERO_FOOTPRINTS.append(Point(chx, chy).buffer(2.8))
+    chg = ground(chx, chy)
+    cylinder("Maó", chx, chy, chg - 1, chg + 3, 2.6, 2.6, sides=8)
+    cylinder("Maó", chx, chy, chg + 3, chg + 38, 1.9, 1.15, sides=10)
+    cylinder("Metall_Fosc", chx, chy, chg + 38, chg + 39, 1.35, 1.35, sides=10)
+    HERO_FOOTPRINTS.append(Point(chx, chy).buffer(2.8))
 
 # Torre d'aigua de l'Escorxador. (La del Mercat es va treure: quedava al mig del carrer de Sant Jaume.)
 for lid, dx_, dy_ in (("escorxador_municipal", 10, 8),):
