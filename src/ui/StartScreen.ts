@@ -3,6 +3,7 @@
  * Mentre és oberta, el joc no rep cap tecla.
  */
 import type { TutorialController } from '../tutorial/TutorialController';
+import { LITE_URL } from '../story/LiteOffer';
 import { uiIcon } from './icons';
 
 const STATUS_LABEL = { pending: 'Per fer', done: '✓ Fet', skipped: 'Saltat' } as const;
@@ -76,7 +77,8 @@ export class StartScreen {
           <strong>Tutorial</strong><span>${resume ? `Continua: capítol ${resume.number}, «${resume.chapter.title}».` : 'Cinc capítols curts. Aprens a jugar pas a pas.'}</span></button>
         <button type="button" class="start-option ${newcomer ? '' : 'is-primary'}" data-start="play">${uiIcon('photo')}
           <strong>Jugar</strong><span>${savedGame ? `Continua la teva partida: ${savedGame}.` : 'Tota Calella oberta, sense guia.'}</span></button>
-      </div></div>`;
+      </div>
+      <a class="start-lite" href="${LITE_URL}">Prefereixo la versió lite: vuit reptes curts</a></div>`;
     this.el.querySelector('[data-start="play"]')?.addEventListener('click', () => this.close());
     this.el.querySelector('[data-start="tutorial"]')?.addEventListener('click', () => this.renderChapters(tutorial, savedGame));
     this.el.querySelector<HTMLElement>('.is-primary')?.focus({ preventScroll: true });

@@ -34,7 +34,7 @@
   width: min(680px, 100%); margin: 0 auto; border: 0; background: none; box-shadow: none;
   padding: 12px max(22px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
 }
-#ffc-preload.is-reading :is(.ffc-preload-mark, .ffc-preload-kicker, .ffc-preload-heading, #ffc-preload-reminder, #ffc-preload-read, .ffc-preload-version) { display: none; }
+#ffc-preload.is-reading :is(.ffc-preload-mark, .ffc-preload-kicker, .ffc-preload-heading, #ffc-preload-reminder, #ffc-preload-read, .ffc-preload-lite, .ffc-preload-version) { display: none; }
 #ffc-preload.is-reading .ffc-preload-strip { margin-top: 0; }
 
 /* Pantalles baixes: mòbil en horitzontal */
@@ -51,13 +51,16 @@
   .story-backdrop, .story-backdrop img { transition: none; }
 }
 
-/* Recomanació de la versió lite (només mòbil, abans de descarregar res) */
+/* Tria entre la versió 3D i la lite (abans de descarregar res) i portada segura */
 #ffc-preload.is-lite-offer .ffc-preload-shell { display: none; }
 .lite-offer { display: grid; gap: 12px; width: min(440px, calc(100vw - 44px)); text-align: center; }
 .lite-offer h1 { font: 400 25px Georgia, 'Times New Roman', serif; }
 .lite-offer p { margin-bottom: 6px; color: #c4cad4; font-size: 16px; line-height: 1.45; text-wrap: pretty; }
 .lite-offer :is(a, button) { display: grid; place-items: center; min-height: 48px; padding: 8px 16px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 10px; background: transparent; color: #f8fafc; font: 700 15px system-ui, sans-serif; text-decoration: none; }
-.lite-offer a { border-color: transparent; background: linear-gradient(145deg, #c2410c, #9a3412); }
+.lite-offer .is-primary { border-color: transparent; background: linear-gradient(145deg, #c2410c, #9a3412); }
+
+.lite-offer :is(a, button):focus-visible, .ffc-preload-lite:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+.ffc-preload-lite { display: inline-block; margin: 14px 0 0 14px; padding: 10px 4px; color: #fbbf24; font-size: 13px; font-weight: 700; }
 
 /* Peu de Configuració: història i versió lite */
 .game-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
