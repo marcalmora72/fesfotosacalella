@@ -85,31 +85,17 @@ export class LivingWorldEvents {
   }
 
   private buildAllEvents(): void {
-    // 1. Aus: Bandada de gavines sobre la Platja Gran i el Passeig
+    // 1. Aus: gavines sobre la Platja Gran i Les Torretes
     this.addEvent(
       'aus',
       'Gavines i Aus Litorals',
       'fauna',
-      'Bandada de gavines sobrevolant la Platja Gran i el Far.',
+      'Gavines planant sobre la Platja Gran i Les Torretes.',
       'Fes servir teleobjectiu (85–200 mm) i obturació ràpida (1/1000s).',
       41.6118,
       2.6625,
       14,
-      (g) => {
-        const wingMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
-        for (let i = 0; i < 8; i++) {
-          const bird = new THREE.Group();
-          const leftWing = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.25), wingMat);
-          leftWing.position.x = -0.45;
-          leftWing.rotation.z = 0.25;
-          const rightWing = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.25), wingMat);
-          rightWing.position.x = 0.45;
-          rightWing.rotation.z = -0.25;
-          bird.add(leftWing, rightWing);
-          bird.position.set((i - 4) * 5.5, (i % 3) * 2.2, (i % 2) * 4.0);
-          g.add(bird);
-        }
-      }
+      () => {} // les gavines les dibuixa src/nature/Birds.ts
     );
 
     // 2. Animals marins: Dofins saltant davant de Cala Roca Grossa
@@ -470,6 +456,8 @@ export class LivingWorldEvents {
           shouldBeActive = timeOfDay !== 'nit' && !isStorm;
           break;
         case 'aus':
+          shouldBeActive = timeOfDay !== 'nit';
+          break;
         case 'animals_marins':
           shouldBeActive = true;
           break;
@@ -489,6 +477,10 @@ export class LivingWorldEvents {
     return node.forced;
   }
 
+  isActive(id: LivingSubjectType): boolean {
+    return this.events.some((e) => e.info.id === id && e.info.active);
+  }
+
   getEvents(): LivingEventInfo[] {
     return this.events.map((e) => ({ ...e.info }));
   }
@@ -501,10 +493,6 @@ export class LivingWorldEvents {
       ev.phase += deltaSec;
 
       switch (ev.info.id) {
-        case 'aus':
-          ev.group.position.x = ev.info.worldPosition.x + Math.sin(ev.phase * 0.45) * 45;
-          ev.group.position.z = ev.info.worldPosition.z + Math.cos(ev.phase * 0.45) * 30;
-          break;
         case 'animals_marins':
           ev.group.children.forEach((d, idx) => {
             d.position.y = Math.max(-0.5, Math.sin(ev.phase * 2.4 + idx * 0.9) * 2.2);
@@ -567,7 +555,8 @@ export class LivingWorldEvents {
 
     const detected: LivingSubjectType[] = [];
     for (const ev of this.events) {
-      if (!ev.group.visible) continue;
+      // Les aus les reconeix src/nature/, que sap quin ocell es veu
+      if (!ev.group.visible || ev.info.id === 'aus') continue;
       const dist = camera.position.distanceTo(ev.group.position);
       if (dist > maxDistanceM) continue;
       if (this.frustum.containsPoint(ev.group.position)) {
