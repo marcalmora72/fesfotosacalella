@@ -14,7 +14,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Escola Pia de Calella, amb els dos claustres i l'església | `escola_pia.py` (edificis) + `patrimoni_heroes.py` (recinte) |
 | Museu-Arxiu Municipal (Can Liro), amb el pati | `museu_arxiu.py` |
 | Far de Calella | `far.py` |
-| Les Torretes | `torretes.py` |
+| Les Torretes, les dues ruïnes tal com són avui | `torretes.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
 | Teatre de l'Orfeó, Caseta de treure barques, Can Salvador de la Plaça, Torre Macaya, Els Filipinos, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
@@ -26,7 +26,7 @@ pip install trimesh shapely pyproj mapbox_earcut pyarrow pillow
 python3 fetch_overture.py --out OUT/raw
 python3 build_calella.py --input OUT/raw/calella_overture.geojson --coast OUT/raw/coast_overture.geojson --out OUT
 # 2. Edificis singulars (cada script substitueix l'edifici al seu sector)
-for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3 $s.py --map OUT --geojson OUT/raw/calella_overture.geojson; done
+for s in mercat_v2 esglesia ajuntaments fabrica far herois2; do python3 $s.py --map OUT --geojson OUT/raw/calella_overture.geojson; done
 # 3. Exportació al joc (reprojecció a l'origen del joc i assentament sobre calella_terrain.bin)
 python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
 # 4. Poliment sobre el GLB ja exportat (Mercat, Can Salvador, Can Saleta, treu la torre del Mercat)
@@ -36,6 +36,8 @@ python3 patrimoni_heroes.py
 python3 llobet_guri.py
 python3 escola_pia.py
 python3 museu_arxiu.py
+# 4c. Les Torretes (alçades relatives al terreny del joc)
+python3 torretes.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -52,6 +54,16 @@ cases amb cares buides). Ara `build_calella_level.py` treu el volum que queda so
 veïns per la planta `solid` de `calella_heroes.json`; el joc només amaga el que cau sencer dins la planta.
 
 Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el relleu real), n'hi ha prou de tornar a assentar els edificis sense regenerar-los: `python3 blender/heroes/reseat_heroes.py` (afegeix una translació vertical a cada grup del glTF). Amb `--only=Heroi_Policia` només en mou un.
+
+## Les Torretes
+
+- **Mesurat** (LiDAR 1 m de l'ICGC 2021-2023 i ortofoto 2025): la torre civil (`Torreta0`, nord-oest) fa 10,2 m i té
+  esfondrat el costat sud-oest; de la militar (`Torreta1`, sud-est, 8,5 m) només en queden dretes la paret nord-est
+  i la nord-oest, sobre un sòcol de menys de 2 m. Els tirants d'acer són a uns 6,5 m.
+- **De les fotos** (fitxa 96152 de la Diputació i fotos de l'usuari, ±0,4 m): finestres, espitlleres, cordons de maó,
+  cornisa i arrebossat.
+- **Provisional**: cares interiors, gruix dels murs, reblert i perfil exacte de les vores trencades. La planta és la
+  que ja hi havia (OpenStreetMap), a menys d'1 m de la de l'ortofoto. No s'hi ha posat el mirador de fusta.
 
 ## Origen i llicències
 
