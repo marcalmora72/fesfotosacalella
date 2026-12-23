@@ -95,9 +95,19 @@ Pendent: provar-ho en un mòbil real.
 - Codi a `src/progression/`: `ProgressionLogic.ts` (pura, tots els valors), `ProgressionStore.ts` (desat a `ffc_progressio_v1`) i `ProgressionUi.ts`. Una partida ja començada recompta el que consta a l'Arxiu, sense la nota ni els terços, que no s'hi desen.
 - La botiga demana el rang Explorador per a l'objectiu de 12 mm i Reporter per a la càmera de mig format. Qui ja els té els conserva.
 - PROPOSTA, no confirmada per l'usuari: quantitats, mèrits, punts (20, 30, 45, 60 i 90) i les dues peces amb rang.
-- No hi és: el blanc i negre, perquè el joc encara no té cap filtre; els encàrrecs especials per rang, que van amb les missions encadenades; les curses de bici, en una proposta a part.
+- No hi és: el blanc i negre, perquè el joc encara no té cap filtre; els encàrrecs especials per rang, que van amb les missions encadenades. Les curses de bici, a la tasca 6.11.
 
 Pendent: provar-ho en un mòbil real i amb partides llargues.
+
+## Tasca 6.11 — Curses de bici amb foto (2026-12-23)
+
+- Dues curses al Quadern, pestanya «Progrés»: «Del Passeig al Far» i «Pujada a Les Torretes». El temps comença en arrencar des de la sortida i s'atura en arribar; la medalla només compta si es fa una foto a l'arribada.
+- La targeta de dalt a l'esquerra porta el rellotge i la medalla que encara és possible. El patinet i els viatges ràpids anul·len la cursa. En millorar la medalla es paga la diferència.
+- Codi a `src/progression/`: `BikeRace.ts` (pura, recorreguts, temps i punts) i `RaceStore.ts` (`ffc_curses_v1`).
+- PROPOSTA, no confirmada per l'usuari: temps, punts (15, 30 i 50) i la sortida de Les Torretes, sota el Far. Els temps surten d'un recorregut simulat amb la bici de passeig.
+- Cap a Les Torretes no hi ha carrers a les dades: el GPS marca una línia recta amb punts i cal vorejar unes cases.
+
+Pendent: ajustar els temps jugant-hi de debò, en ordinador i mòbil reals.
 
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 

@@ -32,6 +32,8 @@ import { MissionController } from './missions/MissionController';
 import { MissionCard, type MissionCardView } from './missions/MissionCard';
 import { zoneOf, type ZoneId } from './data/zones';
 import { PHOTOGRAPHER_RANKS, progressText } from './progression/ProgressionLogic';
+import { BIKE_RACES, MEDAL_NAMES, RACE_TUNING, RaceRun, formatTime, medalFor, raceCardText } from './progression/BikeRace';
+import { RaceStore } from './progression/RaceStore';
 import { ProgressionStore } from './progression/ProgressionStore';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
@@ -1066,7 +1068,56 @@ async function bootstrap(): Promise<void> {
     { get: () => playerProfile.photographerRank, set: (r) => (playerProfile.photographerRank = r) }
   );
   const renderProgressPanel = () => {
-    progressPanel.innerHTML = screenTabs('notebook', 'progress') + progressionHtml(progression);
+    progressPanel.innerHTML = screenTabs('notebook', 'progress') + progressionHtml(progression, races, raceRun?.race.id ?? null);
+  };
+  const races = new RaceStore();
+  let raceRun: RaceRun | null = null;
+  /** Cursa acabada i fotografiada: s'anuncia i es paga en sortir del visor. */
+  let raceDone: RaceRun | null = null;
+  progressPanel.addEventListener('click', (e) => {
+    const button = (e.target as HTMLElement).closest<HTMLElement>('[data-race]');
+    if (!button) return;
+    const race = BIKE_RACES.find((r) => r.id === button.dataset.race);
+    if (!race) {
+      raceRun = null;
+      renderProgressPanel();
+      return;
+    }
+    const from = mapData.pois.find((p) => p.id === race.from);
+    const finish = mapData.pois.find((p) => p.id === race.to);
+    const start = from && mapData.getRouter()?.snap(from.x, from.z);
+    if (!start || !finish) {
+      hud.toast('Aquesta cursa encara no es pot córrer: el plànol s’està carregant');
+      return;
+    }
+    waypoint = null;
+    raceRun = new RaceRun(race, start, finish);
+    screens.closeAll();
+    hud.toast(`Cursa: ${race.title}. Sortida: ${race.startName}`, { kind: 'mission' });
+    syncUi();
+  });
+  const updateRace = (deltaSec: number): void => {
+    if (tutorial.isActive() || startScreen.isOpen() || screens.isOpen()) return;
+    if (raceDone && !cameraSystem.isViewfinderActive()) {
+      const { race, timeSec } = raceDone;
+      raceDone = null;
+      const { medal, points, isBest } = races.record(race, timeSec);
+      if (points > 0) {
+        playerProfile.tickets += points;
+        profileStore.commit();
+      }
+      const detail = [formatTime(timeSec), points > 0 ? `+${points} punts` : isBest ? 'millor temps' : ''].filter(Boolean).join(' · ');
+      if (medal) hud.milestone({ kicker: race.title, title: `Medalla de ${MEDAL_NAMES[medal]}`.replace('de Or', 'd’Or'), detail });
+      syncUi();
+    }
+    if (!raceRun) return;
+    const event = raceRun.update(deltaSec, player.position, player.getMotionState().mode);
+    if (event === 'started') hud.toast('Cursa en marxa!', { kind: 'mission', strong: true });
+    else if (event === 'arrived') {
+      const text = medalFor(raceRun.race, raceRun.timeSec) ? 'Fes una foto aquí perquè compti' : 'Fora de temps. Torna a la sortida per repetir-la';
+      hud.toast(`Arribada: ${formatTime(raceRun.timeSec)}. ${text}`, { kind: 'mission', strong: true });
+    } else if (event === 'cancelled') hud.toast('Cursa anul·lada: s’ha de fer tota en bici', { kind: 'mission' });
+    else if (event === 'left') hud.toast('Has marxat de l’arribada: torna a la sortida per repetir-la', { kind: 'mission' });
   };
   /** Paga els rangs de desafiament acabats de superar i anuncia el Rang de Fotògraf nou. */
   const settleProgression = (): void => {
@@ -1181,6 +1232,10 @@ async function bootstrap(): Promise<void> {
   /** Què diu la targeta de dalt a l'esquerra. Durant el tutorial només parla el tutorial. */
   const getMissionCardView = (): MissionCardView | null => {
     if (tutorial.isActive() || startScreen.isOpen() || shop.isInside()) return null;
+    if (raceRun) {
+      const goal = raceRun.getGoal();
+      return { ...raceCardText(raceRun, player.getMotionState().mode), distanceM: goal && distanceTo(goal) };
+    }
     const next = getMissionStep();
     if (waypoint && !(next && isMissionPlaceDone(next.mission, waypoint.id))) {
       return { title: 'Lloc que has marcat', step: `Ves ${toPlace(shortName(waypoint.name))}`, distanceM: distanceTo(waypoint) };
@@ -1193,6 +1248,10 @@ async function bootstrap(): Promise<void> {
   /** On clava el senyal groc: el mateix lloc que diu la targeta, fins que s'hi arriba. */
   const getPinTarget = (): PinTarget | null => {
     if (tutorial.isActive() || startScreen.isOpen() || shop.isInside()) return null;
+    if (raceRun) {
+      const goal = raceRun.getGoal();
+      return goal && { x: goal.x, z: goal.z, groundY: loader.getGroundHeight(goal.x, goal.z), distanceM: distanceTo(goal) };
+    }
     const next = getMissionStep();
     const marked = waypoint && !(next && isMissionPlaceDone(next.mission, waypoint.id)) ? waypoint : null;
     const goal = marked ?? (next && !next.step.arrived ? next.poi : null);
@@ -1227,6 +1286,12 @@ async function bootstrap(): Promise<void> {
     const tutorialObjective = tutorial.getObjective();
     // Durant el tutorial només hi ha l'objectiu del pas: cap altre no l'ha de distreure
     if (tutorialObjective || tutorial.isActive()) return tutorialObjective;
+    if (raceRun) {
+      const toStart = raceRun.phase === 'toStart' || raceRun.phase === 'ready';
+      const goal = toStart ? raceRun.start : raceRun.finish;
+      const label = toStart ? 'Sortida de la cursa' : 'Arribada de la cursa';
+      return { id: `cursa_${raceRun.race.id}_${toStart}`, label, x: goal.x, z: goal.z, radiusM: toStart ? RACE_TUNING.startRadiusM : RACE_TUNING.finishRadiusM };
+    }
     const missionObjective = computeMissionObjective();
     if (missionObjective) return missionObjective;
     if (waypoint) {
@@ -2576,6 +2641,11 @@ async function bootstrap(): Promise<void> {
       isLighthouseBeamVisible: env.timeOfDay === 'nit' || env.timeOfDay === 'capvespre',
     };
     missions.store.addToRoll(photo.id);
+    if (raceRun?.canPhotoCount(player.position) && medalFor(raceRun.race, raceRun.timeSec)) {
+      raceDone = raceRun;
+      raceRun = null;
+      hud.toast('Foto de l’arribada feta', { kind: 'mission' });
+    }
 
     const labSettings = { ...DEFAULT_LAB_SETTINGS };
     if (photo.opticalFilter === 'polaritzador_cpl') {
@@ -3000,6 +3070,7 @@ async function bootstrap(): Promise<void> {
     updateTutorialStage();
     updateAutoDelivery(deltaSec);
     updateProgression(deltaSec);
+    updateRace(deltaSec);
     guideAccum += deltaSec;
     if (guideAccum > GUIDE_REFRESH_SEC) {
       guideAccum = 0;
@@ -3023,7 +3094,7 @@ async function bootstrap(): Promise<void> {
         waypoint = null;
       }
       announceZone();
-      const titleOff = hud.isMilestoneVisible() || cameraSystem.isViewfinderActive() || shop.isInside() || !!tutorial.isActive() || hud.isMapOpen();
+      const titleOff = raceRun?.phase === 'running' || hud.isMilestoneVisible() || cameraSystem.isViewfinderActive() || shop.isInside() || !!tutorial.isActive() || hud.isMapOpen();
       if (titleOff) landmarkTitle.hide();
       landmarkTitle.update(player.position.x, player.position.z, titleOff);
       syncHud();
@@ -3068,7 +3139,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { progression, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
