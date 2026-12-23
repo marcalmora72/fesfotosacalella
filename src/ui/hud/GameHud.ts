@@ -6,8 +6,7 @@ import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './Map
 import {
   MapRenderer,
   drawArrivalZone,
-  drawObjectiveDiamond,
-  drawObjectiveMarker,
+  drawDestination,
   screenToWorld,
   worldToScreen,
   type MapMarker,
@@ -17,7 +16,7 @@ import {
 } from './MapRenderer';
 
 /**
- * HUD de joc modern: ubicació, brúixola amb objectiu, minimapa GPS circular que gira amb el
+ * HUD de joc modern: ubicació, minimapa GPS amb la destinació (circular) que gira amb el
  * jugador, mapa gran a pantalla completa , menú de pausa (Esc) i avisos.
  * Durant el Modo Foto tot s'amaga (vista neta) excepte el recordatori per sortir.
  */
@@ -130,11 +129,6 @@ function formatDistance(m: number): string {
   return m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`;
 }
 
-function bearingLabel(deg: number): string {
-  const names = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-  return names[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
-}
-
 /** Zoom acumulat (logaritme) que ja es nota: dos punts de rodeta, un toc a + o −, o un pessic curt. */
 const MAP_ZOOM_NOTICEABLE = 0.25;
 
@@ -144,7 +138,6 @@ export class GameHud {
   private readonly locName: HTMLElement;
   private readonly locSub: HTMLElement;
   private readonly stats: HTMLElement;
-  private readonly compassCanvas: HTMLCanvasElement;
   private readonly objectiveEl: HTMLElement;
   private readonly mmCanvas: HTMLCanvasElement;
   private readonly mmNorth: HTMLElement;
@@ -182,19 +175,12 @@ export class GameHud {
         <div class="hud-loc-text"><div class="hud-loc-name">Calella</div><div class="hud-loc-sub">Maresme</div></div>
       </div>
       <div class="hud-stats"></div>
-      <div class="hud-compass">
-        <div class="hud-compass-tape glass"><canvas></canvas></div>
-      </div>
-      <div class="hud-objective" role="status" aria-live="polite" title="Objectiu actual: el rombe ◆ el marca a la brúixola, al minimapa i al mapa">
-        <div class="obj-tag"><span class="dia"></span>Objectiu</div>
-        <div class="obj-main"><span class="txt"></span><span class="sep"> · </span><span class="dist"></span></div>
-        <div class="obj-sub"></div>
-      </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
       <div class="hud-minimap" role="button" aria-label="Obrir el plànol" title="Plànol de Calella">
-        <div class="hud-minimap-disc"><canvas></canvas><span class="hud-mm-scale"></span></div>
+        <div class="hud-minimap-disc"><canvas></canvas><span class="hud-mm-tag">GPS</span><span class="hud-mm-scale"></span></div>
         <div class="hud-mm-north">N</div>
         <div class="hud-mm-street glass"></div>
+        <div class="hud-dest" role="status" aria-live="polite" title="Destinació: el punt groc del GPS"><i></i><span class="txt"></span><span class="dist"></span></div>
       </div>
       <div class="hud-hints glass">
         <button type="button" class="hud-hint is-primary" data-hint="photo">${ICON.photo}<span class="lbl"><span class="hud-key">F</span>Foto</span></button>
@@ -213,8 +199,7 @@ export class GameHud {
     this.locName = q('.hud-loc-name');
     this.locSub = q('.hud-loc-sub');
     this.stats = q('.hud-stats');
-    this.compassCanvas = q('.hud-compass-tape canvas');
-    this.objectiveEl = q('.hud-objective');
+    this.objectiveEl = q('.hud-dest');
     this.mmCanvas = q('.hud-minimap canvas');
     this.mmNorth = q('.hud-mm-north');
     this.mmStreet = q('.hud-mm-street');
@@ -246,7 +231,7 @@ export class GameHud {
       <aside class="map-card glass"></aside>
       <div class="map-legend glass">
         <span><i class="arrow"></i>Tu</span>
-        <span><i class="dia" style="background:#FCD34D"></i>Destí (zona d’arribada)</span>
+        <span><i style="background:#FACC15"></i>Destinació</span>
         <span><i style="background:${CIRCUIT_COLORS.nucli_antic}"></i>${CIRCUIT_LABELS.nucli_antic}</span>
         <span><i style="background:${CIRCUIT_COLORS.modernisme_cultura}"></i>${CIRCUIT_LABELS.modernisme_cultura}</span>
         <span><i style="background:${CIRCUIT_COLORS.litoral_natura}"></i>${CIRCUIT_LABELS.litoral_natura}</span>
@@ -304,7 +289,6 @@ export class GameHud {
     this.root.classList.toggle('has-stop', !!s.atStopName);
     this.locName.textContent = s.placeName;
     this.locSub.textContent = s.placeSub;
-    this.updateObjectiveSub();
     const ticketState = s.tickets <= 0 ? ' is-warning' : s.tickets < 10 ? ' is-low' : '';
     const chips: string[] = [
       `<span class="hud-chip glass is-accent hud-chip-tickets${ticketState}" title="Punts">${s.tickets} punts</span>`,
@@ -324,19 +308,10 @@ export class GameHud {
     }
   }
 
-  /** Línia petita sota l'objectiu: on ets i la franja del dia. */
-  private updateObjectiveSub(): void {
-    const s = this.status;
-    const sub = this.objectiveEl.querySelector('.obj-sub') as HTMLElement;
-    const txt = s ? `${s.placeSub === 'Calella · Maresme' ? s.placeName : s.placeSub} · ${TIME_LABEL[s.timeOfDay]}` : '';
-    if (sub.textContent !== txt) sub.textContent = txt;
-  }
-
   setObjective(obj: HudObjective | null): void {
     const changed = obj?.id !== this.objective?.id;
     this.objective = obj;
     this.objectiveEl.classList.toggle('is-on', !!obj);
-    this.root.classList.toggle('has-objective', !!obj);
     this.setObjectiveState(null);
     if (obj && changed) (this.objectiveEl.querySelector('.txt') as HTMLElement).textContent = obj.label;
     if (this.isMapOpen()) this.drawBigMap();
@@ -454,7 +429,6 @@ export class GameHud {
   update(deltaSec: number): void {
     if (this.isMapOpen()) return;
     const player = this.opts.getPlayer();
-    this.drawCompass(player);
     this.updateObjectiveDistance(player);
 
     this.mmAccum += deltaSec;
@@ -501,18 +475,11 @@ export class GameHud {
       revealedZones: this.opts.getRevealZones?.(),
     });
 
-    // Objectiu: zona d'arribada i ◆ gran que batega, dins el disc o enganxat a la vora
+    // Destinació: punt groc que batega, dins la pantalla o enganxat a la vora, cap on cau
     if (this.objective) {
       const { sx, sy } = worldToScreen(view, this.objective.x, this.objective.z);
-      const dx = sx - w / 2;
-      const dy = sy - h / 2;
-      const d = Math.hypot(dx, dy);
       if (this.objective.radiusM) drawArrivalZone(ctx, sx, sy, this.objective.radiusM * scale);
-      const size = w < 160 ? 8 : 10;
-      const max = radius - size - 4;
-      const k = d > max ? max / d : 1;
-      const pulse = (performance.now() % 1400) / 1400;
-      drawObjectiveMarker(ctx, w / 2 + dx * k, h / 2 + dy * k, size, pulse);
+      drawDestination(ctx, sx, sy, w, h, w < 160 ? 7 : 8.5, (performance.now() % 1400) / 1400);
     }
     // La fletxa del protagonista, per damunt del destí
     this.renderer.drawPlayerOnTop(ctx, view, player);
@@ -526,88 +493,6 @@ export class GameHud {
     this.mmNorth.style.left = `${w / 2 + sx * k}px`;
     this.mmNorth.style.top = `${h / 2 + cy * k}px`;
     this.mmScale.textContent = `⌀ ${Math.round(w / scale)} m`;
-  }
-
-  private drawCompass(player: MapPlayer): void {
-    const { w, h, ctx } = this.prepareCanvas(this.compassCanvas);
-    if (!ctx || w === 0) return;
-    ctx.clearRect(0, 0, w, h);
-    const fov = 150; // graus visibles a la cinta
-    const pxPerDeg = w / fov;
-    const headingDeg = (player.bearing * 180) / Math.PI;
-    const toX = (deg: number) => {
-      let d = deg - headingDeg;
-      d = ((((d + 180) % 360) + 360) % 360) - 180;
-      return w / 2 + d * pxPerDeg;
-    };
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const small = h < 30;
-    for (let deg = 0; deg < 360; deg += 15) {
-      const x = toX(deg);
-      if (x < -20 || x > w + 20) continue;
-      const fade = 1 - Math.min(1, Math.abs(x - w / 2) / (w / 2)) ** 2;
-      if (deg % 45 === 0) {
-        const label = bearingLabel(deg);
-        const cardinal = deg % 90 === 0;
-        ctx.font = `${cardinal ? 800 : 600} ${small ? (cardinal ? 12 : 10) : cardinal ? 14 : 11}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-        ctx.fillStyle = deg === 0 ? `rgba(251,146,60,${fade})` : `rgba(253,246,227,${fade * (cardinal ? 1 : 0.75)})`;
-        ctx.fillText(label, x, h / 2 + 1);
-      } else {
-        ctx.strokeStyle = `rgba(253,246,227,${fade * 0.45})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x, h / 2 - 3);
-        ctx.lineTo(x, h / 2 + 3);
-        ctx.stroke();
-      }
-    }
-
-    // Punts d'interès propers (< 400 m) com a petites marques
-    for (const p of this.opts.map.pois) {
-      if (p.kind === 'carrilet') continue;
-      const dist = Math.hypot(p.x - player.x, p.z - player.z);
-      if (dist > 400 || dist < 4) continue;
-      const deg = (Math.atan2(p.x - player.x, -(p.z - player.z)) * 180) / Math.PI;
-      const x = toX(deg);
-      if (x < 6 || x > w - 6) continue;
-      ctx.fillStyle = p.kind === 'hq' ? '#fb923c' : p.circuit ? CIRCUIT_COLORS[p.circuit] : '#efe5d1';
-      ctx.beginPath();
-      ctx.arc(x, h - 5, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (this.objective) {
-      const deg = (Math.atan2(this.objective.x - player.x, -(this.objective.z - player.z)) * 180) / Math.PI;
-      let x = toX(deg);
-      const off = x < 8 || x > w - 8;
-      x = Math.max(9, Math.min(w - 9, x));
-      ctx.save();
-      ctx.globalAlpha = off ? 0.85 : 1;
-      drawObjectiveDiamond(ctx, x, 7, 5.5);
-      if (off) {
-        // Fora de la brúixola: fletxa cap a on has de girar per trobar l'objectiu
-        const dir = x < w / 2 ? -1 : 1;
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath();
-        ctx.moveTo(x + dir * 9, h / 2 + 2);
-        ctx.lineTo(x + dir * 3, h / 2 - 2);
-        ctx.lineTo(x + dir * 3, h / 2 + 6);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // Marca central
-    ctx.fillStyle = '#fb923c';
-    ctx.beginPath();
-    ctx.moveTo(w / 2 - 5, 0);
-    ctx.lineTo(w / 2 + 5, 0);
-    ctx.lineTo(w / 2, 6);
-    ctx.closePath();
-    ctx.fill();
   }
 
   private setObjectiveState(state: 'far' | 'near' | 'arrived' | 'blocked' | null): void {
@@ -795,7 +680,7 @@ export class GameHud {
       ${travel ? `<p style="color:${travel.canTravel ? '#6ee7b7' : 'var(--hud-muted)'}">${travel.canTravel ? '🚌 Parada activada: hi pots anar a l’instant.' : esc(travel.reason)}</p>` : ''}
       ${loc ? `<p style="color:var(--hud-muted)">Objectius: ${loc.recommendedLenses.join(' · ')} · Millor llum: ${loc.recommendedLight.join(', ')}</p>` : ''}
       <div class="row">
-        <button type="button" class="hud-btn ${isObjective ? '' : 'is-primary'}" data-card="wp">${isObjective ? '✕ Treure objectiu' : '◆ Marcar objectiu'}</button>
+        <button type="button" class="hud-btn ${isObjective ? '' : 'is-primary'}" data-card="wp">${isObjective ? '✕ Treure destinació' : '● Marcar destinació'}</button>
       </div>
       <div class="row">
         <a class="hud-btn" href="${osm}" target="_blank" rel="noopener noreferrer">🗺️ OpenStreetMap ↗</a>

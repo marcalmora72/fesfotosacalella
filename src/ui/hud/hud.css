@@ -37,9 +37,6 @@
 @keyframes hud-pulse { 50% { box-shadow: 0 0 0 3px rgba(251,146,60,0.25), 0 10px 30px rgba(10,6,3,0.35); } }
 
 /* Brúixola i objectiu */
-.hud-compass { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: min(440px, 40vw); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.hud-compass-tape { position: relative; width: 100%; height: 34px; border-radius: 999px; overflow: hidden; }
-.hud-compass-tape canvas { width: 100%; height: 100%; display: block; }
 
 /* Botó de menú */
 .hud-menu-btn { position: absolute; top: 14px; right: var(--hud-safe-r); pointer-events: auto; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px 0 12px; border-radius: var(--hud-radius); color: var(--hud-text); font: 600 13px var(--hud-font); cursor: pointer; }
@@ -230,8 +227,6 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
   .hud-loc-sub { font-size: 9.5px; }
   .hud-stats { top: 52px; gap: 4px; }
   .hud-chip { padding: 3px 8px; font-size: 11px; }
-  .hud-compass { top: 8px; width: min(300px, 34vw); gap: 4px; }
-  .hud-compass-tape { height: 26px; }
   .hud-minimap { left: auto; right: var(--hud-safe-r); top: 8px; bottom: auto; width: 118px; height: 118px; }
   .hud-mm-north { width: 18px; height: 18px; margin: -9px 0 0 -9px; font-size: 9px; }
   .hud-mm-street { font-size: 9.5px; padding: 2px 8px; max-width: 150px; bottom: -10px; }
@@ -500,17 +495,8 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .hud-landmark[data-kind='arbre'] .hud-landmark-name { border-bottom-color: rgba(187, 247, 208, 0.6); }
 
 /* ---------- Fase 3: HUD com la referència d'estil ----------
-   Objectiu gran a dalt a l'esquerra (sense caixa, amb una línia daurada), punts i càmera a dalt
-   a la dreta, minimapa dins la pantalla d'un mòbil i barra d'accions amb icones a baix a la dreta. */
-.hud-objective { position: absolute; top: 18px; left: var(--hud-safe-l); display: none; flex-direction: column; gap: 2px; padding: 2px 0 2px 14px; border-left: 3px solid var(--hud-gold); max-width: min(460px, 38vw); text-shadow: 0 1px 2px rgba(0,0,0,0.65), 0 0 14px rgba(0,0,0,0.35); }
-.hud-objective.is-on { display: flex; animation: hud-in 0.4s ease; }
-.hud-objective .obj-tag { display: flex; align-items: center; gap: 8px; font-size: 26px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.05; }
-.hud-objective .dia { flex: none; width: 10px; height: 10px; transform: rotate(45deg); background: var(--hud-gold); box-shadow: 0 0 8px rgba(252,211,77,0.8); }
-.hud-objective .obj-main { font-size: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-objective .dist { color: var(--hud-gold); font-variant-numeric: tabular-nums; }
-.hud-objective .dist:empty, .hud-objective .dist:empty + .sep { display: none; }
-.hud-objective .obj-sub { font-size: 13px; color: var(--hud-cream); opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ffc-hud.has-objective .hud-loc { display: none; }
+   Punts i càmera a dalt a la dreta, minimapa (GPS) dins la pantalla d'un mòbil amb la destinació al
+   costat, i barra d'accions amb icones a baix a la dreta. */
 
 @media (min-width: 901px) and (pointer: fine) {
   /* Punts i càmera a dalt a la dreta; el menú passa a la barra d'accions */
@@ -542,11 +528,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 @media (max-width: 900px), (pointer: coarse) {
   .hud-hints .ic { display: none; }
-  .hud-objective { top: 8px; max-width: 29vw; padding-left: 9px; border-left-width: 2px; }
-  .hud-objective .obj-tag { font-size: 10px; }
-  .hud-objective .obj-main { font-size: 13.5px; }
-  .hud-objective .obj-sub { font-size: 10px; }
-  #ffc-hud.has-objective .hud-stats { top: 70px; }
 }
 /* ---------- Fase 1: HUD modern de Calella ---------- */
 /* Primera aplicació visual: no canvia la lògica, els controls ni el mapa. */
@@ -577,51 +558,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   -webkit-backdrop-filter: blur(16px) saturate(1.15);
 }
 
-#ffc-hud .hud-objective {
-  top: 22px;
-  left: var(--hud-safe-l);
-  max-width: min(430px, 38vw);
-  gap: 4px;
-  padding: 13px 18px 13px 15px;
-  border: 1px solid rgba(224, 234, 245, 0.22);
-  border-left: 3px solid var(--hud-gold);
-  border-radius: 16px;
-  background: linear-gradient(145deg, rgba(20, 27, 38, 0.82), rgba(9, 14, 21, 0.68));
-  text-shadow: none;
-  box-shadow: 0 16px 36px rgba(3, 7, 12, 0.42), inset 0 1px 0 rgba(255,255,255,0.08);
-  backdrop-filter: blur(16px) saturate(1.15);
-  -webkit-backdrop-filter: blur(16px) saturate(1.15);
-}
-
-#ffc-hud .hud-objective .obj-tag {
-  gap: 9px;
-  color: var(--hud-gold);
-  font-size: 13px;
-  letter-spacing: 0.14em;
-}
-
-#ffc-hud .hud-objective .dia {
-  width: 8px;
-  height: 8px;
-  background: var(--hud-gold);
-  box-shadow: 0 0 10px rgba(245, 195, 95, 0.8);
-}
-
-#ffc-hud .hud-objective .obj-main {
-  font-size: clamp(17px, 1.8vw, 22px);
-  font-weight: 750;
-  line-height: 1.18;
-}
-
-#ffc-hud .hud-objective .dist {
-  color: var(--hud-accent);
-}
-
-#ffc-hud .hud-objective .obj-sub {
-  color: var(--hud-muted);
-  font-size: 12px;
-}
-
 #ffc-hud .hud-stats {
   gap: 8px;
 }
@@ -646,18 +582,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 #ffc-hud .hud-stats .hud-chip-camera {
   border-color: rgba(95, 224, 233, 0.34);
   color: #d7fbff;
-}
-
-#ffc-hud .hud-compass {
-  top: 22px;
-  width: min(370px, 32vw);
-}
-
-#ffc-hud .hud-compass-tape {
-  height: 30px;
-  border: 1px solid rgba(224, 234, 245, 0.16);
-  background: rgba(13, 18, 27, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
 }
 
 #ffc-hud .hud-minimap {
@@ -724,24 +648,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 
 @media (max-width: 900px), (pointer: coarse) {
-  #ffc-hud .hud-objective {
-    top: 8px;
-    max-width: min(55vw, 340px);
-    padding: 8px 10px 8px 9px;
-    border-radius: 12px;
-  }
-
-  #ffc-hud .hud-objective .obj-tag {
-    font-size: 10px;
-  }
-
-  #ffc-hud .hud-objective .obj-main {
-    font-size: 13px;
-  }
-
-  #ffc-hud .hud-objective .obj-sub {
-    font-size: 9.5px;
-  }
 
   #ffc-hud .hud-stats .hud-chip {
     background: rgba(13, 18, 27, 0.72);
@@ -770,57 +676,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 /* ---------- Fase 2: HUD dinàmic ---------- */
 /* Els estats només donen feedback; no obren finestres ni tapen el centre del joc. */
-#ffc-hud .hud-objective.is-far {
-  border-left-color: var(--hud-gold);
-}
-
-#ffc-hud .hud-objective.is-near {
-  border-left-color: var(--hud-accent);
-  box-shadow: 0 16px 36px rgba(3, 7, 12, 0.42), 0 0 0 1px rgba(251, 146, 60, 0.12), inset 0 1px 0 rgba(255,255,255,0.08);
-}
-
-#ffc-hud .hud-objective.is-near .dist {
-  color: var(--hud-accent);
-}
-
-#ffc-hud .hud-objective.is-near .dia {
-  animation: hud-objective-pulse 1.6s ease-in-out infinite;
-}
-
-#ffc-hud .hud-objective.is-arrived {
-  border-left-color: #63e6be;
-  background: linear-gradient(145deg, rgba(18, 43, 42, 0.86), rgba(9, 24, 25, 0.74));
-}
-
-#ffc-hud .hud-objective.is-arrived .obj-tag,
-#ffc-hud .hud-objective.is-arrived .dist {
-  color: #8af0cb;
-}
-
-#ffc-hud .hud-objective.is-arrived .dia {
-  background: #63e6be;
-  box-shadow: 0 0 14px rgba(99, 230, 190, 0.9);
-  animation: hud-objective-arrived 0.45s ease-out;
-}
-
-#ffc-hud .hud-objective.is-blocked {
-  border-left-color: #f6ad55;
-}
-
-#ffc-hud .hud-objective.is-blocked .obj-tag,
-#ffc-hud .hud-objective.is-blocked .dist {
-  color: #ffd08a;
-}
-
-@keyframes hud-objective-pulse {
-  50% { transform: translateX(2px); }
-}
-
-@keyframes hud-objective-arrived {
-  0% { transform: scale(0.98); }
-  70% { transform: scale(1.015); }
-  100% { transform: scale(1); }
-}
 
 #ffc-hud .hud-chip.is-warning {
   border-color: rgba(251, 146, 60, 0.72);
@@ -861,12 +716,10 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #ffc-hud .hud-objective.is-near .dia,
   #ffc-hud.has-actions .hud-actions {
     animation: none;
   }
 }
-
 
 /* Menú de pausa Bento (blocs a src/ui/screens.css). */
 #ffc-menu .menu-wrap-bento {
@@ -958,7 +811,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .ffc-exit-actions button:hover { border-color: #fb923c; background: rgba(124,67,30,.42); }
 .ffc-exit-actions .is-primary { background: linear-gradient(145deg,#c2410c,#9a3412); border-color: rgba(255,237,213,.42); }
 
-
 /* Associació FFC: composició de tres columnes segons la proposta visual. */
 .ffc-panel:has(.office-layout) { overflow-x: hidden; }
 .office-header-bento { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:2px 2px 14px; border-bottom:1px solid rgba(226,232,240,.15); }
@@ -1038,3 +890,21 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .ffc-delivery-summary strong { color:#86efac; font-size:11px; letter-spacing:.04em; }
 .ffc-delivery-summary span { margin-top:4px; color:#f8fafc; font-size:11px; }
 .ffc-delivery-summary small { margin-top:3px; color:#c4cad4; font-size:10px; }
+
+/* Destinació del GPS: nom i distància, enganxats al mòbil. El punt groc és el mateix que surt al mapa. */
+#ffc-hud .hud-dest {
+  position: absolute; left: 0; bottom: calc(100% + 8px); display: none; align-items: center; gap: 7px; box-sizing: border-box; max-width: 330px; padding: 6px 12px;
+  border: 1px solid rgba(224, 234, 245, 0.2); border-radius: 11px; background: rgba(13, 18, 27, 0.78); color: var(--hud-text); font-size: 13.5px; font-weight: 700; white-space: nowrap;
+}
+#ffc-hud .hud-dest.is-on { display: flex; }
+#ffc-hud .hud-dest i { flex: none; width: 10px; height: 10px; border: 1.5px solid #1b1511; border-radius: 50%; background: #facc15; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.4); }
+#ffc-hud .hud-dest .txt { overflow: hidden; text-overflow: ellipsis; }
+#ffc-hud .hud-dest .dist { flex: none; color: #fde047; font-variant-numeric: tabular-nums; }
+#ffc-hud .hud-dest.is-arrived .dist { color: #8af0cb; }
+#ffc-hud .hud-mm-tag { position: absolute; left: 5px; top: 5px; padding: 2px 6px; border-radius: 6px; background: rgba(20, 13, 8, 0.72); color: #fff; font: 800 10px var(--hud-font); letter-spacing: 0.06em; }
+@media (max-width: 900px), (pointer: coarse) {
+  /* Al mòbil el GPS és a dalt a la dreta: la destinació va a sota, i el nom es talla abans que la distància */
+  #ffc-hud .hud-dest { left: auto; right: 0; top: calc(100% + 5px); bottom: auto; gap: 5px; max-width: 200px; padding: 3px 8px; border-radius: 9px; font-size: 11px; }
+  #ffc-hud .hud-dest i { width: 7px; height: 7px; }
+  #ffc-hud .hud-mm-tag { font-size: 8.5px; padding: 1px 5px; }
+}

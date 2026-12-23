@@ -2,7 +2,7 @@
 import './tutorial.css';
 
 export interface CardButton {
-  act: 'primary' | 'bring' | 'skip-chapter' | 'skip-all';
+  act: 'primary' | 'bring' | 'show' | 'skip-chapter' | 'skip-all';
   label: string;
   /** Tecla que fa el mateix (a l'ordinador amb el ratolí capturat no es pot clicar). */
   key?: string;
@@ -15,23 +15,27 @@ export interface CardContent {
   title: string;
   /** HTML ja segur (textos de TutorialSteps). */
   body: string;
-  distance?: string;
   /** Fracció del capítol ja feta, de 0 a 1. */
   progress?: number;
-  /** El pas s'acaba de fer. */
-  done?: boolean;
+  /** El pas s'acaba de fer: «Fet!» o el resultat. */
+  done?: string;
+  /** Presentació d'un capítol. */
+  intro?: boolean;
   buttons: CardButton[];
   skips: CardButton[];
+  /** Torna a ensenyar el missatge sencer (només quan ja s'ha esvaït). */
+  show?: CardButton;
 }
 
 /**
  * On va el missatge: damunt del cap del protagonista, gran quan surt i petit quan ja s'hi ha posat;
  * en una franja sota la barra dels menús, o al costat del quadre del visor, per no tapar res.
+ * Al cap d'uns segons s'esvaeix i només en queda una línia a dalt, al centre (`line`, `line-vf` al visor).
  */
-export type CardLayout = 'center' | 'compact' | 'bar' | 'side';
+export type CardLayout = 'center' | 'compact' | 'bar' | 'side' | 'line' | 'line-vf';
 
-/** Espai de dalt reservat a la brúixola (px). */
-const COMPASS_PX = 58;
+/** Aire que es deixa a dalt (px). */
+const TOP_PX = 12;
 
 export class TutorialCard {
   private readonly el: HTMLDivElement;
@@ -54,13 +58,19 @@ export class TutorialCard {
     });
   }
 
+  /** `resting`: el text ja s'ha llegit; `fading`: s'està esvaint. */
+  setRest(resting: boolean, fading: boolean): void {
+    this.el.classList.toggle('is-resting', resting);
+    this.el.classList.toggle('is-fading', fading);
+  }
+
   setLayout(layout: CardLayout): void {
     if (this.el.dataset.layout !== layout) this.el.dataset.layout = layout;
   }
 
-  /** Vora de baix del missatge (px), sense sortir de la pantalla ni tapar la brúixola. */
+  /** Vora de baix del missatge (px), sense sortir de la pantalla . */
   setBottom(y: number): void {
-    const min = COMPASS_PX + this.el.offsetHeight;
+    const min = TOP_PX + this.el.offsetHeight;
     const next = Math.round(Math.max(min, Math.min(y, window.innerHeight * 0.75)));
     // Els petits moviments de la càmera no l'han de fer tremolar
     if (Math.abs(next - this.bottom) < 8) return;
@@ -95,26 +105,22 @@ export class TutorialCard {
   }
 
   render(c: CardContent): void {
-    this.buttons = [...c.buttons, ...c.skips];
+    this.buttons = [...(c.show ? [c.show] : []), ...c.buttons, ...c.skips];
     const btn = (b: CardButton, cls: string): string =>
       `<button type="button" class="${cls}${b.primary ? ' is-primary' : ''}" data-tut="${b.act}">${b.label}${b.key ? ` <kbd>${b.key}</kbd>` : ''}</button>`;
     const html = `
       <div class="tut-kicker">${c.kicker}</div>
       <div class="tut-main">
-        <h3>${c.done ? '<span class="tut-check">✓</span> Fet!' : c.title}</h3>
-        <p>${c.done ? '' : c.body}${c.distance && !c.done ? ` <span class="tut-dist"></span>` : ''}</p>
+        <h3>${c.done ? '<span class="tut-check">✓</span> ' + c.done : c.title}</h3>
+        <p>${c.done ? '' : `<span class="tut-body">${c.body.replace(/(<kbd>[^<]*<\/kbd>[.,:;)])/g, '<span class="tut-key">$1</span>')}</span>`}</p>
       </div>
       <div class="tut-note"></div>
-      <div class="tut-actions">${c.buttons.map((b) => btn(b, 'tut-btn')).join('')}<span class="tut-skips">${c.skips.map((b) => btn(b, 'tut-skip')).join('')}</span></div>
+      <div class="tut-actions">${c.show ? btn(c.show, 'tut-skip tut-show') : ''}${c.buttons.map((b) => btn(b, 'tut-btn')).join('')}<span class="tut-skips">${c.skips.map((b) => btn(b, 'tut-skip')).join('')}</span></div>
       ${c.progress === undefined ? '' : `<div class="tut-bar"><i style="width:${Math.round(c.progress * 100)}%"></i></div>`}`;
     if (html !== this.lastHtml) {
       this.lastHtml = html;
       this.el.innerHTML = html;
     }
-    // La distància canvia sovint: només se'n toca el text
-    const dist = this.el.querySelector('.tut-dist');
-    if (dist && c.distance && dist.textContent !== c.distance) dist.textContent = c.distance;
-
     const key = `${c.kicker}|${c.title}`;
     if (key !== this.lastKey) {
       this.lastKey = key;
@@ -123,6 +129,7 @@ export class TutorialCard {
       this.el.classList.add('is-new');
     }
     this.el.classList.toggle('is-done', !!c.done);
+    this.el.classList.toggle('is-intro', !!c.intro);
     this.el.classList.add('is-open');
     document.body.classList.add('tut-on');
   }

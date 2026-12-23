@@ -71,7 +71,7 @@ export const MAP_COLORS = {
   rail: '#8E8A86',
   player: '#22C55E',
   playerEdge: '#F0FDF4',
-  objective: '#FCD34D',
+  objective: '#FACC15',
   companion: '#7DD3FC',
   text: '#F4F1EA',
 };
@@ -339,7 +339,7 @@ export class MapRenderer {
       const o = opts.objective;
       const { sx, sy } = worldToScreen(view, o.x, o.z);
       if (o.radiusM) drawArrivalZone(ctx, sx, sy, o.radiusM * view.scale);
-      if (sx >= -30 && sy >= -30 && sx <= w + 30 && sy <= h + 30) drawObjectiveMarker(ctx, sx, sy, Math.max(13, r * 2));
+      drawDestination(ctx, sx, sy, w, h, Math.max(8, r * 1.4));
     }
   }
 
@@ -469,46 +469,48 @@ export function drawArrivalZone(ctx: CanvasRenderingContext2D, sx: number, sy: n
 }
 
 /**
- * Destí marcat: ◆ gran groc amb halo i una anella que batega (`pulse` 0..1),
- * perquè es vegi d'un cop d'ull damunt del mapa. `r` = mida en px.
+ * Destinació: punt groc amb una anella que batega (`pulse` 0..1). Si cau fora del requadre,
+ * s'enganxa a la vora amb una punta que diu cap on és. `r` = radi en px.
  */
-export function drawObjectiveMarker(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, pulse = 0): void {
+export function drawDestination(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  w: number,
+  h: number,
+  r: number,
+  pulse = 0
+): void {
+  const margin = r + 7;
+  const dx = sx - w / 2;
+  const dy = sy - h / 2;
+  const k = Math.min(1, (w / 2 - margin) / Math.max(1e-6, Math.abs(dx)), (h / 2 - margin) / Math.max(1e-6, Math.abs(dy)));
   ctx.save();
-  // Anella exterior
-  const ring = r * (1.25 + pulse * 0.55);
+  ctx.translate(w / 2 + dx * k, h / 2 + dy * k);
   ctx.beginPath();
-  ctx.arc(sx, sy, ring, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * (1.35 + pulse * 0.5), 0, Math.PI * 2);
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = `rgba(252,211,77,${(0.9 - pulse * 0.7).toFixed(3)})`;
+  ctx.strokeStyle = `rgba(250,204,21,${(0.9 - pulse * 0.7).toFixed(3)})`;
   ctx.stroke();
-  // Halo fosc perquè ressalti sobre carrers clars
-  ctx.beginPath();
-  ctx.arc(sx, sy, r * 1.05, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(20,14,10,0.55)';
-  ctx.fill();
-  ctx.restore();
-  drawObjectiveDiamond(ctx, sx, sy, r);
-  // Punt central
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(sx, sy, Math.max(2, r * 0.22), 0, Math.PI * 2);
-  ctx.fillStyle = '#1b1511';
-  ctx.fill();
-  ctx.restore();
-}
-
-export function drawObjectiveDiamond(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number): void {
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.rotate(Math.PI / 4);
-  ctx.shadowColor = 'rgba(252,211,77,0.8)';
-  ctx.shadowBlur = 8;
   ctx.fillStyle = MAP_COLORS.objective;
-  ctx.fillRect(-r * 0.75, -r * 0.75, r * 1.5, r * 1.5);
-  ctx.shadowBlur = 0;
-  ctx.lineWidth = 2;
   ctx.strokeStyle = '#1b1511';
-  ctx.strokeRect(-r * 0.75, -r * 0.75, r * 1.5, r * 1.5);
+  ctx.lineWidth = 2;
+  if (k < 1) {
+    ctx.save();
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.beginPath();
+    ctx.moveTo(r + 6, 0);
+    ctx.lineTo(r * 0.5, -r * 0.85);
+    ctx.lineTo(r * 0.5, r * 0.85);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 
