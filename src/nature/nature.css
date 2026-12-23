@@ -1,0 +1,14 @@
+/* Àlbum «Patrimoni Natural»: mateixes variables que la resta de menús (screens.css). */
+.nature-intro { margin: 0 0 12px; color: var(--ui-soft); font-size: 13px; line-height: 1.45; }
+.nature-head { margin: 14px 0 8px; color: var(--ui-text); font-size: 16px; }
+.nature-head small { margin-left: 6px; color: var(--ui-gold); font-size: 12px; font-weight: 700; }
+.nature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.nature-card { padding: 10px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-card); color: var(--ui-text); text-align: left; }
+.nature-card strong { display: block; margin-top: 8px; font-size: 14px; }
+.nature-card em { color: var(--ui-soft); font-size: 11.5px; }
+.nature-card p { margin: 5px 0; color: var(--ui-soft); font-size: 12px; line-height: 1.4; }
+.nature-card > small { color: var(--ui-gold); font-size: 11px; }
+.nature-photo { display: grid; place-items: center; overflow: hidden; aspect-ratio: 3 / 2; border-radius: 9px; background: rgba(0, 0, 0, 0.28); }
+.nature-photo img { width: 100%; height: 100%; object-fit: cover; }
+.nature-photo span { color: var(--ui-soft); font-size: 26px; font-weight: 800; }
+.nature-card.is-locked { border-style: dashed; }

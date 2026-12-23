@@ -6,7 +6,7 @@ import type { PhotoMetadata } from './types';
 
 export type ArchiveRecord = Pick<
   PhotoMetadata,
-  'id' | 'locationId' | 'lens' | 'timeOfDay' | 'weather' | 'season' | 'cameraPosition' | 'cameraRotationY'
+  'id' | 'locationId' | 'lens' | 'timeOfDay' | 'weather' | 'season' | 'cameraPosition' | 'cameraRotationY' | 'natureSubject'
 >;
 
 const STORAGE_KEY = 'ffc_archive_history_v1';
@@ -21,6 +21,7 @@ const toRecord = (p: ArchiveRecord): ArchiveRecord => ({
   season: p.season,
   cameraPosition: p.cameraPosition,
   cameraRotationY: p.cameraRotationY,
+  ...(p.natureSubject ? { natureSubject: p.natureSubject } : {}),
 });
 
 function isRecord(v: unknown): v is ArchiveRecord {
