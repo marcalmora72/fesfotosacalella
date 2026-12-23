@@ -45,8 +45,10 @@
 .mission-shots .is-extra { color: var(--ui-soft); }
 
 /* Visor: sota la barra de dalt, a la dreta i fora del quadre */
-#ffc-mission-vf { position: fixed; z-index: 15; top: 58px; right: calc(var(--hud-safe-r) + 2px); display: none; width: 220px; padding: 9px 11px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(12, 9, 6, 0.78); color: #fff; font-family: var(--hud-font); pointer-events: none; }
+#ffc-mission-vf { position: fixed; z-index: 15; top: 58px; right: calc(var(--hud-safe-r) + 2px); display: none; width: 220px; padding: 9px 11px; border: 1px solid var(--ui-line); border-radius: 12px; background: rgba(20, 23, 28, 0.96); color: #fff; font-family: var(--hud-font); pointer-events: none; }
 #ffc-mission-vf.is-on { display: block; }
+/* Amb les opcions obertes no hi ha lloc per a tots dos */
+body:has(#ffc-viewfinder.is-settings) #ffc-mission-vf { display: none; }
 #ffc-mission-vf > strong { display: block; margin-top: 6px; font-size: 12.5px; }
 #ffc-mission-vf .mission-shots { margin: 5px 0 0; }
 #ffc-mission-vf .mission-shots em { display: none; }
@@ -114,7 +116,7 @@
 #ffc-hud .hud-mission.is-new strong { animation: mission-step 0.5s ease-out; }
 @keyframes mission-step { from { opacity: 0; transform: translateX(-8px); } }
 @media (max-width: 900px), (pointer: coarse) {
-  #ffc-hud .hud-mission { top: calc(var(--hud-stats-bottom, 108px) + 6px); max-width: 36vw; padding: 5px 10px 6px; gap: 0 8px; }
+  #ffc-hud .hud-mission { top: calc(var(--hud-stats-bottom, 76px) + 6px); max-width: 36vw; padding: 5px 10px 6px; gap: 0 8px; }
   #ffc-hud .hud-mission .hud-key { display: none; }
   #ffc-hud .hud-mission small { grid-column: 1 / -1; font-size: 10px; }
   #ffc-hud .hud-mission strong, #ffc-hud .hud-mission span { font-size: 12px; }
@@ -127,3 +129,6 @@
 .medal-dot.is-or { background: #facc15 !important; }
 .mission-card .mission-medal b { margin-right: 4px; color: var(--ui-text); }
 .mission-card.is-locked > :not(header):not(.mission-gear) { opacity: 0.6; }
+
+/* El punt groc és el mateix del GPS i del plànol: lliga la distància amb la destinació */
+#ffc-hud .hud-mission span:not(:empty)::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #facc15; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35); }

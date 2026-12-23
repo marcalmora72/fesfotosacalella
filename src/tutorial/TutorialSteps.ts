@@ -441,7 +441,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         title: 'Canvia la guia',
         text: (h, k) =>
           h.isTouch()
-            ? 'Toca <strong>⚙</strong>: hi ha les guies, el format i la mida del quadre.'
+            ? 'Toca el botó d’<strong>opcions</strong>, a dalt: hi ha les guies, el format i la mida del quadre.'
             : `Prem ${k('G', '')}. Les línies t’ajuden a compondre. Més opcions: ${k('Tab', '')}.`,
         allow: ['photo'],
         world: true,

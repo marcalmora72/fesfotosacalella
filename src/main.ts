@@ -3012,7 +3012,9 @@ async function bootstrap(): Promise<void> {
     guideAccum += deltaSec;
     if (guideAccum > GUIDE_REFRESH_SEC) {
       guideAccum = 0;
-      missionCard.update(getMissionCardView());
+      const cardView = getMissionCardView();
+      missionCard.update(cardView);
+      hud.setObjectiveTold(!!cardView && cardView.distanceM !== null);
       pinTarget = getPinTarget();
       if (viewfinderOn) syncMissionPanel();
     }

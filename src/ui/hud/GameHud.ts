@@ -213,7 +213,7 @@ export class GameHud {
       <div class="hud-stats">
         <span class="hud-chip glass is-accent hud-chip-tickets" title="Punts"></span>
         <span class="hud-chip glass hud-chip-roll" title="Disparos que et queden a la càmera"></span>
-        <span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats" hidden><span class="ic">📷</span><span class="txt"></span></span>
+        <span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats" hidden>${uiIcon('photo')}<span class="txt"></span></span>
         <span class="hud-stats-more"></span>
       </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
@@ -349,13 +349,13 @@ export class GameHud {
     this.cameraChip.hidden = !s.cameraLabel;
     if (!this.cameraSwapTimer) this.paintCamera();
     const chips: string[] = [
-      `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
+      `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${s.weather === 'assolellat' ? TIME_ICON[s.timeOfDay] : WEATHER_ICON[s.weather]}</span>${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]}</span>`,
     ];
     if (s.pendingPhotos > 0) {
-      chips.push(`<span class="hud-chip glass is-pulse hud-chip-pending" title="L’Associació FFC accepta, de moment, 24 fotos cada vegada"><span class="ic">📷</span>${s.deliveryLabel}</span>`);
+      chips.push(`<span class="hud-chip glass is-pulse hud-chip-pending" title="L’Associació FFC accepta, de moment, 24 fotos cada vegada">${uiIcon('hq')}${s.deliveryLabel}</span>`);
     }
-    if (s.groupCount > 0) chips.push(`<span class="hud-chip glass"><span class="ic">👥</span>${s.groupCount}</span>`);
-    if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent hud-chip-stop"><span class="ic">🚌</span>Parada · ${esc(s.atStopName)}</span>`);
+    if (s.groupCount > 0) chips.push(`<span class="hud-chip glass">${uiIcon('group')}${s.groupCount}</span>`);
+    if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent hud-chip-stop">${uiIcon('carrilet')}Parada · ${esc(s.atStopName)}</span>`);
     const html = chips.join('');
     if (html !== this.lastStatsHtml) {
       this.stats.innerHTML = html;
@@ -401,6 +401,11 @@ export class GameHud {
     this.setObjectiveState(null);
     if (obj && changed) (this.objectiveEl.querySelector('.txt') as HTMLElement).textContent = obj.label;
     if (this.isMapOpen()) this.drawBigMap();
+  }
+
+  /** La targeta de la missió ja diu el lloc i la distància: el rètol del GPS no els repeteix. */
+  setObjectiveTold(told: boolean): void {
+    this.objectiveEl.classList.toggle('is-told', told);
   }
 
   getObjective(): HudObjective | null {
