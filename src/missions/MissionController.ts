@@ -3,13 +3,18 @@
  * No sap res de la pantalla: `MissionUi.ts` el dibuixa i `main.ts` el connecta amb el joc.
  */
 import type { CameraTierId, PhotoMetadata } from '../types';
+import type { Medal } from '../progression/Medal';
+import { PHOTOGRAPHER_RANKS } from '../progression/ProgressionLogic';
 import { CAMERA_STORAGE, DELIVERY_LIMIT, counterText } from './CameraStorage';
 import {
   deliverToMission,
   deliveredPlaces,
   fitsShot,
+  isMissionDone,
   meetsConditions,
+  missionMedal,
   openShots,
+  restartForMedal,
   suggestAssignment,
   type Mission,
   type MissionDeliveryResult,
@@ -33,7 +38,40 @@ export class MissionController {
   /** Fotos triades a mà per a cada demanda: «missió/foto demanada» → id de la foto. */
   private readonly chosen = new Map<string, string>();
 
-  constructor(private readonly getPending: () => readonly PhotoMetadata[]) {}
+  constructor(
+    private readonly getPending: () => readonly PhotoMetadata[],
+    /** Rang de Fotògraf del jugador. */
+    private readonly getRank: () => number
+  ) {}
+
+  isDone(missionId: string): boolean {
+    return isMissionDone(this.store.getProgress(missionId));
+  }
+
+  getMedal(mission: Mission): Medal | null {
+    return missionMedal(mission, this.store.getProgress(mission.id));
+  }
+
+  /** Missions principals, per ordre. */
+  getChapters(): Mission[] {
+    return MISSIONS.filter((m) => m.chapter).sort((a, b) => a.chapter! - b.chapter!);
+  }
+
+  /** Què cal fer abans de poder-la acceptar, o null si ja és oberta. */
+  getLock(mission: Mission): string | null {
+    // Una de començada o feta no es torna a tancar
+    const { status, delivered } = this.store.getProgress(mission.id);
+    if (status === 'accepted' || this.isDone(mission.id) || Object.keys(delivered).length > 0) return null;
+    const before = this.getChapters().find((m) => m.chapter === (mission.chapter ?? 0) - 1);
+    if (before && !this.isDone(before.id)) return `Primer completa «${before.title}»`;
+    if (this.getRank() < (mission.minRank ?? 0)) return `Cal el rang ${PHOTOGRAPHER_RANKS[mission.minRank!].name}`;
+    return null;
+  }
+
+  /** Capítol que toca ara, si és obert i encara no està fet. */
+  getNextChapter(): Mission | null {
+    return this.getChapters().find((m) => !this.isDone(m.id) && !this.getLock(m)) ?? null;
+  }
 
   getMissions(): readonly Mission[] {
     return MISSIONS;
@@ -47,12 +85,15 @@ export class MissionController {
   /** Accepta una missió. Només n'hi ha una en curs: l'anterior queda en pausa i conserva el que s'hi ha entregat. */
   accept(missionId: string): Mission | null {
     const mission = MISSIONS.find((m) => m.id === missionId);
-    if (!mission || this.store.getProgress(missionId).status !== 'available') return null;
+    if (!mission || this.getLock(mission)) return null;
+    const progress = this.store.getProgress(missionId);
+    const next = progress.status === 'available' ? { ...progress, status: 'accepted' as const } : restartForMedal(mission, progress);
+    if (!next) return null;
     const current = this.getActive();
     if (current) {
       this.store.setProgress(current.id, { ...this.store.getProgress(current.id), status: 'available' });
     }
-    this.store.setProgress(missionId, { ...this.store.getProgress(missionId), status: 'accepted' });
+    this.store.setProgress(missionId, next);
     return mission;
   }
 
@@ -221,13 +262,15 @@ export class MissionController {
   /** Aplica les fotos que s'acaben d'entregar a la missió en curs i diu quants punts es cobren. */
   deliver(
     assignment: Readonly<Record<string, string>>,
-    photos: readonly PhotoMetadata[]
-  ): (MissionDeliveryResult & { mission: Mission }) | null {
+    photos: readonly PhotoMetadata[],
+    marks: ReadonlyMap<string, number>
+  ): (MissionDeliveryResult & { mission: Mission; medal: Medal | null; previousMedal: Medal | null }) | null {
     const mission = this.getActive();
     if (!mission) return null;
-    const result = deliverToMission(mission, this.store.getProgress(mission.id), assignment, photos);
+    const result = deliverToMission(mission, this.store.getProgress(mission.id), assignment, photos, marks);
+    const previousMedal = this.getMedal(mission);
     if (result.acceptedShots.length > 0) this.store.setProgress(mission.id, result.progress);
-    return { ...result, mission };
+    return { ...result, mission, previousMedal, medal: result.completed ? this.getMedal(mission) : null };
   }
 
   private assignmentFor(mission: Mission, photos: readonly PhotoMetadata[]): Record<string, string> {

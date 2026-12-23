@@ -6,6 +6,7 @@
  * poden entregar d'un cop és a CameraStorage.ts.
  */
 import { zoneOf, type ZoneId } from '../data/zones';
+import { bestMedal, type Medal } from '../progression/Medal';
 import { meetsNature, type NatureCondition, type SceneryId } from '../nature/NatureLogic';
 import type { CameraTierId, LensId, PersonCategory, PhotoMetadata, PhotoQualityReading, TimeOfDay, WeatherType } from '../types';
 
@@ -42,6 +43,10 @@ export interface Mission {
   id: string;
   title: string;
   client: string;
+  /** Missió principal: número de capítol. Cada capítol s'obre en acabar l'anterior. */
+  chapter?: number;
+  /** Rang de Fotògraf que cal per acceptar-la (posició a PHOTOGRAPHER_RANKS). */
+  minRank?: number;
   brief: string;
   /** Lloc on porta el mapa. Sense cap, val qualsevol lloc del catàleg i el mapa segueix `route`. */
   locationId?: string;
@@ -74,6 +79,10 @@ export interface MissionProgress {
   status: MissionStatus;
   /** Fotos ja entregades per a la missió: shotId → dades mínimes per comprovar l'extra. */
   delivered: Record<string, DeliveredShot>;
+  /** Ja s'havia completat i es repeteix per millorar la medalla: la millor fins ara. */
+  best?: Medal;
+  /** L'extra ja s'ha cobrat alguna vegada. */
+  extraPaid?: boolean;
 }
 
 export interface DeliveredShot {
@@ -81,6 +90,35 @@ export interface DeliveredShot {
   placeId?: string;
   placeName?: string;
   extraMet: boolean;
+  /** Nota de 0 a 10. Les entregades abans que hi hagués medalles no en tenen. */
+  mark?: number;
+}
+
+/** Nota mitjana que dona la meitat bona de la medalla; l'altra meitat és l'extra. */
+export const MEDAL_MARK = 7;
+
+/** Bronze: el que es demana. Plata: també l'extra o la nota. Or: totes dues coses. */
+export function medalOf(delivered: MissionProgress['delivered']): Medal {
+  const shots = Object.values(delivered);
+  const goodMark = shots.length > 0 && shots.reduce((sum, d) => sum + (d.mark ?? 0), 0) / shots.length >= MEDAL_MARK;
+  const extra = shots.some((d) => d.extraMet);
+  return extra && goodMark ? 'or' : extra || goodMark ? 'plata' : 'bronze';
+}
+
+/** S'ha completat alguna vegada, encara que ara es repeteixi. */
+export const isMissionDone = (p: MissionProgress): boolean => p.status === 'claimed' || !!p.best;
+
+/** Millor medalla d'un encàrrec fet. Les missions principals no en tenen. */
+export function missionMedal(mission: Mission, p: MissionProgress): Medal | null {
+  if (mission.chapter || !isMissionDone(p)) return null;
+  return bestMedal(p.best ?? null, p.status === 'claimed' ? medalOf(p.delivered) : null);
+}
+
+/** Torna a obrir un encàrrec fet per millorar-ne la medalla, sense perdre la que ja es té. */
+export function restartForMedal(mission: Mission, p: MissionProgress): MissionProgress | null {
+  const best = missionMedal(mission, p);
+  if (p.status !== 'claimed' || !best || best === 'or') return null;
+  return { status: 'accepted', delivered: {}, best, extraPaid: p.extraPaid || Object.values(p.delivered).some((d) => d.extraMet) };
 }
 
 export type PhotoFacts = Pick<
@@ -171,7 +209,9 @@ export function deliverToMission(
   mission: Mission,
   progress: MissionProgress,
   assignment: Readonly<Record<string, string>>,
-  photos: readonly PhotoFacts[]
+  photos: readonly PhotoFacts[],
+  /** Nota de cada foto, per identificador. */
+  marks: ReadonlyMap<string, number> = new Map()
 ): MissionDeliveryResult {
   const none = { progress, acceptedShots: [], completed: false, extraMet: false, points: 0 };
   if (progress.status !== 'accepted') return none;
@@ -187,6 +227,7 @@ export function deliverToMission(
       photoId: photo.id,
       ...(photo.locationId ? { placeId: photo.locationId, placeName: photo.locationName } : {}),
       extraMet: !!mission.extra && meetsConditions(photo, mission.extra.conditions),
+      ...(marks.has(photo.id) ? { mark: marks.get(photo.id) } : {}),
     };
     used.add(photo.id);
     if (photo.locationId) places.add(photo.locationId);
@@ -195,11 +236,18 @@ export function deliverToMission(
   const completed = mission.shots.every((s) => delivered[s.id]);
   const extraMet = Object.values(delivered).some((d) => d.extraMet);
   return {
-    progress: { status: completed ? 'claimed' : 'accepted', delivered },
+    progress: {
+      ...progress,
+      status: completed ? 'claimed' : 'accepted',
+      delivered,
+      ...(completed && !mission.chapter ? { best: bestMedal(progress.best ?? null, medalOf(delivered))! } : {}),
+      ...(completed ? { extraPaid: progress.extraPaid || extraMet } : {}),
+    },
     acceptedShots,
     completed,
     extraMet,
-    points: completed ? mission.rewardPoints + (extraMet ? (mission.extra?.rewardPoints ?? 0) : 0) : 0,
+    // En repetir-la només es paga l'extra, si no s'havia cobrat mai
+    points: completed ? (progress.best ? 0 : mission.rewardPoints) + (extraMet && !progress.extraPaid ? (mission.extra?.rewardPoints ?? 0) : 0) : 0,
   };
 }
 

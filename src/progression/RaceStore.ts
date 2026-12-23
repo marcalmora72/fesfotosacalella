@@ -1,5 +1,6 @@
 /** Millor temps i medalla de cada cursa, desats al navegador. */
-import { BIKE_RACES, medalFor, pointsFor, type BikeRace, type Medal } from './BikeRace';
+import { BIKE_RACES, medalFor, pointsFor, type BikeRace } from './BikeRace';
+import type { Medal } from './Medal';
 
 const STORAGE_KEY = 'ffc_curses_v1';
 

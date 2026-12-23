@@ -32,12 +32,13 @@ import { MissionController } from './missions/MissionController';
 import { MissionCard, type MissionCardView } from './missions/MissionCard';
 import { zoneOf, type ZoneId } from './data/zones';
 import { PHOTOGRAPHER_RANKS, progressText } from './progression/ProgressionLogic';
-import { BIKE_RACES, MEDAL_NAMES, RACE_TUNING, RaceRun, formatTime, medalFor, raceCardText } from './progression/BikeRace';
+import { medalTitle } from './progression/Medal';
+import { BIKE_RACES, RACE_TUNING, RaceRun, formatTime, medalFor, raceCardText } from './progression/BikeRace';
 import { RaceStore } from './progression/RaceStore';
 import { ProgressionStore } from './progression/ProgressionStore';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
-import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml } from './missions/MissionUi';
+import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, missionIndexHtml, splitMissions } from './missions/MissionUi';
 import { CAMERA_STORAGE, DELIVERY_LIMIT, deliveryText, storageFullText } from './missions/CameraStorage';
 import { type Mission, type PhotoFacts } from './missions/MissionLogic';
 import { PLACE_NOTICE_COOLDOWN_MS, placeNotice } from './missions/PlaceNotice';
@@ -364,7 +365,10 @@ async function bootstrap(): Promise<void> {
   const communityGallery = new CommunityGallery();
   const album = new AlbumView();
   const archive = new ArchiveHistory();
-  const missions = new MissionController(() => office.getPendingPhotos());
+  const missions = new MissionController(
+    () => office.getPendingPhotos(),
+    () => playerProfile.photographerRank
+  );
   const course = new CourseController(playerProfile, () => [...office.getPendingPhotos(), ...album.getPhotos()]);
   const missionPanel = new MissionViewfinderPanel(missions, () => {
     const view = course.getCurrent();
@@ -659,6 +663,7 @@ async function bootstrap(): Promise<void> {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-screen-tab]')?.dataset.screenTab;
     if (id) screens.open(id);
     else if ((e.target as HTMLElement).closest('[data-hq-catalog]')) screens.open('catalog', true);
+    else if ((e.target as HTMLElement).closest('[data-hq-missions]')) screens.open('notebook');
   });
   const soundPanel = new SoundPanel({ store: audioSettings, soundscape, openMusicApp: () => openMusicApp() });
   soundPanel.el.insertAdjacentHTML('afterbegin', screenTabs('settings', 'sound'));
@@ -930,7 +935,7 @@ async function bootstrap(): Promise<void> {
         tabsHtml: screenTabs('notebook', 'guide'),
         onMarkOnMap: markLocationOnMap,
         isPhotographed: (id) => photographedLocationIds.has(id),
-        isMissionDone: (id) => missions.store.getProgress(id).status === 'claimed',
+        isMissionDone: (id) => missions.isDone(id),
         missionTitle: (id) => missions.getMissions().find((m) => m.id === id)?.title ?? '',
       }),
     'el Quadern'
@@ -1064,7 +1069,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const progression = new ProgressionStore(
-    () => missions.getMissions().filter((m) => missions.store.getProgress(m.id).status === 'claimed').length,
+    () => missions.getMissions().filter((m) => missions.isDone(m.id)).length,
     { get: () => playerProfile.photographerRank, set: (r) => (playerProfile.photographerRank = r) }
   );
   const renderProgressPanel = () => {
@@ -1107,7 +1112,7 @@ async function bootstrap(): Promise<void> {
         profileStore.commit();
       }
       const detail = [formatTime(timeSec), points > 0 ? `+${points} punts` : isBest ? 'millor temps' : ''].filter(Boolean).join(' · ');
-      if (medal) hud.milestone({ kicker: race.title, title: `Medalla de ${MEDAL_NAMES[medal]}`.replace('de Or', 'd’Or'), detail });
+      if (medal) hud.milestone({ kicker: race.title, title: medalTitle(medal), detail });
       syncUi();
     }
     if (!raceRun) return;
@@ -1129,7 +1134,7 @@ async function bootstrap(): Promise<void> {
     else if (names.length) hud.toast(`Desafiament superat: ${names.join(' · ')}. +${points} punts`, { kind: 'mission', strong: true });
     if (newRank !== null) {
       const rank = PHOTOGRAPHER_RANKS[newRank];
-      hud.milestone({ kicker: 'Nou Rang de Fotògraf', title: rank.name, detail: rank.unlocks && `Ja pots comprar: ${rank.unlocks}` });
+      hud.milestone({ kicker: 'Nou Rang de Fotògraf', title: rank.name, detail: rank.unlocks && `S’ha obert: ${rank.unlocks}` });
     }
     if (completed.length || newRank !== null) profileStore.commit();
   };
@@ -1241,7 +1246,9 @@ async function bootstrap(): Promise<void> {
       return { title: 'Lloc que has marcat', step: `Ves ${toPlace(shortName(waypoint.name))}`, distanceM: distanceTo(waypoint) };
     }
     if (next) return { title: next.mission.title, step: next.step.text, distanceM: next.step.arrived ? null : distanceTo(next.poi) };
-    const anyLeft = missions.getMissions().some((m) => missions.store.getProgress(m.id).status !== 'claimed');
+    const chapter = missions.getNextChapter();
+    if (chapter) return { title: 'Missió principal, al Quadern', step: chapter.title, distanceM: null };
+    const anyLeft = missions.getMissions().some((m) => !missions.isDone(m.id) && !missions.getLock(m));
     return anyLeft ? { title: 'Sense cap missió', step: 'Tria’n una al Quadern', distanceM: null } : null;
   };
 
@@ -1266,7 +1273,7 @@ async function bootstrap(): Promise<void> {
     const isNew = id !== null && id !== readyMissionId;
     readyMissionId = id;
     if (!isNew || !mission || silent || tutorial.isActive()) return false;
-    const extra = mission.extra && !missions.isExtraMet(mission) ? ` Et falta l’extra: +${mission.extra.rewardPoints} punts.` : '';
+    const extra = mission.extra && !missions.isExtraMet(mission) ? ` Et falta l’extra${missions.store.getProgress(mission.id).extraPaid ? ', per a la medalla' : `: +${mission.extra.rewardPoints} punts`}.` : '';
     hud.toast(`Associació FFC: ja tens totes les fotos de «${mission.title}». Torna quan vulguis.${extra}`, { kind: 'mission', strong: true });
     return true;
   };
@@ -2019,6 +2026,7 @@ async function bootstrap(): Promise<void> {
         <span>🏅 ${playerProfile.badges.length}</span>
       </div>
 
+      ${missionIndexHtml(missions)}
       ${missionCardsHtml(missions, hasMissionGear, (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id), zonePlaces)}
 
       <div style="margin-bottom:10px;padding:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
@@ -2072,6 +2080,13 @@ async function bootstrap(): Promise<void> {
         syncMissionReady();
         // Es torna al carrer: la targeta de dalt a l'esquerra ja diu què toca fer
         if (!tutorial.isActive()) screens.closeAll();
+      })
+    );
+    notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-go]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const card = notebookPanel.querySelector<HTMLElement>(`[data-mission-card="${btn.dataset.missionGo}"]`);
+        card?.scrollIntoView({ block: 'start' });
+        card?.focus({ preventScroll: true });
       })
     );
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-map]').forEach((btn) =>
@@ -2168,13 +2183,20 @@ async function bootstrap(): Promise<void> {
         missionNotice = `<br/>Associació FFC: ${leftText}`;
         hud.toast(`Associació FFC: ${leftText}`, { kind: 'mission', strong: true });
       }
-      const outcome = missions.deliver(assignment, deliveredBatch);
+      const outcome = missions.deliver(assignment, deliveredBatch, new Map(res.results.map((r) => [r.photoId, r.techniqueScore])));
       if (outcome?.completed) {
         playerProfile.tickets += outcome.points;
-        const extraNote = outcome.extraMet ? ' (extra inclòs)' : '';
-        missionNotice += `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${extraNote}.`;
+        const { mission, medal, previousMedal } = outcome;
+        const pointsNote = outcome.points > 0 ? `+${outcome.points} punts${outcome.extraMet && mission.chapter ? ' (extra inclòs)' : ''}` : '';
+        // En repetir un encàrrec, la medalla que surt és la que es té: no baixa mai
+        const isSameMedal = !!previousMedal && medal === previousMedal;
+        const medalNote = medal ? (isSameMedal ? `Es manté la ${medalTitle(medal)}` : medalTitle(medal)) : '';
+        const detail = [medalNote, pointsNote].filter(Boolean).join(' · ');
+        const nextChapter = mission.chapter ? missions.getNextChapter() : null;
+        missionNotice += `<br/>Missió completada: «${mission.title}». ${detail}.`;
         if (!tutorial.isActive()) {
-          hud.milestone({ kicker: 'Missió completada', title: outcome.mission.title, detail: `+${outcome.points} punts${extraNote}` });
+          hud.milestone({ kicker: 'Missió completada', title: outcome.mission.title, detail });
+          if (nextChapter) hud.toast(`Missió principal ${nextChapter.chapter} oberta al Quadern: ${nextChapter.title}`, { kind: 'mission', strong: true });
         }
         if (waypoint && isMissionPlaceDone(outcome.mission, waypoint.id)) waypoint = null;
       } else if (outcome?.acceptedShots.length) {
@@ -2280,6 +2302,7 @@ async function bootstrap(): Promise<void> {
           (!canBrowseCatalog ? '<small class="office-muted">Ves a l’Associació FFC (a ' + officeStatus.distanceToOfficeM + ' m) per comprar.</small>' : '') +
         '</div>';
 
+      const missionCount = splitMissions(missions);
       const randomLeagueTheme =
         SOCIAL_LEAGUE_THEMES[Math.floor(Math.random() * SOCIAL_LEAGUE_THEMES.length)];
 
@@ -2303,7 +2326,7 @@ async function bootstrap(): Promise<void> {
         '<article class="office-department-card"><span>🧪</span><div><strong>Laboratori de Revelat</strong><small>Revelat químic i gestió de negatius</small></div></article>',
         '<article class="office-department-card"><span>🏛️</span><div><strong>Arxiu Patrimonial</strong><small>Col·lecció històrica de Calella</small><em>' + photographedLocationIds.size + '/' + catalog.locations.length + ' llocs fotografiats</em></div></article>',
         '<article class="office-department-card is-link" data-hq-catalog role="button" tabindex="0"><span>🛍️</span><div><strong>Catàleg</strong><small>Càmeres, objectius i complements</small><em>Obrir el catàleg</em></div></article>',
-        '<article class="office-department-card is-active"><span>📋</span><div><strong>Encàrrecs</strong><small>Comissions i contractes fotogràfics actius</small><em>' + COMPETITIONS.length + ' actius / ' + playerProfile.completedCourseExercises.length + ' completats</em></div><b>ACTIU</b></article>',
+        '<article class="office-department-card is-link is-active" data-hq-missions role="button" tabindex="0"><span>📋</span><div><strong>Encàrrecs</strong><small>Obre la llista al Quadern</small><em>' + missionCount.open.length + ' per fer · ' + missionCount.done.length + (missionCount.done.length === 1 ? ' fet' : ' fets') + '</em></div></article>',
         '<button id="btn-toggle-member" class="office-member-action">' + (playerProfile.isMember ? '🪪 Carnet actiu · Soci/a' : '🪪 Fer-se soci/a') + '</button>',
         '</aside>',
         '<section class="office-contracts"><div class="office-section-head"><div><h3>ENCÀRRECS I CONTRACTES DE PATRIMONI</h3><p>Completa els objectius fotogràfics i cobra les recompenses.</p></div><span class="office-section-kicker">PATRIMONI</span></div>',
@@ -2937,7 +2960,13 @@ async function bootstrap(): Promise<void> {
           usedPlaces: missions.getUsedPlaces(active),
           hasGear: hasMissionGear(active),
         },
-        missions: missions.getMissions().map((mission) => ({ mission, status: missions.store.getProgress(mission.id).status })),
+        missions: missions
+          .getMissions()
+          .filter((m) => !missions.getLock(m))
+          .map((mission) => {
+            const { status } = missions.store.getProgress(mission.id);
+            return { mission, status: status === 'available' && missions.isDone(mission.id) ? 'claimed' : status };
+          }),
         photoKey: touchMode ? 'botó de càmera' : 'tecla F',
       });
       if (!notice) return;

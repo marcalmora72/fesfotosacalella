@@ -7,6 +7,7 @@ import {
   reconcileRoll,
   type MissionProgress,
 } from './MissionLogic';
+import { MEDALS } from '../progression/Medal';
 import { LEGACY_CHALLENGE_MISSION } from './missions';
 
 const STORAGE_KEY = 'ffc_missions_v1';
@@ -26,13 +27,15 @@ function sanitizeProgress(raw: unknown): MissionProgress {
         delivered[shotId] = {
           photoId: d.photoId,
           extraMet: d.extraMet === true,
+          ...(typeof d.mark === 'number' ? { mark: d.mark } : {}),
           ...(typeof d.placeId === 'string' ? { placeId: d.placeId } : {}),
           ...(typeof d.placeName === 'string' ? { placeName: d.placeName } : {}),
         };
       }
     }
   }
-  return { status, delivered };
+  const best = MEDALS.find((m) => m === raw.best);
+  return { status, delivered, ...(best ? { best } : {}), ...(raw.extraPaid === true ? { extraPaid: true } : {}) };
 }
 
 export class MissionStore {
