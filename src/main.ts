@@ -64,6 +64,7 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
+import { DEFAULT_VEHICLES } from './mobility/VehicleCatalog';
 import { getAutoEquip } from './rewards/AutoEquip';
 import { GearReveal, newPiece } from './rewards/GearReveal';
 import { PointsCounter } from './rewards/PointsCounter';
@@ -110,6 +111,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   godModeUnlocked: false,
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
   gear: { ...DEFAULT_GEAR_CUSTOMIZATION },
+  vehicles: structuredClone(DEFAULT_VEHICLES),
 };
 
 /** Perfil persistent: es carrega del navegador i es desa sol (vegeu ProfileStore.ts). */
@@ -722,7 +724,7 @@ async function bootstrap(): Promise<void> {
       // Bloc B: fotògraf i equip
       { id: 'character', label: 'Avatar', desc: 'Aparença i equip fotogràfic', key: 'A', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('character') },
       // Bloc C: mobilitat i transport
-      { id: 'mobility', label: 'Mobilitat', desc: 'A peu, patinet o bicicleta', key: 'B', metric: () => MOBILITY_MODES[player.getMobilityMode()].label, action: () => screens.open('mobility') },
+      { id: 'mobility', label: 'Mobilitat', desc: 'A peu, patinet o bicicleta', key: 'B', metric: () => player.getMobilityConfig().label, action: () => screens.open('mobility') },
       { id: 'carrilet', label: 'Carrilet', desc: 'Viatge ràpid entre parades', key: 'C', action: () => screens.open('carrilet') },
       // Bloc D: ciutat, botiga i social
       { id: 'hq', label: 'Associació FFC', desc: 'Entregues, catàleg i comunitat', key: 'H', action: () => screens.open('hq') },
@@ -801,7 +803,7 @@ async function bootstrap(): Promise<void> {
     }
   };
   // Desplaçament (B o menú): pastilla de mode, recordatori de baixar i sons propis
-  const mobilityPicker = new MobilityPicker(player, () => playerProfile);
+  const mobilityPicker = new MobilityPicker(player, () => playerProfile, onProfileChanged);
   const mobilityHud = new MobilityHud({
     root: hud.root,
     player,
@@ -2783,6 +2785,7 @@ async function bootstrap(): Promise<void> {
     player.setHeadlightLevel(environment.getLampLevel());
     soundscape.update(deltaSec, outdoorPos);
     player.setRidingSkill(skillLevel(playerProfile, 'ciclista'));
+    player.setVehicles(playerProfile.vehicles);
     const canHearSteps = audioSettings.settings.enabled && !paused && !startScreen.isOpen();
     movementSounds.update(deltaSec, canHearSteps ? audioSettings.settings.categories.moviment : 0);
     mobilityHud.update(deltaSec, {

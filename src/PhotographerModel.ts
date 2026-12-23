@@ -10,9 +10,10 @@ import type {
 } from './types';
 import { buildPhotographerAvatar, disposeObject } from './AvatarBuilder';
 import { buildCameraMesh } from './CameraModels';
+import type { VehicleSetup } from './types';
+import { BIKE_GEOMETRY, SCOOTER_GEOMETRY, SKATE_GEOMETRY } from './mobility/VehicleModels';
 import { REVEAL_TUNING, RevealGlow, type RevealAnchor } from './rewards/RevealGlow';
 import { RELAXED_ARM, SELFIE_TUNING, type ArmTarget, type BodyPose } from './selfie/SelfieMode';
-import { BIKE_GEOMETRY, SCOOTER_GEOMETRY } from './mobility/VehicleModels';
 
 /**
  * Protagonista modelat a Blender (blender/build_photographer.py → public/models/photographer.glb).
@@ -67,7 +68,7 @@ const NATURAL_SPEED: Partial<Record<AvatarMotion, number>> = {
  * cames per cinemàtica inversa als pedals (bici) o a la plataforma (patinet) i mans al manillar.
  */
 export interface RidePose {
-  kind: 'bici' | 'patinet';
+  model: VehicleSetup['model'];
   /** Angle de les bieles (rad); 0 = pedal dret amunt. */
   crank: number;
   /** Fase de l'impuls amb el peu (patinet), 0..1. */
@@ -95,6 +96,9 @@ export interface PosedBody {
 const RIDE_BLEND_SEC = 0.3;
 /** Patinet: malucs i peus girats de costat (rad) damunt la plataforma; les espatlles miren endavant. */
 const SCOOTER_STANCE = 0.5;
+/** Monopatí: gairebé de costat (rad), i obertura de cada cama (graus) cap a les puntes de la taula. */
+const SKATE_STANCE = 1.2;
+const SKATE_LEG_OPEN = 12;
 
 const RIDE_BONES = [
   'Spine', 'Chest', 'Neck', 'Head',
@@ -622,7 +626,7 @@ export class PhotographerAvatar {
   setRidePose(pose: RidePose | null): void {
     this.riding = pose !== null;
     if (!pose) return; // la postura s'esvaeix a updateRidePose
-    if (this.ridePose && this.ridePose.kind !== pose.kind) this.rideWeight = 0;
+    if (this.ridePose && this.ridePose.model !== pose.model) this.rideWeight = 0;
     this.ridePose = { ...pose };
   }
 
@@ -636,12 +640,17 @@ export class PhotographerAvatar {
       e.set(THREE.MathUtils.degToRad(rx), THREE.MathUtils.degToRad(ry), THREE.MathUtils.degToRad(rz), 'XYZ');
       b.bone.quaternion.copy(b.rest).multiply(q.setFromEuler(e));
     };
-    const leg = (side: 'R' | 'L', forward: number, down: number, toe = 0) => {
+    const leg = (side: 'R' | 'L', forward: number, down: number, toe = 0, open = 0) => {
       const ik = twoBoneIk(forward, down, THIGH, SHIN);
-      set(`UpperLeg${side}`, deg(ik.upper));
+      set(`UpperLeg${side}`, deg(ik.upper), 0, -open);
       set(`LowerLeg${side}`, -deg(ik.bend));
-      set(`Foot${side}`, -deg(ik.upper - ik.bend) + toe);
+      set(`Foot${side}`, -deg(ik.upper - ik.bend) + toe, 0, open);
     };
+
+    if (p.model === 'monopati') {
+      this.applySkatePose(p, set, leg);
+      return;
+    }
 
     const s = this.rig?.scale.x ?? 1; // la noia i el noi tenen una alçada una mica diferent
     let lean: number; // inclinació del tronc endavant (graus)
@@ -650,9 +659,9 @@ export class PhotographerAvatar {
     let steerPivot: number;
     let steerAngle: number;
     let stance = 0;
-    if (p.kind === 'bici') {
+    if (p.model === 'bici_passeig' || p.model === 'bici_carretera') {
       const G = BIKE_GEOMETRY;
-      lean = 24;
+      lean = p.model === 'bici_carretera' ? 34 : 24;
       grip = G.grip;
       steerPivot = G.steerPivotZ;
       steerAngle = -p.steer * G.maxSteer;
@@ -722,6 +731,43 @@ export class PhotographerAvatar {
       const sin = Math.sin(steerAngle);
       this.reachTarget.set(gx * cos + gz * sin, grip.y + 0.02, steerPivot + gz * cos - gx * sin + 0.05);
       this.solveArmCcd(side, this.reachTarget);
+    }
+  }
+
+  /** Monopatí: cos de costat, un peu a cada punta, genolls flexionats i braços oberts per equilibrar. */
+  private applySkatePose(
+    p: RidePose,
+    set: (name: RideBone, rx: number, ry?: number, rz?: number) => void,
+    leg: (side: 'R' | 'L', forward: number, down: number, toe?: number, open?: number) => void
+  ): void {
+    const stand = HIP_Y - 0.09;
+    const t = p.kicking ? p.kickPhase : 0;
+    const pushing = p.kicking && t < 0.45;
+    const dip = 0.09 + (pushing ? 0.05 * Math.sin((Math.PI * t) / 0.45) : 0);
+    if (this.rig) {
+      this.rig.position.y = -dip;
+      this.rig.rotation.y = -SKATE_STANCE;
+    }
+    leg('L', 0.02, stand - dip - 0.02, 0, -SKATE_LEG_OPEN);
+    if (p.kicking) {
+      // El peu de darrere baixa a terra al costat de la taula, empeny enrere i hi torna
+      const k = pushing ? t / 0.45 : (t - 0.45) / 0.55;
+      const back = pushing ? THREE.MathUtils.lerp(4, 30, k) : THREE.MathUtils.lerp(30, SKATE_LEG_OPEN, k);
+      const down = pushing ? stand + SKATE_GEOMETRY.deckHeight - dip : stand - dip - 0.12 * Math.sin(Math.PI * k);
+      leg('R', pushing ? 0.2 : 0.2 * (1 - k), down, 0, back);
+    } else leg('R', 0.02, stand - dip - 0.02, 0, SKATE_LEG_OPEN);
+
+    const deg = THREE.MathUtils.radToDeg;
+    const look = deg(SKATE_STANCE);
+    const sway = deg(p.lean) * 0.4;
+    set('Spine', -8, look * 0.18, sway);
+    set('Chest', -6, look * 0.17, sway * 0.5);
+    set('Neck', 6, look * 0.3, -sway);
+    set('Head', 4, look * 0.35, -sway * 0.5);
+    for (const [side, sz] of [['R', -1], ['L', 1]] as const) {
+      set(`UpperArm${side}`, 14, 0, sz * (38 + Math.abs(p.steer) * 14));
+      set(`LowerArm${side}`, 26);
+      set(`Hand${side}`, 0);
     }
   }
 

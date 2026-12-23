@@ -1,5 +1,4 @@
 import type { PlayerController } from './PlayerController';
-import { MOBILITY_MODES } from './mobility/MobilityModes';
 
 /**
  * Controls tàctils per a mòbil i tauleta (en horitzontal):
@@ -111,7 +110,7 @@ export class TouchControls {
   }
 
   private syncMobility(): void {
-    const m = MOBILITY_MODES[this.player.getMobilityMode()];
+    const m = this.player.getMobilityConfig();
     this.mobilityBtn.innerHTML = `${m.icon}<small>${m.label}</small>`;
     // A la bici i al patinet no s'ajup ni se salta
     this.crouchBtn.disabled = m.isVehicle;

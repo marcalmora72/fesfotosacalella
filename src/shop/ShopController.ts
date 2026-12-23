@@ -24,6 +24,7 @@ import {
 } from './ShopData';
 // L'interior 3D i el catàleg imprès són fitxers JS a part (import() dinàmic): no calen per
 // arrencar el joc i es baixen en segon pla o, com a molt tard, durant el fos a negre d'entrar.
+import { VEHICLE_MODELS, VEHICLE_WHEELS, vehicleModelLabel, vehiclePartKey } from '../mobility/VehicleCatalog';
 import type { ShopActionResult, ShopCatalogView } from './ShopCatalogView';
 import type { ShopFocus, ShopInterior, ShopTarget } from './ShopInterior';
 
@@ -137,6 +138,7 @@ export class ShopController {
             buyEquipment: (id) => this.buyEquipment(id),
             equipEquipment: (id) => this.equipEquipment(id),
             buyOrEquipComplement: (group, id) => this.buyOrEquipComplement(group, id),
+            buyOrEquipVehiclePart: (id) => this.buyOrEquipVehiclePart(id),
             isEquipmentActive: (id) => this.isEquipmentActive(id),
             getActiveCamera: () => this.deps.cameraSystem.getState().activeCamera,
             onClose: () => this.updateHudActions(),
@@ -399,6 +401,29 @@ export class ShopController {
       const piece = wasOwned ? null : newPiece(opt.id, profile, cameraSystem.getState().activeCamera !== 'mobil_basic', equip);
       if (piece) this.deps.onNewGear(piece);
       this.afterPurchase(wasOwned ? '' : `🛒 ${opt.label} comprat`);
+    }
+    return res;
+  }
+
+  private buyOrEquipVehiclePart(id: string): ShopActionResult {
+    const { profile, customization } = this.deps;
+    const model = VEHICLE_MODELS.find((m) => m.id === id);
+    const wheels = VEHICLE_WHEELS.find((w) => w.id === id);
+    const part = model ?? wheels;
+    if (!part) return { ok: false, message: 'Article no trobat.' };
+    const name = model ? vehicleModelLabel(model.id) : `Rodes ${wheels!.label.toLowerCase()}`;
+    const wasOwned = profile.unlockedCosmetics.includes(vehiclePartKey(part.id));
+    const equip = wasOwned || getAutoEquip();
+    const res = customization.unlockOrEquipOption(vehiclePartKey(part.id), part.cost, profile, () => {
+      if (!equip) return;
+      if (model) profile.vehicles[model.family].model = model.id;
+      else for (const setup of Object.values(profile.vehicles)) setup.wheels = wheels!.id;
+    });
+    if (res.ok) {
+      res.message = wasOwned ? `${name}: a punt.` : `${name}: ${equip ? 'a punt per sortir' : 'ja és teu'} (-${part.cost} punts).`;
+      // No va al personatge sinó al vehicle: només s'avisa, sense la llum de l'estrena
+      if (!wasOwned) this.deps.onNewGear({ name, anchor: 'back', equipped: false, note: equip ? 'a punt a Mobilitat (B)' : 'es tria a Mobilitat (B)' });
+      this.afterPurchase('');
     }
     return res;
   }
