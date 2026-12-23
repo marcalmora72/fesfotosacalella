@@ -7,6 +7,7 @@ import type {
   GearCustomization,
   LensId,
   PlayableBounds,
+  PlayerProfile,
   SelfiePoseId,
 } from './types';
 import {
@@ -15,6 +16,7 @@ import {
 } from './CustomizationManager';
 import { SELFIE_TUNING, selfiePose } from './selfie/SelfieMode';
 import { PhotographerAvatar, type AvatarMotion } from './PhotographerModel';
+import type { RevealAnchor } from './rewards/RevealGlow';
 import {
   BASE_WALK_FOV,
   MOBILITY_MODES,
@@ -23,6 +25,7 @@ import {
   type MobilityMode,
 } from './mobility/MobilityModes';
 import { CYCLIST_ACCEL, CYCLIST_GRIP, CYCLIST_SPEED, SKILL_MAX_LEVEL } from './skills/SkillLogic';
+import { DEFAULT_VEHICLES, tuneVehicle } from './mobility/VehicleCatalog';
 import { buildVehicle, BIKE_GEOMETRY, type VehicleKind, type VehicleRig } from './mobility/VehicleModels';
 
 /** Motiu d'un canvi de mode de desplaçament (per als avisos del HUD). */
@@ -124,11 +127,6 @@ const MAX_RIDE_LOOK = 2.6;
  * petites del patinet no quedin enterrades dins l'asfalt.
  */
 const SURFACE_LIFT = 0.12;
-/** Posició del far (coordenades del vehicle, mira cap a -Z). */
-const HEADLIGHT_MOUNT: Record<VehicleKind, { y: number; z: number }> = {
-  bici: { y: 0.86, z: -0.56 },
-  patinet: { y: 0.72, z: -0.43 },
-};
 /** Intensitat (cd) del feix del far a plena nit. */
 const HEADLIGHT_INTENSITY = 26;
 
@@ -213,8 +211,10 @@ export class PlayerController {
   private vehicleAccel = 0;
   private vehicleCollisions = 0;
   private touchingWall = false;
-  /** Nivell de Ciclista Urbà (0-5) i configuracions dels vehicles ja millorades. */
+  /** Nivell de Ciclista Urbà (0-5). */
   private ridingLevel = 0;
+  /** Model, rodes i color de cada vehicle, i la conducció que en resulta. */
+  private vehicles: PlayerProfile['vehicles'] = structuredClone(DEFAULT_VEHICLES);
   private readonly tunedModes = new Map<MobilityMode, MobilityConfig>();
   private thirdPersonDistance = MOBILITY_MODES.a_peu.thirdPersonDistance;
   private readonly vehicleHolder = new THREE.Group();
@@ -262,6 +262,7 @@ export class PlayerController {
     this.scene.add(this.avatarGroup);
     this.vehicleHolder.name = 'Player_Vehicle';
     this.scene.add(this.vehicleHolder);
+    this.retuneVehicles();
     this.buildHeadlight();
     this.updateAvatarVisibility();
     this.bindDesktopInputs();
@@ -338,6 +339,7 @@ export class PlayerController {
     // El camp de visió del visor és el de l'objectiu (CameraSystem): aquí es parteix de zero
     this.fovBoost = 0;
     if (mounted) {
+      this.avatar.cancelReveal();
       // No es pot fotografiar muntat: el vehicle queda aparcat al costat
       if (this.mobilityConfig().isVehicle) this.parkVehicle();
       this.viewModeBeforeMount = this.viewMode;
@@ -350,6 +352,11 @@ export class PlayerController {
     }
     this.updateAvatarVisibility();
     this.onViewModeChange?.(this.viewMode);
+  }
+
+  /** Estrena d'equip al personatge (només es veu en tercera persona). No atura el moviment. */
+  playGearReveal(anchor: RevealAnchor): void {
+    this.avatar.playReveal(anchor);
   }
 
   /** Gira el mòbil: el protagonista es posa davant de la càmera, d'esquena al que miraves. */
@@ -479,7 +486,7 @@ export class PlayerController {
   }
 
   private mobilityConfig(): MobilityConfig {
-    return this.tunedModes.get(this.mobility) ?? MOBILITY_MODES[this.mobility];
+    return this.getMobilityConfig();
   }
 
   /** Aplica el nivell de Ciclista Urbà a la bici i al patinet. A peu no canvia res. */
@@ -487,18 +494,39 @@ export class PlayerController {
     const lv = THREE.MathUtils.clamp(Math.floor(level), 0, SKILL_MAX_LEVEL);
     if (lv === this.ridingLevel) return;
     this.ridingLevel = lv;
-    this.tunedModes.clear();
-    if (lv === 0) return;
-    for (const mode of Object.values(MOBILITY_MODES)) {
-      if (!mode.isVehicle) continue;
-      this.tunedModes.set(mode.id, {
-        ...mode,
-        accel: mode.accel * (1 + CYCLIST_ACCEL[lv]),
-        speed: mode.speed * (1 + CYCLIST_SPEED[lv]),
-        sprintSpeed: mode.sprintSpeed * (1 + CYCLIST_SPEED[lv]),
-        maxLateralAccel: mode.maxLateralAccel * (1 + CYCLIST_GRIP[lv]),
-      });
+    this.retuneVehicles();
+  }
+
+  private retuneVehicles(): void {
+    const skill = { accel: CYCLIST_ACCEL[this.ridingLevel], speed: CYCLIST_SPEED[this.ridingLevel], grip: CYCLIST_GRIP[this.ridingLevel] };
+    for (const kind of ['patinet', 'bici'] as const) this.tunedModes.set(kind, tuneVehicle(this.vehicles[kind], skill));
+  }
+
+  /** Posa el model, les rodes i el color del perfil. Es pot cridar cada fotograma. */
+  setVehicles(next: PlayerProfile['vehicles']): void {
+    for (const kind of ['patinet', 'bici'] as const) {
+      const cur = this.vehicles[kind];
+      const want = next[kind];
+      if (cur.model === want.model && cur.wheels === want.wheels && cur.color === want.color) continue;
+      const modelChanged = cur.model !== want.model;
+      const rebuild = modelChanged || cur.wheels !== want.wheels;
+      this.vehicles[kind] = { ...want };
+      this.retuneVehicles();
+      const rig = this.vehicleRigs.get(kind);
+      if (!rebuild) rig?.setColor(want.color);
+      else if (rig) {
+        const inUse = this.activeRig === rig;
+        this.vehicleRigs.delete(kind);
+        if (inUse) this.mountRig(kind);
+        rig.dispose();
+      }
+      if (modelChanged && this.mobility === kind) this.mobilityListeners.forEach((cb) => cb(kind, 'player'));
     }
+  }
+
+  /** Dades del mode amb el vehicle que es porta (nom, icona i conducció). */
+  getMobilityConfig(mode: MobilityMode = this.mobility): MobilityConfig {
+    return this.tunedModes.get(mode) ?? MOBILITY_MODES[mode];
   }
 
   getRidingSkill(): number {
@@ -524,7 +552,7 @@ export class PlayerController {
   private rigFor(kind: VehicleKind): VehicleRig {
     let rig = this.vehicleRigs.get(kind);
     if (!rig) {
-      rig = buildVehicle(kind);
+      rig = buildVehicle(this.vehicles[kind]);
       this.vehicleRigs.set(kind, rig);
     }
     return rig;
@@ -786,7 +814,7 @@ export class PlayerController {
       this.throttleOn = input.forward > 0.05;
       this.mountProgress = Math.min(1, this.mountProgress + deltaSec / MOUNT_SEC);
       this.footSpeed = 0;
-      this.queuedJump = false; // no se salta amb la bici
+      if (!cfg.canJump) this.queuedJump = false; // només se salta amb el monopatí
     } else {
       this.vehicleSpeed = 0;
       this.vehicleLean = 0;
@@ -831,7 +859,7 @@ export class PlayerController {
     }
 
     if (this.selfie) this.queuedJump = false; // l'espai canvia de costat
-    else if ((input.jump || this.queuedJump) && this.isGrounded && !riding) {
+    else if ((input.jump || this.queuedJump) && this.isGrounded && (!riding || cfg.canJump)) {
       this.velocity.y = JUMP_VELOCITY;
       this.isGrounded = false;
       this.queuedJump = false;
@@ -918,7 +946,7 @@ export class PlayerController {
       // Damunt del vehicle: repòs (respiració) + postura de ciclista o patinador
       this.avatar.setMotion('idle');
       this.avatar.setRidePose({
-        kind: this.mobility === 'bici' ? 'bici' : 'patinet',
+        model: this.vehicles[this.mobility === 'bici' ? 'bici' : 'patinet'].model,
         crank: this.crankAngle,
         kickPhase: this.kickPhase,
         kicking: this.kicking,
@@ -935,7 +963,7 @@ export class PlayerController {
     else if (!this.isGrounded) motion = 'jump';
     else if (this.isCrouching) motion = moving ? 'crouch_walk' : 'crouch';
     else if (moving) motion = this.horizontalSpeed > WALK_SPEED + 0.5 ? 'run' : 'walk';
-    else motion = PhotographerAvatar.restingMotion(this.characterCustom.pose);
+    else motion = this.avatar.isShowingCamera() ? 'hold' : PhotographerAvatar.restingMotion(this.characterCustom.pose);
     if (this.selfie) this.easeSelfie(deltaSec);
     this.avatar.setMotion(motion, this.horizontalSpeed);
     this.avatar.update(deltaSec);
@@ -1105,8 +1133,7 @@ export class PlayerController {
 
   /** Col·loca el far al vehicle i n'apunta el feix al terra, uns metres endavant. */
   private syncHeadlight(): void {
-    const kind = this.activeRig?.kind ?? null;
-    const mount = kind ? HEADLIGHT_MOUNT[kind] : null;
+    const mount = this.activeRig?.headlight ?? null;
     const on = !!mount && !this.parked && this.mobilityConfig().isVehicle;
     const level = on ? this.headlightLevel : 0;
     this.headlight.intensity = HEADLIGHT_INTENSITY * level;

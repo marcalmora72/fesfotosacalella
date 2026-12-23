@@ -212,6 +212,8 @@ export interface CalellaLocation {
   recommendedWeather: WeatherType[];
   specialEvents: string[];
   photoTips: string;
+  /** Fitxa històrica del Quadern: s'obre amb una foto del lloc o, amb `missionId`, en completar la missió. */
+  history?: { facts: string[]; missionId?: string };
   /** Fonts de la localització i de les coordenades (notícia oficial, fitxa DIBA, node OSM...). */
   sources?: string[];
 }
@@ -323,6 +325,17 @@ export interface PhotoMetadata {
   communityVotesCount?: number;
 }
 
+/** Lloc que ocupa un vehicle: patinet i monopatí comparteixen mode, i les dues bicis també. */
+export type VehicleFamily = 'patinet' | 'bici';
+export type VehicleWheels = 'estandard' | 'urbanes' | 'lleugeres';
+
+/** Personalització d'un vehicle: model, rodes i color. */
+export interface VehicleSetup {
+  model: 'monopati' | 'patinet_urba' | 'bici_passeig' | 'bici_carretera';
+  wheels: VehicleWheels;
+  color: string;
+}
+
 export interface PlayerProfile {
   isMember: boolean; // Carnet de soci de Fotofilm Calella
   tickets: number;
@@ -338,4 +351,6 @@ export interface PlayerProfile {
   godModeUnlocked: boolean;
   character: CharacterCustomization;
   gear: GearCustomization;
+  /** Vehicle que es porta a cada mode. */
+  vehicles: Record<VehicleFamily, VehicleSetup>;
 }

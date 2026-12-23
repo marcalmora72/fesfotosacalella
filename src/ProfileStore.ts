@@ -29,6 +29,7 @@ import type {
   SkillId,
 } from './types';
 import { readCharacter, readGear } from './CustomizationManager';
+import { readVehicles } from './mobility/VehicleCatalog';
 
 /** Versió actual del format desat. Si canvia l'estructura, puja-la i afegeix una migració a `migrate()`. */
 export const PROFILE_SAVE_VERSION = 1;
@@ -128,6 +129,7 @@ function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
     godModeUnlocked: typeof r.godModeUnlocked === 'boolean' ? r.godModeUnlocked : defaults.godModeUnlocked,
     character: readCharacter(r.character, defaults.character),
     gear: readGear(r.gear, defaults.gear),
+    vehicles: readVehicles(r.vehicles, pickList(r.unlockedCosmetics, null, defaults.unlockedCosmetics)),
   };
 }
 

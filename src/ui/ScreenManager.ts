@@ -45,11 +45,13 @@ export class ScreenManager {
   private readonly nav: HTMLElement;
   private readonly tabs: HTMLElement;
   private readonly subEl: HTMLElement;
-  private readonly resEl: HTMLElement;
+  /** Saldo de la barra: el número el posa i l'anima PointsCounter (src/rewards/). */
+  readonly pointsEl: HTMLElement;
+  private readonly rollEl: HTMLElement;
   private readonly backBtn: HTMLButtonElement;
   private readonly backdrop: HTMLElement;
 
-  private lastRes = '';
+  private lastRoll = '';
   private current: string | null = null;
   /** Pantalla que s'està baixant (encara no és oberta). */
   private pending: string | null = null;
@@ -64,8 +66,7 @@ export class ScreenManager {
   /** `onIdleEscape`: Esc quan no hi ha cap pantalla oberta. */
   constructor(
     private readonly onIdleEscape: () => void,
-    /** Únic lloc dels menús on surten els recursos del jugador (cap pantalla no els ha de repetir). */
-    private readonly getTickets: () => number,
+    /** Amb els punts, únic lloc dels menús on surten els recursos del jugador (cap pantalla no els ha de repetir). */
     private readonly getRoll: () => { left: string; unit: string }
   ) {
     this.backdrop = document.createElement('div');
@@ -81,11 +82,12 @@ export class ScreenManager {
         <div><strong>FOTO-FILM CALELLA 3D</strong><small></small></div>
       </div>
       <div class="nav-tabs"></div>
-      <div class="nav-res" title="Punts i captures que et queden"></div>
+      <div class="nav-res" title="Punts i captures que et queden"><span class="nav-pts"></span><span class="nav-roll"></span></div>
       <button type="button" class="nav-back"><span class="hud-key">Esc</span><span class="nav-back-lbl"></span></button>`;
     this.tabs = this.nav.querySelector('.nav-tabs') as HTMLElement;
     this.subEl = this.nav.querySelector('.nav-brand small') as HTMLElement;
-    this.resEl = this.nav.querySelector('.nav-res') as HTMLElement;
+    this.pointsEl = this.nav.querySelector('.nav-pts') as HTMLElement;
+    this.rollEl = this.nav.querySelector('.nav-roll') as HTMLElement;
     this.backBtn = this.nav.querySelector('.nav-back') as HTMLButtonElement;
     this.backBtn.addEventListener('click', () => this.back());
     this.tabs.addEventListener('click', (e) => {
@@ -196,8 +198,8 @@ export class ScreenManager {
   sync(): void {
     if (this.current) {
       const roll = this.getRoll();
-      const html = `${this.getTickets()} punts<span class="nav-roll">${roll.left}<i style="font-style:normal"> ${roll.unit}</i></span>`;
-      if (this.lastRes !== html) this.resEl.innerHTML = this.lastRes = html;
+      const html = `${roll.left}<i style="font-style:normal"> ${roll.unit}</i>`;
+      if (this.lastRoll !== html) this.rollEl.innerHTML = this.lastRoll = html;
     }
     if (this.pending) return;
     const current = this.current ? this.screens.get(this.current) : undefined;

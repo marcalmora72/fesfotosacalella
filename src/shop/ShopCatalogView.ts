@@ -1,4 +1,6 @@
 import type { CameraTierId, PlayerProfile } from '../types';
+import { VEHICLE_MODELS, VEHICLE_WHEELS, ownsVehiclePart, vehicleArt, vehicleColorHex, vehicleModelLabel, wheelArt } from '../mobility/VehicleCatalog';
+import { getAutoEquip, setAutoEquip } from '../rewards/AutoEquip';
 import { complementArt, lensArt } from './ItemArt';
 import {
   COMPLEMENT_GROUPS,
@@ -7,6 +9,7 @@ import {
   courseSummary,
   equipmentStatus,
   isComplementEquipped,
+  priceStatus,
   statusLabel,
   type ComplementGroup,
   type ShopItemStatus,
@@ -25,6 +28,8 @@ export interface ShopCatalogDeps {
   equipEquipment: (itemId: string) => ShopActionResult;
   /** Compra (si cal) i equipa un complement (filtre o accessori). */
   buyOrEquipComplement: (group: ComplementGroup, optionId: string) => ShopActionResult;
+  /** Compra (si cal) i posa un model de vehicle o unes rodes. */
+  buyOrEquipVehiclePart: (id: string) => ShopActionResult;
   isEquipmentActive: (itemId: string) => boolean;
   /** Càmera muntada ara mateix: els objectius intercanviables només funcionen amb una rèflex. */
   getActiveCamera: () => CameraTierId;
@@ -34,13 +39,14 @@ export interface ShopCatalogDeps {
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-type Section = 'cameres' | 'objectius' | 'filtres' | 'accessoris';
+type Section = 'cameres' | 'objectius' | 'filtres' | 'accessoris' | 'vehicles';
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'cameres', label: 'Càmeres' },
   { id: 'objectius', label: 'Objectius' },
   { id: 'filtres', label: 'Filtres' },
   { id: 'accessoris', label: 'Accessoris' },
+  { id: 'vehicles', label: 'Vehicles' },
 ];
 const GROUP_SECTION: Record<ComplementGroup, Section> = { opticalFilter: 'filtres', accessory: 'accessoris' };
 
@@ -89,6 +95,10 @@ export class ShopCatalogView {
       </div>`;
     document.body.appendChild(this.root);
     this.root.addEventListener('click', (e) => this.onClick(e));
+    this.root.addEventListener('change', (e) => {
+      const box = e.target as HTMLInputElement;
+      if (box.matches('[data-auto]')) setAutoEquip(box.checked);
+    });
     // Captura: el catàleg té prioritat sobre les tecles del joc mentre és obert.
     window.addEventListener('keydown', (e) => this.onKey(e), true);
   }
@@ -157,7 +167,6 @@ export class ShopCatalogView {
             g.group === 'opticalFilter'
               ? 'Es munta davant de l’objectiu. Alguns filtres també es guanyen amb el curs.'
               : 'S’acobla a la càmera i es veu al teu avatar.',
-            'En comprar-lo queda equipat al moment.',
           ],
           comparison: '',
           art: complementArt(g.group, o.id),
@@ -168,7 +177,44 @@ export class ShopCatalogView {
         })
       )
     );
-    return [...equipment, ...complements];
+    const buyPart = (id: string) => () => this.deps.buyOrEquipVehiclePart(id);
+    const models = VEHICLE_MODELS.filter((m) => m.cost > 0).map(
+      (m): Entry => ({
+        key: m.id,
+        section: 'vehicles',
+        name: vehicleModelLabel(m.id),
+        kicker: 'Vehicle',
+        price: m.cost,
+        tagline: '',
+        description: `${m.tagline}.`,
+        points: [...m.points, 'El color i les rodes es trien a Mobilitat (B).'],
+        comparison: '',
+        art: vehicleArt(m.id, vehicleColorHex('taronja')),
+        status: (p) => priceStatus(ownsVehiclePart(p, m), m.cost, p.tickets),
+        isActive: (p) => p.vehicles[m.family].model === m.id,
+        buy: buyPart(m.id),
+        equip: buyPart(m.id),
+      })
+    );
+    const wheels = VEHICLE_WHEELS.filter((w) => w.cost > 0).map(
+      (w): Entry => ({
+        key: w.id,
+        section: 'vehicles',
+        name: `Rodes ${w.label.toLowerCase()}`,
+        kicker: 'Rodes',
+        price: w.cost,
+        tagline: '',
+        description: `${w.tagline}.`,
+        points: ['Serveixen per a tots els teus vehicles.', 'A Mobilitat (B) pots posar-ne unes de diferents a cadascun.'],
+        comparison: '',
+        art: wheelArt(w.id),
+        status: (p) => priceStatus(ownsVehiclePart(p, w), w.cost, p.tickets),
+        isActive: (p) => p.vehicles.patinet.wheels === w.id && p.vehicles.bici.wheels === w.id,
+        buy: buyPart(w.id),
+        equip: buyPart(w.id),
+      })
+    );
+    return [...equipment, ...complements, ...models, ...wheels];
   }
 
   private visible(): Entry[] {
@@ -308,6 +354,7 @@ export class ShopCatalogView {
       </div>
       <footer>
         ${this.notice ? `<p class="cat-notice ${this.notice.ok ? 'is-ok' : 'is-ko'}">${esc(this.notice.text)}</p>` : ''}
+        ${status.kind === 'available' ? `<label class="cat-auto"><input type="checkbox" data-auto ${getAutoEquip() ? 'checked' : ''}/>Posar-m’ho en comprar-ho</label>` : ''}
         <button type="button" class="cat-buy" data-act="1" ${action.enabled ? '' : 'disabled'}>${esc(action.label)}${action.enabled ? '<span class="hud-key">Enter</span>' : ''}</button>
       </footer>`;
   }

@@ -40,6 +40,7 @@
 #ffc-guide .fg-meta { margin: 0 0 2px; font-size: 13.5px; color: var(--fg-ink-soft); }
 #ffc-guide .fg-stars { letter-spacing: 2px; color: var(--fg-accent); }
 #ffc-guide .fg-aside { margin: 8px 0 0; font-size: 14px; color: var(--fg-ink-soft); }
+#ffc-guide .fg-page h4 + p ~ p:not([class]) { margin-top: 8px; }
 #ffc-guide .fg-key { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--fg-ink-soft); border-bottom-width: 2px; font: 700 11px var(--hud-font, system-ui, sans-serif); }
 #ffc-guide .fg-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
 #ffc-guide .fg-tags span { padding: 2px 9px; border: 1px solid var(--fg-rule); border-radius: 999px; font: 12.5px var(--hud-font, system-ui, sans-serif); background: var(--ui-card); }

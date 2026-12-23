@@ -5,6 +5,8 @@ import type { CameraSystem } from '../CameraSystem';
 import type { CustomizationManager } from '../CustomizationManager';
 import type { FotofilmHQ } from '../FotofilmHQ';
 import type { PlayerController } from '../PlayerController';
+import { getAutoEquip } from '../rewards/AutoEquip';
+import { newPiece, type NewGear } from '../rewards/GearReveal';
 import type { PlayerProfile, TimeOfDay } from '../types';
 import type { GameHud } from '../ui/hud/GameHud';
 import type { ScreenFade } from '../ui/ScreenFade';
@@ -22,6 +24,7 @@ import {
 } from './ShopData';
 // L'interior 3D i el catàleg imprès són fitxers JS a part (import() dinàmic): no calen per
 // arrencar el joc i es baixen en segon pla o, com a molt tard, durant el fos a negre d'entrar.
+import { VEHICLE_MODELS, VEHICLE_WHEELS, vehicleModelLabel, vehiclePartKey } from '../mobility/VehicleCatalog';
 import type { ShopActionResult, ShopCatalogView } from './ShopCatalogView';
 import type { ShopFocus, ShopInterior, ShopTarget } from './ShopInterior';
 
@@ -42,6 +45,8 @@ export interface ShopControllerDeps {
   restoreWorld: () => void;
   /** Desa el perfil i avisa la resta de la UI (ProfileStore). */
   onProfileChanged: () => void;
+  /** Peça acabada de comprar: s'ensenya al personatge en tancar el catàleg. */
+  onNewGear: (gear: NewGear) => void;
   /** Es pot entrar ara? (el tutorial ho pot impedir). Per defecte, sempre. */
   canEnter?: () => boolean;
 }
@@ -133,6 +138,7 @@ export class ShopController {
             buyEquipment: (id) => this.buyEquipment(id),
             equipEquipment: (id) => this.equipEquipment(id),
             buyOrEquipComplement: (group, id) => this.buyOrEquipComplement(group, id),
+            buyOrEquipVehiclePart: (id) => this.buyOrEquipVehiclePart(id),
             isEquipmentActive: (id) => this.isEquipmentActive(id),
             getActiveCamera: () => this.deps.cameraSystem.getState().activeCamera,
             onClose: () => this.updateHudActions(),
@@ -339,7 +345,17 @@ export class ShopController {
     const res = this.deps.hq.buyItem(itemId, this.deps.profile);
     if (res.ok) {
       const sheet = getEquipmentSheet(itemId);
-      res.message = `${res.message} ${sheet?.item.kind === 'lens' ? 'Ja el pots muntar.' : 'Ja la pots equipar.'}`;
+      const isLens = sheet?.item.kind === 'lens';
+      const needsReflex = isLens && !this.hasReflex();
+      const equipped = getAutoEquip() && !needsReflex && this.equipEquipment(itemId).ok;
+      const next = needsReflex ? 'Per muntar-lo et cal una rèflex.' : isLens ? 'Ja el pots muntar.' : 'Ja la pots equipar.';
+      res.message = `${res.message} ${equipped ? (isLens ? 'Ja el portes muntat.' : 'Ja la portes a sobre.') : next}`;
+      this.deps.onNewGear({
+        name: sheet?.item.name ?? 'Article',
+        anchor: 'camera',
+        equipped,
+        note: equipped ? undefined : needsReflex ? 'et cal una rèflex per muntar-lo' : 's’equipa des del catàleg',
+      });
       this.afterPurchase(`🛒 ${sheet?.item.name ?? 'Article'} comprat`);
     }
     return res;
@@ -358,6 +374,10 @@ export class ShopController {
     return { ok: true, message: sheet.item.kind === 'camera' ? `${sheet.item.name}: equipada.` : `${sheet.item.name}: muntat.` };
   }
 
+  private hasReflex(): boolean {
+    return this.deps.cameraSystem.getState().activeCamera.startsWith('reflex');
+  }
+
   private isEquipmentActive(itemId: string): boolean {
     const sheet = getEquipmentSheet(itemId);
     if (!sheet) return false;
@@ -371,13 +391,39 @@ export class ShopController {
     const opt = def?.options.find((o) => o.id === optionId);
     if (!opt) return { ok: false, message: 'Article no trobat.' };
     const wasOwned = profile.unlockedCosmetics.includes(opt.id);
+    const equip = wasOwned || getAutoEquip();
     const res = customization.unlockOrEquipOption(opt.id, opt.costTickets, profile, () => {
-      (profile.gear as unknown as Record<string, string>)[complementSlot(group, opt.id)] = opt.id;
+      if (equip) (profile.gear as unknown as Record<string, string>)[complementSlot(group, opt.id)] = opt.id;
     });
     if (res.ok) {
       cameraSystem.setGearCustomization(profile.gear);
-      res.message = wasOwned ? `${opt.label} equipat.` : `${opt.label}: comprat i equipat (-${opt.costTickets} punts).`;
+      res.message = wasOwned ? `${opt.label} equipat.` : `${opt.label}: comprat${equip ? ' i equipat' : ''} (-${opt.costTickets} punts).`;
+      const piece = wasOwned ? null : newPiece(opt.id, profile, cameraSystem.getState().activeCamera !== 'mobil_basic', equip);
+      if (piece) this.deps.onNewGear(piece);
       this.afterPurchase(wasOwned ? '' : `🛒 ${opt.label} comprat`);
+    }
+    return res;
+  }
+
+  private buyOrEquipVehiclePart(id: string): ShopActionResult {
+    const { profile, customization } = this.deps;
+    const model = VEHICLE_MODELS.find((m) => m.id === id);
+    const wheels = VEHICLE_WHEELS.find((w) => w.id === id);
+    const part = model ?? wheels;
+    if (!part) return { ok: false, message: 'Article no trobat.' };
+    const name = model ? vehicleModelLabel(model.id) : `Rodes ${wheels!.label.toLowerCase()}`;
+    const wasOwned = profile.unlockedCosmetics.includes(vehiclePartKey(part.id));
+    const equip = wasOwned || getAutoEquip();
+    const res = customization.unlockOrEquipOption(vehiclePartKey(part.id), part.cost, profile, () => {
+      if (!equip) return;
+      if (model) profile.vehicles[model.family].model = model.id;
+      else for (const setup of Object.values(profile.vehicles)) setup.wheels = wheels!.id;
+    });
+    if (res.ok) {
+      res.message = wasOwned ? `${name}: a punt.` : `${name}: ${equip ? 'a punt per sortir' : 'ja és teu'} (-${part.cost} punts).`;
+      // No va al personatge sinó al vehicle: només s'avisa, sense la llum de l'estrena
+      if (!wasOwned) this.deps.onNewGear({ name, anchor: 'back', equipped: false, note: equip ? 'a punt a Mobilitat (B)' : 'es tria a Mobilitat (B)' });
+      this.afterPurchase('');
     }
     return res;
   }
