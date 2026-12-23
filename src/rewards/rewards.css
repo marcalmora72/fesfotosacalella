@@ -25,3 +25,13 @@
 @media (prefers-reduced-motion: reduce) {
   .pts-gain.is-on { opacity: 1; animation: none !important; }
 }
+
+/* Pastilla d'equip: pols quan canvia el que portes posat */
+#ffc-hud .hud-stats .hud-chip-camera.is-new { animation: gear-pulse 0.85s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes gear-pulse {
+  0% { transform: scale(1); }
+  28% { transform: scale(1.13); border-color: #fcd34d; box-shadow: 0 0 24px rgba(251, 191, 36, 0.65); color: #fff7d6; }
+  100% { transform: scale(1); }
+}
+.cat-auto { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ui-soft); font-size: 13px; cursor: pointer; }
+.cat-auto input { width: 17px; height: 17px; margin: 0; accent-color: var(--ui-accent); }

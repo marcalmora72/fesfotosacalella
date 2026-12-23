@@ -58,6 +58,8 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
+import { getAutoEquip } from './rewards/AutoEquip';
+import { GearReveal, newPiece } from './rewards/GearReveal';
 import { PointsCounter } from './rewards/PointsCounter';
 import { AudioSettingsStore } from './audio/AudioSettings';
 import { GAME_EDITION_TEXT } from './gameVersion';
@@ -535,6 +537,8 @@ async function bootstrap(): Promise<void> {
         cameraSystem,
         player,
         onChanged: () => syncUi(),
+        // El full ja l'ha posat i l'ensenya: aquí es prepara l'estrena per quan es tanqui
+        onUnlocked: (id) => announcePiece(id, true),
       }),
     'el Full del personatge'
   );
@@ -708,6 +712,23 @@ async function bootstrap(): Promise<void> {
   pointsCounter.mount(hud.pointsChip);
   pointsCounter.mount(screens.pointsEl);
   profileStore.onTicketsChange((total, delta) => pointsCounter.update(total, delta));
+  // Equip nou: acord, avís, llum al personatge i pols de la pastilla, quan res no ho tapa
+  const gearReveal = new GearReveal({
+    hud,
+    chord: () => soundscape.rewards.newGear(),
+    showOnAvatar: (anchor) => player.playGearReveal(anchor),
+    isStageFree: () =>
+      !screens.isOpen() &&
+      !startScreen.isOpen() &&
+      !screenFade.isActive() &&
+      !cameraSystem.isViewfinderActive(),
+    isCounting: () => pointsCounter.isRolling(),
+  });
+  const announcePiece = (id: string, equip: boolean): void => {
+    const hasLens = cameraSystem.getState().activeCamera !== 'mobil_basic';
+    const piece = newPiece(id, playerProfile, hasLens, equip);
+    if (piece) gearReveal.add(piece);
+  };
 
   engine.onQualityChange((preset) => {
     if (preset === 'low-poly') {
@@ -785,6 +806,7 @@ async function bootstrap(): Promise<void> {
       }
     },
     canEnter: () => tutorial.allows('door'),
+    onNewGear: (gear) => gearReveal.add(gear),
     onProfileChanged: () => {
       onProfileChanged();
       characterSheet.current?.refresh();
@@ -1685,14 +1707,29 @@ async function bootstrap(): Promise<void> {
     });
   };
 
+  /** Peça que dona una pràctica: es posa sola si el jugador ho vol, menys els filtres, que canvien l'exposició. */
+  const announceCourseReward = (exerciseId: number, alreadyOwned: readonly string[]): void => {
+    const ex = COURSE_EXERCISES.find((e) => e.id === exerciseId);
+    if (ex?.unlockCosmetic && !alreadyOwned.includes(ex.unlockCosmetic)) {
+      announcePiece(ex.unlockCosmetic, getAutoEquip());
+      player.setCharacterCustomization(playerProfile.character);
+      cameraSystem.setGearCustomization(playerProfile.gear);
+      customizationManager.save(playerProfile);
+      characterSheet.current?.refresh();
+    }
+    if (ex?.unlockFilter && !alreadyOwned.includes(ex.unlockFilter)) announcePiece(ex.unlockFilter, false);
+  };
+
   /** Botó de cobrar la pràctica del curs: només amb les fotos que la validen. */
   const bindCourseClaim = (root: HTMLElement, refresh: () => void) => {
     const btn = root.querySelector<HTMLButtonElement>('[data-course-claim]');
     btn?.addEventListener('click', () => {
       const id = Number(btn.dataset.courseClaim);
       const proof = course.getProof(id);
+      const alreadyOwned = [...playerProfile.unlockedCosmetics];
       const res = hq.completeCourseExercise(id, playerProfile, proof);
       if (res.ok && proof) course.markUsed(proof);
+      if (res.ok) announceCourseReward(id, alreadyOwned);
       hud.toast(res.message);
       refresh();
       syncUi();
@@ -2546,6 +2583,7 @@ async function bootstrap(): Promise<void> {
     streetNames.update(deltaSec, player.position);
     screens.sync();
     hud.update(deltaSec);
+    gearReveal.update();
     if (!startScreen.isOpen()) tutorial.update(deltaSec);
     updateTutorialStage();
     hudSyncAccum += deltaSec;
@@ -2590,7 +2628,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

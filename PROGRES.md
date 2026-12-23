@@ -208,3 +208,14 @@ Implementat:
 - Mesura simulada a 5 Mbps, fins a la pantalla d'inici: d'11,3 a 5,5 MB i de 23 a 15 s. Triar «Jugar» de seguida afegeix uns 9 s, una sola vegada.
 
 Pendent de verificar: rendiment en un mòbil real.
+
+## Punts que pugen i equip nou (2026-12-23)
+
+Petició de l'usuari: que cobrar i estrenar equip es noti.
+
+- `src/rewards/PointsCounter.ts`: el saldo es desa de cop i només s'anima el número, a la pastilla del carrer i a la barra dels menús. Dura de 0,8 a 1,5 s segons l'import, amb un clic cada 65 ms com a màxim i un «+N». Valors a `POINTS_TUNING`. S'engega sol amb `ProfileStore.onTicketsChange`: qui paga només ha de sumar i desar.
+- En fer una foto no puja res, perquè es cobra en entregar: sona una nota fluixa si serveix per a la missió o és d'un lloc nou.
+- `src/rewards/GearReveal.ts`: en comprar o guanyar una peça sona un acord i, en tancar el menú, surt l'avís «Nou equip», la llum daurada al personatge (`RevealGlow.ts`) i el pols de la pastilla. Quiet, es gira per ensenyar-la; caminant o en bici, no s'atura.
+- Casella «Posar-m'ho en comprar-ho» al catàleg (activada per defecte, `ffc_posa_equip_nou_v1`). També val per a les peces del curs, menys els filtres, que canvien l'exposició.
+
+Pendent: escoltar els sons i provar-ho en un mòbil real. El trípode, el flaix i el para-sol es veuen però no canvien la foto. La Gorra i l'acabat Plata Retro que dona el curs ja són gratuïts d'entrada.

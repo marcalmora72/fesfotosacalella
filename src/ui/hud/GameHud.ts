@@ -310,7 +310,7 @@ export class GameHud {
     this.pointsChip.classList.toggle('is-low', s.tickets > 0 && s.tickets < 10);
     setText(this.rollChip, s.rollLabel);
     this.cameraChip.hidden = !s.cameraLabel;
-    setText(this.cameraChip.querySelector('.txt') as HTMLElement, s.cameraLabel ?? '');
+    if (!this.cameraSwapTimer) this.paintCamera();
     const chips: string[] = [
       `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
     ];
@@ -324,6 +324,26 @@ export class GameHud {
       this.stats.innerHTML = html;
       this.lastStatsHtml = html;
     }
+  }
+
+  private cameraSwapTimer = 0;
+
+  private paintCamera(): void {
+    setText(this.cameraChip.querySelector('.txt') as HTMLElement, this.status?.cameraLabel ?? '');
+  }
+
+  /** Pols de la pastilla d'equip. Amb `before`, es veu un moment el que hi havia i després el canvi. */
+  pulseCamera(before: string | null = null): void {
+    window.clearTimeout(this.cameraSwapTimer);
+    if (before) setText(this.cameraChip.querySelector('.txt') as HTMLElement, before);
+    this.cameraChip.classList.remove('is-new');
+    this.cameraSwapTimer = window.setTimeout(() => {
+      this.paintCamera();
+      this.cameraChip.classList.add('is-new');
+      this.cameraSwapTimer = 0;
+      // Es treu en acabar: si no, el pols es repetiria cada cop que el HUD es torna a veure
+      window.setTimeout(() => this.cameraChip.classList.remove('is-new'), 900);
+    }, before ? 420 : 0);
   }
 
   setObjective(obj: HudObjective | null): void {

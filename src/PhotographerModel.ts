@@ -10,6 +10,7 @@ import type {
 } from './types';
 import { buildPhotographerAvatar, disposeObject } from './AvatarBuilder';
 import { buildCameraMesh } from './CameraModels';
+import { REVEAL_TUNING, RevealGlow, type RevealAnchor } from './rewards/RevealGlow';
 import { BIKE_GEOMETRY, SCOOTER_GEOMETRY } from './mobility/VehicleModels';
 
 /**
@@ -191,6 +192,8 @@ const HAT_MESH: Partial<Record<CharacterCustomization['hat'], string>> = {
 /** Animacions de repòs: es reinicien si canvia el posat al Full del personatge. */
 const RESTING: ReadonlySet<AvatarMotion> = new Set(['idle', 'hold', 'wave', 'think']);
 
+const prefersReducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const darker = (hex: string, k: number) => new THREE.Color(hex).multiplyScalar(k);
 
 /**
@@ -271,8 +274,65 @@ export class PhotographerAvatar {
     return this.motion;
   }
 
+  private glow: RevealGlow | null = null;
+  private reveal: { anchor: RevealAnchor; t: number } | null = null;
+  private revealTurn = 0;
+
+  /**
+   * Estrena d'una peça: llum daurada, la càmera creix fins a la mida real i, si el personatge està
+   * quiet, es gira un moment per ensenyar-la. Si camina o va en bici, no s'atura ni es gira.
+   */
+  playReveal(anchor: RevealAnchor): void {
+    this.glow ??= new RevealGlow();
+    this.group.add(this.glow.group);
+    this.reveal = { anchor, t: 0 };
+  }
+
+  cancelReveal(): void {
+    this.reveal = null;
+    this.glow?.hide();
+    this.gearHolder.scale.setScalar(1);
+    this.revealTurn = 0;
+    if (this.rig) this.rig.rotation.y = 0;
+  }
+
+  /** Cert mentre ensenya una càmera nova: el posat és amb la càmera a les mans. */
+  isShowingCamera(): boolean {
+    return this.reveal?.anchor === 'camera' && this.reveal.t < REVEAL_TUNING.turnBackSec;
+  }
+
+  private updateReveal(deltaSec: number): void {
+    const r = this.reveal;
+    if (r) r.t += deltaSec;
+    const still = RESTING.has(this.motion) && !this.ridePose;
+    const show = !!r && r.anchor !== 'back' && still && r.t < REVEAL_TUNING.turnBackSec && !prefersReducedMotion();
+    if (this.rig && (show || this.revealTurn !== 0)) {
+      this.revealTurn += ((show ? REVEAL_TUNING.turnRad : 0) - this.revealTurn) * (1 - Math.exp(-deltaSec * 9));
+      if (!show && Math.abs(this.revealTurn) < 0.01) this.revealTurn = 0;
+      this.rig.rotation.y = this.revealTurn;
+    }
+    if (!r || !this.glow) return;
+    if (r.t >= REVEAL_TUNING.durationSec) {
+      this.reveal = null;
+      this.glow.hide();
+      this.gearHolder.scale.setScalar(1);
+      return;
+    }
+    const at = this.glow.group.position;
+    if (r.anchor === 'camera') {
+      const p = Math.min(1, r.t / REVEAL_TUNING.popSec);
+      // Creix, passa una mica de la mida i s'hi queda
+      this.gearHolder.scale.setScalar(Math.max(0.01, 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2));
+      this.gearHolder.getWorldPosition(at);
+      this.group.worldToLocal(at);
+    } else if (r.anchor === 'head') at.set(0, 1.66, 0);
+    else at.set(0, 1.2, 0.2);
+    this.glow.set(r.t / REVEAL_TUNING.durationSec, r.anchor === 'camera' ? 0.95 : 1.1);
+  }
+
   update(deltaSec: number): void {
     this.mixer?.update(deltaSec);
+    this.updateReveal(deltaSec);
     this.updateGenderWalkPose(deltaSec);
     if (this.ridePose && this.rideBones.size > 0) this.applyRidePose(this.ridePose);
   }

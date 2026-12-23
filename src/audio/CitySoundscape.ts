@@ -238,6 +238,8 @@ export class CitySoundscape {
       this.playUi((out) => playPointTick(this.ctx, out, progress, size)),
     pointsEnd: (size: number): void =>
       this.playUi((out) => playChime(this.ctx, out, size > 0.3 ? [1318.5, 1760] : [1318.5], 0.07 + 0.04 * size, 0.07)),
+    /** Acord d'equip nou. */
+    newGear: (): void => this.playUi((out) => playChime(this.ctx, out, [587.3, 740, 880, 1174.7], 0.09, 0.075)),
     /** Foto que fa avançar una missió o d'un lloc nou: una sola nota baixa de volum. */
     photoCounts: (): void => this.playUi((out) => playChime(this.ctx, out, [1174.7], 0.05, 0)),
   };

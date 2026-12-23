@@ -13,6 +13,7 @@ import {
   DEFAULT_GEAR_CUSTOMIZATION,
 } from './CustomizationManager';
 import { PhotographerAvatar, type AvatarMotion } from './PhotographerModel';
+import type { RevealAnchor } from './rewards/RevealGlow';
 import {
   MOBILITY_MODES,
   nextMobilityMode,
@@ -266,6 +267,7 @@ export class PlayerController {
     if (mounted === this.isCameraMounted) return;
     this.isCameraMounted = mounted;
     if (mounted) {
+      this.avatar.cancelReveal();
       // No es pot fotografiar muntat: el vehicle queda aparcat al costat
       if (this.mobilityConfig().isVehicle) this.parkVehicle();
       this.viewModeBeforeMount = this.viewMode;
@@ -278,6 +280,11 @@ export class PlayerController {
     }
     this.updateAvatarVisibility();
     this.onViewModeChange?.(this.viewMode);
+  }
+
+  /** Estrena d'equip al personatge (només es veu en tercera persona). No atura el moviment. */
+  playGearReveal(anchor: RevealAnchor): void {
+    this.avatar.playReveal(anchor);
   }
 
   setVirtualJoystick(x: number, y: number): void {
@@ -734,7 +741,7 @@ export class PlayerController {
     else if (!this.isGrounded) motion = 'jump';
     else if (this.isCrouching) motion = moving ? 'crouch_walk' : 'crouch';
     else if (moving) motion = this.horizontalSpeed > WALK_SPEED + 0.5 ? 'run' : 'walk';
-    else motion = PhotographerAvatar.restingMotion(this.characterCustom.pose);
+    else motion = this.avatar.isShowingCamera() ? 'hold' : PhotographerAvatar.restingMotion(this.characterCustom.pose);
     this.avatar.setMotion(motion, this.horizontalSpeed);
     this.avatar.update(deltaSec);
   }

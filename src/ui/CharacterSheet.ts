@@ -45,6 +45,8 @@ export interface CharacterSheetDeps {
   player: PlayerController;
   /** Es crida després de qualsevol canvi (punts, equip...) per refrescar el HUD. */
   onChanged?: () => void;
+  /** Peça de pagament acabada de desbloquejar (id de l'opció). */
+  onUnlocked?: (optionId: string) => void;
 }
 
 type SheetTab = 'aparenca' | 'equip' | 'habilitats';
@@ -665,6 +667,7 @@ export class CharacterSheet {
     const res = customization.unlockOrEquipOption(opt.id, opt.costTickets, profile, () => {
       (profile[entry.target] as unknown as Record<string, string>)[group] = opt.id;
     });
+    if (res.ok && wasLocked) this.deps.onUnlocked?.(opt.id);
     this.setMessage(!res.ok || wasLocked ? res.message : '', !res.ok);
     if (group === 'pose') {
       this.previewMotion = 'posat';

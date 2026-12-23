@@ -5,6 +5,8 @@ import type { CameraSystem } from '../CameraSystem';
 import type { CustomizationManager } from '../CustomizationManager';
 import type { FotofilmHQ } from '../FotofilmHQ';
 import type { PlayerController } from '../PlayerController';
+import { getAutoEquip } from '../rewards/AutoEquip';
+import { newPiece, type NewGear } from '../rewards/GearReveal';
 import type { PlayerProfile, TimeOfDay } from '../types';
 import type { GameHud } from '../ui/hud/GameHud';
 import type { ScreenFade } from '../ui/ScreenFade';
@@ -41,6 +43,8 @@ export interface ShopControllerDeps {
   restoreWorld: () => void;
   /** Desa el perfil i avisa la resta de la UI (ProfileStore). */
   onProfileChanged: () => void;
+  /** Peça acabada de comprar: s'ensenya al personatge en tancar el catàleg. */
+  onNewGear: (gear: NewGear) => void;
   /** Es pot entrar ara? (el tutorial ho pot impedir). Per defecte, sempre. */
   canEnter?: () => boolean;
 }
@@ -338,7 +342,17 @@ export class ShopController {
     const res = this.deps.hq.buyItem(itemId, this.deps.profile);
     if (res.ok) {
       const sheet = getEquipmentSheet(itemId);
-      res.message = `${res.message} ${sheet?.item.kind === 'lens' ? 'Ja el pots muntar.' : 'Ja la pots equipar.'}`;
+      const isLens = sheet?.item.kind === 'lens';
+      const needsReflex = isLens && !this.hasReflex();
+      const equipped = getAutoEquip() && !needsReflex && this.equipEquipment(itemId).ok;
+      const next = needsReflex ? 'Per muntar-lo et cal una rèflex.' : isLens ? 'Ja el pots muntar.' : 'Ja la pots equipar.';
+      res.message = `${res.message} ${equipped ? (isLens ? 'Ja el portes muntat.' : 'Ja la portes a sobre.') : next}`;
+      this.deps.onNewGear({
+        name: sheet?.item.name ?? 'Article',
+        anchor: 'camera',
+        equipped,
+        note: equipped ? undefined : needsReflex ? 'et cal una rèflex per muntar-lo' : 's’equipa des del catàleg',
+      });
       this.afterPurchase(`🛒 ${sheet?.item.name ?? 'Article'} comprat`);
     }
     return res;
@@ -357,6 +371,10 @@ export class ShopController {
     return { ok: true, message: sheet.item.kind === 'camera' ? `${sheet.item.name}: equipada.` : `${sheet.item.name}: muntat.` };
   }
 
+  private hasReflex(): boolean {
+    return this.deps.cameraSystem.getState().activeCamera.startsWith('reflex');
+  }
+
   private isEquipmentActive(itemId: string): boolean {
     const sheet = getEquipmentSheet(itemId);
     if (!sheet) return false;
@@ -370,12 +388,15 @@ export class ShopController {
     const opt = def?.options.find((o) => o.id === optionId);
     if (!opt) return { ok: false, message: 'Article no trobat.' };
     const wasOwned = profile.unlockedCosmetics.includes(opt.id);
+    const equip = wasOwned || getAutoEquip();
     const res = customization.unlockOrEquipOption(opt.id, opt.costTickets, profile, () => {
-      (profile.gear as unknown as Record<string, string>)[group] = opt.id;
+      if (equip) (profile.gear as unknown as Record<string, string>)[group] = opt.id;
     });
     if (res.ok) {
       cameraSystem.setGearCustomization(profile.gear);
-      res.message = wasOwned ? `${opt.label} equipat.` : `${opt.label}: comprat i equipat (-${opt.costTickets} punts).`;
+      res.message = wasOwned ? `${opt.label} equipat.` : `${opt.label}: comprat${equip ? ' i equipat' : ''} (-${opt.costTickets} punts).`;
+      const piece = wasOwned ? null : newPiece(opt.id, profile, cameraSystem.getState().activeCamera !== 'mobil_basic', equip);
+      if (piece) this.deps.onNewGear(piece);
       this.afterPurchase(wasOwned ? '' : `🛒 ${opt.label} comprat`);
     }
     return res;
