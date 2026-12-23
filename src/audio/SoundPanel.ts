@@ -12,6 +12,7 @@ const CATEGORY_ROWS: Array<{ id: SoundCategory; icon: string; label: string }> =
   { id: 'ciutat', icon: '🏘️', label: 'Carrers i tren R1' },
   { id: 'natura', icon: '🐦', label: 'Ocells i grills' },
   { id: 'clima', icon: '🌧️', label: 'Pluja, vent i trons' },
+  { id: 'moviment', icon: '👣', label: 'Passes, patinet i bici' },
 ];
 
 export interface SoundPanelOptions {

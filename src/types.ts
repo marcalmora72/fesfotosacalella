@@ -71,7 +71,10 @@ export type CameraFinish =
   | 'titani_pro'
   | 'edicio_festimatge';
 
-export type CameraAccessory = 'cap' | 'para_sol' | 'flash_extern' | 'tripode_plegat';
+/** Tres llocs diferents de la càmera: es poden portar alhora. */
+export type LensHood = 'cap' | 'para_sol';
+export type CameraAccessory = 'cap' | 'flash_extern';
+export type CameraSupport = 'cap' | 'tripode_plegat';
 
 export type OpticalFilterType =
   | 'cap'
@@ -107,7 +110,12 @@ export interface CharacterCustomization {
 export interface GearCustomization {
   cameraFinish: CameraFinish;
   gripColor: string;
+  /** Boca de l'objectiu. */
+  hood: LensHood;
+  /** Sabata superior. */
   accessory: CameraAccessory;
+  /** Rosca de la base. */
+  support: CameraSupport;
   opticalFilter: OpticalFilterType;
   lensRing: LensRingColor;
   reticleColor: string;
@@ -260,7 +268,10 @@ export interface CompositionReading {
 }
 
 /** Habilitats que ja tenen efecte al joc. */
-export type SkillId = 'ull_fotograf' | 'arxiver';
+export type SkillId = 'ull_fotograf' | 'arxiver' | 'ciclista';
+
+/** Poses del protagonista al selfie (src/selfie/SelfieMode.ts). */
+export type SelfiePoseId = 'somriure' | 'saludar' | 'aplaudir' | 'assenyalar';
 
 export interface PhotoMetadata {
   id: string;
@@ -286,6 +297,8 @@ export interface PhotoMetadata {
   weather: WeatherType;
   isEdited: boolean; // false = Original (higher ticket value), true = Retocada
   personCategory: PersonCategory;
+  /** Autoretrat: la posa i on surt la cara dins del quadre (0 = centre, ±1 = vora). */
+  selfie?: { pose: SelfiePoseId; faceX: number };
   livingSubjects?: LivingSubjectType[];
   groupMemberCount?: number;
   isGroupPhoto?: boolean;

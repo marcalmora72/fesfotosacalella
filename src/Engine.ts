@@ -3,8 +3,12 @@ import type { QualityPreset } from './types';
 import { PostFX } from './style/PostFX';
 import { StylizedSky } from './style/StylizedSky';
 import { applyLowPolyStyle } from './style/LowPolyStyle';
+import { QUALITY_LEVELS, QualityGovernor, nextQualityLevel } from './perf/QualityGovernor';
 
 export type FrameCallback = (deltaSec: number, elapsedSec: number) => void;
+
+/** Cada quants fotogrames es refà el mapa d'ombres del sol: és la meitat o més del que es dibuixa. */
+const SHADOW_FRAME_INTERVAL = 2;
 
 export class Engine {
   public readonly renderer: THREE.WebGLRenderer;
@@ -20,8 +24,14 @@ export class Engine {
   private animationFrameId: number | null = null;
   private quality: QualityPreset = 'normal';
   private styleTimerSec = 0;
-  private poorPerformanceSec = 0;
-  private adaptiveQualityEvaluated = false;
+  private qualityLevel = 0;
+  private readonly governor = new QualityGovernor();
+  private isGovernorOn = false;
+  private lastFrameAt = 0;
+  private frameIndex = 0;
+  private lastDrawAt = -Infinity;
+  private drawIntervalMs: () => number = () => 0;
+  private readonly contextCallbacks = new Set<(lost: boolean) => void>();
   private readonly qualityChangeCallbacks = new Set<(preset: QualityPreset) => void>();
 
   constructor(container: HTMLElement, initialQuality: QualityPreset = 'normal') {
@@ -29,7 +39,8 @@ export class Engine {
 
     // preserveDrawingBuffer = true és imprescindible perquè les captures reals del Canvas funcionin sempre
     this.renderer = new THREE.WebGLRenderer({
-      antialias: initialQuality === 'normal',
+      // El suavitzat ja el fa el postprocessat (MSAA al render target); aquí només gastaria memòria
+      antialias: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
     });
@@ -38,6 +49,7 @@ export class Engine {
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = initialQuality === 'normal';
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
 
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(this.renderer.domElement);
@@ -80,11 +92,43 @@ export class Engine {
     this.applyQualityPreset(initialQuality);
 
     window.addEventListener('resize', () => this.onResize(container));
+    // Three.js ja demana la recuperació del context i torna a pujar geometries i textures
+    this.renderer.domElement.addEventListener('webglcontextlost', () => {
+      this.stop();
+      for (const cb of this.contextCallbacks) cb(true);
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      for (const cb of this.contextCallbacks) cb(false);
+      this.requestDraw();
+      this.start();
+    });
+  }
+
+  /** Avisa quan el sistema es queda la memòria gràfica (cert) i quan la torna (fals). */
+  onContextChange(cb: (lost: boolean) => void): () => void {
+    this.contextCallbacks.add(cb);
+    return () => this.contextCallbacks.delete(cb);
+  }
+
+  /**
+   * Diu cada quants ms cal redibuixar la ciutat: 0 = a cada fotograma, Infinity = es queda l'última
+   * imatge (un menú la tapa). La lògica del joc continua sempre.
+   */
+  setDrawInterval(intervalMs: () => number): void {
+    this.drawIntervalMs = intervalMs;
+  }
+
+  /** Força un dibuix encara que la ciutat estigui aturada darrere d'un menú. */
+  requestDraw(): void {
+    this.lastDrawAt = -Infinity;
   }
 
   applyQualityPreset(preset: QualityPreset): void {
     this.quality = preset;
-    const maxRatio = preset === 'normal' ? 2 : 1.25;
+    if (QUALITY_LEVELS[this.qualityLevel].preset !== preset) {
+      this.qualityLevel = QUALITY_LEVELS.findIndex((level) => level.preset === preset);
+    }
+    const maxRatio = QUALITY_LEVELS[this.qualityLevel].maxPixelRatio;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
     this.renderer.shadowMap.enabled = preset === 'normal';
     this.sunLight.castShadow = preset === 'normal';
@@ -95,41 +139,40 @@ export class Engine {
       this.renderer.domElement.clientHeight || window.innerHeight,
       this.renderer.getPixelRatio()
     );
+    this.requestDraw();
   }
 
   getQualityPreset(): QualityPreset {
     return this.quality;
   }
 
-  /**
-   * Observa dispositius modestos i redueix una sola vegada el cost de renderitzat
-   * si el joc manté menys de ~22 FPS durant uns segons.
-   */
   onQualityChange(cb: (preset: QualityPreset) => void): () => void {
     this.qualityChangeCallbacks.add(cb);
     return () => this.qualityChangeCallbacks.delete(cb);
   }
 
-  private updateAdaptiveQuality(deltaSec: number): void {
-    if (this.quality !== 'normal' || this.adaptiveQualityEvaluated) return;
-    let shouldAdapt = false;
-    try {
-      shouldAdapt =
-        matchMedia('(pointer: coarse)').matches ||
-        (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
-    } catch {
-      shouldAdapt = false;
-    }
-    if (!shouldAdapt) {
-      this.adaptiveQualityEvaluated = true;
+  /** Comença a mesurar la màquina. Es crida quan ja es veu la ciutat, no mentre es carrega. */
+  startQualityProbe(): void {
+    this.isGovernorOn = true;
+  }
+
+  /** Si els fotogrames triguen massa, baixa un graó de qualitat (vegeu QualityGovernor.ts). */
+  private updateAdaptiveQuality(nowMs: number): void {
+    const frameMs = nowMs - this.lastFrameAt;
+    const isFirst = this.lastFrameAt === 0;
+    this.lastFrameAt = nowMs;
+    if (!this.isGovernorOn) return;
+    if (isFirst) return this.governor.reset();
+    if (!this.governor.sample(frameMs)) return;
+    const next = nextQualityLevel(this.qualityLevel, window.devicePixelRatio || 1);
+    if (next === null) {
+      this.isGovernorOn = false;
       return;
     }
-    if (deltaSec > 0.045) this.poorPerformanceSec += deltaSec;
-    else this.poorPerformanceSec = Math.max(0, this.poorPerformanceSec - deltaSec * 0.5);
-    if (this.poorPerformanceSec < 2.5) return;
-    this.adaptiveQualityEvaluated = true;
-    this.applyQualityPreset('low-poly');
-    for (const callback of this.qualityChangeCallbacks) callback('low-poly');
+    const before = this.quality;
+    this.qualityLevel = next;
+    this.applyQualityPreset(QUALITY_LEVELS[next].preset);
+    if (this.quality !== before) for (const callback of this.qualityChangeCallbacks) callback(this.quality);
   }
 
   onUpdate(cb: FrameCallback): () => void {
@@ -145,11 +188,16 @@ export class Engine {
       this.animationFrameId = requestAnimationFrame(tick);
       const delta = Math.min(this.clock.getDelta(), 0.1);
       const elapsed = this.clock.elapsedTime;
-      this.updateAdaptiveQuality(delta);
-
       for (const cb of this.callbacks) {
         cb(delta, elapsed);
       }
+      const now = performance.now();
+      if (now - this.lastDrawAt < this.drawIntervalMs()) {
+        this.lastFrameAt = 0;
+        return;
+      }
+      this.lastDrawAt = now;
+      this.updateAdaptiveQuality(now);
       // Estilitza (flat shading) els objectes nous que s'hagin afegit a l'escena
       this.styleTimerSec -= delta;
       if (this.styleTimerSec <= 0) {
@@ -157,6 +205,7 @@ export class Engine {
         applyLowPolyStyle(this.scene);
       }
       this.sky.followCamera(this.camera);
+      if (this.frameIndex++ % SHADOW_FRAME_INTERVAL === 0) this.renderer.shadowMap.needsUpdate = true;
       this.postFx.render(delta, elapsed);
     };
     tick();
@@ -174,6 +223,7 @@ export class Engine {
    */
   captureCanvasDataUrl(mimeType: 'image/png' | 'image/jpeg' = 'image/png', quality = 0.92): string {
     this.sky.followCamera(this.camera);
+    this.renderer.shadowMap.needsUpdate = true;
     this.postFx.render(0, this.clock.elapsedTime);
     return this.renderer.domElement.toDataURL(mimeType, quality);
   }
@@ -188,6 +238,7 @@ export class Engine {
     quality = 0.92
   ): string {
     this.sky.followCamera(this.camera);
+    this.renderer.shadowMap.needsUpdate = true;
     this.postFx.render(0, this.clock.elapsedTime);
     const src = this.renderer.domElement;
     const sx = Math.round(rect.x * src.width);
@@ -207,6 +258,7 @@ export class Engine {
   }
 
   private onResize(container: HTMLElement): void {
+    this.requestDraw();
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
     this.camera.aspect = width / height;

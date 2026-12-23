@@ -9,13 +9,16 @@ import { LandmarkTitle } from './ui/hud/LandmarkTitle';
 import { Lazy, prefetchWhenIdle } from './ui/LazyModule';
 import * as THREE from 'three';
 import { introStory, replayStory } from './story/IntroStory';
-import { LITE_URL, offerLiteVersion } from './story/LiteOffer';
+import { LITE_URL } from './story/LiteOffer';
+import { hideSafeCover, showSafeCover } from './story/SafeCover';
+import { prefersReducedMotion } from './perf/motion';
 import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
 import { CAMERA_CAPS, CameraSystem, lensAvailability } from './CameraSystem';
 import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
+import { SELFIE_POSES } from './selfie/SelfieMode';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
@@ -61,6 +64,9 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
+import { MobilityHud } from './mobility/MobilityHud';
+import { MovementSounds } from './audio/MovementSounds';
+import { SurfaceProbe } from './world/SurfaceProbe';
 import { AudioSettingsStore } from './audio/AudioSettings';
 import { GAME_EDITION_TEXT } from './gameVersion';
 import { CitySoundscape } from './audio/CitySoundscape';
@@ -97,7 +103,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   unlockedCosmetics: [],
   badges: [],
   completedCourseExercises: [],
-  skills: { ull_fotograf: 0, arxiver: 0 },
+  skills: { ull_fotograf: 0, arxiver: 0, ciclista: 0 },
   godModeUnlocked: false,
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
   gear: { ...DEFAULT_GEAR_CUSTOMIZATION },
@@ -165,7 +171,6 @@ function finishPreload(): Promise<void> {
 }
 
 async function bootstrap(): Promise<void> {
-  await offerLiteVersion();
   introStory.begin();
   setPreloadProgress(5, 'Preparant la càmera i el perfil…');
   const appContainer = document.getElementById('app');
@@ -466,6 +471,9 @@ async function bootstrap(): Promise<void> {
       onOpenOptions: () => viewfinder.toggleSettings(),
       onDeliver: () => deliverPhotos(),
       onExit: () => cameraSystem.unmountCamera(),
+      onToggleSelfie: () => toggleSelfie(),
+      onSelfiePose: (pose) => cameraSystem.setSelfiePose(pose),
+      onSelfieSide: () => cameraSystem.cycleSelfieSide(),
     },
     viewfinder,
     isTouchDevice()
@@ -545,8 +553,20 @@ async function bootstrap(): Promise<void> {
         cameraSystem,
         player,
         onChanged: () => syncUi(),
+        openWorkshop: () => screens.open('workshop', true),
       }),
     'el Full del personatge'
+  );
+  const cameraWorkshop = new Lazy(
+    async () =>
+      new (await import('./workshop/WorkshopScreen')).WorkshopScreen({
+        profile: playerProfile,
+        customization: customizationManager,
+        cameraSystem,
+        onChanged: () => syncUi(),
+        playGearMount: (kind) => soundscape.playGearMount(kind),
+      }),
+    'el Taller de càmeres'
   );
 
   const notebookPanel = document.createElement('aside');
@@ -748,18 +768,23 @@ async function bootstrap(): Promise<void> {
       returningToStart = false;
     }
   };
-  // Desplaçament (X o menú): avisos en pujar i baixar de la bici o el patinet
-  const mobilityPicker = new MobilityPicker(player);
-  player.addMobilityListener((mode, reason) => {
-    const m = MOBILITY_MODES[mode];
-    const touch = document.body.classList.contains('is-touch');
+  // Desplaçament (B o menú): pastilla de mode, recordatori de baixar i sons propis
+  const mobilityPicker = new MobilityPicker(player, () => playerProfile);
+  const mobilityHud = new MobilityHud({
+    root: hud.root,
+    player,
+    getSkillLevel: () => skillLevel(playerProfile, 'ciclista'),
+    nearestPlace: (x, z, dist) => mapData.nearestPoi(x, z, dist),
+    isBlocked: (x, z) => loader.isBlocked(x, z),
+    onDismount: () => togglePhotoMode(),
+  });
+  const surfaceProbe = new SurfaceProbe(engine.scene);
+  const movementSounds = new MovementSounds(soundscape.listener, player, (x, z, y) =>
+    shop.isInside() ? 'asfalt' : surfaceProbe.at(x, z, y)
+  );
+  player.addMobilityListener((_mode, reason) => {
     if (reason === 'photo_dismount') hud.toast('📷 Baixes i deixes el vehicle aparcat per fer fotos', { strong: true });
     else if (reason === 'parked') hud.toast('🅿️ El vehicle ha quedat aparcat · torna-hi caminant per pujar-hi', { strong: true });
-    else if (m.isVehicle) {
-      // Pujar a la bici o al patinet: avís visible amb els controls bàsics
-      const keys = touch ? 'joystick per pedalar i girar' : 'W endavant · A/D girar · S frenar · X canviar';
-      hud.toast(`${m.icon} Puges ${m.id === 'bici' ? 'a la bici' : 'al patinet'} · ${keys}`, { strong: true });
-    } else hud.toast(`${m.icon} ${m.label}`, { strong: reason === 'remount' });
   });
   // ---------------------------------------------------------------- Botiga de la Llobet-Guri
   // Vitrines 3D i Catàleg Imprès (dossier-botiga-seu-rdr2.md). Les compres passen per
@@ -2141,6 +2166,15 @@ async function bootstrap(): Promise<void> {
       close: () => characterSheet.current?.close(),
       isOpen: () => characterSheet.current?.isVisible() ?? false,
     },
+    {
+      id: 'workshop',
+      label: 'Taller de càmeres',
+      sub: 'Avatar · taller de càmeres',
+      navTab: 'character',
+      open: () => openLazy('workshop', cameraWorkshop, (w) => w.open()),
+      close: () => cameraWorkshop.current?.close(),
+      isOpen: () => cameraWorkshop.current?.isVisible() ?? false,
+    },
     { id: 'notebook', label: 'Quadern', sub: 'Encàrrecs i curs', key: 'Q', ...panelScreen(notebookPanel, () => renderNotebookPanel()) },
     {
       id: 'guide',
@@ -2269,7 +2303,7 @@ async function bootstrap(): Promise<void> {
   const syncUi = () => {
     const state = cameraSystem.getState();
     // Desa el perfil si alguna acció l'ha canviat (punts, equip, curs…).
-    if (!state.borrowedLens) profileStore.setEquipped(state.activeCamera, state.activeLens);
+    if (!state.borrowedLens && !state.selfie) profileStore.setEquipped(state.activeCamera, state.activeLens);
     onProfileChanged();
     syncHud();
 
@@ -2398,6 +2432,13 @@ async function bootstrap(): Promise<void> {
     }
     const mode = cameraSystem.toggleFocusMode();
     hud.toast(mode === 'AF' ? 'AF: enfoca el centre del visor' : 'MF: enfocament manual (rodeta, ◀ ▶ o − / +)');
+  };
+
+  /** J («jo»): gira el mòbil per sortir a la foto. */
+  const toggleSelfie = () => {
+    const wasPhone = cameraSystem.getState().activeCamera === 'mobil_basic';
+    if (!cameraSystem.toggleSelfie()) return;
+    if (!wasPhone) hud.toast('El selfie es fa amb el mòbil. En acabar, tornes a tenir la teva càmera.');
   };
 
   const triggerCapture = () => {
@@ -2553,11 +2594,20 @@ async function bootstrap(): Promise<void> {
       changeCameraValue(/Minus|Subtract|BracketLeft/.test(e.code) ? -1 : 1);
     }
     if (cameraSystem.isViewfinderActive() && /^Digit[1-9]$/.test(e.code)) {
-      const lens = LENSES[Number(e.code.slice(5)) - 1];
-      if (lens) selectLensFromViewfinder(lens);
+      const index = Number(e.code.slice(5)) - 1;
+      const lens = LENSES[index];
+      const pose = SELFIE_POSES[index];
+      if (cameraSystem.isSelfieActive()) {
+        if (pose) cameraSystem.setSelfiePose(pose.id);
+      } else if (lens) selectLensFromViewfinder(lens);
     }
     // Esc: el gestiona ScreenManager (tanca la pantalla oberta o, si no n'hi ha cap, desar i sortir).
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
+    if (e.code === 'KeyJ' && inViewfinder) toggleSelfie();
+    if (e.code === 'Space' && cameraSystem.isSelfieActive()) {
+      e.preventDefault(); // l'espai tornaria a prémer l'últim botó
+      cameraSystem.cycleSelfieSide();
+    }
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
@@ -2682,10 +2732,17 @@ async function bootstrap(): Promise<void> {
     // Far de la bici i del patinet: s'encén amb els fanals
     player.setHeadlightLevel(environment.getLampLevel());
     soundscape.update(deltaSec, outdoorPos);
+    player.setRidingSkill(skillLevel(playerProfile, 'ciclista'));
+    const canHearSteps = audioSettings.settings.enabled && !paused && !startScreen.isOpen();
+    movementSounds.update(deltaSec, canHearSteps ? audioSettings.settings.categories.moviment : 0);
+    mobilityHud.update(deltaSec, {
+      quiet: !!tutorial.isActive() || shop.isInside(),
+      covered: cameraSystem.isViewfinderActive() || screens.isOpen() || startScreen.isOpen(),
+    });
     shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
-    npcCrowd.update(deltaSec, paused);
+    npcCrowd.update(deltaSec, engine.camera, cameraSystem.isViewfinderActive() && !cameraSystem.isSelfieActive(), paused);
     carrilet.update(player.position);
     const viewfinderOn = cameraSystem.isViewfinderActive();
     // Autofocus i telèmetre del visor (raig al centre, 8 cops per segon).
@@ -2737,6 +2794,22 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  // Amb un menú a sobre, la ciutat es queda quieta amb l'última imatge i la gràfica descansa.
+  // A Configuració es continua dibuixant, perquè s'hi veu canviar l'hora i el temps.
+  engine.setDrawInterval(() => {
+    if (startScreen.isOpen()) return prefersReducedMotion() ? 2000 : 0;
+    const screen = screens.getCurrent();
+    return screen && screen !== 'settings' && screens.isOpen() ? Infinity : 0;
+  });
+  let coverTimer = 0;
+  engine.onContextChange((lost) => {
+    window.clearTimeout(coverTimer);
+    if (!lost) return hideSafeCover();
+    profileStore.saveNow();
+    // Si es recupera de seguida, no cal espantar ningú amb la portada
+    coverTimer = window.setTimeout(() => showSafeCover('lost'), 600);
+  });
+
   syncUi();
   engine.start();
   // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa;
@@ -2745,15 +2818,16 @@ async function bootstrap(): Promise<void> {
 
   // Code-splitting: amb el jugador ja al carrer, baixem en segon pla els panells que viuen en
   // fitxers JS a part (la botiga primer, perquè s'apareix just al davant de la seu).
-  prefetchWhenIdle([{ load: () => shop.loadModules() }, photoLab, characterSheet, fieldGuide]);
+  prefetchWhenIdle([{ load: () => shop.loadModules() }, photoLab, characterSheet, cameraWorkshop, fieldGuide]);
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
   await finishPreload();
+  engine.startQualityProbe();
   const { deliveredPhotosCount: delivered, tickets } = playerProfile;
   const hasSavedGame = delivered > 0 || tickets !== DEFAULT_PLAYER_PROFILE.tickets || missions.getActive() !== null;
   // Qui ja té partida i no té cap tutorial a mitges segurament triarà «Jugar»: s'hi avança feina
@@ -2791,26 +2865,9 @@ function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationRes
     <div style="margin-top:6px;font-size:12px;line-height:1.35;">${rows}</div>`;
 }
 
-/** Pantalla d'error visible si el joc no arrenca (abans només sortia a la consola). */
-function showStartupError(err: unknown): void {
-  const detail = err instanceof Error ? err.message : String(err);
-  const box = document.createElement('div');
-  box.id = 'ffc-startup-error';
-  box.setAttribute('role', 'alert');
-  box.style.cssText =
-    'position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#0b0f17;color:#f1f5f9;font:15px/1.5 system-ui,sans-serif;padding:24px;';
-  box.innerHTML = `<div style="max-width:440px;text-align:center;">
-      <div style="font-size:20px;font-weight:700;margin-bottom:8px;">No s'ha pogut carregar Foto-Film Calella 3D</div>
-      <p style="margin:0 0 14px;color:#cbd5e1;">Comprova la connexió i torna-ho a provar. Si continua passant, el detall de sota ajuda a trobar-ne la causa.</p>
-      <button type="button" style="padding:8px 18px;border-radius:8px;border:0;background:#f59e0b;color:#111827;font-weight:700;cursor:pointer;">Tornar a carregar</button>
-      <pre style="margin-top:14px;white-space:pre-wrap;font-size:12px;color:#94a3b8;">${escapeHtml(detail)}</pre>
-    </div>`;
-  box.querySelector('button')?.addEventListener('click', () => location.reload());
-  document.body.appendChild(box);
-}
-
 bootstrap().catch((err) => {
   console.error('Error iniciant Fotofilm Calella 3D:', err);
   introStory.abort();
-  showStartupError(err);
+  // Portada amb «Tornar a carregar» i la versió lite; el detall ajuda a trobar la causa
+  showSafeCover('failed', err instanceof Error ? err.message : String(err));
 });

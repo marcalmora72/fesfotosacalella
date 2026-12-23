@@ -7,10 +7,12 @@ import {
   BAG_STYLES,
   CAMERA_ACCESSORIES,
   CAMERA_FINISHES,
+  CAMERA_SUPPORTS,
   GLASSES_STYLES,
   HAIR_STYLES,
   HAT_STYLES,
   IDENTITY_LOOKS,
+  LENS_HOODS,
   LENS_RINGS,
   OPTICAL_FILTERS,
   PANTS_STYLES,
@@ -28,6 +30,7 @@ import type { PlayerController } from '../PlayerController';
 import type { CameraTierId, CharacterGender, LensId, PlayerProfile } from '../types';
 import { SKILLS as SKILL_INFO, SKILL_MAX_LEVEL, skillLevel } from '../skills/SkillLogic';
 import { skillEffectText } from '../skills/SkillUi';
+import { ALL_CAMERAS, ALL_LENSES, CAMERA_INFO, LENS_INFO, WORKSHOP_TIERS } from './gearInfo';
 import { uiIcon } from './icons';
 import './character.css';
 
@@ -45,47 +48,11 @@ export interface CharacterSheetDeps {
   player: PlayerController;
   /** Es crida després de qualsevol canvi (punts, equip...) per refrescar el HUD. */
   onChanged?: () => void;
+  /** Obre el Taller de càmeres, que és una pantalla a part. */
+  openWorkshop?: () => void;
 }
 
 type SheetTab = 'aparenca' | 'equip' | 'habilitats';
-
-const CAMERA_INFO: Record<CameraTierId, { label: string; spec: string }> = {
-  mobil_basic: {
-    label: 'Mòbil bàsic',
-    spec: 'Zoom digital limitat i soroll de nit. Suficient per a les 16 pràctiques del curs.',
-  },
-  compacta_bridge: {
-    label: 'Compacta / Bridge',
-    spec: "Zoom òptic moderat, compensació d'exposició i obturació esglaonada.",
-  },
-  reflex_mirrorless: {
-    label: 'Rèflex / Mirrorless Full Frame',
-    spec: "Triangle d'exposició complet (1/2000 a 6 s), focus manual i sensor net de nit.",
-  },
-  reflex_4_3: {
-    label: 'Rèflex Micro Quatre Terços',
-    spec: 'Cos lleuger i versàtil, amb sensor 4/3 i bon abast per a carrers i natura.',
-  },
-  reflex_medium_format: {
-    label: 'Rèflex de mig format',
-    spec: 'Sensor gran, màxim detall i profunditat de color per a façanes i textures.',
-  },
-};
-
-const LENS_INFO: Record<LensId, { label: string; spec: string }> = {
-  '12mm': { label: 'Ultra gran angular 12 mm', spec: 'Perspectives molt àmplies per a places, platja i arquitectura.' },
-  '18mm': { label: 'Gran angular 18 mm', spec: 'Carrers estrets, edificis sencers i escenes urbanes.' },
-  '22mm': { label: 'Gran angular 22 mm', spec: 'Equilibri entre amplitud i proporció en façanes.' },
-  '24mm': { label: 'Gran angular 24 mm', spec: 'Places estretes i panoràmiques des dels miradors.' },
-  '45mm': { label: 'Fix natural 45 mm', spec: 'Perspectiva natural amb una mica més d’abast.' },
-  '50mm': { label: 'Fix estàndard 50 mm', spec: 'Perspectiva natural per a façanes modernistes.' },
-  '55mm': { label: 'Fix estàndard 55 mm', spec: 'Detall quotidià i retrats amb proporcions naturals.' },
-  '85mm': { label: 'Retrat 85 mm', spec: 'Bokeh i nota màxima en retrats.' },
-  '200mm': { label: 'Teleobjectiu 200 mm', spec: 'Detalls elevats i marcatge des de Les Torretes.' },
-};
-
-const ALL_CAMERAS: CameraTierId[] = ['mobil_basic', 'compacta_bridge', 'reflex_mirrorless', 'reflex_4_3', 'reflex_medium_format'];
-const ALL_LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 
 const esc = (txt: string) =>
   txt.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
@@ -185,7 +152,9 @@ const STYLE_GROUPS: Record<string, { list: CosmeticOption[]; target: 'character'
   pose: { list: AVATAR_POSES, target: 'character' },
   cameraFinish: { list: CAMERA_FINISHES, target: 'gear' },
   lensRing: { list: LENS_RINGS, target: 'gear' },
+  hood: { list: LENS_HOODS, target: 'gear' },
   accessory: { list: CAMERA_ACCESSORIES, target: 'gear' },
+  support: { list: CAMERA_SUPPORTS, target: 'gear' },
   opticalFilter: { list: OPTICAL_FILTERS, target: 'gear' },
 };
 
@@ -229,6 +198,7 @@ export class CharacterSheet {
   private readonly camera = new THREE.PerspectiveCamera(24, 1, 0.05, 50);
   private readonly stage = new THREE.Group();
   private readonly avatarModel = new PhotographerAvatar();
+  private readonly sun = new THREE.DirectionalLight(0xffe6c8, 2.5);
   private readonly pedestal = new THREE.Group();
   private readonly cameraModel = new THREE.Group();
   private readonly thumbScene = new THREE.Scene();
@@ -269,6 +239,7 @@ export class CharacterSheet {
             ).join('')}
           </div>
           <div class="cs-stage-foot">
+            <button type="button" class="cs-open-workshop" data-act="workshop">${svg('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><path d="M12 11v5M9.5 13.5h5"/>')} Taller de càmeres</button>
             <div class="cs-motions" role="group" aria-label="Moviments">
               ${PREVIEW_MOTIONS.map((m) => `<button type="button" data-motion="${m.id}">${m.label}</button>`).join('')}
             </div>
@@ -352,6 +323,7 @@ export class CharacterSheet {
     this.turnKeys.clear();
     this.overlay.classList.remove('open');
     cancelAnimationFrame(this.rafId);
+    this.releaseRenderer();
     this.deps.onChanged?.();
   }
 
@@ -381,6 +353,7 @@ export class CharacterSheet {
     this.overlay.querySelectorAll<HTMLElement>('[data-motion]').forEach((b) => b.classList.toggle('active', b.dataset.motion === this.previewMotion));
     this.overlay.dataset.tab = this.tab;
     this.overlay.classList.toggle('finder', this.showsFinder());
+    this.overlay.classList.toggle('can-workshop', this.canUseWorkshop());
     this.previewReticle();
     const tab = this.tab;
     this.partsBar.innerHTML =
@@ -405,6 +378,10 @@ export class CharacterSheet {
   /** Exemple del visor damunt del personatge mentre es tria la retícula. */
   private showsFinder(): boolean {
     return this.tab === 'equip' && this.part.equip === 'reticula' && !this.wholeBody;
+  }
+
+  private canUseWorkshop(): boolean {
+    return this.tab === 'equip' && this.part.equip !== 'reticula' && WORKSHOP_TIERS.includes(this.deps.cameraSystem.getState().activeCamera);
   }
 
   /** Pinta la retícula amb el color triat i repeteix el gest d'enfocar, com al visor de debò. */
@@ -531,7 +508,7 @@ export class CharacterSheet {
             '<p class="cs-note">És la marca del centre del visor. En enfocar, les cantonades es tanquen i la distància passa a verd.</p>'
         );
       default:
-        return this.group('Accessori', this.chips('accessory', true)) + this.group('Filtre òptic', this.chips('opticalFilter', true)) + shopNote + phoneNote;
+        return this.group('Filtre òptic', this.chips('opticalFilter', true)) + this.group('Accessoris', this.chips('hood', true) + this.chips('accessory', true) + this.chips('support', true)) + shopNote + phoneNote;
     }
   }
 
@@ -599,6 +576,7 @@ export class CharacterSheet {
     else if (d.act === 'reset') this.resetLook();
     else if (d.act === 'random') this.randomLook();
     else if (d.act === 'undo') this.undo();
+    else if (d.act === 'workshop') this.deps.openWorkshop?.();
     else if (d.tab) {
       this.tab = d.tab as SheetTab;
       this.optionsCol.scrollTop = 0;
@@ -750,9 +728,30 @@ export class CharacterSheet {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.canvasWrap.prepend(renderer.domElement);
     this.renderer = renderer;
+    if (!this.stage.children.length) this.buildScene();
+    this.resizeObs = new ResizeObserver(() => this.resize());
+    this.resizeObs.observe(this.canvasWrap);
+    this.resize();
+  }
 
+  /** En tornar al carrer no ha de quedar cap context WebGL del Full ocupant memòria de vídeo. */
+  private releaseRenderer(): void {
+    const { renderer } = this;
+    if (!renderer) return;
+    this.resizeObs?.disconnect();
+    this.resizeObs = null;
+    disposeObject(this.cameraModel);
+    this.cameraModel.clear();
+    this.sun.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+    this.renderer = null;
+  }
+
+  private buildScene(): void {
     const light = (scene: THREE.Scene, shadows: boolean) => {
-      const sun = new THREE.DirectionalLight(0xffe6c8, 2.5);
+      const sun = shadows ? this.sun : new THREE.DirectionalLight(0xffe6c8, 2.5);
       sun.position.set(-2.2, 3.6, 3.6);
       if (shadows) {
         sun.castShadow = true;
@@ -792,10 +791,6 @@ export class CharacterSheet {
     this.thumbAvatar.group.rotation.y = Math.PI - 0.45;
     this.thumbCamera.position.set(0.02, 1.46, 3.05);
     this.thumbCamera.lookAt(0.02, 1.40, 0);
-
-    this.resizeObs = new ResizeObserver(() => this.resize());
-    this.resizeObs.observe(this.canvasWrap);
-    this.resize();
   }
 
   private resize(): void {

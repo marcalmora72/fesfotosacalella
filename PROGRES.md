@@ -103,7 +103,7 @@ Implementat (fase 2 del bucle de joc):
 - El visor ensenya la pràctica actual quan no hi ha cap missió en curs.
 - Habilitat «Ull de Fotògraf» (`src/skills/`): 5 nivells de 40, 80, 130, 190 i 260 punts, amb abast de 50 a 70 m. Es millora a l'Associació FFC i es consulta a l'Avatar.
 
-Pendent: les pràctiques 2 (vertical), 3 (autoretrat) i 8 (retalls) tenen un exercici provisional, perquè el joc encara no té aquestes eines.
+Pendent: les pràctiques 2 (vertical) i 8 (retalls) tenen un exercici provisional, perquè el joc encara no té aquestes eines.
 
 ## Tasca 6.6 — Arxiver i quatre missions (2026-12-22)
 
@@ -224,11 +224,30 @@ Implementat:
 
 Pendent de verificar: rendiment en un mòbil real.
 
-## Missions de memòria històrica (23-12-2026)
+## Taller de càmeres (2026-12-23)
 
-- Missió «Memòria sota els pins» (`src/missions/missions.ts`): entrada del refugi del Parc Dalmau amb 24 mm i un detall amb 50 mm. 80 punts, i 40 més si una foto és amb cel ennuvolat o pluja. L'usuari demanava blanc i negre, però el joc encara no en pot fer: el laboratori no té pantalla.
-- `src/world/MemorySites.ts`: entrada del refugi, plafó i làpida del Pati de l'Ós. Les posicions són reals (OpenStreetMap i Diputació). L'aspecte és PROVISIONAL, fet a partir de la descripció de la fitxa: cal una foto real.
-- Fitxa històrica al Quadern: camp `history` a `locations.json`. S'obre amb una foto del lloc o, amb `missionId`, en completar la missió. En tenen vuit llocs, amb les fonts a `sources`.
-- No s'ha posat com a fet, perquè les fonts es contradiuen: si el retaule perdut el 1936 a la capella de Sant Quirze era gòtic o barroc, i fins quan va estar dedicada a Sant Elm.
+Encàrrec de l'usuari, amb la seva maqueta com a referència. S'hi entra des d'Avatar > Equip fotogràfic, amb una de les tres rèflex a la mà.
 
-Pendent: el Cementiri Vell (1899). Al nivell els seus nínxols es dibuixen com cases amb finestres; s'han de refer abans de demanar-ne fotos. Del tercer refugi, el del Roser, no se n'ha trobat la posició.
+- És una pantalla pròpia (`src/workshop/WorkshopScreen.ts`, id `workshop`). Esc torna a l'Avatar.
+- Sis ranures: cos, objectiu, filtre i para-sol, estabilització, accessoris i acabat. Triar-ne una hi acosta la càmera.
+- El que es tria es prova: les barres ho comparen amb el que portes i «Equipar» (Enter) ho aplica. Sortir sense equipar no canvia res. Les peces noves són a la Botiga; els acabats es poden pagar aquí i el botó diu el preu.
+- Barres (`workshopStats.ts`): abast, lluminositat i velocitat surten dels valors reals de `CameraSystem`. L'estabilitat surt «En preparació» perquè encara no té mecànica.
+- Para-sol, flaix i trípode tenen camps separats (`hood`, `accessory`, `support`) i es poden portar alhora. `readGear` adapta les partides antigues.
+- La vista depèn d'`explode` (0 muntada, 1 desmuntada); temps i gir de la baioneta a `WORKSHOP_TUNING` (`CameraWorkshop.ts`). La nau és un decorat amb la llum pintada (`WorkshopRoom.ts`).
+- Rendiment (normes de l'usuari): només dibuixa si alguna cosa es mou, densitat de píxels màxima de 2, i en sortir s'allibera tot, també el renderitzador de l'Avatar.
+
+Pendent: efecte real del para-sol, el flaix, el trípode i els filtres UV i difusor; estabilitat amb Pols Ferm; la compacta al taller. Provar-ho en un mòbil real i escoltar-ne el so.
+
+## Selfie, poses i vianants que posen (2026-12-23)
+
+Implementat:
+
+- Dins el visor, `J` (o el botó 🤳) gira el mòbil: el protagonista es posa davant, d'esquena al que miraves. Amb una altra càmera surt el mòbil, i en acabar tornen la càmera, l'objectiu i els ajustos d'abans.
+- Quatre poses (`1`-`4` o botons): somriure, saludar, aplaudir i assenyalar. `Espai` (o «Costat») passa el protagonista a l'altre costat o al centre. Per afegir-ne una, n'hi ha prou amb una entrada a `SELFIE_POSES` (`src/selfie/SelfieMode.ts`); la postura es calcula en codi, sense tocar el model.
+- El lloc del fons compta com a motiu si el cos en deixa veure prou façana; si el tapa, el visor avisa. El selfie no dona punts extra i la foto desa `selfie`.
+- La pràctica 3 del curs demana un selfie amb un lloc al fons i la cara fora del centre. La pràctica 4 (sense ningú) no accepta selfies.
+- Dos vianants per zona tenen cara i braços. Si els enfoques a menys de 10 m, s'aturen, es giren i posen; quan deixes d'enfocar-los, continuen caminant. Valors a `POSER_TUNING` (`src/NpcCrowdSystem.ts`).
+
+Limitacions: la cara només té dues expressions (neutra i somriure) i les mans no poden tancar els dits. La resta de vianants encara són figures senzilles.
+
+Pendent de verificar: tacte i rendiment en un ordinador i un mòbil reals (cada vianant detallat afegeix unes 22 malles i 13.000 triangles).
