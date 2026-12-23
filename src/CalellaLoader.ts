@@ -90,6 +90,8 @@ export class CalellaLoader implements WorldQuery {
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { hide: PolyBox; solid: PolyBox }[] = [];
+  /** Plantes afegides pel joc (no surten a la màscara del nivell). */
+  private readonly addedSolids: PolyBox[] = [];
   private cityMesh: THREE.Group | null = null;
   private heroGroup: THREE.Group | null = null;
   /** Ciutat carregada per zones (null si el nivell és d'un sol fitxer). */
@@ -402,6 +404,11 @@ export class CalellaLoader implements WorldQuery {
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
   }
 
+  /** Fa sòlida una planta (x, z) que el joc ha construït a sobre del nivell. */
+  addSolidFootprint(polygon: [number, number][]): void {
+    this.addedSolids.push(polyBox(polygon));
+  }
+
   /** Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara d'1 m, vegeu calella_level.json). */
   isBlocked(x: number, z: number): boolean {
     const c = this.levelData?.collision;
@@ -410,6 +417,7 @@ export class CalellaLoader implements WorldQuery {
     const col = Math.floor((x - c.x0) / c.cell);
     const row = Math.floor((z - c.z0) / c.cell);
     if (col < 0 || row < 0 || col >= c.nx || row >= c.nz) return true;
+    for (const solid of this.addedSolids) if (inPolyBox(solid, x, z)) return true;
     for (const h of this.heroCollision) {
       if (inPolyBox(h.hide, x, z)) return inPolyBox(h.solid, x, z);
     }

@@ -228,7 +228,16 @@
       "specialEvents": [
         "silenci_carrer_estret"
       ],
-      "photoTips": "Carrer estret: el gran angular de 24 mm ajuda a captar la portada i l'espadanya sense talls."
+      "photoTips": "Carrer estret: el gran angular de 24 mm ajuda a captar la portada i l'espadanya sense talls.",
+      "history": {
+        "facts": [
+          "Va ser parròquia de Calella el 1528, quan la vila es va separar de Pineda, i altre cop entre 1747 i 1755.",
+          "Durant la Guerra Civil, el 1936, va quedar greument afectada. L'aspecte que té avui és de la reconstrucció de l'arquitecte Jeroni Martorell, a la segona meitat dels anys quaranta."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-13"
+      ]
     },
     {
       "id": "can_bartrina",
@@ -345,7 +354,16 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Casal històric de tres plantes al cor del nucli antic."
+      "photoTips": "Casal històric de tres plantes al cor del nucli antic.",
+      "history": {
+        "facts": [
+          "Va néixer el 1959 per iniciativa d'un grup de calellencs, amb Josep M. Codina i Bagué al capdavant, i va obrir les primeres sales el 1979.",
+          "Guarda més de quinze mil objectes de la història de la ciutat."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxes del Museu-Arxiu (nodes 66431 i 97505)"
+      ]
     },
     {
       "id": "can_mainegre",
@@ -939,7 +957,16 @@
         "concurs_torretes",
         "marcatge_mirador_360"
       ],
-      "photoTips": "Màxima dificultat d'accés i vistes panoràmiques. Punt clau per al Concurs Torretes i contrallums."
+      "photoTips": "Màxima dificultat d'accés i vistes panoràmiques. Punt clau per al Concurs Torretes i contrallums.",
+      "history": {
+        "facts": [
+          "Són dues torres de telegrafia òptica de mitjan segle XIX, una militar i l'altra civil. La xarxa es va impulsar durant la Guerra dels Matiners (1846-1849), la segona guerra carlina.",
+          "Els missatges es passaven a la vista, de torre en torre. El telègraf elèctric les va deixar sense feina: la civil es va desmantellar el 1857 i la militar es va abandonar el 1862."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-23"
+      ]
     },
     {
       "id": "passeig_manuel_puigvert",
@@ -1079,18 +1106,19 @@
       "name": "Refugi Antiaeri del Parc Dalmau",
       "circuit": "memoria_democratica",
       "address": "Parc Dalmau (accés inferior)",
-      "lat": 41.61718,
-      "lon": 2.65948,
+      "lat": 41.617213,
+      "lon": 2.6594047,
       "elevationM": 22,
       "arrivalRadiusM": 45,
       "style": "Patrimoni històric (Guerra Civil)",
-      "era": "1937–1938",
+      "era": "1936–1937",
       "difficulty": 3,
       "isHeroAsset": false,
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
-        "24mm"
+        "24mm",
+        "50mm"
       ],
       "recommendedLight": [
         "dia",
@@ -1102,11 +1130,22 @@
         "plujos"
       ],
       "specialEvents": [],
-      "photoTips": "Exigeix càmera lluminosa o ISO alt per captar la galeria sense soroll excessiu.",
+      "photoTips": "Amb 24 mm, deixa que els pins emmarquin l'entrada. Amb 50 mm, acosta't a l'arc de maó o al plafó.",
       "sources": [
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
-        "OpenStreetMap: node 11771052070 (plafó «Refugi Antiaeri del Parc»)"
-      ]
+        "OpenStreetMap: way 1268341731 (galeria del refugi) i node 11771052070 (plafó «Refugi Antiaeri del Parc»)",
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa del refugi del Parc Dalmau (node 96520)",
+        "Calella Barcelona (Ajuntament), «The Park Dalmau Shelter»: mides de les galeries"
+      ],
+      "history": {
+        "missionId": "memoria_sota_els_pins",
+        "facts": [
+          "El 2 de novembre de 1936 el Comitè Municipal va decidir construir refugis per protegir la població dels bombardejos. Aquest va entrar en servei el 1937. Entre els tres de la ciutat hi cabien unes 3.600 persones.",
+          "Té una galeria principal de 66 metres i tres galeries transversals de més de 20 metres cadascuna, excavades al sauló.",
+          "Calella va ser bombardejada el 4 d'abril de 1937, sense víctimes mortals, i el 24 de novembre de 1938, quan van morir tres persones.",
+          "Es va restaurar i obrir a les visites l'abril de 2010. És Bé Cultural d'Interès Local i forma part de la Xarxa d'Espais de Memòria."
+        ]
+      }
     },
     {
       "id": "mas_salvador_capaspre",
@@ -1170,8 +1209,15 @@
       "photoTips": "Peça de Jaume Font Barceló que recorda el bombardeig de la fàbrica tèxtil l'abril de 1937. Busca un enquadrament que la relacioni amb la façana de la Llobet-Guri al fons.",
       "sources": [
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
-        "OpenStreetMap: node 11771059771 (historic=memorial)"
-      ]
+        "OpenStreetMap: node 11771059771 (historic=memorial)",
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-231"
+      ],
+      "history": {
+        "facts": [
+          "El 4 d'abril de 1937 una bomba va caure en aquest punt. Va causar danys importants a la fàbrica, però cap víctima.",
+          "La peça que ho recorda, de Jaume Font, es va descobrir l'abril de 2021. Diu «Ciutat bombardejada»."
+        ]
+      }
     },
     {
       "id": "refugi_antiaeri_la_granja",
@@ -1205,7 +1251,13 @@
       "sources": [
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
         "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-185"
-      ]
+      ],
+      "history": {
+        "facts": [
+          "És un dels tres refugis que el Comitè Municipal va decidir construir el 2 de novembre de 1936. També se'l coneix com el refugi de «las Cuevas».",
+          "Està excavat en un marge. Les dues boques, avui tancades, donen a galeries que conflueixen en una cambra circular."
+        ]
+      }
     },
     {
       "id": "monolit_barri_pequin",
@@ -1238,8 +1290,16 @@
       "photoTips": "Senyalització a peu de carrer sobre el bombardeig del novembre de 1938 al barri pescador de Pequin, amb llamborda commemorativa al terra. Ajup-te per llegir-la en contrapicat.",
       "sources": [
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
-        "OpenStreetMap: node 11771192769 («Ciutat Bombardejada (Guerra Civil)»)"
-      ]
+        "OpenStreetMap: node 11771192769 («Ciutat Bombardejada (Guerra Civil)»)",
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), memòria del mapa de Calella (2024)",
+        "Calella Barcelona (Ajuntament), fullet del Refugi del Parc"
+      ],
+      "history": {
+        "facts": [
+          "El 24 de novembre de 1938 les bombes van caure sobre el barri de Pequin. Van morir tres persones i n'hi va haver diverses de ferides.",
+          "Unes quaranta cases van quedar malmeses."
+        ]
+      }
     },
     {
       "id": "mirador_lluis_companys",
@@ -1273,6 +1333,45 @@
       "sources": [
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
         "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-179"
+      ]
+    },
+    {
+      "id": "lapida_parc_dalmau",
+      "name": "Restes d'una làpida al Parc Dalmau",
+      "circuit": "memoria_democratica",
+      "address": "Parc Dalmau, mur de contenció del Pati de l'Ós",
+      "lat": 41.61721,
+      "lon": 2.65884,
+      "elevationM": 24,
+      "arrivalRadiusM": 25,
+      "style": "Fragment de làpida reaprofitat en un mur",
+      "era": "Segle XVIII",
+      "difficulty": 3,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "És petita i està trencada: omple el quadre amb la pedra i busca una llum de costat que en marqui les lletres.",
+      "history": {
+        "facts": [
+          "El tros que se'n conserva deixa llegir «SEPU… AROMIR… LA VILA DE C…». Podria ser la sepultura de Pau Aromir, clergue de Calella que va administrar l'hospital de la vila cap al 1770.",
+          "Segons un testimoni oral, va arribar aquí durant la Guerra Civil, amb la runa de l'enderroc de l'església que es va fer servir per omplir el Pati de l'Ós."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-283"
       ]
     },
     {

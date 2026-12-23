@@ -209,6 +209,8 @@ export interface CalellaLocation {
   recommendedWeather: WeatherType[];
   specialEvents: string[];
   photoTips: string;
+  /** Fitxa històrica del Quadern: s'obre amb una foto del lloc o, amb `missionId`, en completar la missió. */
+  history?: { facts: string[]; missionId?: string };
   /** Fonts de la localització i de les coordenades (notícia oficial, fitxa DIBA, node OSM...). */
   sources?: string[];
 }
