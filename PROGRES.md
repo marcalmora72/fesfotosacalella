@@ -81,7 +81,7 @@ Pendent: provar-ho en un mòbil real.
 ## Tasca 6.9 — Punt GPS lliure, ruta groga, filtres i Quadern per zones (2026-12-23)
 
 - Tocar un lloc buit del plànol hi posa un punt lliure (`MapData.freeMark`): si cau dins d'un edifici, passa al carrer més proper; al mar o fora de l'espai obert, res. Es marca i es treu com qualsevol lloc.
-- Ruta groga al minimapa i al plànol, també per a les missions: camí més curt pels carrers amb nom d'OpenStreetMap (`src/nav/`, lògica pura). Es recalcula si te'n desvies 28 m.
+- Ruta groga al minimapa i al plànol, també per a les missions: camí més curt pels carrers amb nom d'OpenStreetMap (`src/nav/`, lògica pura). Es recalcula si te'n desvies 28 m. Camp a través, si la volta pels carrers és molt llarga, la línia va recta i amb punts.
 - Un tros amb punts vol dir que allà no hi ha carrer a les dades (Parc Dalmau, Capaspre, platja). Els camins del parc i les escales no hi són: la volta pot ser més llarga que a peu.
 - Filtres del plànol: Tots, Missió i Per fotografiar. Anella verda als llocs on falta una foto de la missió.
 - Quadern per zones (`src/data/zones.ts`), amb encàrrecs fets i llocs fotografiats, i una pista per encàrrec (`hint` a `missions.ts`). Un lloc o una missió nous s'hi han d'afegir. Es conserven «Natura» i les fitxes històriques.
