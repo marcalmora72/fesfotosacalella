@@ -11,6 +11,12 @@ export const EYE_RANGE_M = [0, 50, 55, 60, 65, 70] as const;
 /** Arxiver de Calella: bonificació de punts de cada foto entregada, per nivell (0,05 = +5 %). */
 export const ARCHIVIST_BONUS = [0, 0.05, 0.1, 0.15, 0.2, 0.25] as const;
 
+/** Ciclista Urbà: millores de la bici i el patinet per nivell (0,06 = +6 %). */
+export const CYCLIST_ACCEL = [0, 0.06, 0.12, 0.18, 0.25, 0.3] as const;
+export const CYCLIST_SPEED = [0, 0.02, 0.04, 0.06, 0.08, 0.1] as const;
+export const CYCLIST_GRIP = [0, 0.1, 0.2, 0.35, 0.5, 0.65] as const;
+const pct = (v: number) => `+${Math.round(v * 100)} %`;
+
 export interface SkillInfo {
   id: SkillId;
   name: string;
@@ -31,6 +37,15 @@ export const SKILLS: readonly SkillInfo[] = [
     name: 'Arxiver de Calella',
     description: 'L’Arxiu valora més les teves fotos. En disparar veus quants punts val cada una; els cobres en entregar-la.',
     effect: (level) => (level === 0 ? 'Sense bonificació' : `+${Math.round(ARCHIVIST_BONUS[level] * 100)} % de punts`),
+  },
+  {
+    id: 'ciclista',
+    name: 'Ciclista Urbà',
+    description: 'La bici i el patinet arrenquen abans, corren una mica més i s’agafen millor als revolts. Es veu a Vehicles i mobilitat.',
+    effect: (level) =>
+      level === 0
+        ? 'Sense millora'
+        : `${pct(CYCLIST_ACCEL[level])} acceleració, ${pct(CYCLIST_SPEED[level])} velocitat, ${pct(CYCLIST_GRIP[level])} adherència`,
   },
 ];
 
