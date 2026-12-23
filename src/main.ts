@@ -30,6 +30,7 @@ import { CARRILET_STOP_RADIUS_M, CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { MissionController } from './missions/MissionController';
 import { MissionCard, type MissionCardView } from './missions/MissionCard';
+import { zoneOf, type ZoneId } from './data/zones';
 import { missionStep, toPlace } from './missions/MissionGuide';
 import { PLACE_NOTICE_COOLDOWN_MS, placeNotice } from './missions/PlaceNotice';
 import { GoalPin, type PinTarget } from './ui/hud/GoalPin';
@@ -680,6 +681,8 @@ async function bootstrap(): Promise<void> {
   mapData.setArea(tutorialStage?.info.outline ?? null);
   // Localitzacions amb una foto pròpia ja feta. Es reconstrueix des de l'àlbum i les pendents.
   const photographedLocationIds = new Set<string>();
+  /** Llocs on encara falta una foto de la missió en curs (anella verda del plànol). */
+  let missionPlaces: ReadonlySet<string> = new Set();
   const pendingColorReveals = new Set<string>();
   let waypoint: MapPoi | null = null;
 
@@ -712,6 +715,8 @@ async function bootstrap(): Promise<void> {
     },
     getCompanions: () => multiplayerBots.getBotPositions().filter((b) => !tutorialStage || tutorialStage.contains(b.x, b.z)),
     getRevealZones: () => colorProgress.getRevealZones(),
+    getMissionPlaces: () => missionPlaces,
+    isPhotographed: (id) => photographedLocationIds.has(id),
     onPhotoMode: () => togglePhotoMode(),
     onSetWaypoint: (poi) => {
       waypoint = poi;
@@ -1893,6 +1898,10 @@ async function bootstrap(): Promise<void> {
     });
   };
 
+  const zonePlaces = (zone: ZoneId) => {
+    const places = catalog.locations.filter((l) => !l.isHQ && zoneOf(l.id) === zone);
+    return { done: places.filter((l) => photographedLocationIds.has(l.id)).length, total: places.length };
+  };
   const renderNotebookPanel = () => {
     const officeStatus = office.getStatus(player.position, playerProfile);
     const courseListHtml = COURSE_EXERCISES.map((ex) => {
@@ -1915,7 +1924,7 @@ async function bootstrap(): Promise<void> {
         <span>🏅 ${playerProfile.badges.length}</span>
       </div>
 
-      ${missionCardsHtml(missions, hasMissionGear, (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id))}
+      ${missionCardsHtml(missions, hasMissionGear, (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id), zonePlaces)}
 
       <div style="margin-bottom:10px;padding:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
         <strong>👀 Comunitat i Mapa OpenStreetMap</strong><br/>
@@ -2344,7 +2353,12 @@ async function bootstrap(): Promise<void> {
   };
 
   // Estat del HUD (ubicació, hora/clima, punts i objectiu)
+  const syncMissionPlaces = (): void => {
+    const mission = missions.getActive();
+    missionPlaces = mission ? missions.getOpenPlaceIds(mission) : new Set();
+  };
   const syncHud = () => {
+    syncMissionPlaces();
     const state = cameraSystem.getState();
     const env = environment.getState();
     const officeStatus = office.getStatus(player.position, playerProfile);
@@ -2921,7 +2935,7 @@ async function bootstrap(): Promise<void> {
         isWithinArrival(player.position.x, player.position.z, waypoint.x, waypoint.z, waypoint.arrivalRadiusM) &&
         canSeeFromPlayer(waypoint.x, waypoint.z)
       ) {
-        if (!tutorial.isActive()) hud.toast(`✅ Has arribat a ${shortName(waypoint.name)}`);
+        if (!tutorial.isActive()) hud.toast(`✅ Has arribat ${toPlace(shortName(waypoint.name))}`);
         waypoint = null;
       }
       announceZone();

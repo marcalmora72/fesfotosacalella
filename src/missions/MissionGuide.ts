@@ -35,9 +35,10 @@ export function toPlace(name: string): string {
   const article = /^(Els|Les|El|La) (.+)$/.exec(name);
   if (article) return { El: 'al', Els: 'als', La: 'a la', Les: 'a les' }[article[1]]! + ` ${article[2]}`;
   if (/^(Església|Antiga|Escola|Estació|Associació|Hostal|Escorxador)/.test(name)) return `a l’${name}`;
-  if (/^(Fàbrica|Capella|Capelleta|Casa|Torre|Piscina|Platja|Benzinera|Plaça|Biblioteca)\b/.test(name)) return `a la ${name}`;
+  if (/^[Aa]vinguda/.test(name)) return `a l’${name}`;
+  if (/^(Riera|Rambla|Ronda|Carretera|Travessera|Baixada|Pujada|Fàbrica|Capella|Capelleta|Casa|Torre|Piscina|Platja|Benzinera|[Pp]laça|Sortida|Biblioteca)\b/.test(name)) return `a la ${name}`;
   if (/^Piscines/.test(name)) return `a les ${name}`;
-  if (/^(Mercat|Far|Teatre|Passeig|Museu|Parc|Refugi|Convent|Mas|Monòlit|Mirador|Memorial|Finestral|Jaciment)/.test(name)) return `al ${name}`;
+  if (/^([Cc]arrer|Camí|[Pp]assatge|Torrent|Pont|[Pp]unt|Mercat|Far|Teatre|Passeig|Museu|Parc|Refugi|Convent|Mas|Monòlit|Mirador|Memorial|Finestral|Jaciment)/.test(name)) return `al ${name}`;
   return `a ${name}`;
 }
 

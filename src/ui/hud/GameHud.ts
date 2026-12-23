@@ -2,6 +2,7 @@ import './hud.css';
 import { uiIcon } from '../icons';
 import { HudNotices, type Milestone } from './HudNotices';
 import type { NoticeKind } from './NoticeQueue';
+import { RouteGuide } from '../../nav/RouteGuide';
 import type { CalellaLoader } from '../../CalellaLoader';
 import type { SeasonType, TimeOfDay, WeatherType } from '../../types';
 import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './MapData';
@@ -9,12 +10,14 @@ import {
   MapRenderer,
   drawArrivalZone,
   drawDestination,
+  drawMarkPreview,
   screenToWorld,
   worldToScreen,
   type MapMarker,
   type MapPlayer,
   type MapRevealZone,
   type MapView,
+  type PoiFilter,
 } from './MapRenderer';
 
 /**
@@ -83,11 +86,22 @@ export interface GameHudOptions {
   getCarriletTravel?: (stopId: string) => { activated: boolean; canTravel: boolean; reason: string };
   /** Zones del món que ja s'han recuperat amb fotografies. */
   getRevealZones?: () => MapRevealZone[];
+  /** Llocs on encara falta una foto de la missió en curs (buit si no n'hi ha cap). */
+  getMissionPlaces?: () => ReadonlySet<string>;
+  /** Ja hi ha una foto feta d'aquest lloc? */
+  isPhotographed?: (placeId: string) => boolean;
   /** Ha sortit un bàner de fita (so subtil). */
   onMilestone?: () => void;
   /** Viatge ràpid en Carrilet fins a la parada (el mapa es tanca abans). */
   onTravelCarrilet?: (stopId: string) => void;
 }
+
+/** Filtres del plànol. La seu i el destí es veuen sempre. */
+const MAP_FILTERS: readonly { id: PoiFilter; label: string }[] = [
+  { id: 'all', label: 'Tots' },
+  { id: 'mission', label: 'Missió' },
+  { id: 'pending', label: 'Per fotografiar' },
+];
 
 const TIME_ICON: Record<TimeOfDay, string> = { dia: '☀️', capvespre: '🌅', nit: '🌙' };
 const TIME_LABEL: Record<TimeOfDay, string> = { dia: 'Dia', capvespre: 'Capvespre', nit: 'Nit' };
@@ -173,6 +187,10 @@ export class GameHud {
   private streetAccum = 1;
   private mapView: MapView = { cx: 0, cy: 0, x: 0, z: 0, scale: 0.6, rotation: 0 };
   private selectedPoi: MapPoi | null = null;
+  /** Últim punt lliure marcat com a destinació: es pot tornar a tocar per treure'l. */
+  private mark: MapPoi | null = null;
+  private mapFilter: PoiFilter = 'all';
+  private readonly routeGuide = new RouteGuide();
   private lastStatsHtml = '';
   /** Estat visual de l'objectiu: orienta el jugador sense tapar la vista. */
   private objectiveState: 'far' | 'near' | 'arrived' | 'blocked' | null = null;
@@ -247,13 +265,17 @@ export class GameHud {
     this.mapOverlay.innerHTML = `
       <canvas></canvas>
       <div class="map-head">
+        <div class="map-filters glass" role="group" aria-label="Quins llocs es veuen">
+          ${MAP_FILTERS.map((f) => `<button type="button" data-filter="${f.id}">${f.label}</button>`).join('')}
+        </div>
         <span class="spacer"></span>
         <button type="button" class="map-btn glass" data-map="center">◎ Centra'm</button>
       </div>
       <aside class="map-card glass"></aside>
       <div class="map-legend glass">
         <span><i class="arrow"></i>Tu</span>
-        <span><i style="background:#FACC15"></i>Destinació</span>
+        <span><i style="background:#FACC15"></i>Destinació i ruta</span>
+        <span><i class="ring"></i>Missió en curs</span>
         <span><i style="background:${CIRCUIT_COLORS.nucli_antic}"></i>${CIRCUIT_LABELS.nucli_antic}</span>
         <span><i style="background:${CIRCUIT_COLORS.modernisme_cultura}"></i>${CIRCUIT_LABELS.modernisme_cultura}</span>
         <span><i style="background:${CIRCUIT_COLORS.litoral_natura}"></i>${CIRCUIT_LABELS.litoral_natura}</span>
@@ -276,6 +298,13 @@ export class GameHud {
     q('[data-map="center"]', this.mapOverlay).addEventListener('click', () => this.centerMapOnPlayer());
     q('[data-map="in"]', this.mapOverlay).addEventListener('click', () => this.zoomMap(1.4));
     q('[data-map="out"]', this.mapOverlay).addEventListener('click', () => this.zoomMap(1 / 1.4));
+    this.mapOverlay.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        this.mapFilter = btn.dataset.filter as PoiFilter;
+        if (this.selectedPoi && !this.isPoiVisible(this.selectedPoi)) this.selectPoi(null);
+        else this.drawBigMap();
+      })
+    );
     this.bindMapGestures();
 
     // Menú de pausa
@@ -479,6 +508,7 @@ export class GameHud {
         labels: false,
         poiRadius: 4,
         objective: this.objective,
+        route: this.getRoute(),
         player: this.opts.getPlayer(),
         revealedZones: this.opts.getRevealZones?.(),
       });
@@ -530,6 +560,8 @@ export class GameHud {
       labels: false,
       poiRadius: w < 160 ? 3.5 : 5,
       objective: null,
+      route: this.getRoute(),
+      hasMission: this.missionTest(),
       player,
       skipPlayer: true,
       companions: this.opts.getCompanions?.(),
@@ -609,7 +641,35 @@ export class GameHud {
     this.opts.onMapZoom?.();
   }
 
+  private getRoute() {
+    return this.routeGuide.update(this.opts.map.getRouter(), this.opts.getPlayer(), this.objective);
+  }
+
+  /** Quins llocs porten l'anella de la missió en curs. */
+  private missionTest(): (p: MapPoi) => boolean {
+    const places = this.opts.getMissionPlaces?.();
+    return (p) => !!places?.has(p.id);
+  }
+
+  private isPoiVisible(p: MapPoi): boolean {
+    if (this.mapFilter === 'all' || p.kind === 'hq' || p.kind === 'mark' || p.id === this.objective?.id) return true;
+    if (this.mapFilter === 'mission') return this.missionTest()(p);
+    return p.kind === 'location' && !this.opts.isPhotographed?.(p.id);
+  }
+
+  /** El filtre de missió només té sentit amb una missió en curs. */
+  private syncFilters(): void {
+    const hasMission = !!this.opts.getMissionPlaces?.().size;
+    if (!hasMission && this.mapFilter === 'mission') this.mapFilter = 'all';
+    this.mapOverlay.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.filter === this.mapFilter));
+      btn.disabled = btn.dataset.filter === 'mission' && !hasMission;
+      btn.title = btn.disabled ? 'No tens cap missió en curs' : '';
+    });
+  }
+
   private drawBigMap(): void {
+    this.syncFilters();
     const { w, h, ctx } = this.prepareCanvas(this.mapCanvas);
     if (!ctx || w === 0) return;
     this.mapView.cx = w / 2;
@@ -625,10 +685,18 @@ export class GameHud {
       poiRadius: 7,
       selectedPoiId: this.selectedPoi?.id ?? null,
       objective: this.objective,
+      route: this.getRoute(),
+      isPoiVisible: (p) => this.isPoiVisible(p),
+      hasMission: this.missionTest(),
       player: this.opts.getPlayer(),
       companions: this.opts.getCompanions?.(),
       revealedZones: zones,
     });
+    // Punt lliure que s'està mirant i encara no és la destinació
+    if (this.selectedPoi?.kind === 'mark' && this.objective?.id !== this.selectedPoi.id) {
+      const { sx, sy } = worldToScreen(this.mapView, this.selectedPoi.x, this.selectedPoi.z);
+      drawMarkPreview(ctx, sx, sy);
+    }
     // Límits de la zona jugable
     const a = worldToScreen(this.mapView, b.minX, b.minZ);
     const c = worldToScreen(this.mapView, b.maxX, b.maxZ);
@@ -705,7 +773,9 @@ export class GameHud {
   private pickPoi(sx: number, sy: number): void {
     let best: MapPoi | null = null;
     let bestD = 18;
-    for (const p of this.opts.map.pois) {
+    const pois = this.mark && this.mark.id === this.objective?.id ? [...this.opts.map.pois, this.mark] : this.opts.map.pois;
+    for (const p of pois) {
+      if (!this.isPoiVisible(p)) continue;
       const s = worldToScreen(this.mapView, p.x, p.z);
       const d = Math.hypot(s.sx - sx, s.sy - sy);
       if (d < bestD) {
@@ -713,8 +783,17 @@ export class GameHud {
         best = p;
       }
     }
-    this.selectedPoi = best;
-    this.showCard(best);
+    if (!best) {
+      // Lloc buit: qualsevol carrer o plaça pot ser la destinació
+      const at = screenToWorld(this.mapView, sx, sy);
+      best = this.opts.map.freeMark(at.x, at.z);
+    }
+    this.selectPoi(best);
+  }
+
+  private selectPoi(poi: MapPoi | null): void {
+    this.selectedPoi = poi;
+    this.showCard(poi);
     this.drawBigMap();
   }
 
@@ -730,9 +809,10 @@ export class GameHud {
     const isObjective = this.objective?.id === poi.id;
     const loc = poi.location;
     const travel = poi.stop && this.opts.getCarriletTravel ? this.opts.getCarriletTravel(poi.stop.id) : null;
-    const color = poi.kind === 'carrilet' ? '#F59E0B' : poi.kind === 'hq' ? '#B85A3A' : poi.circuit ? CIRCUIT_COLORS[poi.circuit] : '#efe5d1';
-    const circuit = poi.kind === 'carrilet' ? 'Carrilet / Bus urbà' : poi.kind === 'hq' ? 'Seu de Fotofilm Calella' : poi.circuit ? CIRCUIT_LABELS[poi.circuit] : '';
+    const color = poi.kind === 'carrilet' ? '#F59E0B' : poi.kind === 'hq' ? '#B85A3A' : poi.kind === 'mark' ? '#FACC15' : poi.circuit ? CIRCUIT_COLORS[poi.circuit] : '#efe5d1';
+    const circuit = poi.kind === 'carrilet' ? 'Carrilet / Bus urbà' : poi.kind === 'hq' ? 'Seu de Fotofilm Calella' : poi.kind === 'mark' ? 'Punt lliure' : poi.circuit ? CIRCUIT_LABELS[poi.circuit] : '';
     this.mapCard.innerHTML = `
+      <button type="button" class="map-card-close" data-card="close" aria-label="Tancar la fitxa">✕</button>
       <div class="meta"><span class="dot" style="background:${color}"></span>${esc(circuit)} · <b>${dist}</b></div>
       <h3>${esc(poi.name)}</h3>
       ${loc ? `<div class="meta">${esc(loc.address)}${loc.era ? ` · ${esc(loc.era)}` : ''}</div>` : ''}
@@ -750,7 +830,9 @@ export class GameHud {
       ${travel?.canTravel ? '<div class="row"><button type="button" class="hud-btn is-primary" data-card="travel">🚌 Viatjar aquí</button></div>' : ''}
     `;
     this.mapCard.classList.add('is-on');
+    this.mapCard.querySelector('[data-card="close"]')?.addEventListener('click', () => this.selectPoi(null));
     this.mapCard.querySelector('[data-card="wp"]')?.addEventListener('click', () => {
+      if (poi.kind === 'mark') this.mark = isObjective ? null : poi;
       this.opts.onSetWaypoint(isObjective ? null : poi);
       this.showCard(poi);
     });

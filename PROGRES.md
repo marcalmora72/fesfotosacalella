@@ -66,7 +66,7 @@ Decisions de l'usuari (23-12): un sol pas a la vegada, fotos que es lliuren sole
 - En arribar a l'Associació FFC (radi de 45 m), el carret es revela i es lliura sol al cap d'1,2 s, sense visor ni menús oberts. Una foto marcada com a «Guardada» no es lliura.
 - El capítol 1 del tutorial també lliura sol; el botó només queda si falla.
 
-Ordre següent: (2) pin al món, tecla de recordatori i avís de proximitat, fet a la tasca 6.8; (3) Quadern per zones, filtres i punt GPS lliure amb ruta; (4) rang i desafiaments, amb les curses de bici; (5) mobilitat i habilitats; (6) trobades pel carrer.
+Ordre següent: (2) pin al món, tecla de recordatori i avís de proximitat, fet a la tasca 6.8; (3) Quadern per zones, filtres i punt GPS lliure amb ruta, fet a la tasca 6.9; (4) rang i desafiaments, amb les curses de bici; (5) mobilitat i habilitats; (6) trobades pel carrer.
 
 Pendent: provar-ho en un mòbil real, amb ratolí real i amb so.
 
@@ -75,6 +75,16 @@ Pendent: provar-ho en un mòbil real, amb ratolí real i amb so.
 - Senyal groc del destí al carrer, amb la distància (`src/ui/hud/GoalPin.ts`). És del HUD: no surt a les fotos. S'amaga en arribar, al visor, als menús i al tutorial.
 - Tecla `R` al carrer, o tocar la targeta al mòbil: 3 segons de recordatori, amb una fletxa si el destí és fora de la vista.
 - En passar a prop d'un lloc, l'avís diu què hi falta: fotos de la missió, una missió del Quadern o la primera foto. Si no hi queda res, silenci; el mateix lloc no es repeteix en 90 s (`src/missions/PlaceNotice.ts`, lògica pura).
+
+Pendent: provar-ho en un mòbil real.
+
+## Tasca 6.9 — Punt GPS lliure, ruta groga, filtres i Quadern per zones (2026-12-23)
+
+- Tocar un lloc buit del plànol hi posa un punt lliure (`MapData.freeMark`): si cau dins d'un edifici, passa al carrer més proper; al mar o fora de l'espai obert, res. Es marca i es treu com qualsevol lloc.
+- Ruta groga al minimapa i al plànol, també per a les missions: camí més curt pels carrers amb nom d'OpenStreetMap (`src/nav/`, lògica pura). Es recalcula si te'n desvies 28 m.
+- Un tros amb punts vol dir que allà no hi ha carrer a les dades (Parc Dalmau, Capaspre, platja). Els camins del parc i les escales no hi són: la volta pot ser més llarga que a peu.
+- Filtres del plànol: Tots, Missió i Per fotografiar. Anella verda als llocs on falta una foto de la missió.
+- Quadern per zones (`src/data/zones.ts`), amb encàrrecs fets i llocs fotografiats, i una pista per encàrrec (`hint` a `missions.ts`). Un lloc o una missió nous s'hi han d'afegir. Es conserven «Natura» i les fitxes històriques.
 
 Pendent: provar-ho en un mòbil real.
 

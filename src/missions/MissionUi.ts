@@ -2,7 +2,8 @@
 import './missions.css';
 import type { CameraTierId, PhotoMetadata } from '../types';
 import type { MissionController } from './MissionController';
-import { ROLL_CAPACITY, meetsConditions, type Mission, type PhotoFacts } from './MissionLogic';
+import { ZONES, type ZoneId } from '../data/zones';
+import { ROLL_CAPACITY, meetsConditions, missionZone, type Mission, type PhotoFacts } from './MissionLogic';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -42,12 +43,12 @@ export function missionCardsHtml(
   ctl: MissionController,
   /** Té el jugador l'equip que demana la missió? */
   hasGear: (mission: Mission) => boolean,
-  placeName: (locationId: string) => string
+  placeName: (locationId: string) => string,
+  /** Llocs de cada zona i quants ja tenen foto. */
+  zonePlaces: (zone: ZoneId) => { done: number; total: number }
 ): string {
   const active = ctl.getActive();
-  const cards = ctl
-    .getMissions()
-    .map((m) => {
+  const card = (m: Mission) => {
       const { status, delivered } = ctl.store.getProgress(m.id);
       const paused = status === 'available' && Object.keys(delivered).length > 0;
       const ready = status === 'accepted' && ctl.isReady(m);
@@ -62,18 +63,32 @@ export function missionCardsHtml(
       return `<article class="mission-card is-${status}">
         <header><div><small>Missió · ${esc(m.client)}</small><strong>${esc(m.title)}</strong></div><b>${state}</b></header>
         <p>${esc(m.brief)}</p>
+        ${status !== 'claimed' ? `<p class="mission-hint">💡 ${esc(m.hint)}</p>` : ''}
         ${shotListHtml(ctl, m)}
         ${m.route && status !== 'claimed' ? `<p class="mission-route">Et portem a: ${m.route.map((id) => esc(placeName(id))).join(', ')}.</p>` : ''}
         ${m.gearNote && status !== 'claimed' && !hasGear(m) ? `<p class="mission-gear">🔒 ${esc(m.gearNote)} La trobaràs al catàleg de l’Associació FFC.</p>` : ''}
         <footer><span>+${m.rewardPoints} punts${extra}</span>${actions}</footer>
         ${ready ? '<p class="mission-next">Torna a l’Associació FFC: les fotos es lliuren soles en arribar-hi.</p>' : ''}
       </article>`;
+  };
+  // Primer la zona de la missió en curs; les altres, sempre en el mateix ordre
+  const activeZone = active && missionZone(active);
+  const zones = [...ZONES].sort((a, b) => Number(b.id === activeZone) - Number(a.id === activeZone));
+  const sections = zones
+    .map((zone) => {
+      const list = ctl.getMissions().filter((m) => missionZone(m) === zone.id);
+      const done = list.filter((m) => ctl.store.getProgress(m.id).status === 'claimed').length;
+      const places = zonePlaces(zone.id);
+      return `<section class="mission-zone">
+        <h3>${esc(zone.title)} <b>${done}/${list.length} encàrrecs</b><small>${places.done}/${places.total} llocs fotografiats</small></h3>
+        <div class="mission-list">${list.map(card).join('')}</div>
+      </section>`;
     })
     .join('');
   const note = active
     ? '<small class="mission-note">Només es pot fer una missió alhora. Si n’acceptes una altra, aquesta queda en pausa i no perds res del que hagis entregat.</small>'
     : '';
-  return `${note}<div class="mission-list">${cards}</div>`;
+  return note + sections;
 }
 
 // ----------------------------------------------------------------------------- Visor

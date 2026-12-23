@@ -5,6 +5,7 @@
  * amb les dades que ja desa cada captura. El carret limita les fotos per revelar: descartar-ne
  * una en recupera la pose i revelar-lo en dona un de nou, sempre gratuït.
  */
+import { zoneOf, type ZoneId } from '../data/zones';
 import { meetsNature, type NatureCondition, type SceneryId } from '../nature/NatureLogic';
 import type { CameraTierId, LensId, PersonCategory, PhotoMetadata, PhotoQualityReading, TimeOfDay, WeatherType } from '../types';
 
@@ -52,6 +53,10 @@ export interface Mission {
   /** Cada foto ha de ser d'un lloc del catàleg diferent. */
   distinctPlaces?: boolean;
   shots: MissionShot[];
+  /** Pista curta abans de sortir: llum, hora o angle. */
+  hint: string;
+  /** Zona del Quadern, si no és la del primer lloc on porta la missió. */
+  zone?: ZoneId;
   /** Objectiu opcional: l'ha de complir almenys una de les fotos de la missió. */
   extra?: { label: string; conditions: ShotConditions; rewardPoints: number };
   rewardPoints: number;
@@ -212,4 +217,10 @@ export function posesLeft(roll: FilmRoll): number {
 /** Treu del carret les fotos que ja no existeixen (p. ex. si el navegador n'ha esborrat el magatzem). */
 export function reconcileRoll(roll: FilmRoll, existingIds: ReadonlySet<string>): string[] {
   return roll.filter((id) => existingIds.has(id));
+}
+
+/** Zona del Quadern on surt la missió. */
+export function missionZone(m: Mission): ZoneId {
+  const first = m.locationId ?? m.shots.find((s) => s.placeId)?.placeId ?? m.route?.[0];
+  return m.zone ?? zoneOf(first ?? '');
 }

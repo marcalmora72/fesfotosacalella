@@ -100,6 +100,17 @@ export class MissionController {
     return next?.shot.placeId ?? mission.locationId ?? mission.shots.at(-1)?.placeId ?? null;
   }
 
+  /** Llocs on porta la missió i on encara falta una foto. */
+  getOpenPlaceIds(mission: Mission): Set<string> {
+    if (this.isReady(mission)) return new Set();
+    if (mission.route) {
+      const used = this.getUsedPlaces(mission);
+      return new Set(mission.route.filter((id) => !used.has(id)));
+    }
+    const left = this.getShots(mission).filter((s) => !s.delivered && !s.ready);
+    return new Set(left.flatMap((s) => s.shot.placeId ?? mission.locationId ?? []));
+  }
+
   /** Llocs que la missió ja té coberts, amb fotos entregades o per entregar. */
   getUsedPlaces(mission: Mission): Set<string> {
     const places = deliveredPlaces(this.store.getProgress(mission.id));

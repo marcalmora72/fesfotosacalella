@@ -58,6 +58,12 @@ export interface DrawOptions {
   companions?: MapMarker[];
   /** Zones fotografiades (color) i pendents (escala de grisos). */
   revealedZones?: MapRevealZone[];
+  /** Camí fins al destí. */
+  route?: readonly MapMarker[] | null;
+  /** Quins llocs es veuen (filtres); sense això, tots. */
+  isPoiVisible?: (p: MapPoi) => boolean;
+  /** Llocs amb una anella perquè hi ha una missió pendent. */
+  hasMission?: (p: MapPoi) => boolean;
 }
 
 export const MAP_COLORS = {
@@ -76,6 +82,7 @@ export const MAP_COLORS = {
   playerEdge: '#F0FDF4',
   objective: '#FACC15',
   companion: '#7DD3FC',
+  mission: '#A3E635',
   text: '#F4F1EA',
 };
 
@@ -221,6 +228,7 @@ export class MapRenderer {
     if (opts.revealedZones) this.drawRevealState(ctx, view, w, h, opts.revealedZones);
     if (this.data.area) this.drawOutsideArea(ctx, view, w, h, this.data.area);
     if (opts.labels) this.drawStreetLabels(ctx, view, w, h);
+    if (opts.route) drawRoute(ctx, view, opts.route);
     this.drawPois(ctx, view, w, h, opts);
     for (const c of opts.companions ?? []) {
       const { sx, sy } = worldToScreen(view, c.x, c.z);
@@ -348,6 +356,14 @@ export class MapRenderer {
       const { sx, sy } = worldToScreen(view, p.x, p.z);
       if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) continue;
       const selected = opts.selectedPoiId === p.id;
+      if (!selected && opts.isPoiVisible && !opts.isPoiVisible(p)) continue;
+      if (opts.hasMission?.(p)) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 1.75, 0, Math.PI * 2);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = MAP_COLORS.mission;
+        ctx.stroke();
+      }
       drawPoiIcon(ctx, p, sx, sy, selected ? r * 1.35 : r);
       const isMemorial = p.circuit === 'memoria_democratica';
       if (opts.labels && (selected || p.isHero || isMemorial || p.kind === 'hq' || view.scale > 1.6) && p.kind !== 'carrilet') {
@@ -477,6 +493,59 @@ export function drawPlayerArrow(ctx: CanvasRenderingContext2D, sx: number, sy: n
   ctx.lineJoin = 'round';
   ctx.strokeStyle = MAP_COLORS.playerEdge;
   ctx.stroke();
+  ctx.restore();
+}
+
+/** Quins llocs ensenya el plànol gran. */
+export type PoiFilter = 'all' | 'mission' | 'pending';
+
+/** Anella groga amb un punt: on aniria la destinació si es marqués. */
+export function drawMarkPreview(ctx: CanvasRenderingContext2D, sx: number, sy: number): void {
+  ctx.save();
+  for (const [style, width] of [['rgba(27,21,17,0.85)', 6], [MAP_COLORS.objective, 3]] as const) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = style;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+  ctx.fillStyle = MAP_COLORS.objective;
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Fins al primer carrer o des de l'últim, a partir d'això (m) el tros es pinta amb punts: no hi ha carrer al plànol. */
+const ROUTE_HOP_M = 20;
+
+/** Ruta groga pels carrers, amb vora fosca perquè es llegeixi sobre els clars. */
+function drawRoute(ctx: CanvasRenderingContext2D, view: MapView, route: readonly MapMarker[]): void {
+  const last = route.length - 1;
+  if (last < 1) return;
+  const isHop = (i: number) => (i === 0 || i === last - 1) && Math.hypot(route[i + 1].x - route[i].x, route[i + 1].z - route[i].z) > ROUTE_HOP_M;
+  const stroke = (hops: boolean, width: number, style: string) => {
+    ctx.beginPath();
+    for (let i = 0; i < last; i++) {
+      if (isHop(i) !== hops) continue;
+      const a = worldToScreen(view, route[i].x, route[i].z);
+      const b = worldToScreen(view, route[i + 1].x, route[i + 1].z);
+      // Trams seguits, en un sol traç: les cantonades queden rodones
+      if (i === 0 || isHop(i - 1) !== hops) ctx.moveTo(a.sx, a.sy);
+      ctx.lineTo(b.sx, b.sy);
+    }
+    ctx.setLineDash(hops ? [1, 9] : []);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = style;
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const hops of [false, true]) {
+    stroke(hops, 7, 'rgba(27,21,17,0.8)');
+    stroke(hops, 4, MAP_COLORS.objective);
+  }
   ctx.restore();
 }
 

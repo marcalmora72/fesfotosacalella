@@ -10,6 +10,7 @@ export const MISSIONS: readonly Mission[] = [
     title: 'El Mercat per a l’Arxiu',
     client: 'Associació FFC',
     brief: 'A l’Arxiu li falta el Mercat Municipal. Fes-ne una vista general i un detall.',
+    hint: 'Per a la general, allunya’t fins que hi càpiga tota la façana. Per al detall, acosta’t a una finestra o un relleu. Al capvespre guanyes l’extra.',
     locationId: 'mercat_municipal',
     shots: [
       {
@@ -38,6 +39,7 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Ruta patrimonial',
     client: 'Arxiu de Calella',
     brief: 'L’Arxiu vol ampliar la col·lecció. Fotografia tres llocs diferents de la vila. Te’n proposem tres del nucli antic, però valen els que vulguis.',
+    hint: 'Als carrers estrets del nucli antic, el 24 mm t’ajuda a encabir la façana sencera.',
     route: ['esglesia_santa_maria', 'can_salvador_placa', 'capella_sant_elm'],
     distinctPlaces: true,
     shots: [
@@ -53,6 +55,8 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Llum de Calella',
     client: 'Associació FFC',
     brief: 'La llum del capvespre dura poc. Torna amb dos llocs diferents fotografiats a aquesta hora.',
+    hint: 'Vés-hi al capvespre. A l’Orfeó, la façana il·luminada guanya si ha plogut.',
+    zone: 'passeig_litoral',
     route: ['teatre_orfeo_calellenc', 'passeig_manuel_puigvert'],
     distinctPlaces: true,
     shots: [
@@ -67,6 +71,8 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Mirada detallista',
     client: 'Associació FFC',
     brief: 'Finestres, relleus i rètols de prop. Fotografia dos llocs diferents amb un teleobjectiu.',
+    hint: 'De dia, amb bona llum. Omple el quadre amb una finestra o un relleu i enfoca bé.',
+    zone: 'nucli_antic',
     route: ['casa_sant_josep_16', 'finestral_can_llort'],
     distinctPlaces: true,
     shots: [
@@ -84,6 +90,7 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Els guardians del Passeig',
     client: 'Associació FFC',
     brief: 'Els plàtans fan ombra al Passeig de Mar des de fa més d’un segle. Fes-ne una vista general des de sota i acosta’t a un per fer-ne un detall.',
+    hint: 'Posa’t al mig del Passeig perquè les dues fileres de plàtans facin de marc. Per al detall, a tocar del tronc.',
     locationId: 'passeig_manuel_puigvert',
     shots: [
       {
@@ -108,6 +115,7 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Ocells del litoral',
     client: 'Associació FFC',
     brief: 'Els corbs marins s’assequen a les roques i les gavines planen sobre Les Torretes. Si corres o hi vas en bici, els de les roques s’espanten: acosta-t’hi a peu.',
+    hint: 'De dia o al capvespre, a peu i sense córrer. A les roques, para’t lluny i acosta l’ocell amb l’objectiu.',
     shots: [
       {
         id: 'corbs',
@@ -137,6 +145,7 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Pulmó verd del Parc Dalmau',
     client: 'Associació FFC',
     brief: 'El Parc Dalmau és el bosc de la vila. Porta’n un pi pinyer o una alzina, i una mallerenga entre les branques. Són petites: busca-les als pins que toquen els camins.',
+    hint: 'De dia o al capvespre. Mira les branques dels pins que toquen els camins: les mallerengues són petites.',
     locationId: 'parc_dalmau',
     shots: [
       // Primer la mallerenga: gairebé sempre surt amb un pi, i aquella foto no s'ha de gastar en l'arbre
@@ -164,6 +173,7 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Memòria sota els pins',
     client: 'Museu-Arxiu',
     brief: 'Sota el Parc Dalmau hi ha el refugi que protegia la gent de Calella dels bombardejos de la Guerra Civil. El Museu-Arxiu en vol una vista de l’entrada entre els pins i un detall.',
+    hint: 'Amb 24 mm, deixa que els pins emmarquin l’entrada. Amb cel ennuvolat o pluja guanyes l’extra.',
     locationId: 'refugi_antiaeri_parc_dalmau',
     shots: [
       {

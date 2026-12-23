@@ -1,0 +1,40 @@
+/** Les quatre zones del Quadern. Són de joc: agrupen llocs propers, no barris oficials. */
+export type ZoneId = 'nucli_antic' | 'passeig_litoral' | 'fabrica_eixample' | 'far_torretes';
+
+export const ZONES: readonly { id: ZoneId; title: string }[] = [
+  { id: 'nucli_antic', title: 'Nucli Antic' },
+  { id: 'passeig_litoral', title: 'Passeig i Litoral' },
+  { id: 'fabrica_eixample', title: 'Fàbrica i Eixample' },
+  { id: 'far_torretes', title: 'Far i Torretes' },
+];
+
+const PLACES: Record<ZoneId, readonly string[]> = {
+  nucli_antic: [
+    'esglesia_santa_maria', 'can_salvador_placa', 'can_galceran', 'can_basart', 'hostal_vell_can_saleta', 'capella_sant_elm',
+    'can_bartrina', 'finestral_can_llort', 'can_rodona', 'museu_arxiu_calella', 'can_mainegre', 'casa_marre', 'capelleta_can_quadras',
+    'monolit_barri_pequin',
+  ],
+  passeig_litoral: [
+    'passeig_manuel_puigvert', 'platja_gran_caseta_barques', 'torre_macaya', 'els_filipinos', 'cal_menuts', 'casa_sant_josep_16', 'can_dalmau',
+  ],
+  fabrica_eixample: [
+    'fabrica_llobet_guri', 'mercat_municipal', 'biblioteca_costa_fornaguera', 'escola_bressol_el_carrilet', 'teatre_orfeo_calellenc',
+    'ca_aleix_serra', 'escola_lestonnac', 'convent_sant_agusti', 'parc_dalmau', 'refugi_antiaeri_parc_dalmau', 'lapida_parc_dalmau',
+    'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja',
+  ],
+  far_torretes: [
+    'far_de_calella', 'les_torretes', 'platja_les_roques', 'mirador_lluis_companys', 'escorxador_municipal', 'piscina_municipal_dory_strobl',
+    'piscines_municipals_calella', 'benzineria_cred_calella', 'mas_salvador_capaspre',
+  ],
+};
+
+const ZONE_BY_PLACE = new Map(ZONES.flatMap((z) => PLACES[z.id].map((id) => [id, z.id] as const)));
+
+/** Zona d'un lloc. Un lloc nou que encara no surti a la llista va amb els de la seu. */
+export function zoneOf(placeId: string): ZoneId {
+  return ZONE_BY_PLACE.get(placeId) ?? 'fabrica_eixample';
+}
+
+export function isZoned(placeId: string): boolean {
+  return ZONE_BY_PLACE.has(placeId);
+}
