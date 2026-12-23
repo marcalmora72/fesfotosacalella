@@ -66,9 +66,17 @@ Decisions de l'usuari (23-12): un sol pas a la vegada, fotos que es lliuren sole
 - En arribar a l'Associació FFC (radi de 45 m), el carret es revela i es lliura sol al cap d'1,2 s, sense visor ni menús oberts. Una foto marcada com a «Guardada» no es lliura.
 - El capítol 1 del tutorial també lliura sol; el botó només queda si falla.
 
-Ordre següent: (2) pin al món, tecla de recordatori i avís de proximitat; (3) Quadern per zones, filtres i punt GPS lliure amb ruta; (4) rang i desafiaments, amb les curses de bici; (5) mobilitat i habilitats; (6) trobades pel carrer.
+Ordre següent: (2) pin al món, tecla de recordatori i avís de proximitat, fet a la tasca 6.8; (3) Quadern per zones, filtres i punt GPS lliure amb ruta; (4) rang i desafiaments, amb les curses de bici; (5) mobilitat i habilitats; (6) trobades pel carrer.
 
 Pendent: provar-ho en un mòbil real, amb ratolí real i amb so.
+
+## Tasca 6.8 — Senyal del destí, recordatori i avisos de lloc (2026-12-23)
+
+- Senyal groc del destí al carrer, amb la distància (`src/ui/hud/GoalPin.ts`). És del HUD: no surt a les fotos. S'amaga en arribar, al visor, als menús i al tutorial.
+- Tecla `R` al carrer, o tocar la targeta al mòbil: 3 segons de recordatori, amb una fletxa si el destí és fora de la vista.
+- En passar a prop d'un lloc, l'avís diu què hi falta: fotos de la missió, una missió del Quadern o la primera foto. Si no hi queda res, silenci; el mateix lloc no es repeteix en 90 s (`src/missions/PlaceNotice.ts`, lògica pura).
+
+Pendent: provar-ho en un mòbil real.
 
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
