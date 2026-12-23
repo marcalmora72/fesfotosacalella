@@ -20,7 +20,8 @@
  * En obrir el visor, el mode actiu sempre és l'objectiu, i la roda fa zoom. També es pot
  * tocar tot amb clic (◀ ▶); Z alterna AF/MF.
  */
-import type { CameraTierId, LensId } from '../../types';
+import type { CameraTierId, LensId, SelfiePoseId } from '../../types';
+import { SELFIE_POSES } from '../../selfie/SelfieMode';
 import {
   CAMERA_CAPS,
   FOCUS_INFINITY_M,
@@ -90,6 +91,10 @@ export interface CameraHudDeps {
   onOpenOptions: () => void;
   onDeliver: () => void;
   onExit: () => void;
+  /** Gira el mòbil per sortir a la foto, tria posa i canvia de costat. */
+  onToggleSelfie: () => void;
+  onSelfiePose: (pose: SelfiePoseId) => void;
+  onSelfieSide: () => void;
 }
 
 export function formatAperture(f: number): string {
@@ -359,6 +364,9 @@ export class CameraHud {
     else if (act === 'options') this.deps.onOpenOptions();
     else if (act === 'deliver') this.deps.onDeliver();
     else if (act === 'exit') this.deps.onExit();
+    else if (act === 'selfie') this.deps.onToggleSelfie();
+    else if (act === 'selfie-pose') this.deps.onSelfiePose(el.dataset.pose as SelfiePoseId);
+    else if (act === 'selfie-side') this.deps.onSelfieSide();
     else if (act === 'drawer') this.setDrawer(!this.drawerOpen);
     else if (act === 'focus-mode') this.deps.onToggleFocusMode();
   }
@@ -387,6 +395,7 @@ export class CameraHud {
       </div>
       ${target || tags.length ? `<div class="cam-target">${target ?? ''}${tags.map((t) => `<span class="cam-tag">${t}</span>`).join('')}</div>` : ''}
       <div class="cam-keys">
+        <button type="button" data-act="selfie" class="${s.selfie ? 'is-on' : ''}" title="${s.selfie ? 'Tornar a la càmera del darrere' : 'Girar el mòbil per sortir a la foto'}">${key('J')} <span class="cam-key-l">Selfie</span><span class="cam-key-i" aria-hidden="true">🤳</span></button>
         <button type="button" data-act="deliver" title="Anar al taulell a entregar les fotos">${key('H')} <span class="cam-key-l">Entregar</span><span class="cam-key-i" aria-hidden="true">📥</span>${pending ? ` <span class="cam-count">${pending}</span>` : ''}</button>
         <button type="button" data-act="options" title="Opcions del visor (guia, format, contorn)">${key('Tab')} <span class="cam-key-l">Opcions</span><span class="cam-key-i" aria-hidden="true">⚙</span></button>
         <button type="button" data-act="exit" title="Desmuntar la càmera">${key('F')} <span class="cam-key-l">Sortir</span><span class="cam-key-i" aria-hidden="true">✕</span></button>
@@ -441,6 +450,15 @@ export class CameraHud {
     }).join('');
   }
 
+  /** Al selfie, les poses ocupen el lloc del zoom: la càmera de davant no en té. */
+  private selfieButtons(active: SelfiePoseId): string {
+    const poses = SELFIE_POSES.map(
+      (p, i) =>
+        `<button type="button" class="cam-pose${p.id === active ? ' is-on' : ''}" data-act="selfie-pose" data-pose="${p.id}" title="${p.label} (${i + 1})" aria-pressed="${p.id === active}">${p.icon}<small>${p.label}</small></button>`
+    ).join('');
+    return `<div class="cam-poses">${poses}<button type="button" class="cam-pose" data-act="selfie-side" title="Canviar de costat (Espai)">↔<small>Costat</small></button></div>`;
+  }
+
   private lensSel(): string {
     return this.selectedMode === 'lens' ? ' is-sel' : '';
   }
@@ -463,7 +481,7 @@ export class CameraHud {
           ${this.dial(s, 'aperture', '')}
           ${this.dial(s, 'iso', '')}
         </div>`,
-      `<div class="cam-zoom${this.lensSel()}">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}</div>${this.lensHint()}
+      `${s.selfie ? this.selfieButtons(s.selfie.pose) : `<div class="cam-zoom${this.lensSel()}">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}</div>${this.lensHint()}`}
         ${this.focusControl(s)}
         ${this.drawerButton()}
         ${this.shutterButton()}`

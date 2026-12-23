@@ -49,7 +49,7 @@ export class AlbumView {
 
     ctx.fillStyle = '#475569';
     ctx.font = '14px system-ui, sans-serif';
-    const tag = photo.isEdited ? 'Retocada' : 'Original';
+    const tag = `${photo.isEdited ? 'Retocada' : 'Original'}${photo.selfie ? ' · 🤳 Selfie' : ''}`;
     ctx.fillText(
       `${photo.cameraTier} · ${photo.lens} · ${photo.timeOfDay}/${photo.weather} · ${tag}`,
       pad,

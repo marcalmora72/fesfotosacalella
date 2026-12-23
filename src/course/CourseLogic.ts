@@ -36,7 +36,7 @@ export const COURSE_TUNING = {
 
 export type CoursePhoto = Pick<
   PhotoMetadata,
-  'id' | 'locationId' | 'lens' | 'personCategory' | 'cameraPosition' | 'quality' | 'composition'
+  'id' | 'locationId' | 'lens' | 'personCategory' | 'selfie' | 'cameraPosition' | 'quality' | 'composition'
 >;
 
 export interface CourseStep {
@@ -134,11 +134,15 @@ export const COURSE_TASKS: Readonly<Record<number, CourseTask>> = {
     note: 'El visor encara no gira en vertical: de moment compares dos punts de vista.',
   },
   3: {
-    steps: [{ label: 'Una persona a prop, a menys de 10 m', check: (p) => p.personCategory === 'model_retrat' }],
-    note: 'Encara no hi ha autoretrats: de moment practica amb un vianant.',
+    steps: [
+      {
+        label: 'Un selfie amb un lloc al fons i tu a un costat (visor, tecla J)',
+        check: (p) => !!p.selfie && hasPlace(p) && Math.abs(p.selfie.faceX) >= T.thirdMin,
+      },
+    ],
   },
   4: {
-    steps: [{ label: 'Un lloc sense ningú a la foto', check: (p) => hasPlace(p) && p.personCategory === 'cap' }],
+    steps: [{ label: 'Un lloc sense ningú a la foto', check: (p) => hasPlace(p) && p.personCategory === 'cap' && !p.selfie }],
   },
   5: {
     steps: [

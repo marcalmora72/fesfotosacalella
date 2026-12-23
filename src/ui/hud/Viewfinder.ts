@@ -140,6 +140,7 @@ export class Viewfinder {
   private readonly optionsBody: HTMLDivElement;
   private opts: ViewfinderOptions;
   private visible = false;
+  private selfieLegend = false;
   private settingsOpen = false;
   private lastState: CameraStateSnapshot | null = null;
   private rect: ViewfinderRect = { x: 0, y: 0, w: 1, h: 1 };
@@ -318,6 +319,10 @@ export class Viewfinder {
     }
     if (!show) return;
 
+    if (!!state.selfie !== this.selfieLegend) {
+      this.selfieLegend = !!state.selfie;
+      this.renderLegend();
+    }
     const o = this.opts;
     this.guideSvg.innerHTML = renderGuideSvg(state.activeGuide, 'rgba(255,255,255,0.72)');
     this.reticle.style.display = o.reticle ? '' : 'none';
@@ -327,7 +332,9 @@ export class Viewfinder {
     const completed = this.subject.dataset.completed === 'true';
     const subjectText = name
       ? `${completed ? '✓ Ja tens la foto ·' : '◆'} ${name}`
-      : 'Sense motiu reconegut';
+      : state.selfie
+        ? 'Cap lloc al fons: gira’t o canvia de costat'
+        : 'Sense motiu reconegut';
     if (this.subject.textContent !== subjectText) this.subject.textContent = subjectText;
     this.subject.classList.toggle('is-found', !!name);
     this.subject.classList.toggle('is-completed', completed && !!name);
@@ -403,10 +410,19 @@ export class Viewfinder {
       ['Clic', 'Disparar'],
       ['Botó dret · R', 'Canviar mode'],
       ['Rodeta · − / +', 'Canviar valor'],
-      ['1-9', 'Objectiu'],
-      ['Z', 'AF / MF'],
+      ...((this.selfieLegend
+        ? [
+            ['1-4', 'Posa'],
+            ['Espai', 'Canviar de costat'],
+            ['J', 'Deixar el selfie'],
+          ]
+        : [
+            ['1-9', 'Objectiu'],
+            ['J', 'Selfie'],
+            ['Z', 'AF / MF'],
+          ]) as Array<[string, string]>),
       ['G', 'Guia'],
-      ['Ctrl', 'Ajupir-se'],
+      ...((this.selfieLegend ? [] : [['Ctrl', 'Ajupir-se']]) as Array<[string, string]>),
       ['Tab', 'Opcions'],
       ['H', 'Entregar fotos'],
       ['F', 'Sortir'],

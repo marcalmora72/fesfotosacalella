@@ -268,6 +268,9 @@ export interface CompositionReading {
 /** Habilitats que ja tenen efecte al joc. */
 export type SkillId = 'ull_fotograf' | 'arxiver' | 'ciclista';
 
+/** Poses del protagonista al selfie (src/selfie/SelfieMode.ts). */
+export type SelfiePoseId = 'somriure' | 'saludar' | 'aplaudir' | 'assenyalar';
+
 export interface PhotoMetadata {
   id: string;
   dataUrl: string;
@@ -292,6 +295,8 @@ export interface PhotoMetadata {
   weather: WeatherType;
   isEdited: boolean; // false = Original (higher ticket value), true = Retocada
   personCategory: PersonCategory;
+  /** Autoretrat: la posa i on surt la cara dins del quadre (0 = centre, ±1 = vora). */
+  selfie?: { pose: SelfiePoseId; faceX: number };
   livingSubjects?: LivingSubjectType[];
   groupMemberCount?: number;
   isGroupPhoto?: boolean;
