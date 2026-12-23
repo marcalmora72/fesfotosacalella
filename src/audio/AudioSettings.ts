@@ -3,7 +3,7 @@
  * Es desen a part del perfil perquè són del navegador, no de la partida.
  */
 
-export type SoundCategory = 'mar' | 'ciutat' | 'natura' | 'clima';
+export type SoundCategory = 'mar' | 'ciutat' | 'natura' | 'clima' | 'moviment';
 
 export interface AudioSettings {
   version: 1;
@@ -28,7 +28,7 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   version: 1,
   enabled: true,
   master: 0.8,
-  categories: { mar: 0.9, ciutat: 0.75, natura: 0.85, clima: 0.8 },
+  categories: { mar: 0.9, ciutat: 0.75, natura: 0.85, clima: 0.8, moviment: 0.7 },
   duckWithMusic: 0.3,
   spotifyLink: DEFAULT_SPOTIFY_LINK,
 };
@@ -60,6 +60,7 @@ export class AudioSettingsStore {
           ciutat: clamp01(cats.ciutat, d.categories.ciutat),
           natura: clamp01(cats.natura, d.categories.natura),
           clima: clamp01(cats.clima, d.categories.clima),
+          moviment: clamp01(cats.moviment, d.categories.moviment),
         },
         duckWithMusic: clamp01(p.duckWithMusic, d.duckWithMusic),
         spotifyLink: typeof p.spotifyLink === 'string' && p.spotifyLink ? p.spotifyLink : d.spotifyLink,

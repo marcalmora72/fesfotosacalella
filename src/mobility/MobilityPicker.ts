@@ -1,4 +1,6 @@
 import type { PlayerController } from '../PlayerController';
+import type { PlayerProfile } from '../types';
+import { ridingSkillHtml } from '../skills/SkillUi';
 import { MOBILITY_MODES, MOBILITY_ORDER, type MobilityMode } from './MobilityModes';
 
 /**
@@ -9,7 +11,10 @@ export class MobilityPicker {
   private readonly root: HTMLDivElement;
   private open = false;
 
-  constructor(private readonly player: PlayerController) {
+  constructor(
+    private readonly player: PlayerController,
+    private readonly getProfile: () => PlayerProfile
+  ) {
     injectStyles();
     this.root = document.createElement('div');
     this.root.id = 'ffc-mobility-picker';
@@ -73,7 +78,7 @@ export class MobilityPicker {
       <div class="mp-panel">
         <h2>Vehicles i mobilitat</h2>
         <div class="mp-grid">${cards}</div>
-        <div class="mp-upgrade"><strong>Millores de mobilitat</strong><span>Ciclista Urbà · encara no disponible</span></div>
+        <div class="mp-upgrade">${ridingSkillHtml(this.getProfile())}</div>
         <p class="mp-foot"><span class="hud-key">B</span> obre i tanca aquesta pantalla · <span class="hud-key">1</span>-<span class="hud-key">4</span> trien · per fer fotos baixes del vehicle i el deixes aparcat</p>
       </div>`;
     this.root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
@@ -103,7 +108,7 @@ function injectStyles(): void {
     #ffc-mobility-picker .mp-desc { font-size: 11.5px; opacity: .82; min-height: 2.4em; }
     #ffc-mobility-picker .mp-speed { font-size: 11px; color: #fdba74; font-weight: 600; }
     #ffc-mobility-picker .mp-card .hud-key { position: absolute; top: 8px; right: 8px; }
-    #ffc-mobility-picker .mp-upgrade { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 9px 12px; border: 1px dashed var(--ui-line); border-radius: 12px; font-size: 12px; color: var(--ui-soft); }
+    #ffc-mobility-picker .mp-upgrade { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; padding: 9px 12px; border: 1px dashed var(--ui-line); border-radius: 12px; font-size: 12px; color: var(--ui-soft); }
     #ffc-mobility-picker .mp-foot { margin: 12px 0 0; font-size: 11.5px; opacity: .75; }
     @media (max-width: 720px) { #ffc-mobility-picker .mp-grid { grid-template-columns: repeat(2, 1fr); } }
   `;
