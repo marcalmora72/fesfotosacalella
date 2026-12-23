@@ -22,6 +22,11 @@
 #ffc-hud .mob-reminder.is-on { opacity: 1; transform: none; pointer-events: auto; }
 @keyframes mob-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
+/* Finestra estreta: al costat del GPS taparia la barra de botons, així que puja a sobre del GPS */
+@media (max-width: 1180px) {
+  #ffc-hud .mob-pill { left: var(--hud-safe-l); bottom: 238px; }
+}
+
 @media (max-width: 900px), (pointer: coarse) {
   /* El joystick i el botó de vehicle ocupen la cantonada: la pastilla va just a sobre */
   #ffc-hud .mob-pill { left: var(--hud-safe-l); bottom: 172px; padding: 6px 12px 6px 7px; gap: 8px; border-radius: 13px; }
