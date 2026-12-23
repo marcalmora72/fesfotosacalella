@@ -19,7 +19,7 @@ export interface MobilityConfig {
   desc: string;
   /** Velocitat de creuer (m/s) amb W o el joystick a fons. */
   speed: number;
-  /** Velocitat amb Maj (esprint / pedalar fort). */
+  /** Velocitat mantinguda amb Shift, quan s'acaba l'impuls. */
   sprintSpeed: number;
   /** Cert si és un vehicle (inèrcia, direcció amb A/D, cal baixar per fer fotos). */
   isVehicle: boolean;
@@ -71,7 +71,7 @@ export interface MobilityConfig {
 
 export const MOBILITY_MODES: Record<MobilityMode, MobilityConfig> = {
   a_peu: {
-    id: 'a_peu', icon: '🚶', label: 'A peu', desc: 'Caminar (Maj per córrer)',
+    id: 'a_peu', icon: '🚶', label: 'A peu', desc: 'Shift per córrer',
     speed: 4.5, sprintSpeed: 8.5, isVehicle: false,
     accel: 0, brake: 0, reverseSpeed: 0,
     minTurnRadius: 0, maxLateralAccel: 0, climbPenalty: 0, rollingResistance: 0, coastDecel: 0,
@@ -79,7 +79,7 @@ export const MOBILITY_MODES: Record<MobilityMode, MobilityConfig> = {
     feetOffset: 0, eyeHeight: 1.68, thirdPersonDistance: 3.0,
   },
   corrent: {
-    id: 'corrent', icon: '🏃', label: 'Corrent', desc: 'Córrer sense prémer Maj',
+    id: 'corrent', icon: '🏃', label: 'Corrent', desc: 'Shift',
     speed: 8.5, sprintSpeed: 10.5, isVehicle: false,
     accel: 0, brake: 0, reverseSpeed: 0,
     minTurnRadius: 0, maxLateralAccel: 0, climbPenalty: 0, rollingResistance: 0, coastDecel: 0,
@@ -104,9 +104,29 @@ export const MOBILITY_MODES: Record<MobilityMode, MobilityConfig> = {
   },
 };
 
-export const MOBILITY_ORDER: MobilityMode[] = ['a_peu', 'corrent', 'patinet', 'bici'];
+/**
+ * Impuls amb Shift damunt d'un vehicle: una empenta curta per sobre de la velocitat mantinguda.
+ * Amb la tecla premuda es repeteix cada `sec + rechargeSec`.
+ */
+export const VEHICLE_IMPULSE = {
+  sec: 1.4,
+  rechargeSec: 3,
+  /** Empenta (m/s²). */
+  accel: 9,
+  /** Velocitat màxima de l'impuls respecte a `sprintSpeed`. */
+  topSpeed: 1.18,
+  /** Graus extra de camp de visió. */
+  fov: 5,
+} as const;
+
+/** Modes que es trien. Córrer no hi és: es fa anant a peu, amb Shift o el botó «Córrer» del mòbil. */
+export const MOBILITY_ORDER: MobilityMode[] = ['a_peu', 'patinet', 'bici'];
 
 export function nextMobilityMode(mode: MobilityMode): MobilityMode {
   const i = MOBILITY_ORDER.indexOf(mode);
   return MOBILITY_ORDER[(i + 1) % MOBILITY_ORDER.length];
+}
+
+export function formatKm(meters: number): string {
+  return `${(meters / 1000).toLocaleString('ca-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 }

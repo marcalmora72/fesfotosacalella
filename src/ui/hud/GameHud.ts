@@ -821,7 +821,7 @@ export class GameHud {
       ${loc ? `<div class="meta">${esc(loc.address)}${loc.era ? ` · ${esc(loc.era)}` : ''}</div>` : ''}
       ${loc?.photoTips ? `<p>💡 ${esc(loc.photoTips)}</p>` : ''}
       ${poi.stop ? `<p>${esc(poi.stop.description)}</p>` : ''}
-      ${travel ? `<p style="color:${travel.canTravel ? '#6ee7b7' : 'var(--hud-muted)'}">${travel.canTravel ? '🚌 Parada activada: hi pots anar a l’instant.' : esc(travel.reason)}</p>` : ''}
+      ${travel ? `<p style="color:${travel.canTravel ? '#6ee7b7' : 'var(--hud-muted)'}">${esc(travel.reason)}</p>` : ''}
       ${loc ? `<p style="color:var(--hud-muted)">Objectius: ${loc.recommendedLenses.join(' · ')} · Millor llum: ${loc.recommendedLight.join(', ')}</p>` : ''}
       <div class="row">
         <button type="button" class="hud-btn ${isObjective ? '' : 'is-primary'}" data-card="wp">${isObjective ? '✕ Treure destinació' : '● Marcar destinació'}</button>

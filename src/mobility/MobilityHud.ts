@@ -1,7 +1,8 @@
 import './mobility-hud.css';
 import type { MotionState, PlayerController } from '../PlayerController';
 import { SKILL_MAX_LEVEL } from '../skills/SkillLogic';
-import { MOBILITY_MODES, type MobilityMode } from './MobilityModes';
+import type { TravelDistances } from '../progression/ProgressionStore';
+import { MOBILITY_MODES, formatKm, type MobilityMode } from './MobilityModes';
 
 /**
  * HUD de desplaçament que només surt quan cal: una pastilla amb el mode actiu, a baix a
@@ -35,6 +36,8 @@ export interface MobilityHudOptions {
   root: HTMLElement;
   player: PlayerController;
   getSkillLevel: () => number;
+  /** Metres acumulats de cada manera de desplaçar-se. */
+  getDistances: () => TravelDistances;
   /** Lloc del catàleg més proper dins d'una distància, o null. */
   nearestPlace: (x: number, z: number, dist: number) => { id: string } | null;
   isBlocked: (x: number, z: number) => boolean;
@@ -96,9 +99,10 @@ export class MobilityHud {
     const cfg = this.opts.player.getMobilityConfig(mode);
     const level = this.opts.getSkillLevel();
     const pips = Array.from({ length: SKILL_MAX_LEVEL }, (_, i) => `<i class="${i < level ? 'is-on' : ''}"></i>`).join('');
+    const km = formatKm(this.opts.getDistances()[mode === 'corrent' ? 'a_peu' : mode]);
     const detail = cfg.isVehicle
-      ? `<small>Ciclista Urbà <b>${level}</b>/${SKILL_MAX_LEVEL} <span class="mob-pips">${pips}</span></small>`
-      : '';
+      ? `<small>Ciclista Urbà <b>${level}</b>/${SKILL_MAX_LEVEL} <span class="mob-pips">${pips}</span> · <b>${km}</b></small>`
+      : `<small><b>${km}</b> fets a peu</small>`;
     this.pill.innerHTML = `<span class="mob-ico">${mode === 'patinet' && cfg.canJump ? SKATE_ICON : ICONS[mode]}</span><span class="mob-txt"><strong>${cfg.label}</strong>${detail}</span>`;
     this.pill.classList.remove('is-on');
     void this.pill.offsetWidth; // torna a començar l'animació d'entrada

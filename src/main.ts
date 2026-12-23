@@ -78,8 +78,9 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import type { SheetTab } from './ui/CharacterSheet';
 import { MobilityPicker } from './mobility/MobilityPicker';
-import { MOBILITY_MODES } from './mobility/MobilityModes';
+import { MOBILITY_MODES, formatKm } from './mobility/MobilityModes';
 import { DEFAULT_VEHICLES } from './mobility/VehicleCatalog';
+import { CARRILET_PACKS, CARRILET_WELCOME_TRIPS, tripsLeftText, tripsText } from './mobility/CarriletTickets';
 import { getAutoEquip } from './rewards/AutoEquip';
 import { GearReveal, newPiece } from './rewards/GearReveal';
 import { PointsCounter } from './rewards/PointsCounter';
@@ -128,6 +129,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
   gear: { ...DEFAULT_GEAR_CUSTOMIZATION },
   vehicles: structuredClone(DEFAULT_VEHICLES),
+  carriletTrips: CARRILET_WELCOME_TRIPS,
 };
 
 /** Perfil persistent: es carrega del navegador i es desa sol (vegeu ProfileStore.ts). */
@@ -441,14 +443,44 @@ async function bootstrap(): Promise<void> {
     return !tutorialStage || (!!at && tutorialStage.contains(at.x, at.z));
   };
 
+  /** Durant el tutorial el Carrilet no gasta bitllet: no s'hi pot quedar ningú encallat. */
+  const isCarriletFree = (): boolean => tutorial.isActive();
+  /** Es pot agafar el Carrilet ara? Ha de ser en una parada i amb algun viatge al bitllet. */
+  const checkCarriletTrip = (stopId: string): { ok: boolean; message: string } => {
+    const check = carrilet.canTravel(player.position, stopId);
+    if (!check.ok) return check;
+    if (isCarriletFree()) return { ok: true, message: 'Hi pots anar a l’instant. Durant el tutorial no gastes bitllet.' };
+    const left = playerProfile.carriletTrips;
+    if (left < 1) return { ok: false, message: 'No et queden viatges. Compra un bitllet a la pantalla del Carrilet.' };
+    return { ok: true, message: `Hi pots anar a l’instant. ${tripsLeftText(left)}.` };
+  };
+  const buyCarriletPack = (trips: number): void => {
+    const pack = CARRILET_PACKS.find((p) => p.trips === trips);
+    if (!pack || playerProfile.tickets < pack.cost) return;
+    playerProfile.tickets -= pack.cost;
+    playerProfile.carriletTrips += pack.trips;
+    profileStore.commit();
+    lastCarriletNotice = `Bitllet de ${tripsText(pack.trips)} comprat (-${pack.cost} punts).`;
+    renderCarriletPanel();
+    syncUi();
+  };
+
   /** Viatge ràpid en Carrilet (el fa servir el panell i el pot fer servir el mapa gran del HUD). */
   const travelWithCarrilet = async (destStopId: string): Promise<void> => {
     if (!tutorial.allows('travel')) return;
     const dest = carrilet.getStops().find((s) => s.id === destStopId);
     if (!isStopOpen(destStopId)) return hud.toast(STAGE_EDGE_NOTICE);
+    const check = checkCarriletTrip(destStopId);
+    if (!check.ok) return hud.toast(check.message);
+    const isFree = isCarriletFree();
     if (cameraSystem.getState().isMounted) cameraSystem.toggleCamera();
     screenFade.setLabel(dest ? `🚌 Carrilet cap a ${dest.name}…` : '');
     const res = await carrilet.travelTo(player.position, destStopId);
+    if (res.ok && !isFree) {
+      playerProfile.carriletTrips--;
+      profileStore.commit();
+      res.message += ` ${tripsLeftText(playerProfile.carriletTrips)}.`;
+    }
     lastCarriletNotice = res.message;
     hud.toast(res.message);
     if (res.ok) {
@@ -735,7 +767,7 @@ async function bootstrap(): Promise<void> {
     },
     onMapZoom: () => tutorial.notify('zoom'),
     getCarriletTravel: (stopId) => {
-      const check = carrilet.canTravel(player.position, stopId);
+      const check = checkCarriletTrip(stopId);
       return { activated: carrilet.isActivated(stopId), canTravel: check.ok, reason: check.message };
     },
     onTravelCarrilet: (stopId) => void travelWithCarrilet(stopId),
@@ -754,7 +786,7 @@ async function bootstrap(): Promise<void> {
         action: () => togglePhotoMode(),
       },
       { id: 'gear', group: 'now', label: 'Càmera i objectiu', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('gear') },
-      { id: 'mobility', group: 'now', label: 'Com et mous', key: 'B', metric: () => player.getMobilityConfig().label, action: () => screens.open('mobility') },
+      { id: 'mobility', group: 'now', label: 'Com et mous', key: 'B', metric: () => `${player.getMobilityConfig().label} · ${formatKm(totalDistanceM())}`, action: () => screens.open('mobility') },
       { id: 'settings', group: 'now', label: 'Hora i temps', key: 'X', metric: () => { const env = environment.getState(); return `${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
       { id: 'view', group: 'game', label: 'Vista', key: 'V', stay: true, metric: () => (player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => player.toggleViewMode() },
       { id: 'streets', group: 'game', label: 'Noms dels carrers', key: 'N', stay: true, metric: () => (streetNames.isEnabled() ? 'Sí' : 'No'), action: () => toggleStreetNamesBtn.click() },
@@ -825,11 +857,24 @@ async function bootstrap(): Promise<void> {
     }
   };
   // Desplaçament (B o menú): pastilla de mode, recordatori de baixar i sons propis
-  const mobilityPicker = new MobilityPicker(player, () => playerProfile, onProfileChanged);
+  const totalDistanceM = (): number => Object.values(progression.getDistances()).reduce((sum, m) => sum + m, 0);
+  const mobilityPicker = new MobilityPicker({
+    player,
+    getProfile: () => playerProfile,
+    onProfileChanged,
+    getDistances: () => progression.getDistances(),
+    onClose: () => screens.closeAll(),
+    onOpenCarrilet: () => screens.open('carrilet', true),
+    onOpenCatalog: (optionId) => {
+      screens.open('catalog', true);
+      void shop.loadModules().then(() => screens.isWanted('catalog') && shop.openCatalog({ optionId }), () => undefined);
+    },
+  });
   const mobilityHud = new MobilityHud({
     root: hud.root,
     player,
     getSkillLevel: () => skillLevel(playerProfile, 'ciclista'),
+    getDistances: () => progression.getDistances(),
     nearestPlace: (x, z, dist) => mapData.nearestPoi(x, z, dist),
     isBlocked: (x, z) => loader.isBlocked(x, z),
     onDismount: () => togglePhotoMode(),
@@ -981,6 +1026,7 @@ async function bootstrap(): Promise<void> {
       },
       isRiding: () => MOBILITY_MODES[player.getMobilityMode()].isVehicle,
       isJumping: () => player.isJumping(),
+      isRunning: () => player.getMotionState().running,
       isCrouching: () => player.isCrouched(),
       getView: () => player.getViewMode(),
       getPlace: getTutorialPlace,
@@ -1320,10 +1366,17 @@ async function bootstrap(): Promise<void> {
   const renderCarriletPanel = () => {
     const status = carrilet.getStatus(player.position);
     const mapStops = carrilet.getMapStops().filter((s) => isStopOpen(s.stop.id));
+    const trips = playerProfile.carriletTrips;
+    const canPay = trips > 0 || isCarriletFree();
+    const packsHtml = CARRILET_PACKS.map((p) => {
+      const missing = p.cost - playerProfile.tickets;
+      return `<button data-carrilet-pack="${p.trips}" ${missing > 0 ? 'disabled' : ''} style="flex:1;min-width:120px;padding:7px 8px;">
+        <strong>${p.trips} viatges</strong><br/><small>${p.cost} punts${missing > 0 ? ` · te’n falten ${missing}` : ''}</small></button>`;
+    }).join('');
 
     const stopsHtml = mapStops
       .map(({ stop: s, activated, isCurrent }) => {
-        const disabled = !status.atStop || isCurrent || !activated || status.isTraveling ? 'disabled' : '';
+        const disabled = !status.atStop || isCurrent || !activated || status.isTraveling || !canPay ? 'disabled' : '';
         const icon = isCurrent ? '📍 ' : activated ? '🚌 ' : '🔒 ';
         const label = isCurrent ? 'Ets aquí' : activated ? 'Viatjar' : 'Per activar';
         return `
@@ -1355,12 +1408,19 @@ async function bootstrap(): Promise<void> {
         }
       </div>
       ${lastCarriletNotice ? `<div style="margin-bottom:8px;padding:6px;background:rgba(56,189,248,0.15);border-radius:6px;color:#bae6fd;"><small>${lastCarriletNotice}</small></div>` : ''}
+      <div style="margin-bottom:10px;">
+        <strong>🎫 ${isCarriletFree() ? 'Durant el tutorial no gastes bitllet' : trips > 0 ? tripsLeftText(trips) : 'No et queden viatges: compra un bitllet'}</strong>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">${packsHtml}</div>
+      </div>
       <strong>Parades:</strong>
       <div class="ffc-cols">
         ${stopsHtml}
       </div>
     `;
 
+    carriletPanel.querySelectorAll<HTMLButtonElement>('[data-carrilet-pack]').forEach((btn) => {
+      btn.addEventListener('click', () => buyCarriletPack(Number(btn.dataset.carriletPack)));
+    });
     carriletPanel.querySelectorAll<HTMLButtonElement>('[data-carrilet-dest]').forEach((btn) => {
       btn.addEventListener('click', () => {
         void travelWithCarrilet(btn.dataset.carriletDest!);

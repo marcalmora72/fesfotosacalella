@@ -9,6 +9,7 @@ import type {
   PlayableBounds,
   PlayerProfile,
   SelfiePoseId,
+  VehicleSetup,
 } from './types';
 import {
   DEFAULT_CHARACTER_CUSTOMIZATION,
@@ -20,6 +21,7 @@ import type { RevealAnchor } from './rewards/RevealGlow';
 import {
   BASE_WALK_FOV,
   MOBILITY_MODES,
+  VEHICLE_IMPULSE,
   nextMobilityMode,
   type MobilityConfig,
   type MobilityMode,
@@ -50,6 +52,10 @@ export interface MotionState {
   steps: number;
   /** Xocs amb el vehicle des de l'inici. */
   collisions: number;
+  /** Empentes amb el peu (patinet i monopatí) des de l'inici. */
+  kicks: number;
+  /** Impulsos amb Shift damunt d'un vehicle des de l'inici. */
+  impulses: number;
 }
 
 /** Distància màxima (m) per tornar a pujar automàticament al vehicle aparcat. */
@@ -210,6 +216,10 @@ export class PlayerController {
   private throttleOn = false;
   private vehicleAccel = 0;
   private vehicleCollisions = 0;
+  private kicks = 0;
+  private impulses = 0;
+  /** Segons des de l'últim impuls amb Shift. */
+  private impulseAge = Infinity;
   private touchingWall = false;
   /** Nivell de Ciclista Urbà (0-5). */
   private ridingLevel = 0;
@@ -477,11 +487,7 @@ export class PlayerController {
   }
 
   cycleMobilityMode(): MobilityMode {
-    // Dins el Modo Foto només s'alterna entre caminar i córrer
-    const next = this.isCameraMounted
-      ? this.mobility === 'a_peu' ? 'corrent' : 'a_peu'
-      : nextMobilityMode(this.mobility);
-    this.setMobilityMode(next);
+    if (!this.isCameraMounted) this.setMobilityMode(nextMobilityMode(this.mobility));
     return this.mobility;
   }
 
@@ -498,8 +504,13 @@ export class PlayerController {
   }
 
   private retuneVehicles(): void {
-    const skill = { accel: CYCLIST_ACCEL[this.ridingLevel], speed: CYCLIST_SPEED[this.ridingLevel], grip: CYCLIST_GRIP[this.ridingLevel] };
-    for (const kind of ['patinet', 'bici'] as const) this.tunedModes.set(kind, tuneVehicle(this.vehicles[kind], skill));
+    for (const kind of ['patinet', 'bici'] as const) this.tunedModes.set(kind, this.previewVehicle(this.vehicles[kind]));
+  }
+
+  /** Com aniria un vehicle amb aquest model i rodes i el nivell actual de Ciclista Urbà. */
+  previewVehicle(setup: VehicleSetup): MobilityConfig {
+    const lv = this.ridingLevel;
+    return tuneVehicle(setup, { accel: CYCLIST_ACCEL[lv], speed: CYCLIST_SPEED[lv], grip: CYCLIST_GRIP[lv] });
   }
 
   /** Posa el model, les rodes i el color del perfil. Es pot cridar cada fotograma. */
@@ -546,6 +557,8 @@ export class PlayerController {
       accel: cfg.isVehicle ? this.vehicleAccel : 0,
       steps: this.avatar.getSteps(),
       collisions: this.vehicleCollisions,
+      kicks: this.kicks,
+      impulses: this.impulses,
     };
   }
 
@@ -694,7 +707,8 @@ export class PlayerController {
 
     if (riding) {
       // Vehicle: W accelera, S frena / enrere, A/D giren el manillar
-      const max = input.run ? cfg.sprintSpeed : cfg.speed;
+      const pushing = this.updateImpulse(input.run && input.forward > 0.05, deltaSec);
+      const max = pushing ? cfg.sprintSpeed * VEHICLE_IMPULSE.topSpeed : input.run ? cfg.sprintSpeed : cfg.speed;
       const v0 = this.vehicleSpeed;
 
       // Pendent real del terreny (MDT) al llarg del rumb, suavitzat perquè la graella no faci saltar
@@ -713,7 +727,10 @@ export class PlayerController {
         const cruise =
           ((max * input.forward) / (1 + cfg.climbPenalty * Math.max(0, slope))) *
           (1 + DESCENT_BOOST * Math.max(0, -slope));
-        const drive = v0 < cruise ? cfg.accel * (1 - Math.max(0, v0) / cruise) + resist : 0;
+        const room = 1 - Math.max(0, v0) / cruise;
+        // L'impuls empeny igual de fort fins a prop del màxim: si no, a velocitat de creuer no es notaria
+        const push = pushing ? VEHICLE_IMPULSE.accel * Math.min(1, room * 8) : 0;
+        const drive = v0 < cruise ? cfg.accel * room + push + resist : 0;
         accel = drive + gravityAlong - resist;
       } else if (input.forward > 0.05) {
         accel = cfg.brake; // anava enrere: primer s'atura
@@ -800,8 +817,9 @@ export class PlayerController {
       } else {
         const wantsKick = input.forward > 0.05 && this.vehicleSpeed < max * 0.97;
         if (wantsKick || (this.kicking && this.kickPhase > 0.02)) {
+          if (!this.kicking || this.kickPhase === 0) this.kicks++;
           this.kicking = true;
-          this.kickPhase += deltaSec * 1.15;
+          this.kickPhase += deltaSec * (pushing ? 1.9 : 1.15);
           if (this.kickPhase >= 1) {
             this.kickPhase = 0;
             this.kicking = wantsKick;
@@ -820,10 +838,8 @@ export class PlayerController {
       this.vehicleLean = 0;
       const topSpeed = this.isCrouching
         ? CROUCH_SPEED
-        : input.run || this.mobility === 'corrent'
-          ? this.mobility === 'corrent' && input.run
-            ? cfg.sprintSpeed
-            : MOBILITY_MODES.a_peu.sprintSpeed
+        : input.run
+          ? cfg.sprintSpeed
           : WALK_SPEED;
 
       const moveDir = new THREE.Vector3()
@@ -888,6 +904,16 @@ export class PlayerController {
     this.syncCameraAndAvatar();
   }
 
+  /** Impuls amb Shift: cert mentre dura l'empenta. Si no es deixa anar, es repeteix quan es recarrega. */
+  private updateImpulse(wanted: boolean, deltaSec: number): boolean {
+    this.impulseAge += deltaSec;
+    if (wanted && this.impulseAge >= VEHICLE_IMPULSE.sec + VEHICLE_IMPULSE.rechargeSec) {
+      this.impulseAge = 0;
+      this.impulses++;
+    }
+    return wanted && this.impulseAge < VEHICLE_IMPULSE.sec;
+  }
+
   /** 0 caminant o quiet, 1 corrent a tota velocitat. */
   private runFactor(): number {
     if (this.mobilityConfig().isVehicle) return 0;
@@ -904,7 +930,8 @@ export class PlayerController {
     const distance = THREE.MathUtils.lerp(cfg.thirdPersonDistance, RUN_CAMERA_DISTANCE, cfg.isVehicle ? 0 : run);
     this.thirdPersonDistance = THREE.MathUtils.lerp(this.thirdPersonDistance, distance, Math.min(1, deltaSec * 3));
     const rideBoost = cfg.fovBoost * THREE.MathUtils.smoothstep(this.horizontalSpeed, cfg.speed * 0.45, cfg.sprintSpeed);
-    const wanted = cfg.isVehicle ? rideBoost : RUN_FOV_BOOST * run;
+    const impulse = this.impulseAge < VEHICLE_IMPULSE.sec ? VEHICLE_IMPULSE.fov : 0;
+    const wanted = cfg.isVehicle ? rideBoost + impulse : RUN_FOV_BOOST * run;
     const boost = this.isCameraMounted || this.reducedMotion?.matches ? 0 : wanted;
     const rate = boost > this.fovBoost ? 3 : 12;
     this.fovBoost = THREE.MathUtils.lerp(this.fovBoost, boost, Math.min(1, deltaSec * rate));
