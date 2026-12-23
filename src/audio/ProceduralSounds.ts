@@ -181,6 +181,37 @@ export function playShutter(ctx: BaseAudioContext, out: AudioNode, when = ctx.cu
   click(when + gapSec, 0.4, 2300);
 }
 
+/**
+ * Clic metàl·lic d'un punt que cau al comptador. El to puja amb `progress` (0..1), més com més
+ * gros és el premi (`size` 0..1), sense passar mai de poc més d'una quinta.
+ */
+export function playPointTick(ctx: BaseAudioContext, out: AudioNode, progress: number, size: number, when = ctx.currentTime): void {
+  const base = 1650 * (1 + progress * (0.1 + 0.42 * size));
+  for (const [ratio, level, decay] of [[1, 0.1, 0.05], [2.41, 0.045, 0.028]]) {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = base * ratio;
+    chain(osc, envelope(ctx, when, level, 0.0015, decay), out);
+    osc.start(when);
+    osc.stop(when + decay + 0.03);
+  }
+}
+
+/** Notes de campaneta, una darrere l'altra: final del comptador i acord d'equip nou. */
+export function playChime(ctx: BaseAudioContext, out: AudioNode, notesHz: readonly number[], level: number, gapSec: number, when = ctx.currentTime): void {
+  notesHz.forEach((freq, i) => {
+    const t = when + i * gapSec;
+    for (const [ratio, k, decay] of [[1, 1, 0.7], [2, 0.3, 0.4], [3.01, 0.1, 0.2]]) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq * ratio;
+      chain(osc, envelope(ctx, t, level * k, 0.006, decay), out);
+      osc.start(t);
+      osc.stop(t + decay + 0.05);
+    }
+  });
+}
+
 /** Fita aconseguida: tres notes suaus ascendents (do, mi, sol), sense estridències. */
 export function playMilestone(ctx: BaseAudioContext, out: AudioNode, when = ctx.currentTime): void {
   [523.25, 659.25, 783.99].forEach((freq, i) => {

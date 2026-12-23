@@ -1,5 +1,6 @@
 import type { CameraTierId, PlayerProfile } from '../types';
 import { VEHICLE_MODELS, VEHICLE_WHEELS, ownsVehiclePart, vehicleArt, vehicleColorHex, vehicleModelLabel, wheelArt } from '../mobility/VehicleCatalog';
+import { getAutoEquip, setAutoEquip } from '../rewards/AutoEquip';
 import { complementArt, lensArt } from './ItemArt';
 import {
   COMPLEMENT_GROUPS,
@@ -94,6 +95,10 @@ export class ShopCatalogView {
       </div>`;
     document.body.appendChild(this.root);
     this.root.addEventListener('click', (e) => this.onClick(e));
+    this.root.addEventListener('change', (e) => {
+      const box = e.target as HTMLInputElement;
+      if (box.matches('[data-auto]')) setAutoEquip(box.checked);
+    });
     // Captura: el catàleg té prioritat sobre les tecles del joc mentre és obert.
     window.addEventListener('keydown', (e) => this.onKey(e), true);
   }
@@ -162,7 +167,6 @@ export class ShopCatalogView {
             g.group === 'opticalFilter'
               ? 'Es munta davant de l’objectiu. Alguns filtres també es guanyen amb el curs.'
               : 'S’acobla a la càmera i es veu al teu avatar.',
-            'En comprar-lo queda equipat al moment.',
           ],
           comparison: '',
           art: complementArt(g.group, o.id),
@@ -350,6 +354,7 @@ export class ShopCatalogView {
       </div>
       <footer>
         ${this.notice ? `<p class="cat-notice ${this.notice.ok ? 'is-ok' : 'is-ko'}">${esc(this.notice.text)}</p>` : ''}
+        ${status.kind === 'available' ? `<label class="cat-auto"><input type="checkbox" data-auto ${getAutoEquip() ? 'checked' : ''}/>Posar-m’ho en comprar-ho</label>` : ''}
         <button type="button" class="cat-buy" data-act="1" ${action.enabled ? '' : 'disabled'}>${esc(action.label)}${action.enabled ? '<span class="hud-key">Enter</span>' : ''}</button>
       </footer>`;
   }

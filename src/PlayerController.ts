@@ -16,6 +16,7 @@ import {
 } from './CustomizationManager';
 import { SELFIE_TUNING, selfiePose } from './selfie/SelfieMode';
 import { PhotographerAvatar, type AvatarMotion } from './PhotographerModel';
+import type { RevealAnchor } from './rewards/RevealGlow';
 import {
   BASE_WALK_FOV,
   MOBILITY_MODES,
@@ -338,6 +339,7 @@ export class PlayerController {
     // El camp de visió del visor és el de l'objectiu (CameraSystem): aquí es parteix de zero
     this.fovBoost = 0;
     if (mounted) {
+      this.avatar.cancelReveal();
       // No es pot fotografiar muntat: el vehicle queda aparcat al costat
       if (this.mobilityConfig().isVehicle) this.parkVehicle();
       this.viewModeBeforeMount = this.viewMode;
@@ -350,6 +352,11 @@ export class PlayerController {
     }
     this.updateAvatarVisibility();
     this.onViewModeChange?.(this.viewMode);
+  }
+
+  /** Estrena d'equip al personatge (només es veu en tercera persona). No atura el moviment. */
+  playGearReveal(anchor: RevealAnchor): void {
+    this.avatar.playReveal(anchor);
   }
 
   /** Gira el mòbil: el protagonista es posa davant de la càmera, d'esquena al que miraves. */
@@ -956,7 +963,7 @@ export class PlayerController {
     else if (!this.isGrounded) motion = 'jump';
     else if (this.isCrouching) motion = moving ? 'crouch_walk' : 'crouch';
     else if (moving) motion = this.horizontalSpeed > WALK_SPEED + 0.5 ? 'run' : 'walk';
-    else motion = PhotographerAvatar.restingMotion(this.characterCustom.pose);
+    else motion = this.avatar.isShowingCamera() ? 'hold' : PhotographerAvatar.restingMotion(this.characterCustom.pose);
     if (this.selfie) this.easeSelfie(deltaSec);
     this.avatar.setMotion(motion, this.horizontalSpeed);
     this.avatar.update(deltaSec);
