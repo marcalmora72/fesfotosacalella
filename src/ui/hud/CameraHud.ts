@@ -20,6 +20,7 @@
  * En obrir el visor, el mode actiu sempre és l'objectiu, i la roda fa zoom. També es pot
  * tocar tot amb clic (◀ ▶); Z alterna AF/MF.
  */
+import { uiIcon } from '../icons';
 import type { CameraTierId, LensId, SelfiePoseId } from '../../types';
 import { SELFIE_POSES } from '../../selfie/SelfieMode';
 import {
@@ -40,12 +41,12 @@ export type ModeId = 'lens' | DialId;
 const MODE_ORDER: ModeId[] = ['lens', 'shutter', 'aperture', 'iso', 'focus'];
 export const LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 
-const CAMERA_NAMES: Record<CameraTierId, { icon: string; name: string }> = {
-  mobil_basic: { icon: '📱', name: 'Mòbil bàsic' },
-  compacta_bridge: { icon: '📷', name: 'Compacta / Bridge' },
-  reflex_mirrorless: { icon: '📸', name: 'Rèflex Full Frame' },
-  reflex_4_3: { icon: '📸', name: 'Rèflex Micro 4/3' },
-  reflex_medium_format: { icon: '📸', name: 'Rèflex Mig Format' },
+const CAMERA_NAMES: Record<CameraTierId, string> = {
+  mobil_basic: 'Mòbil bàsic',
+  compacta_bridge: 'Compacta / Bridge',
+  reflex_mirrorless: 'Rèflex Full Frame',
+  reflex_4_3: 'Rèflex Micro 4/3',
+  reflex_medium_format: 'Rèflex Mig Format',
 };
 
 /** El mòbil parla en «augments» respecte de l'objectiu principal (24 mm = 1×). */
@@ -375,7 +376,6 @@ export class CameraHud {
     const cam = CAMERA_NAMES[s.activeCamera];
     const lens = s.activeLens.replace('mm', ' mm');
     const pending = this.deps.getPendingPhotos();
-    const target = s.targetedLocation?.name;
     const tags = this.deps.getSceneTags();
     // El mode actiu es veu ressaltat a la lectura; el que la càmera ajusta sola, apagat.
     const modeCls = (m: ModeId) => (m === this.selectedMode ? 'is-mode' : this.isUsable(m) ? '' : 'is-auto');
@@ -383,22 +383,24 @@ export class CameraHud {
     const e = s.exposure;
     const ev = Math.max(-3, Math.min(3, s.meterEv));
     const st = evState(ev);
+    // La rèflex ja té tots els valors i el fotòmetre al calaix d'exposició
+    const dialsBelow = s.activeCamera !== 'mobil_basic' && s.activeCamera !== 'compacta_bridge' && this.drawerOpen && !this.touchMode;
     const pos = ((ev + 3) / 6) * 100;
     return `
-      <div class="cam-badge"><span class="cam-icon">${cam.icon}</span><b>${cam.name}</b><span class="cam-lens ${modeCls('lens')}">${lens}${s.borrowedLens ? ' <em>prestat</em>' : ''}</span><span class="cam-mode">${CAMERA_CAPS[s.activeCamera].mode}</span></div>
-      <div class="cam-readout" title="Obturació · Obertura · ISO · Enfocament">
-        <span class="${modeCls('shutter')}">${formatShutterLong(e.shutterSpeedSec)}</span><i>·</i><span class="${modeCls('aperture')}">${formatAperture(e.aperture)}</span><i>·</i><span class="${modeCls('iso')}">ISO ${e.iso}</span><i>·</i><span class="${modeCls('focus')}" data-live="focus">${formatFocus(e.focusDistanceM)}</span>
-      </div>
-      <div class="cam-ev is-${st}" title="Exposímetre: ${EV_LABEL[st]} (0 = correcta)">
+      <div class="cam-badge"><span class="cam-icon">${uiIcon(s.activeCamera === 'mobil_basic' ? 'phone' : 'photo')}</span><b>${cam}</b><span class="cam-lens ${modeCls('lens')}">${lens}${s.borrowedLens ? ' <em>prestat</em>' : ''}</span><span class="cam-mode">${CAMERA_CAPS[s.activeCamera].mode}</span></div>
+      ${dialsBelow ? '' : `<div class="cam-readout" title="Obturació · Obertura · ISO">
+        <span class="${modeCls('shutter')}">${formatShutterLong(e.shutterSpeedSec)}</span><i>·</i><span class="${modeCls('aperture')}">${formatAperture(e.aperture)}</span><i>·</i><span class="${modeCls('iso')}">ISO ${e.iso}</span>
+      </div>`}
+      ${dialsBelow ? '' : `<div class="cam-ev is-${st}" title="Exposímetre: ${EV_LABEL[st]} (0 = correcta)">
         <span class="cam-ev-scale"><i></i><i></i><i></i><b style="left:${pos}%"></b></span>
         <span class="cam-ev-v">${ev > 0 ? '+' : ev < 0 ? '−' : '±'}${Math.abs(ev).toFixed(1).replace('.', ',')} EV</span>
-      </div>
-      ${target || tags.length ? `<div class="cam-target">${target ?? ''}${tags.map((t) => `<span class="cam-tag">${t}</span>`).join('')}</div>` : ''}
+      </div>`}
+      ${tags.length ? `<div class="cam-tags">${tags.map((t) => `<span class="cam-tag">${t}</span>`).join('')}</div>` : ''}
       <div class="cam-keys">
-        <button type="button" data-act="selfie" class="${s.selfie ? 'is-on' : ''}" title="${s.selfie ? 'Tornar a la càmera del darrere' : 'Girar el mòbil per sortir a la foto'}">${key('J')} <span class="cam-key-l">Selfie</span><span class="cam-key-i" aria-hidden="true">🤳</span></button>
-        <button type="button" data-act="deliver" title="Anar al taulell a entregar les fotos">${key('H')} <span class="cam-key-l">Entregar</span><span class="cam-key-i" aria-hidden="true">📥</span>${pending ? ` <span class="cam-count">${pending}</span>` : ''}</button>
-        <button type="button" data-act="options" title="Opcions del visor (guia, format, contorn)">${key('Tab')} <span class="cam-key-l">Opcions</span><span class="cam-key-i" aria-hidden="true">⚙</span></button>
-        <button type="button" data-act="exit" title="Desmuntar la càmera">${key('F')} <span class="cam-key-l">Sortir</span><span class="cam-key-i" aria-hidden="true">✕</span></button>
+        <button type="button" data-act="selfie" class="${s.selfie ? 'is-on' : ''}" title="${s.selfie ? 'Tornar a la càmera del darrere' : 'Girar el mòbil per sortir a la foto'}">${key('J')} <span class="cam-key-l">Selfie</span><span class="cam-key-i" aria-hidden="true">${uiIcon('selfie')}</span></button>
+        <button type="button" data-act="deliver" title="Anar al taulell a entregar les fotos">${key('H')} <span class="cam-key-l">Entregar</span><span class="cam-key-i" aria-hidden="true">${uiIcon('hq')}</span>${pending ? ` <span class="cam-count">${pending}</span>` : ''}</button>
+        <button type="button" data-act="options" title="Opcions del visor (guia, format, contorn)">${key('Tab')} <span class="cam-key-l">Opcions</span><span class="cam-key-i" aria-hidden="true">${uiIcon('settings')}</span></button>
+        <button type="button" data-act="exit" title="Desmuntar la càmera">${key('F')} <span class="cam-key-l">Sortir</span><span class="cam-key-i" aria-hidden="true">${uiIcon('close')}</span></button>
       </div>`;
   }
 
@@ -517,7 +519,7 @@ export class CameraHud {
           <div class="cam-meter is-${evState(ev)}" title="Fotòmetre: 0 = exposició correcta"><div class="cam-meter-scale">${ticks}<b style="left:${pos}%"></b></div><span>${ev > 0 ? '+' : ev < 0 ? '−' : '±'}${Math.abs(ev).toFixed(1).replace('.', ',')} EV</span></div>
           ${this.dial(s, 'iso', String(e.iso))}
         </div>`,
-      `<div class="cam-lenses${this.lensSel()}">${this.lensButtons(s, (l) => l.replace('mm', ' mm'))}</div>${this.lensHint()}
+      `<div class="cam-lenses${this.lensSel()}">${this.lensButtons(s, (l) => l.replace('mm', ''))}</div>${this.lensHint()}
         ${this.focusControl(s)}
         ${this.drawerButton()}
         ${this.shutterButton()}`

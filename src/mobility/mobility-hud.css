@@ -1,10 +1,10 @@
 /* Pastilla de mode (a baix a l'esquerra, al costat del GPS) i recordatori de baixar (a baix a la dreta). */
 #ffc-hud .mob-pill {
   position: absolute; left: calc(var(--hud-safe-l) + 286px); bottom: 22px; display: flex; align-items: center; gap: 12px;
-  padding: 10px 18px 10px 11px; border-radius: 16px; opacity: 0; transform: translateX(-12px); transition: opacity 0.3s ease, transform 0.3s ease;
+  padding: 10px 18px 10px 11px; border-radius: var(--hud-radius); opacity: 0; transform: translateX(-12px); transition: opacity 0.3s ease, transform 0.3s ease;
 }
 #ffc-hud .mob-pill.is-on { opacity: 1; transform: none; }
-.mob-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: #fff7ed; background: linear-gradient(160deg, #fb923c, #b85a3a); }
+.mob-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--ui-select-text); background: var(--ui-select); }
 .mob-pill.is-on .mob-ico { animation: mob-pop 0.45s ease; }
 .mob-ico svg { width: 28px; height: 28px; }
 .mob-txt { display: grid; gap: 3px; }
@@ -16,7 +16,7 @@
 .mob-pips i.is-on { background: var(--hud-accent); }
 #ffc-hud .mob-reminder {
   position: absolute; right: var(--hud-safe-r); bottom: 112px; display: inline-flex; align-items: center; gap: 9px; padding: 8px 15px 8px 9px;
-  border-radius: 999px; color: var(--hud-text); font: 600 14px var(--hud-font); cursor: pointer; opacity: 0; transform: translateY(8px);
+  border-radius: 9px; color: var(--hud-text); font: 600 14px var(--hud-font); cursor: pointer; opacity: 0; transform: translateY(8px);
   transition: opacity 0.3s ease, transform 0.3s ease; pointer-events: none;
 }
 #ffc-hud .mob-reminder.is-on { opacity: 1; transform: none; pointer-events: auto; }

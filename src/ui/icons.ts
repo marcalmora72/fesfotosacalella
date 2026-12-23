@@ -22,6 +22,12 @@ export const UI_ICONS = {
   view: svg('<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   restart: svg('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>'),
   exit: svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
+  run: svg('<circle cx="15" cy="4" r="1.9"/><path d="M13.5 8.5l-3 5 3.5 2.5-1 5.5M10.5 13.5l-2 3.5H4M13.5 8.5l-4-.5-2.5 3M13.5 8.5l2.5 3 3.5-.5"/>'),
+  crouch: svg('<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>'),
+  jump: svg('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),
+  boost: svg('<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'),
+  selfie: svg('<rect x="6" y="2.5" width="12" height="19" rx="2.2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.5 17c.6-2.2 1.9-3 3.5-3s2.9.8 3.5 3"/>'),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
 } as const;
 
 export type UiIconId = keyof typeof UI_ICONS;

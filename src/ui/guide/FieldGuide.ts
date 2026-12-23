@@ -14,8 +14,6 @@ import { formatMeters, suggestRoute, type GuideStop, type RouteSuggestion } from
 export interface FieldGuideOptions {
   locations: CalellaLocation[];
   stops: GuideStop[];
-  /** Pestanyes del Quadern (Encàrrecs i curs / Rutes i llocs). */
-  tabsHtml?: string;
   /** Marca la localització com a objectiu (punt groc al GPS i al plànol). */
   onMarkOnMap: (locationId: string) => void;
   /** Cert si el jugador ja hi ha fet alguna foto en aquesta partida. */
@@ -118,13 +116,6 @@ export class FieldGuide {
 
     this.root.innerHTML = `
       <div class="fg-book">
-        ${this.opts.tabsHtml ?? ''}
-        <header class="fg-head">
-          <div>
-            <p class="fg-kicker">Foto-Film Calella · quadern de camp</p>
-            <h2 class="fg-title">Rutes i llocs de Calella</h2>
-          </div>
-        </header>
         <p class="fg-note">Cada pàgina proposa <em>una</em> via per arribar al lloc i fer-hi la foto. No és l’única: canvia el recorregut, l’hora o l’objectiu i busca la teva mirada.</p>
         <div class="fg-body">
           <ol class="fg-index">${index}</ol>

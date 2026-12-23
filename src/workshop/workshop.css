@@ -1,5 +1,5 @@
 /* Taller de càmeres (maqueta de l'usuari). Colors i vores comuns: screens.css */
-.ws-overlay { position: fixed; inset: var(--nav-h, 58px) 0 0; z-index: 60; display: none; overflow: hidden; background: #0d0b0a; color: var(--ui-text); font-family: var(--hud-font); font-size: 13px; }
+.ws-overlay { position: fixed; inset: var(--nav-h) 0 0 var(--rail-w); z-index: 60; display: none; overflow: hidden; background: #0d0b0a; color: var(--ui-text); font-family: var(--hud-font); font-size: 13px; }
 .ws-overlay.open { display: block; }
 .ws-overlay button { font-family: inherit; min-height: 0; }
 .ws-overlay kbd { display: inline-block; min-width: 1.5em; padding: 2px 6px; border: 1px solid rgba(226, 232, 240, 0.45); border-radius: 5px; font: 700 11px var(--hud-font); text-align: center; }
@@ -7,12 +7,9 @@
 .ws-stage { position: absolute; inset: 0; cursor: grab; touch-action: none; }
 .ws-stage:active { cursor: grabbing; }
 .ws-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ws-title { position: absolute; left: 24px; top: 18px; display: flex; align-items: center; gap: 9px; margin: 0; font-size: 21px; font-weight: 800; text-transform: uppercase; text-shadow: 0 1px 8px #000; pointer-events: none; }
-.ws-title .ic { width: 28px; height: 28px; }
-.ws-title .ic, .ws-title span { color: var(--ui-gold); }
 
 /* ---------- Ranures i opcions ---------- */
-.ws-panel { position: absolute; left: 20px; top: 62px; bottom: 74px; width: 330px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.ws-panel { position: absolute; left: 20px; top: 20px; bottom: 74px; width: 330px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .ws-panel > * { pointer-events: auto; box-sizing: border-box; border: 1px solid var(--ui-line); border-radius: 13px; background: rgba(16, 18, 23, 0.86); }
 .ws-slots { flex: none; display: flex; flex-direction: column; gap: 7px; padding: 10px; }
 .ws-slots button { position: relative; display: flex; align-items: center; gap: 13px; padding: 8px 12px 8px 20px; border: 1px solid var(--ui-line); border-radius: 9px; background: rgba(148, 163, 184, 0.09); color: var(--ui-text); text-align: left; }
@@ -75,8 +72,7 @@
 }
 /* Mòbil apaïsat: ranures en columna d'icones, i les opcions al costat */
 @media (max-height: 560px) {
-  .ws-title, .ws-overlay kbd, .ws-range span { display: none; }
-  .ws-panel { left: 6px; top: 6px; bottom: 50px; width: auto; flex-direction: row; align-items: flex-start; gap: 6px; }
+    .ws-panel { left: 6px; top: 6px; bottom: 50px; width: auto; flex-direction: row; align-items: flex-start; gap: 6px; }
   .ws-slots { max-height: 100%; padding: 4px; gap: 3px; }
   .ws-slots button { flex: 1 1 44px; min-height: 0; width: 48px; justify-content: center; padding: 0; }
   .ws-slots span { display: none; }
@@ -94,8 +90,7 @@
 }
 /* Pantalla dreta (vertical): la càmera a dalt i la llista a sota */
 @media (max-width: 760px) and (min-height: 561px) {
-  .ws-title { left: 12px; top: 10px; font-size: 15px; }
-  .ws-overlay kbd, .ws-range span { display: none; }
+    .ws-overlay kbd, .ws-range span { display: none; }
   .ws-panel { left: 6px; right: 6px; top: auto; bottom: 58px; width: auto; max-height: 44%; gap: 6px; }
   .ws-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 5px; }
   .ws-slots button { justify-content: center; padding: 9px 0; }
@@ -109,3 +104,11 @@
   .ws-msg:empty { display: none; }
   .ws-msg { position: absolute; bottom: 100%; left: 12px; }
 }
+
+/* Sense cap rèflex a la mà */
+.ws-empty { display: none; max-width: 460px; padding: 22px 24px; font-size: 15px; line-height: 1.5; }
+.ws-empty p { margin: 0 0 12px; }
+.ws-empty button { padding: 10px 16px; border: 1px solid var(--ui-accent); border-radius: 9px; background: var(--ui-primary); color: #fff7ed; font-size: 14px; font-weight: 700; }
+.ws-overlay.is-empty { background: var(--ui-window); }
+.ws-overlay.is-empty > * { display: none; }
+.ws-overlay.is-empty > .ws-empty { display: block; }

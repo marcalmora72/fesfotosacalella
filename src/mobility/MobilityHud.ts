@@ -103,7 +103,7 @@ export class MobilityHud {
     const detail = cfg.isVehicle
       ? `<small>Ciclista Urbà <b>${level}</b>/${SKILL_MAX_LEVEL} <span class="mob-pips">${pips}</span> · <b>${km}</b></small>`
       : `<small><b>${km}</b> fets a peu</small>`;
-    this.pill.innerHTML = `<span class="mob-ico">${mode === 'patinet' && cfg.canJump ? SKATE_ICON : ICONS[mode]}</span><span class="mob-txt"><strong>${cfg.label}</strong>${detail}</span>`;
+    this.pill.innerHTML = `<span class="mob-ico">${mobilityIcon(this.opts.player)}</span><span class="mob-txt"><strong>${cfg.label}</strong>${detail}</span>`;
     this.pill.classList.remove('is-on');
     void this.pill.offsetWidth; // torna a començar l'animació d'entrada
     this.pill.classList.add('is-on');
@@ -164,4 +164,10 @@ export class MobilityHud {
     }
     return width <= NARROW_WIDTH_M;
   }
+}
+
+/** Icona de línia de com es va ara (la mateixa a la pastilla i al botó tàctil). */
+export function mobilityIcon(player: PlayerController): string {
+  const mode = player.getMobilityMode();
+  return mode === 'patinet' && player.getMobilityConfig().canJump ? SKATE_ICON : ICONS[mode];
 }

@@ -24,7 +24,7 @@ export function skillShopHtml(profile: PlayerProfile, canBuy: boolean): string {
   return `<div class="office-tool-card"><strong>🎯 HABILITATS</strong>${rows}${canBuy ? '' : '<small class="office-muted">Es milloren a l’Associació FFC.</small>'}</div>`;
 }
 
-/** Ciclista Urbà a Vehicles i mobilitat: nivell i efecte (es compra a l'Associació FFC). */
+/** Ciclista Urbà a Mobilitat: nivell i efecte (es compra a l'Associació FFC). */
 export function ridingSkillHtml(profile: PlayerProfile): string {
   const info = SKILLS.find((s) => s.id === 'ciclista');
   if (!info) return '';

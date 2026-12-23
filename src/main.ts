@@ -76,6 +76,7 @@ import { ShopController } from './shop/ShopController';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
 import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
+import type { SheetTab } from './ui/CharacterSheet';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES, formatKm } from './mobility/MobilityModes';
 import { DEFAULT_VEHICLES } from './mobility/VehicleCatalog';
@@ -406,8 +407,9 @@ async function bootstrap(): Promise<void> {
   /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Associació FFC. */
   let lastDeliveryDetail = '';
   let lastCommunityNotice = '';
+  /** Vistes que comparteixen panell: cada una és una pàgina del menú (menuTree.ts). */
   let activeHqTab: 'office' | 'community' = 'office';
-  let activeMobileTab: 'map' | 'messages' | 'gallery' | 'mine' | 'music' = 'map';
+  let activeMobileTab: 'map' | 'messages' | 'mine' | 'music' = 'map';
   /** El jugador ha demanat tornar a baixar l'app de música després d'un error. */
   let musicRetrying = false;
   let lastCarriletNotice = '';
@@ -631,6 +633,7 @@ async function bootstrap(): Promise<void> {
         // Pagat i posat al taller: l'estrena surt quan es tanca
         onUnlocked: (id) => announcePiece(id, true),
         playGearMount: (kind) => soundscape.playGearMount(kind),
+        openCatalog: () => screens.open('catalog', true),
       }),
     'el Taller de càmeres'
   );
@@ -648,6 +651,10 @@ async function bootstrap(): Promise<void> {
   const notebookPanel = document.createElement('aside');
   notebookPanel.style.display = 'none';
   document.body.appendChild(notebookPanel);
+
+  const coursePanel = document.createElement('aside');
+  coursePanel.style.display = 'none';
+  document.body.appendChild(coursePanel);
 
   const eventsPanel = document.createElement('aside');
   eventsPanel.style.display = 'none';
@@ -682,23 +689,10 @@ async function bootstrap(): Promise<void> {
     getTrain: () => environment.getR1Train(),
   });
   const audioSettings = new AudioSettingsStore();
-  // Pantalles agrupades: cada pestanya és una pantalla registrada (Configuració i Quadern).
-  const SCREEN_TABS = {
-    settings: [['settings', '🌦️ Estacions i clima'], ['sound', '🔊 So i música']],
-    notebook: [['notebook', '📔 Encàrrecs i curs'], ['progress', '🏅 Progrés'], ['guide', '🧭 Rutes i llocs'], ['nature', '🌿 Natura'], ['tutorial', '🎓 Tutorial']],
-  } as const;
-  const screenTabs = (group: keyof typeof SCREEN_TABS, active: string): string =>
-    `<div class="office-tabs">${SCREEN_TABS[group]
-      .map(([id, label]) => `<button type="button" data-screen-tab="${id}" class="${id === active ? 'is-active' : ''}">${label}</button>`)
-      .join('')}</div>`;
   document.addEventListener('click', (e) => {
-    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-screen-tab]')?.dataset.screenTab;
-    if (id) screens.open(id);
-    else if ((e.target as HTMLElement).closest('[data-hq-catalog]')) screens.open('catalog', true);
-    else if ((e.target as HTMLElement).closest('[data-hq-missions]')) screens.open('notebook');
+    if ((e.target as HTMLElement).closest('[data-hq-missions]')) screens.open('notebook');
   });
   const soundPanel = new SoundPanel({ store: audioSettings, soundscape, openMusicApp: () => openMusicApp() });
-  soundPanel.el.insertAdjacentHTML('afterbegin', screenTabs('settings', 'sound'));
   // App «Música» del mòbil del joc (Spotify); el reproductor sobreviu als redibuixos del mòbil
   const musicPlayer = new Lazy(
     async () =>
@@ -713,12 +707,11 @@ async function bootstrap(): Promise<void> {
     'el reproductor de música'
   );
   const openMusicApp = (): void => {
-    activeMobileTab = 'music';
-    screens.open('phone', true);
+    screens.open('music', true);
   };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  for (const [id, panel] of Object.entries({ notebook: notebookPanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, tutorial: tutorialPanel })) {
+  for (const [id, panel] of Object.entries({ notebook: notebookPanel, course: coursePanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, tutorial: tutorialPanel })) {
     panel.classList.add('ffc-panel');
     panel.dataset.panel = id;
   }
@@ -782,34 +775,23 @@ async function bootstrap(): Promise<void> {
       screens.open('carrilet', true);
     },
     menu: [
-      // Bloc A: exploració i fotografia
-      { id: 'map', label: 'Plànol', desc: 'Carrers reals, llocs d’interès i objectiu', key: 'P', metric: () => { const name = hud.getSummary().objective; return name ? `● ${name.replace(/^Fotografia: /, '')}` : 'Sense objectiu marcat'; }, action: () => screens.open('map') },
+      { id: 'map', group: 'now', label: 'Destinació', key: 'P', metric: () => (hud.getSummary().objective ?? 'Cap lloc marcat').replace(/^Fotografia: /, ''), action: () => screens.open('map') },
+      { id: 'notebook', group: 'now', label: 'Encàrrec en curs', key: 'Q', metric: () => missions.getActive()?.title ?? 'Cap: tria’n un', action: () => screens.open('notebook') },
       {
-        id: 'photo', label: 'Modo Foto', desc: 'Visor, exposició, objectius i guies', key: 'F',
+        id: 'photo', group: 'now', label: 'Modo Foto', key: 'F',
         metric: () => {
           const n = office.getPendingPhotos().length;
           return n > 0 ? `${n} ${n === 1 ? 'foto' : 'fotos'} per entregar` : 'Cap foto per entregar';
         },
         action: () => togglePhotoMode(),
       },
-      { id: 'notebook', label: 'Quadern', desc: 'Encàrrecs, rutes i natura', key: 'Q', metric: () => `Curs ${playerProfile.completedCourseExercises.length}/${COURSE_EXERCISES.length}`, action: () => screens.open('notebook') },
-      // Bloc B: fotògraf i equip
-      { id: 'character', label: 'Avatar', desc: 'Aparença i equip fotogràfic', key: 'A', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('character') },
-      // Bloc C: mobilitat i transport
-      { id: 'mobility', label: 'Mobilitat', desc: 'A peu, patinet, bici o Carrilet', key: 'B', metric: () => `${player.getMobilityConfig().label} · ${formatKm(totalDistanceM())}`, action: () => screens.open('mobility') },
-      { id: 'carrilet', label: 'Carrilet', desc: 'Viatge ràpid entre parades', key: 'C', metric: () => tripsText(playerProfile.carriletTrips), action: () => screens.open('carrilet') },
-      // Bloc D: ciutat, botiga i social
-      { id: 'hq', label: 'Associació FFC', desc: 'Entregues, catàleg i comunitat', key: 'H', action: () => screens.open('hq') },
-      { id: 'phone', label: 'Telèfon', desc: 'Fotos, missatges i música', key: 'T', action: () => screens.open('phone') },
-      { id: 'group', label: 'Grup', desc: 'Sortides amb altres fotògrafs', key: 'G', action: () => screens.open('group') },
-      // Bloc E: món i sistema
-      { id: 'settings', label: 'Estacions i clima', desc: 'Hora, estació de l’any i temps', key: 'X', metric: () => { const env = environment.getState(); return `${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
-      { id: 'view', label: 'Vista', desc: 'Alterna tercera i primera persona', key: 'V', stay: true, metric: () => (player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => player.toggleViewMode() },
-      { id: 'streets', label: 'Noms dels carrers', desc: 'Rètols pintats al terra', key: 'N', stay: true, metric: () => (streetNames.isEnabled() ? 'sí' : 'no'), action: () => toggleStreetNamesBtn.click() },
-      { id: 'tutorial', label: 'Tutorial', desc: 'Cinc capítols per aprendre a jugar', key: '', action: () => screens.open('tutorial') },
-      { id: 'sound', label: 'So i música', desc: 'Volum de l’ambient i Spotify', key: 'U', action: () => screens.open('sound') },
-      { id: 'restart', label: 'Tornar a començar', desc: 'Torna a la plaça de Muriel Casals, davant la seu (no esborra el progrés)', key: '', confirm: 'Segur? Prem un altre cop', action: () => void returnToStart() },
-      { id: 'exit', label: 'Desar o sortir', desc: 'Desa la partida', key: '', action: () => exitScreen.open() },
+      { id: 'gear', group: 'now', label: 'Càmera i objectiu', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('gear') },
+      { id: 'mobility', group: 'now', label: 'Com et mous', key: 'B', metric: () => `${player.getMobilityConfig().label} · ${formatKm(totalDistanceM())}`, action: () => screens.open('mobility') },
+      { id: 'settings', group: 'now', label: 'Hora i temps', key: 'X', metric: () => { const env = environment.getState(); return `${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
+      { id: 'view', group: 'game', label: 'Vista', key: 'V', stay: true, metric: () => (player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => player.toggleViewMode() },
+      { id: 'streets', group: 'game', label: 'Noms dels carrers', key: 'N', stay: true, metric: () => (streetNames.isEnabled() ? 'Sí' : 'No'), action: () => toggleStreetNamesBtn.click() },
+      { id: 'restart', group: 'game', label: 'Tornar a començar', note: 'Et porta davant la seu. No esborra el progrés.', confirm: 'Segur? Prem un altre cop', action: () => void returnToStart() },
+      { id: 'exit', group: 'game', label: 'Desar o sortir', action: () => exitScreen.open() },
     ],
   });
   // Punts que pugen a la pastilla del carrer i a la barra dels menús: qualsevol cobrament els engega
@@ -977,7 +959,6 @@ async function bootstrap(): Promise<void> {
       new (await import('./ui/guide/FieldGuide')).FieldGuide({
         locations: catalog.locations,
         stops: carrilet.getStops(),
-        tabsHtml: screenTabs('notebook', 'guide'),
         onMarkOnMap: markLocationOnMap,
         isPhotographed: (id) => photographedLocationIds.has(id),
         isMissionDone: (id) => missions.isDone(id),
@@ -1071,7 +1052,6 @@ async function bootstrap(): Promise<void> {
         if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
       },
       getGuide: () => cameraSystem.getState().activeGuide,
-      getAvatarTab: () => document.querySelector<HTMLElement>('.cs-overlay.open')?.dataset.tab ?? null,
       getLookKey: () => JSON.stringify(playerProfile.character),
       getWeatherKey: () => {
         const env = environment.getState();
@@ -1108,7 +1088,7 @@ async function bootstrap(): Promise<void> {
   );
   screens.canOpen = (id) => tutorial.allows(id);
   const renderTutorialPanel = () => {
-    tutorialPanel.innerHTML = `${screenTabs('notebook', 'tutorial')}
+    tutorialPanel.innerHTML = `
       <p style="margin:0 0 12px;">Repeteix el capítol que vulguis. Fa servir la teva partida: no perds res del que tens.</p>
       ${chapterListHtml(tutorial)}`;
     bindChapterList(tutorialPanel, tutorial, () => screens.closeAll());
@@ -1119,7 +1099,7 @@ async function bootstrap(): Promise<void> {
     { get: () => playerProfile.photographerRank, set: (r) => (playerProfile.photographerRank = r) }
   );
   const renderProgressPanel = () => {
-    progressPanel.innerHTML = screenTabs('notebook', 'progress') + progressionHtml(progression, races, raceRun?.race.id ?? null);
+    progressPanel.innerHTML = progressionHtml(progression, races, raceRun?.race.id ?? null);
   };
   const races = new RaceStore();
   let raceRun: RaceRun | null = null;
@@ -1186,7 +1166,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const renderNaturePanel = () => {
-    naturePanel.innerHTML = screenTabs('notebook', 'nature') + natureAlbum.html();
+    naturePanel.innerHTML = natureAlbum.html();
   };
 
   /** On porta el mapa una missió: el seu lloc o, si es pot triar, el primer de la seva ruta que encara no hi compta. */
@@ -1415,7 +1395,7 @@ async function bootstrap(): Promise<void> {
 
     carriletPanel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>🚌 Carrilet de Calella · Viatge ràpid</strong>
+        <strong>Viatge ràpid entre parades</strong>
         <span style="font-size:11px;color:#fbbf24;">${mapStops.filter((s) => s.activated).length}/${mapStops.length} parades</span>
       </div>
       <div style="margin-bottom:10px;padding:8px;border-radius:8px;background:${status.atStop ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.12)'};border:1px solid ${status.atStop ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};">
@@ -1587,9 +1567,7 @@ async function bootstrap(): Promise<void> {
 
     groupPanel.querySelectorAll<HTMLButtonElement>('[data-open-msg]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeMobileTab = 'messages';
-        mobileWebPanel.style.display = 'block';
-        renderMobileWebPanel();
+        screens.open('messages', true);
       });
     });
   };
@@ -1641,7 +1619,6 @@ async function bootstrap(): Promise<void> {
       .join('');
 
     eventsPanel.innerHTML = `
-      ${screenTabs('settings', 'settings')}
       <div style="margin-bottom:8px;">
         <small style="color:#94a3b8;">Estació de l'any (condiciona clima i festes):</small>
         <div style="display:flex;gap:4px;margin-top:4px;">${seasonButtons}</div>
@@ -1707,16 +1684,14 @@ async function bootstrap(): Promise<void> {
         if (!ev.active) livingEvents.forceToggleEvent(ev.id);
         const nearest = carrilet.getNearestStop(ev.worldPosition);
         lastCarriletNotice = `Per veure ${LIVING_LABELS[ev.id]}, agafa el Carrilet fins a: ${nearest.stop.name} (a ${nearest.distanceM} m de l’esdeveniment).`;
-        carriletPanel.style.display = 'block';
-        renderCarriletPanel();
-        renderEventsPanel();
+        screens.open('carrilet', true);
       });
     });
   };
 
   const renderCommunityCardsHtml = (prefix: string, entries: CommunityPhotoEntry[]): string => {
     if (entries.length === 0) {
-      return '<small style="color:#94a3b8;">Encara no hi ha fotografies en aquesta llista.</small>';
+      return '<p class="page-note">Encara no hi ha cap foto. Fes-ne una amb el Modo Foto i sortirà aquí.</p>';
     }
     return entries
       .map((entry) => {
@@ -1792,9 +1767,7 @@ async function bootstrap(): Promise<void> {
     container.querySelectorAll<HTMLButtonElement>('[data-focus-osm]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedMapPhotoId = btn.dataset.focusOsm!;
-        activeMobileTab = 'map';
-        mobileWebPanel.style.display = 'block';
-        renderMobileWebPanel();
+        screens.open('phone', true);
       });
     });
   };
@@ -1875,21 +1848,8 @@ async function bootstrap(): Promise<void> {
   ];
 
   const renderMobileWebPanel = () => {
-    const tabs = `
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.14);padding-bottom:8px;margin-bottom:8px;">
-        <strong>📱 fotofilmcalella.cat</strong>
-      </div>
-      <div style="display:flex;gap:4px;margin-bottom:8px;">
-        <button id="mob-tab-map" class="${activeMobileTab === 'map' ? 'is-active' : ''}" style="flex:1;">🗺️ Mapa</button>
-        <button id="mob-tab-messages" class="${activeMobileTab === 'messages' ? 'is-active' : ''}" style="flex:1;">💬 Missatges</button>
-        <button id="mob-tab-gallery" class="${activeMobileTab === 'gallery' ? 'is-active' : ''}" style="flex:1;">🖼️ Galeria</button>
-        <button id="mob-tab-mine" class="${activeMobileTab === 'mine' ? 'is-active' : ''}" style="flex:1;">📷 Meves</button>
-        <button id="mob-tab-music" title="Música (Spotify)" class="${activeMobileTab === 'music' ? 'is-active' : ''}" style="flex:0 0 auto;${soundscape.isMusicPlaying() ? 'color:#1ed760;' : ''}">🎵${soundscape.isMusicPlaying() ? '•' : ''}</button>
-      </div>
-    `;
-
     if (activeMobileTab === 'map') {
-      mobileWebPanel.innerHTML = `${tabs}${renderMobileMapTab()}`;
+      mobileWebPanel.innerHTML = renderMobileMapTab();
       // Mapa del mòbil: carrers reals d'OSM centrats a la posició del jugador
       const mobCanvas = mobileWebPanel.querySelector<HTMLCanvasElement>('.mob-map canvas');
       if (mobCanvas) {
@@ -1912,8 +1872,7 @@ async function bootstrap(): Promise<void> {
         });
       });
       mobileWebPanel.querySelector('#btn-map-carrilet')?.addEventListener('click', () => {
-        carriletPanel.style.display = 'block';
-        renderCarriletPanel();
+        screens.open('carrilet', true);
       });
     } else if (activeMobileTab === 'messages') {
       const messages = multiplayerBots.getMeetupMessages(player.position);
@@ -1944,7 +1903,6 @@ async function bootstrap(): Promise<void> {
         .join('');
 
       mobileWebPanel.innerHTML = `
-        ${tabs}
         <small style="color:#94a3b8;display:block;margin-bottom:6px;">
           Les trobades grupals comencen quan arribes caminant o en Carrilet al punt indicat. En grup podreu intercanviar objectius!
         </small>
@@ -1961,18 +1919,8 @@ async function bootstrap(): Promise<void> {
           syncUi();
         });
       });
-    } else if (activeMobileTab === 'gallery') {
-      mobileWebPanel.innerHTML = `
-        ${tabs}
-        ${lastCommunityNotice ? `<div style="margin-bottom:8px;padding:6px;background:rgba(56,189,248,0.16);border-radius:6px;color:#bae6fd;"><small>${lastCommunityNotice}</small></div>` : ''}
-        ${renderCommunityCardsHtml('mobile', communityGallery.getOtherPlayersEntries())}
-      `;
-      bindCommunityInteractions(mobileWebPanel, 'mobile', () => {
-        renderMobileWebPanel();
-        if (hqPanel.style.display === 'block') renderHqPanel();
-      });
     } else if (activeMobileTab === 'music') {
-      mobileWebPanel.innerHTML = tabs;
+      mobileWebPanel.innerHTML = '';
       const mp = musicPlayer.current;
       const redrawIfStillHere = () => {
         if (activeMobileTab === 'music' && mobileWebPanel.style.display === 'block') renderMobileWebPanel();
@@ -2003,32 +1951,10 @@ async function bootstrap(): Promise<void> {
     } else {
       const own = getOwnEntries();
       mobileWebPanel.innerHTML = `
-        ${tabs}
-        ${renderCommunityCardsHtml('mobile_own', own)}
+        <div class="photo-cards">${renderCommunityCardsHtml('mobile_own', own)}</div>
       `;
       bindCommunityInteractions(mobileWebPanel, 'mobile_own', () => renderMobileWebPanel());
     }
-
-    mobileWebPanel.querySelector('#mob-tab-map')?.addEventListener('click', () => {
-      activeMobileTab = 'map';
-      renderMobileWebPanel();
-    });
-    mobileWebPanel.querySelector('#mob-tab-messages')?.addEventListener('click', () => {
-      activeMobileTab = 'messages';
-      renderMobileWebPanel();
-    });
-    mobileWebPanel.querySelector('#mob-tab-gallery')?.addEventListener('click', () => {
-      activeMobileTab = 'gallery';
-      renderMobileWebPanel();
-    });
-    mobileWebPanel.querySelector('#mob-tab-mine')?.addEventListener('click', () => {
-      activeMobileTab = 'mine';
-      renderMobileWebPanel();
-    });
-    mobileWebPanel.querySelector('#mob-tab-music')?.addEventListener('click', () => {
-      activeMobileTab = 'music';
-      renderMobileWebPanel();
-    });
   };
 
   /** Peça que dona una pràctica: es posa sola si el jugador ho vol, menys els filtres, que canvien l'exposició. */
@@ -2064,8 +1990,8 @@ async function bootstrap(): Promise<void> {
     const places = catalog.locations.filter((l) => !l.isHQ && zoneOf(l.id) === zone);
     return { done: places.filter((l) => photographedLocationIds.has(l.id)).length, total: places.length };
   };
-  const renderNotebookPanel = () => {
-    const officeStatus = office.getStatus(player.position, playerProfile);
+
+  const renderCoursePanel = () => {
     const courseListHtml = COURSE_EXERCISES.map((ex) => {
       const done = playerProfile.completedCourseExercises.includes(ex.id);
       return `
@@ -2079,57 +2005,16 @@ async function bootstrap(): Promise<void> {
       `;
     }).join('');
 
-    notebookPanel.innerHTML = `
-      ${screenTabs('notebook', 'notebook')}
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong>Encàrrecs i curs d’enquadrament</strong>
-        <span>🏅 ${playerProfile.badges.length}</span>
-      </div>
-
-      ${missionIndexHtml(missions)}
-      ${missionCardsHtml(missions, hasMissionGear, (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id), zonePlaces)}
-
-      <div style="margin-bottom:10px;padding:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
-        <strong>👀 Comunitat i Mapa OpenStreetMap</strong><br/>
-        <small>Mira les fotos dels altres jugadors o consulta les coordenades reals a OpenStreetMap.</small><br/>
-        <div style="display:flex;gap:6px;margin-top:6px;">
-          <button id="btn-notebook-view-others" style="flex:1;background:#0284c7;border-color:#38bdf8;">
-            🖼️ Fotos dels altres
-          </button>
-          <button id="btn-notebook-open-osm" style="flex:1;">
-            🗺️ Mapa OSM
-          </button>
-        </div>
-      </div>
-
-      <div style="margin-bottom:10px;padding:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:8px;">
-        <strong>📥 Entregues pendents: ${officeStatus.pendingCount}</strong><br/>
-        <small>${
-          officeStatus.emailUnlocked
-            ? 'Pots entregar des de l’Associació FFC o per Email.'
-            : `Porta les fotos a la Fàbrica Llobet-Guri (a ${officeStatus.distanceToOfficeM} m).`
-        }</small>
-      </div>
-
+    coursePanel.innerHTML = `
       ${courseCardHtml(course)}
-
-      <details>
-        <summary style="cursor:pointer;color:#cbd5e1;margin-bottom:4px;">Veure tots els 16 reptes i premis</summary>
-        ${courseListHtml}
-      </details>
+      <h3>Les 16 pràctiques i els seus premis</h3>
+      <div class="ffc-cols">${courseListHtml}</div>
     `;
+    bindCourseClaim(coursePanel, () => renderCoursePanel());
+  };
 
-    notebookPanel.querySelector('#btn-notebook-view-others')?.addEventListener('click', () => {
-      activeMobileTab = 'gallery';
-      mobileWebPanel.style.display = 'block';
-      renderMobileWebPanel();
-    });
-
-    notebookPanel.querySelector('#btn-notebook-open-osm')?.addEventListener('click', () => {
-      activeMobileTab = 'map';
-      mobileWebPanel.style.display = 'block';
-      renderMobileWebPanel();
-    });
+  const renderNotebookPanel = () => {
+    notebookPanel.innerHTML = missionIndexHtml(missions) + missionCardsHtml(missions, hasMissionGear, (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id), zonePlaces);
 
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-accept]').forEach((btn) =>
       btn.addEventListener('click', () => {
@@ -2155,11 +2040,6 @@ async function bootstrap(): Promise<void> {
         if (!tutorial.isActive()) screens.open('map');
       })
     );
-
-    bindCourseClaim(notebookPanel, () => {
-      renderNotebookPanel();
-      if (hqPanel.style.display === 'block') renderHqPanel();
-    });
   };
 
 
@@ -2313,27 +2193,11 @@ async function bootstrap(): Promise<void> {
   const renderHqPanel = () => {
     const officeStatus = office.getStatus(player.position, playerProfile);
 
-    const tabsHtml = [
-      '<nav class="office-tabs" aria-label="Seccions de l’Associació FFC">' +
-        '<button id="hq-tab-office" class="' + (activeHqTab === 'office' ? 'is-active' : '') + '">📥 Taulell i entregues</button>' +
-        '<button type="button" data-hq-catalog>🛍️ Catàleg</button>' +
-        '<button id="hq-tab-community" class="' + (activeHqTab === 'community' ? 'is-active' : '') + '">🖼️ Fotos de la comunitat</button>' +
-        '<span class="office-head-status">🏅 ' + playerProfile.badges.length + '</span>' +
-      '</nav>',
-    ].join('');
-
     if (activeHqTab === 'community') {
       hqPanel.innerHTML = [
-        tabsHtml,
-        '<div class="office-layout office-community-layout">',
-        '<section class="office-community-main"><div class="office-section-head"><div><h3>FOTOS DE LA COMUNITAT</h3><p>Explora fotografies geolocalitzades d’altres fotògrafs.</p></div><span class="office-section-kicker">OPENSTREETMAP</span></div>',
+        '<p class="page-note">Fotos d’altres fotògrafs de Calella. Cada vot que fas et dona 2 punts.</p>',
         lastCommunityNotice ? '<div class="office-notice">' + lastCommunityNotice + '</div>' : '',
-        renderCommunityCardsHtml('hq', communityGallery.getAllEntries()),
-        '</section>',
-        '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
-        '<div class="office-summary-card"><strong>VOTACIÓ</strong><b>+2 punts per vot</b><small>Vota les fotos dels altres fotògrafs.</small></div>',
-        '<div class="office-summary-card"><strong>ARXIU PATRIMONIAL</strong><b>' + playerProfile.badges.length + ' insígnies</b><small>Continua fotografiant els edificis singulars.</small></div>',
-        '</aside></div>',
+        '<div class="photo-cards">' + renderCommunityCardsHtml('hq', communityGallery.getAllEntries()) + '</div>',
       ].join('');
       bindCommunityInteractions(hqPanel, 'hq', () => {
         renderHqPanel();
@@ -2353,14 +2217,6 @@ async function bootstrap(): Promise<void> {
           : playerProfile.unlockedLenses.includes(item.targetId as (typeof playerProfile.unlockedLenses)[number])
       ).length;
       const canBrowseCatalog = shop.isInside() || officeStatus.isAtOffice;
-      const shopSection =
-        '<div class="office-tool-card">' +
-          '<strong>🛒 EQUIPAMENT</strong>' +
-          '<small>Vitrines i catàleg de la Fàbrica Llobet-Guri</small>' +
-          '<span>' + ownedEquipment + '/' + SHOP_CATALOG.length + ' peces d’equip comprades</span>' +
-          '<button id="btn-open-catalog" class="office-action" ' + (canBrowseCatalog ? '' : 'disabled') + '>📖 Obrir el catàleg</button>' +
-          (!canBrowseCatalog ? '<small class="office-muted">Ves a l’Associació FFC (a ' + officeStatus.distanceToOfficeM + ' m) per comprar.</small>' : '') +
-        '</div>';
 
       const missionCount = splitMissions(missions);
       const randomLeagueTheme =
@@ -2380,12 +2236,10 @@ async function bootstrap(): Promise<void> {
       );
 
       hqPanel.innerHTML = [
-        tabsHtml,
         '<div class="office-layout">',
         '<aside class="office-departments"><h3>DEPARTAMENTS</h3>',
         '<article class="office-department-card"><span>🧪</span><div><strong>Laboratori de Revelat</strong><small>Revelat químic i gestió de negatius</small></div></article>',
         '<article class="office-department-card"><span>🏛️</span><div><strong>Arxiu Patrimonial</strong><small>Col·lecció històrica de Calella</small><em>' + photographedLocationIds.size + '/' + catalog.locations.length + ' llocs fotografiats</em></div></article>',
-        '<article class="office-department-card is-link" data-hq-catalog role="button" tabindex="0"><span>🛍️</span><div><strong>Catàleg</strong><small>Càmeres, objectius i complements</small><em>Obrir el catàleg</em></div></article>',
         '<article class="office-department-card is-link is-active" data-hq-missions role="button" tabindex="0"><span>📋</span><div><strong>Encàrrecs</strong><small>Obre la llista al Quadern</small><em>' + missionCount.open.length + ' per fer · ' + missionCount.done.length + (missionCount.done.length === 1 ? ' fet' : ' fets') + '</em></div></article>',
         '<button id="btn-toggle-member" class="office-member-action">' + (playerProfile.isMember ? '🪪 Carnet actiu · Soci/a' : '🪪 Fer-se soci/a') + '</button>',
         '</aside>',
@@ -2395,7 +2249,7 @@ async function bootstrap(): Promise<void> {
         (playerProfile.isMember && activeCompetition === 'lliga_social'
           ? '<div class="office-notice">Tema Lliga Social: <b>' + randomLeagueTheme.title + '</b> — ' + randomLeagueTheme.rule + '</div>'
           : ''),
-        courseCardHtml(course) + skillShopHtml(playerProfile, canBrowseCatalog) + shopSection + '</div>',
+        skillShopHtml(playerProfile, canBrowseCatalog) + '</div>',
         '</section>',
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
         '<div class="office-summary-card"><strong>📥 PER ENTREGAR</strong><b>' + officeStatus.pendingCount + (officeStatus.pendingCount === 1 ? ' foto' : ' fotos') + '</b><small>Revela-les, tria les bones i entrega-les.</small></div>',
@@ -2435,14 +2289,6 @@ async function bootstrap(): Promise<void> {
         });
       });
 
-      hqPanel.querySelector('#btn-open-catalog')?.addEventListener('click', () => {
-        screens.open('catalog', true);
-      });
-
-      bindCourseClaim(hqPanel, () => {
-        renderHqPanel();
-        if (notebookPanel.style.display === 'block') renderNotebookPanel();
-      });
       hqPanel.querySelectorAll<HTMLButtonElement>('[data-skill-up]').forEach((btn) =>
         btn.addEventListener('click', () => {
           const res = upgradeSkill(playerProfile, btn.dataset.skillUp as SkillId);
@@ -2452,15 +2298,6 @@ async function bootstrap(): Promise<void> {
         })
       );
     }
-
-    hqPanel.querySelector('#hq-tab-office')?.addEventListener('click', () => {
-      activeHqTab = 'office';
-      renderHqPanel();
-    });
-    hqPanel.querySelector('#hq-tab-community')?.addEventListener('click', () => {
-      activeHqTab = 'community';
-      renderHqPanel();
-    });
   };
 
   // ---------------------------------------------------------------- Pantalles i barra comuna
@@ -2491,33 +2328,37 @@ async function bootstrap(): Promise<void> {
     isOpen: () => panel.style.display === 'block',
   });
   let guideTarget: string | undefined;
+  /** Una de les vistes d'un panell que en té unes quantes. */
+  const viewScreen = <T,>(panel: HTMLElement, surface: string, view: T, get: () => T, set: (v: T) => void, render: () => void) => {
+    const base = panelScreen(panel, render);
+    return {
+      ...base,
+      surface,
+      open: () => {
+        set(view);
+        base.open();
+      },
+      isOpen: () => base.isOpen() && get() === view,
+    };
+  };
+  const phoneScreen = (view: typeof activeMobileTab) =>
+    viewScreen(mobileWebPanel, 'phone', view, () => activeMobileTab, (v) => (activeMobileTab = v), () => renderMobileWebPanel());
+  const hqScreen = (view: typeof activeHqTab) =>
+    viewScreen(hqPanel, 'hq', view, () => activeHqTab, (v) => (activeHqTab = v), () => renderHqPanel());
+  const avatarScreen = (id: string, tab: SheetTab) => ({
+    id,
+    surface: 'avatar',
+    open: () => openLazy(id, characterSheet, (sheet) => sheet.open(tab)),
+    close: () => characterSheet.current?.close(),
+    isOpen: () => characterSheet.current?.getOpenTab() === tab,
+  });
+  // On surt cada una i com es diu: src/ui/menuTree.ts
   screens.register([
-    { id: 'menu', label: 'Menú', sub: 'Menú de pausa', key: 'M', open: () => hud.toggleMenu(true), close: () => hud.toggleMenu(false), isOpen: () => hud.isMenuOpen() },
-    { id: 'map', label: 'Plànol', sub: 'Toca un punt per marcar-lo', key: 'P', open: () => hud.toggleMap(true), close: () => hud.toggleMap(false), isOpen: () => hud.isMapOpen() },
-    {
-      id: 'character',
-      label: 'Avatar',
-      sub: 'Aparença i equip fotogràfic',
-      key: 'A',
-      open: () => openLazy('character', characterSheet, (sheet) => sheet.open()),
-      close: () => characterSheet.current?.close(),
-      isOpen: () => characterSheet.current?.isVisible() ?? false,
-    },
-    {
-      id: 'workshop',
-      label: 'Taller de càmeres',
-      sub: 'Avatar · taller de càmeres',
-      navTab: 'character',
-      open: () => openLazy('workshop', cameraWorkshop, (w) => w.open()),
-      close: () => cameraWorkshop.current?.close(),
-      isOpen: () => cameraWorkshop.current?.isVisible() ?? false,
-    },
-    { id: 'notebook', label: 'Quadern', sub: 'Encàrrecs i curs', key: 'Q', ...panelScreen(notebookPanel, () => renderNotebookPanel()) },
+    { id: 'menu', open: () => hud.toggleMenu(true), close: () => hud.toggleMenu(false), isOpen: () => hud.isMenuOpen() },
+    { id: 'tutorial', ...panelScreen(tutorialPanel, () => renderTutorialPanel()) },
+    { id: 'map', open: () => hud.toggleMap(true), close: () => hud.toggleMap(false), isOpen: () => hud.isMapOpen() },
     {
       id: 'guide',
-      label: 'Rutes i llocs',
-      sub: 'Quadern · rutes i llocs de Calella',
-      navTab: 'notebook',
       open: () =>
         openLazy('guide', fieldGuide, (g) => {
           g.toggle(true, guideTarget);
@@ -2526,16 +2367,24 @@ async function bootstrap(): Promise<void> {
       close: () => fieldGuide.current?.toggle(false),
       isOpen: () => fieldGuide.current?.isOpen() ?? false,
     },
-    { id: 'progress', label: 'Progrés', sub: 'Quadern · rang i desafiaments', navTab: 'notebook', ...panelScreen(progressPanel, () => renderProgressPanel()) },
-    { id: 'nature', label: 'Patrimoni Natural', sub: 'Quadern · arbres i ocells', navTab: 'notebook', ...panelScreen(naturePanel, () => renderNaturePanel()) },
-    { id: 'tutorial', label: 'Tutorial', sub: 'Quadern · tutorial per capítols', navTab: 'notebook', ...panelScreen(tutorialPanel, () => renderTutorialPanel()) },
-    { id: 'hq', label: 'Associació FFC', sub: 'Associació FFC · entregues i encàrrecs', key: 'H', ...panelScreen(hqPanel, () => renderHqPanel()) },
+    { id: 'mobility', open: () => mobilityPicker.toggle(true), close: () => mobilityPicker.toggle(false), isOpen: () => mobilityPicker.isOpen() },
+    { id: 'carrilet', ...panelScreen(carriletPanel, () => renderCarriletPanel()) },
+    { id: 'notebook', ...panelScreen(notebookPanel, () => renderNotebookPanel()) },
+    { id: 'course', ...panelScreen(coursePanel, () => renderCoursePanel()) },
+    { id: 'progress', ...panelScreen(progressPanel, () => renderProgressPanel()) },
+    { id: 'nature', ...panelScreen(naturePanel, () => renderNaturePanel()) },
+    avatarScreen('character', 'aparenca'),
+    avatarScreen('gear', 'equip'),
+    avatarScreen('skills', 'habilitats'),
+    {
+      id: 'workshop',
+      open: () => openLazy('workshop', cameraWorkshop, (w) => w.open()),
+      close: () => cameraWorkshop.current?.close(),
+      isOpen: () => cameraWorkshop.current?.isVisible() ?? false,
+    },
+    { id: 'hq', ...hqScreen('office') },
     {
       id: 'catalog',
-      label: 'Catàleg',
-      sub: 'Associació FFC · catàleg d’articles',
-      key: 'L',
-      navTab: 'hq',
       open: () => {
         if (shop.isCatalogReady()) return shop.openCatalog();
         return shop
@@ -2548,12 +2397,14 @@ async function bootstrap(): Promise<void> {
       close: () => shop.closeCatalog(),
       isOpen: () => shop.isCatalogOpen(),
     },
-    { id: 'phone', label: 'Telèfon', sub: 'Mapa, missatges, fotos i música', key: 'T', ...panelScreen(mobileWebPanel, () => renderMobileWebPanel()) },
-    { id: 'carrilet', label: 'Carrilet', sub: 'Viatge ràpid entre parades', key: 'C', ...panelScreen(carriletPanel, () => renderCarriletPanel()) },
-    { id: 'group', label: 'Grup', sub: 'Sortides amb altres fotògrafs', key: 'G', ...panelScreen(groupPanel, () => renderGroupPanel()) },
-    { id: 'mobility', label: 'Mobilitat', sub: 'Vehicles i mobilitat', key: 'B', open: () => mobilityPicker.toggle(true), close: () => mobilityPicker.toggle(false), isOpen: () => mobilityPicker.isOpen() },
-    { id: 'settings', label: 'Configuració', sub: 'Estacions, clima i esdeveniments', key: 'X', ...panelScreen(eventsPanel, () => renderEventsPanel()) },
-    { id: 'sound', label: 'So i música', sub: 'So · ambient de la ciutat i Spotify', key: 'U', navTab: 'settings', panel: true, open: () => soundPanel.toggle(true), close: () => soundPanel.toggle(false), isOpen: () => soundPanel.isOpen() },
+    { id: 'community', ...hqScreen('community') },
+    { id: 'phone', ...phoneScreen('map') },
+    { id: 'mine', ...phoneScreen('mine') },
+    { id: 'messages', ...phoneScreen('messages') },
+    { id: 'group', ...panelScreen(groupPanel, () => renderGroupPanel()) },
+    { id: 'music', ...phoneScreen('music') },
+    { id: 'settings', ...panelScreen(eventsPanel, () => renderEventsPanel()) },
+    { id: 'sound', panel: true, open: () => soundPanel.toggle(true), close: () => soundPanel.toggle(false), isOpen: () => soundPanel.isOpen() },
   ]);
 
   toggleCustomBtn.addEventListener('click', () => screens.toggle('character'));
@@ -2753,9 +2604,7 @@ async function bootstrap(): Promise<void> {
       img.style.cursor = 'pointer';
       img.addEventListener('click', () => {
         selectedMapPhotoId = photo.id;
-        activeMobileTab = 'map';
-        mobileWebPanel.style.display = 'block';
-        renderMobileWebPanel();
+        screens.open('phone', true);
       });
       contactStrip.prepend(img);
     }
@@ -3163,7 +3012,9 @@ async function bootstrap(): Promise<void> {
     guideAccum += deltaSec;
     if (guideAccum > GUIDE_REFRESH_SEC) {
       guideAccum = 0;
-      missionCard.update(getMissionCardView());
+      const cardView = getMissionCardView();
+      missionCard.update(cardView);
+      hud.setObjectiveTold(!!cardView && cardView.distanceM !== null);
       pinTarget = getPinTarget();
       if (viewfinderOn) syncMissionPanel();
     }
@@ -3205,7 +3056,7 @@ async function bootstrap(): Promise<void> {
   engine.setDrawInterval(() => {
     if (startScreen.isOpen()) return prefersReducedMotion() ? 2000 : 0;
     const screen = screens.getCurrent();
-    return screen && screen !== 'settings' && screens.isOpen() ? Infinity : 0;
+    return screen && screen !== 'settings' && screen !== 'sound' && screens.isOpen() ? Infinity : 0;
   });
   let coverTimer = 0;
   engine.onContextChange((lost) => {

@@ -54,7 +54,7 @@ export interface CharacterSheetDeps {
   openWorkshop?: () => void;
 }
 
-type SheetTab = 'aparenca' | 'equip' | 'habilitats';
+export type SheetTab = 'aparenca' | 'equip' | 'habilitats';
 
 const esc = (txt: string) =>
   txt.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
@@ -63,12 +63,6 @@ const IDENTITIES: { id: CharacterGender; label: string; desc: string }[] = [
   { id: 'masculi', label: 'Noi', desc: 'Explorador dels carrers de Calella' },
   { id: 'femeni', label: 'Noia', desc: 'Exploradora a la recerca del patrimoni' },
   { id: 'neutre', label: 'Neutre', desc: 'Estil unisex, còmode per caminar' },
-];
-
-const TABS: { id: SheetTab; label: string }[] = [
-  { id: 'aparenca', label: 'Aparença' },
-  { id: 'equip', label: 'Equip fotogràfic' },
-  { id: 'habilitats', label: 'Habilitats' },
 ];
 
 /** Enquadrament de la vista prèvia: centre i mitja amplada/alçada que hi han de cabre (metres). */
@@ -250,19 +244,15 @@ export class CharacterSheet {
         </section>
         <section class="cs-panel">
           <header class="cs-head">
-            <h2>Personalització de l'avatar</h2>
             <label class="cs-name"><span>Nom</span><input id="cs-name" maxlength="28" autocomplete="off" aria-label="Nom de fotògraf/a" /></label>
           </header>
-          <div class="cs-tabs" role="tablist">
-            ${TABS.map((t) => `<button type="button" role="tab" data-tab="${t.id}">${t.label}</button>`).join('')}
-          </div>
           <div class="cs-parts" role="group" aria-label="Què vols canviar"></div>
           <div class="cs-options"></div>
           <div class="cs-msg" role="status"></div>
           <footer class="cs-foot">
             <button type="button" data-act="reset"><kbd>R</kbd> Reiniciar</button>
             <button type="button" data-act="random"><kbd>F</kbd> Aleatori</button>
-            <button type="button" class="cs-confirm" data-act="confirm">Confirmar avatar <kbd>Enter</kbd></button>
+            <button type="button" class="cs-confirm" data-act="confirm">Confirmar <kbd>Enter</kbd></button>
           </footer>
         </section>
       </div>`;
@@ -293,23 +283,25 @@ export class CharacterSheet {
     this.bindDrag();
   }
 
-  isVisible(): boolean {
-    return this.isOpen;
+  /** Pàgina que es veu, o null si el full és tancat. */
+  getOpenTab(): SheetTab | null {
+    return this.isOpen ? this.tab : null;
   }
 
-  toggle(): void {
-    if (this.isOpen) this.close();
-    else this.open();
-  }
-
-  open(): void {
-    if (this.isOpen) return;
+  /** Obre el full per una de les seves pàgines o, si ja és obert, hi canvia. */
+  open(tab: SheetTab): void {
+    if (this.isOpen) {
+      if (tab !== this.tab) this.showTab(tab);
+      return;
+    }
+    this.tab = tab;
+    this.optionsCol.scrollTop = 0;
     this.isOpen = true;
     if (document.pointerLockElement) document.exitPointerLock();
     this.overlay.classList.add('open');
     this.setMessage('');
     this.undoLook = null;
-    this.wholeBody = true;
+    this.wholeBody = tab !== 'equip';
     this.ensureRenderer();
     Object.assign(this.frame, this.targetFrame());
     this.queueThumbs();
@@ -317,6 +309,15 @@ export class CharacterSheet {
     this.render();
     this.lastFrame = performance.now();
     this.rafId = requestAnimationFrame((t) => this.loop(t));
+  }
+
+  private showTab(tab: SheetTab): void {
+    this.tab = tab;
+    this.optionsCol.scrollTop = 0;
+    this.wholeBody = tab === 'habilitats';
+    this.setMessage('');
+    this.rebuildPreview();
+    this.render();
   }
 
   close(): void {
@@ -346,11 +347,6 @@ export class CharacterSheet {
       const on = b.dataset.gender === character.gender;
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
-    });
-    this.overlay.querySelectorAll<HTMLElement>('.cs-tabs [data-tab]').forEach((b) => {
-      const on = b.dataset.tab === this.tab;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-selected', String(on));
     });
     this.overlay.querySelectorAll<HTMLElement>('[data-motion]').forEach((b) => b.classList.toggle('active', b.dataset.motion === this.previewMotion));
     this.overlay.dataset.tab = this.tab;
@@ -579,14 +575,7 @@ export class CharacterSheet {
     else if (d.act === 'random') this.randomLook();
     else if (d.act === 'undo') this.undo();
     else if (d.act === 'workshop') this.deps.openWorkshop?.();
-    else if (d.tab) {
-      this.tab = d.tab as SheetTab;
-      this.optionsCol.scrollTop = 0;
-      this.wholeBody = this.tab === 'habilitats';
-      this.setMessage('');
-      this.rebuildPreview();
-      this.render();
-    } else if (d.part && this.tab !== 'habilitats') {
+    else if (d.part && this.tab !== 'habilitats') {
       // Tornar a prémer la part activa alterna entre el detall i el cos sencer
       this.wholeBody = this.part[this.tab] === d.part && !this.wholeBody;
       this.part[this.tab] = d.part;

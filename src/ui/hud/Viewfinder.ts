@@ -409,6 +409,7 @@ export class Viewfinder {
     this.root.addEventListener('vf-layout', cb);
   }
 
+  /** Només les tecles que no tenen botó: J, H, Tab i F ja són a la barra de dalt. */
   private renderLegend(): void {
     const rows: Array<[string, string]> = [
       ['Clic', 'Disparar'],
@@ -418,18 +419,13 @@ export class Viewfinder {
         ? [
             ['1-4', 'Posa'],
             ['Espai', 'Canviar de costat'],
-            ['J', 'Deixar el selfie'],
           ]
         : [
             ['1-9', 'Objectiu'],
-            ['J', 'Selfie'],
             ['Z', 'AF / MF'],
           ]) as Array<[string, string]>),
       ['G', 'Guia'],
       ...((this.selfieLegend ? [] : [['Ctrl', 'Ajupir-se']]) as Array<[string, string]>),
-      ['Tab', 'Opcions'],
-      ['H', 'Entregar fotos'],
-      ['F', 'Sortir'],
     ];
     this.legend.innerHTML = rows.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('');
   }

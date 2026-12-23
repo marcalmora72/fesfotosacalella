@@ -311,7 +311,6 @@ export class ShopCatalogView {
 
     const course = courseSummary(profile);
     q('.cat-side').innerHTML = `
-      <header><small>Foto-Film Calella</small><h1>Catàleg</h1></header>
       <nav aria-label="Seccions del catàleg">${SECTIONS.map((s) => {
         const items = this.entries.filter((e) => e.section === s.id);
         const owned = items.filter((e) => e.status(profile).kind === 'owned').length;
