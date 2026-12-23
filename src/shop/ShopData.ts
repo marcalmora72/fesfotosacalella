@@ -1,5 +1,5 @@
 import { APERTURE_STOPS, ISO_VALUES, SHUTTER_SPEEDS_SEC } from '../CameraSystem';
-import { CAMERA_ACCESSORIES, OPTICAL_FILTERS, type CosmeticOption } from '../CustomizationManager';
+import { CAMERA_ACCESSORIES, CAMERA_SUPPORTS, LENS_HOODS, OPTICAL_FILTERS, type CosmeticOption } from '../CustomizationManager';
 import { COURSE_EXERCISES, SHOP_CATALOG, type ShopItem } from '../FotofilmHQ';
 import type { PlayerProfile } from '../types';
 
@@ -208,7 +208,7 @@ export const COMPLEMENT_GROUPS: { group: ComplementGroup; title: string; illustr
     group: 'accessory',
     title: 'Accessoris de càmera',
     illustration: 'accessori',
-    options: CAMERA_ACCESSORIES.filter((o) => o.costTickets > 0),
+    options: [...LENS_HOODS, ...CAMERA_ACCESSORIES, ...CAMERA_SUPPORTS].filter((o) => o.costTickets > 0),
   },
 ];
 
@@ -216,8 +216,15 @@ export function complementStatus(option: CosmeticOption, profile: PlayerProfile)
   return priceStatus(profile.unlockedCosmetics.includes(option.id), option.costTickets, profile.tickets);
 }
 
+/** Lloc de la càmera on va cada complement: els accessoris de la botiga no van tots al mateix. */
+export function complementSlot(group: ComplementGroup, optionId: string): 'opticalFilter' | 'hood' | 'accessory' | 'support' {
+  if (group === 'opticalFilter') return group;
+  if (LENS_HOODS.some((o) => o.id === optionId)) return 'hood';
+  return CAMERA_SUPPORTS.some((o) => o.id === optionId) ? 'support' : 'accessory';
+}
+
 export function isComplementEquipped(group: ComplementGroup, optionId: string, profile: PlayerProfile): boolean {
-  return profile.gear[group] === optionId;
+  return profile.gear[complementSlot(group, optionId)] === optionId;
 }
 
 // ----------------------------------------------------------------------------- Curs gratuït

@@ -193,6 +193,16 @@ export interface LensAvailability {
   reason: string;
 }
 
+/** Passos de llum que treu un filtre (EV). */
+export function filterStops(filter: GearCustomization['opticalFilter']): number {
+  return filter === 'nd_densitat_neutra' ? -2 : filter === 'polaritzador_cpl' ? -0.35 : 0;
+}
+
+/** Focal (mm) que veuria el mateix en una full frame, segons el sensor de la càmera. */
+export function equivalentFocalMm(tier: CameraTierId, lens: LensId): number {
+  return Math.round((parseInt(lens, 10) * SENSOR_HEIGHT_M) / SENSOR_HEIGHT_BY_CAMERA[tier]);
+}
+
 export function lensAvailability(
   tier: CameraTierId,
   lens: LensId,
@@ -951,11 +961,7 @@ export class CameraSystem {
   }
 
   private filterStopShift(): number {
-    return this.gearCustom.opticalFilter === 'nd_densitat_neutra'
-      ? -2.0
-      : this.gearCustom.opticalFilter === 'polaritzador_cpl'
-        ? -0.35
-        : 0;
+    return filterStops(this.gearCustom.opticalFilter);
   }
 
   /**

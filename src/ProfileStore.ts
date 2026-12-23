@@ -24,12 +24,11 @@ import type {
   BadgeId,
   CameraTierId,
   CompositionGuide,
-  GearCustomization,
   LensId,
   PlayerProfile,
   SkillId,
 } from './types';
-import { readCharacter } from './CustomizationManager';
+import { readCharacter, readGear } from './CustomizationManager';
 import { readVehicles } from './mobility/VehicleCatalog';
 
 /** Versió actual del format desat. Si canvia l'estructura, puja-la i afegeix una migració a `migrate()`. */
@@ -98,18 +97,6 @@ function pickNonNegativeInt(raw: unknown, fallback: number): number {
   return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : fallback;
 }
 
-/** Fusiona camps de text desats sobre els valors per defecte (ignora tipus incorrectes). */
-function mergeStrings<T extends object>(defaults: T, raw: unknown): T {
-  const out = { ...defaults } as Record<string, unknown>;
-  if (isRecord(raw)) {
-    for (const [k, v] of Object.entries(raw)) {
-      if (!(k in out)) continue;
-      if (typeof v === typeof out[k]) out[k] = v;
-    }
-  }
-  return out as T;
-}
-
 /** Els desats d'abans de les habilitats no en tenen: comencen al nivell 0. */
 function readSkills(raw: unknown, defaults: PlayerProfile['skills']): PlayerProfile['skills'] {
   const r = isRecord(raw) ? raw : {};
@@ -141,7 +128,7 @@ function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
     skills: readSkills(r.skills, defaults.skills),
     godModeUnlocked: typeof r.godModeUnlocked === 'boolean' ? r.godModeUnlocked : defaults.godModeUnlocked,
     character: readCharacter(r.character, defaults.character),
-    gear: mergeStrings<GearCustomization>(defaults.gear, r.gear),
+    gear: readGear(r.gear, defaults.gear),
     vehicles: readVehicles(r.vehicles, pickList(r.unlockedCosmetics, null, defaults.unlockedCosmetics)),
   };
 }

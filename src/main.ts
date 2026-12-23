@@ -539,8 +539,20 @@ async function bootstrap(): Promise<void> {
         cameraSystem,
         player,
         onChanged: () => syncUi(),
+        openWorkshop: () => screens.open('workshop', true),
       }),
     'el Full del personatge'
+  );
+  const cameraWorkshop = new Lazy(
+    async () =>
+      new (await import('./workshop/WorkshopScreen')).WorkshopScreen({
+        profile: playerProfile,
+        customization: customizationManager,
+        cameraSystem,
+        onChanged: () => syncUi(),
+        playGearMount: (kind) => soundscape.playGearMount(kind),
+      }),
+    'el Taller de càmeres'
   );
 
   const notebookPanel = document.createElement('aside');
@@ -2024,6 +2036,15 @@ async function bootstrap(): Promise<void> {
       close: () => characterSheet.current?.close(),
       isOpen: () => characterSheet.current?.isVisible() ?? false,
     },
+    {
+      id: 'workshop',
+      label: 'Taller de càmeres',
+      sub: 'Avatar · taller de càmeres',
+      navTab: 'character',
+      open: () => openLazy('workshop', cameraWorkshop, (w) => w.open()),
+      close: () => cameraWorkshop.current?.close(),
+      isOpen: () => cameraWorkshop.current?.isVisible() ?? false,
+    },
     { id: 'notebook', label: 'Quadern', sub: 'Encàrrecs i curs', key: 'Q', ...panelScreen(notebookPanel, () => renderNotebookPanel()) },
     {
       id: 'guide',
@@ -2593,7 +2614,7 @@ async function bootstrap(): Promise<void> {
 
   // Code-splitting: amb el jugador ja al carrer, baixem en segon pla els panells que viuen en
   // fitxers JS a part (la botiga primer, perquè s'apareix just al davant de la seu).
-  prefetchWhenIdle([{ load: () => shop.loadModules() }, photoLab, characterSheet, fieldGuide]);
+  prefetchWhenIdle([{ load: () => shop.loadModules() }, photoLab, characterSheet, cameraWorkshop, fieldGuide]);
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
