@@ -95,6 +95,7 @@ const FOCUS_TARGET_NAMES = [
   'Calella_Memory_Sites',
   'Calella_LowPoly_Placeholder',
   'Calella_NPC_Crowd',
+  'Calella_Encounters',
   'Calella_Multiplayer_Bots',
   'Calella_Living_World_Events',
   'Calella_Street_Lamps_OSM',

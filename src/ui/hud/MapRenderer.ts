@@ -62,6 +62,8 @@ export interface DrawOptions {
   route?: readonly MapMarker[] | null;
   /** Quins llocs es veuen (filtres); sense això, tots. */
   isPoiVisible?: (p: MapPoi) => boolean;
+  /** Punts que van i venen (trobades), per damunt dels fixos. */
+  extraPois?: readonly MapPoi[];
   /** Llocs amb una anella perquè hi ha una missió pendent. */
   hasMission?: (p: MapPoi) => boolean;
 }
@@ -83,6 +85,7 @@ export const MAP_COLORS = {
   objective: '#FACC15',
   companion: '#7DD3FC',
   mission: '#A3E635',
+  encounter: '#2563EB',
   text: '#F4F1EA',
 };
 
@@ -352,7 +355,7 @@ export class MapRenderer {
     ctx.lineJoin = 'round';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const p of this.data.pois) {
+    for (const p of [...this.data.pois, ...(opts.extraPois ?? [])]) {
       const { sx, sy } = worldToScreen(view, p.x, p.z);
       if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) continue;
       const selected = opts.selectedPoiId === p.id;
@@ -366,7 +369,7 @@ export class MapRenderer {
       }
       drawPoiIcon(ctx, p, sx, sy, selected ? r * 1.35 : r);
       const isMemorial = p.circuit === 'memoria_democratica';
-      if (opts.labels && (selected || p.isHero || isMemorial || p.kind === 'hq' || view.scale > 1.6) && p.kind !== 'carrilet') {
+      if (opts.labels && (selected || p.isHero || isMemorial || p.kind === 'hq' || p.kind === 'encounter' || view.scale > 1.6) && p.kind !== 'carrilet') {
         ctx.font = `700 ${selected ? 13 : 11}px system-ui, -apple-system, "Segoe UI", sans-serif`;
         const label = shortName(p.name);
         ctx.lineWidth = 3.5;
@@ -418,6 +421,21 @@ export function drawPoiIcon(ctx: CanvasRenderingContext2D, p: MapPoi, sx: number
     ctx.stroke();
     ctx.fillStyle = '#1b1511';
     ctx.fillRect(sx - s * 0.5, sy - s * 0.35, s, s * 0.5);
+  } else if (p.kind === 'encounter') {
+    const s = r * 1.45;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s, 0, Math.PI * 2);
+    ctx.fillStyle = MAP_COLORS.encounter;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 ${Math.round(s * 1.6)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', sx, sy + s * 0.08);
   } else if (p.kind === 'hq') {
     ctx.beginPath();
     ctx.arc(sx, sy, r * 1.25, 0, Math.PI * 2);

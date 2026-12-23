@@ -35,6 +35,9 @@ import { PHOTOGRAPHER_RANKS, progressText } from './progression/ProgressionLogic
 import { medalTitle } from './progression/Medal';
 import { BIKE_RACES, RACE_TUNING, RaceRun, formatTime, medalFor, raceCardText } from './progression/BikeRace';
 import { RaceStore } from './progression/RaceStore';
+import { EncounterDirector } from './encounters/EncounterDirector';
+import { EncounterStore } from './encounters/EncounterStore';
+import type { Encounter } from './encounters/Encounters';
 import { ProgressionStore } from './progression/ProgressionStore';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
@@ -721,6 +724,7 @@ async function bootstrap(): Promise<void> {
 
   const mapData = new MapData(loader);
   mapData.setArea(tutorialStage?.info.outline ?? null);
+  const encounters = new EncounterDirector(engine.scene, loader, mapData);
   // Localitzacions amb una foto pròpia ja feta. Es reconstrueix des de l'àlbum i les pendents.
   const photographedLocationIds = new Set<string>();
   /** Llocs on encara falta una foto de la missió en curs (anella verda del plànol). */
@@ -757,6 +761,7 @@ async function bootstrap(): Promise<void> {
     },
     getCompanions: () => multiplayerBots.getBotPositions().filter((b) => !tutorialStage || tutorialStage.contains(b.x, b.z)),
     getRevealZones: () => colorProgress.getRevealZones(),
+    getEncounters: () => encounters.getPois(),
     getMissionPlaces: () => missionPlaces,
     isPhotographed: (id) => photographedLocationIds.has(id),
     onPhotoMode: () => togglePhotoMode(),
@@ -1152,6 +1157,29 @@ async function bootstrap(): Promise<void> {
       hud.toast(`Arribada: ${formatTime(raceRun.timeSec)}. ${text}`, { kind: 'mission', strong: true });
     } else if (event === 'cancelled') hud.toast('Cursa anul·lada: s’ha de fer tota en bici', { kind: 'mission' });
     else if (event === 'left') hud.toast('Has marxat de l’arribada: torna a la sortida per repetir-la', { kind: 'mission' });
+  };
+  const encounterStore = new EncounterStore();
+  /** Trobada ja fotografiada: es paga en sortir del visor, com les curses. */
+  let encounterDone: Encounter | null = null;
+  const updateEncounters = (deltaSec: number): void => {
+    const isAiming = cameraSystem.isViewfinderActive();
+    if (encounterDone && !isAiming) {
+      const points = encounterStore.record(encounterDone.id);
+      encounterDone = null;
+      encounters.finish();
+      playerProfile.tickets += points;
+      profileStore.commit();
+      hud.toast(`«Moltes gràcies!» +${points} punts`, { kind: 'points', strong: true });
+      syncUi();
+    }
+    if (startScreen.isOpen() || screens.isOpen() || shop.isInside()) return;
+    const event = encounters.update(deltaSec, player.position, engine.camera.position, environment.getState(), {
+      canStart: !tutorial.isActive() && !tutorialStage && !raceRun && !isAiming,
+      isAiming,
+    });
+    if (event?.type === 'appeared') hud.toast(`${event.encounter.title}. Busca el «?» blau al mapa`, { kind: 'hint' });
+    else if (event?.type === 'greeted') hud.toast(`«${event.encounter.ask}»`, { kind: 'mission', strong: true });
+    else if (event?.type === 'left' && waypoint?.id === event.poi.id) waypoint = null;
   };
   /** Paga els rangs de desafiament acabats de superar i anuncia el Rang de Fotògraf nou. */
   const settleProgression = (): void => {
@@ -2479,6 +2507,10 @@ async function bootstrap(): Promise<void> {
     hud.setObjective(computeObjective(officeStatus.pendingCount));
   };
 
+  /** Què surt de la trobada en curs a la foto que es faria ara. */
+  const judgeEncounter = () => encounters.judge((p) => cameraSystem.projectToFrame(p), engine.camera.position);
+  const getPersonCategory = () => encounters.personCategory(judgeEncounter()) ?? npcCrowd.detectPersonCategoryInView(engine.camera);
+
   /** Dades de la foto que sortiria si es disparés ara, per marcar la llista del visor. */
   const getFrameFacts = (): PhotoFacts => {
     const state = cameraSystem.getState();
@@ -2491,7 +2523,7 @@ async function bootstrap(): Promise<void> {
       lens: state.activeLens,
       timeOfDay: env.timeOfDay,
       weather: env.weather,
-      personCategory: npcCrowd.detectPersonCategoryInView(engine.camera),
+      personCategory: getPersonCategory(),
       isEdited: state.golden.filter !== 'none',
       cameraTier: state.activeCamera,
       exposure: state.exposure,
@@ -2583,6 +2615,14 @@ async function bootstrap(): Promise<void> {
       raceRun = null;
       hud.toast('Foto de l’arribada feta', { kind: 'mission' });
     }
+    if (!encounterDone && !photo.selfie) {
+      const shot = judgeEncounter();
+      if (shot === 'good') {
+        encounterDone = encounters.getActive();
+        hud.toast('Foto de la trobada feta', { kind: 'mission' });
+      } else if (shot === 'far') hud.toast('Acosta-t’hi una mica més', { kind: 'hint' });
+      else if (shot === 'missing') hud.toast('Falta algú de la colla dins la foto', { kind: 'hint' });
+    }
 
     const golden = cameraSystem.getGolden(); // abans de cap espera: després podria haver canviat
     const labSettings = { ...DEFAULT_LAB_SETTINGS, filter: golden.filter, filterIntensity: golden.intensity };
@@ -2667,7 +2707,7 @@ async function bootstrap(): Promise<void> {
       hud.toast(`${storageFullText(camera)}: descarta una foto o revela-les (${touchMode ? 'menú ☰' : 'H'})`, { strong: true });
       return;
     }
-    const personCategory = npcCrowd.detectPersonCategoryInView(engine.camera);
+    const personCategory = getPersonCategory();
     const natureView = nature.scan(true);
     const livingSubjects = livingEvents.detectVisibleSubjects(engine.camera);
     if (natureView.sightings.some((s) => isBird(s.species))) livingSubjects.push('aus');
@@ -3030,6 +3070,7 @@ async function bootstrap(): Promise<void> {
     updateAutoDelivery(deltaSec);
     updateProgression(deltaSec);
     updateRace(deltaSec);
+    updateEncounters(deltaSec);
     guideAccum += deltaSec;
     if (guideAccum > GUIDE_REFRESH_SEC) {
       guideAccum = 0;
@@ -3100,7 +3141,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

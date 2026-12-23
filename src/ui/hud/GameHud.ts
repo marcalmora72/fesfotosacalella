@@ -7,6 +7,7 @@ import type { CalellaLoader } from '../../CalellaLoader';
 import type { SeasonType, TimeOfDay, WeatherType } from '../../types';
 import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './MapData';
 import {
+  MAP_COLORS,
   MapRenderer,
   drawArrivalZone,
   drawDestination,
@@ -93,6 +94,8 @@ export interface GameHudOptions {
   getRevealZones?: () => MapRevealZone[];
   /** Llocs on encara falta una foto de la missió en curs (buit si no n'hi ha cap). */
   getMissionPlaces?: () => ReadonlySet<string>;
+  /** Trobades del carrer obertes ara mateix. */
+  getEncounters?: () => readonly MapPoi[];
   /** Ja hi ha una foto feta d'aquest lloc? */
   isPhotographed?: (placeId: string) => boolean;
   /** Ha sortit un bàner de fita (so subtil). */
@@ -285,6 +288,7 @@ export class GameHud {
         <span><i style="background:${CIRCUIT_COLORS.modernisme_cultura}"></i>${CIRCUIT_LABELS.modernisme_cultura}</span>
         <span><i style="background:${CIRCUIT_COLORS.litoral_natura}"></i>${CIRCUIT_LABELS.litoral_natura}</span>
         <span><i style="background:${CIRCUIT_COLORS.memoria_democratica}"></i>${CIRCUIT_LABELS.memoria_democratica}</span>
+        <span><i style="background:${MAP_COLORS.encounter};border-color:#fff"></i>Trobada (?)</span>
         <span><i class="sq" style="background:#F59E0B"></i>Parada Carrilet</span>
         <span><i style="background:#B85A3A;border-color:#fff7ed"></i>Fotofilm Calella</span>
         <span><i style="background:#7DD3FC"></i>Fotògrafs</span>
@@ -573,6 +577,7 @@ export class GameHud {
       player,
       skipPlayer: true,
       companions: this.opts.getCompanions?.(),
+      extraPois: this.opts.getEncounters?.(),
       revealedZones: this.opts.getRevealZones?.(),
     });
 
@@ -698,6 +703,7 @@ export class GameHud {
       hasMission: this.missionTest(),
       player: this.opts.getPlayer(),
       companions: this.opts.getCompanions?.(),
+      extraPois: this.opts.getEncounters?.(),
       revealedZones: zones,
     });
     // Punt lliure que s'està mirant i encara no és la destinació
@@ -781,7 +787,8 @@ export class GameHud {
   private pickPoi(sx: number, sy: number): void {
     let best: MapPoi | null = null;
     let bestD = 18;
-    const pois = this.mark && this.mark.id === this.objective?.id ? [...this.opts.map.pois, this.mark] : this.opts.map.pois;
+    const pois = this.mark && this.mark.id === this.objective?.id ? [...this.opts.map.pois, this.mark] : [...this.opts.map.pois];
+    pois.push(...(this.opts.getEncounters?.() ?? []));
     for (const p of pois) {
       if (!this.isPoiVisible(p)) continue;
       const s = worldToScreen(this.mapView, p.x, p.z);
@@ -817,8 +824,8 @@ export class GameHud {
     const isObjective = this.objective?.id === poi.id;
     const loc = poi.location;
     const travel = poi.stop && this.opts.getCarriletTravel ? this.opts.getCarriletTravel(poi.stop.id) : null;
-    const color = poi.kind === 'carrilet' ? '#F59E0B' : poi.kind === 'hq' ? '#B85A3A' : poi.kind === 'mark' ? '#FACC15' : poi.circuit ? CIRCUIT_COLORS[poi.circuit] : '#efe5d1';
-    const circuit = poi.kind === 'carrilet' ? 'Carrilet / Bus urbà' : poi.kind === 'hq' ? 'Seu de Fotofilm Calella' : poi.kind === 'mark' ? 'Punt lliure' : poi.circuit ? CIRCUIT_LABELS[poi.circuit] : '';
+    const color = poi.kind === 'carrilet' ? '#F59E0B' : poi.kind === 'hq' ? '#B85A3A' : poi.kind === 'mark' ? '#FACC15' : poi.kind === 'encounter' ? MAP_COLORS.encounter : poi.circuit ? CIRCUIT_COLORS[poi.circuit] : '#efe5d1';
+    const circuit = poi.kind === 'carrilet' ? 'Carrilet / Bus urbà' : poi.kind === 'hq' ? 'Seu de Fotofilm Calella' : poi.kind === 'mark' ? 'Punt lliure' : poi.kind === 'encounter' ? 'Trobada pel carrer' : poi.circuit ? CIRCUIT_LABELS[poi.circuit] : '';
     this.mapCard.innerHTML = `
       <button type="button" class="map-card-close" data-card="close" aria-label="Tancar la fitxa">✕</button>
       <div class="meta"><span class="dot" style="background:${color}"></span>${esc(circuit)} · <b>${dist}</b></div>
