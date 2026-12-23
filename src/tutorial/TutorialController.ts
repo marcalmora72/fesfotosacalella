@@ -343,9 +343,9 @@ export class TutorialController {
   /** Botons i pestanyes que ara no toquen. */
   private isLocked(el: Element): boolean {
     const d = (el as HTMLElement).dataset;
+    if (d.pages) return !d.pages.split(' ').some((id) => this.isAllowed(id));
     const target =
-      d.screen ?? d.menu ?? d.screenTab ??
-      (d.hqCatalog !== undefined || el.id === 'btn-open-catalog' ? 'catalog' : undefined) ??
+      d.screen ?? d.menu ??
       (d.card === 'travel' || d.carriletDest !== undefined ? 'travel' : undefined) ??
       (d.card === 'carrilet' ? 'carrilet' : undefined);
     if (target) return !this.isAllowed(target);
@@ -356,7 +356,7 @@ export class TutorialController {
   }
 
   private static readonly LOCKABLE =
-    '#ffc-nav [data-screen], #ffc-menu [data-menu], #ffc-map [data-card], .ffc-panel button, .ffc-panel [role="button"], .ffc-panel [data-screen-tab], #ffc-guide [data-screen-tab]';
+    '#ffc-nav [data-pages], #ffc-nav [data-screen], #ffc-menu [data-menu], #ffc-map [data-card], .ffc-panel button, .ffc-panel [role="button"]';
 
   private syncMarks(): void {
     const active = this.isActive();
@@ -569,7 +569,7 @@ export class TutorialController {
       this.draw({
         kicker: 'Tutorial acabat',
         title: 'Calella és teva',
-        body: 'Ja ho tens tot obert. Pots repetir qualsevol capítol des del <strong>Quadern → 🎓 Tutorial</strong>.',
+        body: 'Ja ho tens tot obert. Pots repetir qualsevol capítol des del <strong>Menú › Tutorial</strong>.',
         buttons: [{ act: 'primary', label: 'Jugar', key: 'Enter', primary: true, onClick: () => this.close() }],
         skips,
       });

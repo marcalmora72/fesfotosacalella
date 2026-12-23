@@ -49,8 +49,8 @@ export class SoundPanel {
       <label class="snd-row"><span>🔉 Ambient mentre sona la música</span><input type="range" min="0" max="100" data-k="duckWithMusic" value="${Math.round(s.duckWithMusic * 100)}"/></label>
 
       <h4 class="snd-h2">🎵 Música amb Spotify <small>(opcional)</small></h4>
-      <p class="snd-hint">La música és una app del mòbil del joc (tecla O → 🎵). Continua sonant encara que tanquis el mòbil.</p>
-      <div class="snd-actions"><button type="button" class="snd-btn" data-open-music>📱 Obrir l'app Música</button></div>
+      <p class="snd-hint">La música és al Telèfon. Continua sonant encara que tanquis el menú.</p>
+      <div class="snd-actions"><button type="button" class="snd-btn" data-open-music>Obrir la Música</button></div>
       <p class="snd-credits">Sons ambientals sintetitzats en temps real amb Web Audio (sense mostres externes).</p>
     `;
 

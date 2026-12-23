@@ -52,9 +52,8 @@ body.is-touch #ffc-tutorial button kbd { display: none; }
 
 /* Amb un menú obert: franja sota la barra. Les pantalles baixen perquè --nav-h en mesura el total. */
 body.tut-on.ui-open { --nav-only: 58px; --tut-bar: 62px; --nav-h: calc(var(--nav-only) + var(--tut-bar)); }
-body.tut-on.ui-open #ffc-nav { height: var(--nav-only); }
 #ffc-tutorial[data-layout='bar'] {
-  left: 0; top: var(--nav-only, 58px); transform: none; display: none; align-items: center; gap: 18px; width: 100%; height: var(--tut-bar, 62px); padding: 0 20px;
+  left: var(--rail-w); top: var(--nav-only, 58px); transform: none; display: none; align-items: center; gap: 18px; width: calc(100% - var(--rail-w)); height: var(--tut-bar, 62px); padding: 0 20px;
   border-width: 0 0 1px; border-radius: 0; text-shadow: none; background: #26180f; font-size: 14px; line-height: 1.35; text-align: left; pointer-events: auto;
 }
 /* La franja no tapa res i no canvia d'alçada: només se n'esvaeix el text */
@@ -114,7 +113,7 @@ body.tut-on.ui-open #ffc-nav { height: var(--nav-only); }
   #ffc-tutorial[data-layout='line'] { top: 8px; }
   #ffc-tutorial.is-intro[data-layout='line'] [data-tut='skip-chapter'] { display: none; }
   #ffc-tutorial[data-layout='line-vf'] { top: 74px; }
-  body.tut-on.ui-open { --nav-only: 46px; --tut-bar: 48px; }
+  body.tut-on.ui-open { --nav-only: 44px; --tut-bar: 48px; }
   #ffc-tutorial[data-layout='bar'] { gap: 12px; padding: 0 12px; font-size: 12.5px; line-height: 1.25; }
   #ffc-tutorial[data-layout='bar'] .tut-kicker { display: none; }
   #ffc-tutorial[data-layout='bar'] h3 { font-size: 13px; }

@@ -13,7 +13,7 @@
 .mission-card.is-claimed { opacity: 0.72; }
 
 .mission-card .mission-gear { color: #fdba74; }
-.mission-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.mission-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(280px, 34%), 1fr)); gap: 12px; margin-bottom: 12px; }
 .mission-list .mission-card { display: flex; flex-direction: column; margin-bottom: 0; text-align: left; }
 .mission-list .mission-card footer { margin-top: auto; }
 .mission-zone h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 14px 0 8px; font-size: 16px; }

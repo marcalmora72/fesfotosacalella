@@ -127,98 +127,6 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
 .hud-btn.is-primary { background: linear-gradient(160deg, #fb923c, #c2410c); border-color: rgba(255,237,213,0.45); color: #fff7ed; }
 .hud-btn.is-primary:hover { filter: brightness(1.08); }
 
-/* Menú de pausa */
-#ffc-menu { background: radial-gradient(ellipse at 30% 15%, rgba(150, 82, 34, 0.5), rgba(18, 12, 8, 0.9) 70%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.menu-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px var(--hud-safe-r) 24px var(--hud-safe-l); gap: 18px; overflow-y: auto; }
-.menu-head { text-align: center; }
-.menu-head .brand { font-size: 12px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--hud-gold); }
-.menu-head h2 { font-size: 30px; font-weight: 800; letter-spacing: 0.01em; margin-top: 4px; }
-.menu-head .stats { margin-top: 8px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-.menu-grid { display: grid; grid-template-columns: repeat(4, minmax(150px, 190px)); gap: 12px; }
-.menu-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 14px 12px; border-radius: 16px; border: 1px solid var(--hud-border); background: linear-gradient(160deg, rgba(64, 42, 26, 0.75), rgba(30, 20, 13, 0.78)); color: var(--hud-text); text-align: left; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease; animation: hud-tile 0.35s ease both; }
-.menu-tile:hover, .menu-tile:focus-visible { transform: translateY(-2px); border-color: var(--hud-accent); background: linear-gradient(160deg, rgba(120, 66, 30, 0.85), rgba(40, 26, 16, 0.85)); outline: none; }
-.menu-tile .ico { font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
-.menu-tile .lbl { font-size: 14px; font-weight: 700; }
-.menu-tile .desc { font-size: 11.5px; color: var(--hud-muted); line-height: 1.3; }
-.menu-tile .hud-key { position: absolute; top: 12px; right: 12px; }
-.menu-tile.is-on { border-color: var(--hud-gold); box-shadow: inset 0 0 0 1px rgba(252,211,77,0.4); }
-@keyframes hud-tile { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
-.menu-foot { display: flex; gap: 10px; align-items: center; color: var(--hud-muted); font-size: 12px; flex-wrap: wrap; justify-content: center; }
-
-/* Menú modern de pausa: jerarquia clara sense tapar el joc durant l'exploració. */
-#ffc-menu .menu-wrap {
-  align-items: stretch;
-  justify-content: flex-start;
-  overflow-y: auto;
-  padding: clamp(18px, 4vh, 42px) clamp(14px, 4vw, 58px);
-}
-#ffc-menu .menu-shell {
-  width: min(1120px, 100%);
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.menu-header-modern {
-  padding: 4px 2px 18px;
-  border-bottom: 1px solid rgba(253, 230, 190, 0.18);
-}
-.menu-kicker {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #fbbf24;
-  font: 800 11px/1.2 var(--hud-font);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-.menu-kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: #fb923c; box-shadow: 0 0 12px rgba(251,146,60,.8); }
-.menu-kicker-rule { width: 34px; height: 1px; background: rgba(253,230,190,.35); }
-.menu-title-row { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-top: 10px; }
-.menu-title-row h2 { font-size: clamp(26px, 4vw, 42px); line-height: 1; letter-spacing: -.025em; }
-.menu-title-row p { margin-top: 8px; color: var(--hud-muted); font-size: 13px; }
-.menu-progress-badge { display: flex; align-items: center; gap: 10px; color: var(--hud-muted); font-size: 11px; }
-.menu-progress-badge strong { color: #fff7ed; font-size: 11px; padding: 7px 10px; border: 1px solid rgba(253,230,190,.3); border-radius: 8px; background: rgba(15, 23, 42, .42); }
-.menu-content-modern { display: flex; flex-direction: column; gap: 20px; }
-.menu-section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
-.menu-section-head h3 { color: #fff7ed; font-size: 13px; font-weight: 800; letter-spacing: .04em; }
-.menu-section-head span { color: var(--hud-muted); font-size: 10.5px; }
-.menu-section-line { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(253,230,190,.22), transparent); }
-.menu-grid-modern { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
-.menu-tile-modern {
-  position: relative; min-height: 84px; display: flex; align-items: flex-start; gap: 10px;
-  padding: 13px 12px; text-align: left; color: var(--hud-text); cursor: pointer;
-  background: linear-gradient(145deg, rgba(64,42,26,.76), rgba(22,16,12,.82));
-  border: 1px solid rgba(253,230,190,.15); border-radius: 13px;
-  transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
-}
-.menu-tile-modern:hover, .menu-tile-modern:focus-visible { transform: translateY(-2px); outline: none; border-color: rgba(251,146,60,.75); background: linear-gradient(145deg, rgba(124,67,30,.82), rgba(39,25,16,.9)); box-shadow: 0 10px 24px rgba(8,5,3,.25); }
-.menu-tile-modern.is-on { border-color: rgba(252,211,77,.78); box-shadow: inset 0 0 0 1px rgba(252,211,77,.24); }
-.menu-tile-modern.is-primary { background: linear-gradient(145deg, rgba(184,90,58,.92), rgba(113,44,28,.9)); border-color: rgba(255,237,213,.38); }
-.menu-tile-icon { flex: 0 0 auto; display: grid; place-items: center; width: 29px; height: 29px; font-size: 22px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
-.menu-tile-copy { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-right: 22px; }
-.menu-tile-label { color: #fff7ed; font-size: 12px; line-height: 1.15; font-weight: 800; }
-.menu-tile-desc { color: #d6c3a3; font-size: 10.5px; line-height: 1.28; }
-.menu-tile-key { position: absolute; top: 9px; right: 9px; min-width: 21px; height: 21px; font-size: 9px; }
-.menu-footer-modern { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; padding-top: 2px; color: rgba(253,246,227,.64); font-size: 11px; }
-.menu-footer-modern > span { display: inline-flex; align-items: center; gap: 5px; }
-@media (max-width: 980px) {
-  .menu-grid-modern { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 620px) {
-  #ffc-menu .menu-wrap { padding: 16px 12px 22px; }
-  .menu-title-row { align-items: flex-start; }
-  .menu-progress-badge { flex-direction: column-reverse; gap: 6px; }
-  .menu-grid-modern { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .menu-tile-modern { min-height: 78px; padding: 11px 9px; }
-  .menu-tile-label { font-size: 11.5px; }
-  .menu-tile-desc { font-size: 10px; }
-}
-/* Panells existents (Quadern, Associació FFC, Carrilet...) amb la mateixa pell càlida */
-.ffc-panel { background: linear-gradient(165deg, rgba(48, 32, 21, 0.94), rgba(24, 16, 11, 0.95)) !important; border: 1px solid var(--hud-border-strong) !important; border-radius: 16px !important; box-shadow: 0 20px 50px rgba(8, 5, 3, 0.55) !important; color: var(--hud-text) !important; font-family: var(--hud-font) !important; top: 120px !important; animation: hud-in 0.25s ease; }
-.ffc-panel button { background: rgba(253,246,227,0.08); border-color: var(--hud-border); border-radius: 9px; }
-.ffc-panel button:hover { background: rgba(253,246,227,0.16); }
-
 /* Mapa dins el Mòbil */
 .mob-map { position: relative; width: 100%; height: 190px; border-radius: 12px; overflow: hidden; border: 1px solid var(--hud-border); }
 .mob-map canvas { width: 100%; height: 100%; display: block; }
@@ -240,23 +148,12 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
   .hud-menu-btn .lbl, .hud-menu-btn .hud-key { display: none; }
   .hud-hints { display: none; }
   .hud-photo-exit { top: 14px; }
-  .menu-wrap { justify-content: flex-start; padding-top: 14px; gap: 10px; }
-  .menu-head h2 { font-size: 20px; }
-  .menu-head .brand { font-size: 10px; }
-  .menu-grid { grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 8px; width: 100%; max-width: 760px; }
-  .menu-tile { padding: 10px; gap: 3px; border-radius: 12px; }
-  .menu-tile .ico { font-size: 20px; }
-  .menu-tile .lbl { font-size: 12.5px; }
-  .menu-tile .desc { display: none; }
-  .menu-tile .hud-key { display: none; }
   .map-legend { font-size: 10px; padding: 6px 10px; gap: 3px 10px; grid-template-columns: repeat(4, auto); bottom: 8px; }
   .map-title small { display: none; }
   .map-zoom { bottom: 8px; }
-  .menu-foot { display: none; }
   .hud-mm-street { display: none; }
   .map-card { top: 60px; width: min(280px, 42vw); max-height: calc(100dvh - 76px); padding: 10px; }
   .map-attrib { display: none; }
-  .ffc-panel { top: 92px !important; max-height: calc(100dvh - 104px) !important; }
 }
 body.is-touch #touch-controls .tc-btn { background: rgba(30, 21, 15, 0.55); border-color: rgba(253, 230, 190, 0.45); backdrop-filter: blur(6px); }
 body.is-touch #touch-controls .tc-photo { background: linear-gradient(160deg, rgba(251,146,60,0.8), rgba(184,90,58,0.8)); border-color: rgba(255,237,213,0.6); }
@@ -738,53 +635,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   }
 }
 
-/* Menú de pausa Bento (blocs a src/ui/screens.css). */
-#ffc-menu .menu-wrap-bento {
-  align-items: center;
-  justify-content: center;
-  padding: clamp(12px, 2.5vw, 32px);
-  background: linear-gradient(135deg, rgba(10, 14, 20, .58), rgba(30, 18, 12, .72));
-}
-#ffc-menu .menu-shell-bento {
-  width: min(1120px, 100%);
-  max-height: calc(100dvh - 24px);
-  overflow: auto;
-  padding: 18px 20px 12px;
-  gap: 14px;
-  border: 1px solid rgba(253, 186, 116, .32);
-  border-radius: 22px;
-  background: linear-gradient(145deg, rgba(28, 32, 38, .95), rgba(32, 20, 15, .95));
-  box-shadow: 0 24px 80px rgba(0, 0, 0, .56), inset 0 1px 0 rgba(255,255,255,.08);
-}
-.menu-bento-card {
-  display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 7px; padding: 14px;
-  border: 1px solid rgba(226,232,240,.16); border-radius: 15px; color: #f8fafc; text-align: left;
-  background: rgba(51, 65, 85, .3); cursor: pointer; transition: transform .16s ease, border-color .16s ease, background .16s ease;
-}
-.menu-bento-card:hover, .menu-bento-card:focus-visible { outline: none; transform: translateY(-2px); border-color: #fb923c; background: rgba(124,67,30,.4); }
-.menu-bento-card-head { display: flex; width: 100%; align-items: center; justify-content: space-between; }
-.menu-bento-icon { color: #e2e8f0; font-size: 25px; filter: grayscale(1) brightness(1.5); }
-.menu-bento-key { display: grid; place-items: center; min-width: 23px; height: 23px; border: 1px solid rgba(226,232,240,.28); border-radius: 7px; color: #f8fafc; font-size: 9px; }
-.menu-bento-card strong { color: #fb923c; font-size: 14px; letter-spacing: .04em; }
-.menu-bento-card > span:not(.menu-bento-card-head) { color: #c4cad4; font-size: 11px; line-height: 1.3; }
-.menu-bento-card em { margin-top: auto; color: #f8fafc; font-size: 11px; font-style: normal; font-weight: 800; }
-.menu-more-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; color: #8993a3; font-size: 10px; }
-.menu-more-row > span { margin-right: 3px; letter-spacing: .12em; font-weight: 900; }
-.menu-more-btn {
-  border: 1px solid rgba(226,232,240,.13); border-radius: 999px; padding: 6px 9px; color: #c4cad4;
-  background: rgba(51,65,85,.22); font: 600 10px var(--hud-font); cursor: pointer;
-}
-.menu-more-btn:hover, .menu-more-btn:focus-visible { outline: none; color: #fff7ed; border-color: #fb923c; }
-
-/* Panells Bento compartits: Quadern, Associació FFC, transports, Configuració, Grup i Mòbil. */
-.ffc-panel {
-  background: linear-gradient(145deg, rgba(28,32,38,.96), rgba(32,20,15,.96)) !important;
-  border: 1px solid rgba(253,186,116,.32) !important;
-  border-radius: 17px !important;
-  box-shadow: 0 24px 70px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.07) !important;
-  color: #f8fafc !important;
-  font-family: var(--hud-font) !important;
-}
+/* Botons i camps de les pàgines de contingut. El marc i el fons són a src/ui/screens.css. */
 .ffc-panel h1, .ffc-panel h2, .ffc-panel h3, .ffc-panel h4 {
   color: #fb923c !important; letter-spacing: .04em;
 }
@@ -830,17 +681,9 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 
 /* Associació FFC: composició de tres columnes segons la proposta visual. */
 .ffc-panel:has(.office-layout) { overflow-x: hidden; }
-.office-header-bento { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:2px 2px 14px; border-bottom:1px solid rgba(226,232,240,.15); }
-.office-brand { display:flex; align-items:center; gap:10px; color:#f8fafc; font-size:19px; font-weight:900; letter-spacing:.04em; }
-.office-brand-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:10px; background:rgba(226,232,240,.12); font-size:23px; filter:grayscale(1) brightness(1.45); }
-.office-sub { margin-top:3px; color:#aeb6c4; font-size:11px; letter-spacing:.08em; }
-.office-head-status { color:#fbbf24; font-size:12px; font-weight:800; white-space:nowrap; }
-.office-tabs { display:flex; gap:8px; padding:12px 0 14px; }
-.office-tabs button { flex:0 1 220px; min-height:34px; }
-.office-tabs button.is-active { color:#fff7ed !important; background:linear-gradient(145deg,#c2410c,#9a3412) !important; border-color:#fb923c !important; }
 .office-layout { display:grid; grid-template-columns:minmax(210px,.7fr) minmax(0,1.55fr) minmax(220px,.72fr); gap:13px; align-items:start; }
 .office-layout > section, .office-layout > aside { min-width:0; }
-.office-departments, .office-contracts, .office-summary, .office-community-main {
+.office-departments, .office-contracts, .office-summary {
   padding:15px; border:1px solid rgba(226,232,240,.13); border-radius:15px; background:rgba(15,23,42,.35);
 }
 .office-layout h3 { margin-bottom:5px; color:#fb923c; font-size:13px; letter-spacing:.05em; }
@@ -873,30 +716,17 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .office-contract-toolbar { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#f8fafc; font-size:11px; }
 .office-competition-btn { margin:2px; padding:5px 8px !important; font-size:10px !important; }
 .office-competition-btn.is-active { color:#fff7ed !important; background:#c2410c !important; border-color:#fbbf24 !important; }
-.office-course-card strong, .office-tool-card strong, .office-summary-card strong { display:block; color:#f8fafc; font-size:11px; }
-.office-course-card em { display:block; margin-top:5px; color:#fbbf24; font-size:10px; font-style:normal; }
-.office-tool-card > span { display:block; margin-top:5px; color:#fb923c; font-size:10px; font-weight:800; }
 .office-summary-card b { display:block; margin-top:8px; color:#f8fafc; font-size:13px; }
 .office-progress { display:block; height:7px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(148,163,184,.25); }
 .office-progress i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#fb923c,#fbbf24); }
 .office-muted { color:#fbbf24 !important; }
-.office-community-layout { grid-template-columns:minmax(0,1.55fr) minmax(220px,.72fr); }
-.office-community-main > .community-card { margin-top:9px; }
 @media (max-width: 900px) {
   .office-layout { grid-template-columns:1fr 1fr; }
   .office-contracts { grid-column:1 / -1; grid-row:1; }
   .office-departments { grid-column:1; grid-row:2; }
   .office-summary { grid-column:2; grid-row:2; }
-  .office-community-layout { grid-template-columns:1fr; }
 }
 @media (max-width: 620px) {
-  .office-header-bento { align-items:flex-start; }
-  .office-brand { font-size:14px; }
-  .office-brand-icon { width:32px; height:32px; font-size:18px; }
-  .office-sub { font-size:8px; }
-  .office-head-status { font-size:10px; }
-  .office-tabs { overflow-x:auto; }
-  .office-tabs button { flex:1 0 170px; }
   .office-layout { grid-template-columns:1fr; }
   .office-contracts, .office-departments, .office-summary { grid-column:auto; grid-row:auto; }
 }

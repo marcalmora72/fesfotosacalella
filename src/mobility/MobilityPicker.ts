@@ -134,7 +134,6 @@ export class MobilityPicker {
     }).join('');
     this.root.innerHTML = `
       <div class="mp-panel">
-        <h2>Vehicles i mobilitat</h2>
         <div class="mp-grid">${cards}</div>
         ${this.customHtml()}
         <div class="mp-upgrade">${ridingSkillHtml(this.getProfile())}</div>
@@ -155,11 +154,9 @@ function injectStyles(): void {
   stylesInjected = true;
   const css = document.createElement('style');
   css.textContent = `
-    #ffc-mobility-picker { position: fixed; inset: var(--nav-h) 0 0; z-index: 60; display: none; align-items: center; justify-content: center;
-      background: var(--ui-scrim); backdrop-filter: blur(4px); }
-    #ffc-mobility-picker.is-open { display: flex; }
-    #ffc-mobility-picker .mp-panel { padding: 22px 24px 16px; border-radius: var(--ui-radius); max-width: min(820px, 94vw); max-height: calc(100% - 20px); box-sizing: border-box; overflow-y: auto; color: var(--ui-text); background: var(--ui-window); border: 1px solid var(--ui-border); box-shadow: var(--ui-shadow); }
-    #ffc-mobility-picker h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; letter-spacing: .04em; color: var(--ui-accent); }
+    #ffc-mobility-picker { position: fixed; inset: var(--nav-h) 0 0 var(--rail-w); z-index: 60; display: none; background: var(--ui-window); overflow-y: auto; }
+    #ffc-mobility-picker.is-open { display: block; }
+    #ffc-mobility-picker .mp-panel { box-sizing: border-box; max-width: 1228px; margin: 0 auto; padding: 22px 24px 28px; color: var(--ui-text); }
     #ffc-mobility-picker .mp-grid { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 12px; }
     #ffc-mobility-picker .mp-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 12px 12px;
       border-radius: 14px; border: 1px solid var(--ui-line); background: var(--ui-card); color: inherit; text-align: left; cursor: pointer; }

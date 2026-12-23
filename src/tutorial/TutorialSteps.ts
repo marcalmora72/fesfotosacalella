@@ -5,6 +5,8 @@
  * el jugador (`text`), què es deixa fer servir mentrestant (`allow`) i quan es dona per fet (`done`).
  * No hi posis mecàniques que encara no tinguin efecte (p. ex. les habilitats).
  */
+import { menuPath } from '../ui/menuTree';
+
 /** Lloc on porta la destinació (punt groc) durant un pas. */
 export interface TutorialPlace {
   /** `bringTo` del host sap portar-hi el jugador. */
@@ -41,8 +43,6 @@ export interface TutorialHost {
   isViewfinderOptionsOpen(): boolean;
   closeViewfinderOptions(): void;
   getGuide(): string;
-  /** Pestanya oberta del full de l'avatar. */
-  getAvatarTab(): string | null;
   /** Empremta de l'aspecte del personatge, per saber si ha canviat. */
   getLookKey(): string;
   /** Empremta de l'hora, l'estació i el temps. */
@@ -102,7 +102,7 @@ export interface TutorialStep {
   /** Només explica: s'acaba amb el botó «Entesos». */
   info?: boolean;
   /** Pantalla que ha de ser oberta: si no ho és, primer es demana obrir-la. */
-  screen?: { id: string; name: string };
+  screen?: string;
   /** Cal que hi càpiguen més fotos. */
   needsFilm?: boolean;
   /** Botó del missatge que fa l'acció del pas. `run` diu el resultat, o null si no s'ha pogut fer. */
@@ -126,10 +126,11 @@ export interface TutorialChapter {
 export type KeyText = (key: string, touch: string) => string;
 
 const MENU = '.hud-menu-btn, [data-hint="menu"]';
-const HQ_SCREEN = { id: 'hq', name: 'Associació FFC' };
-const nav = (id: string): string => `[data-menu="${id}"], .nav-tab[data-screen="${id}"]`;
+const HQ_SCREEN = 'hq';
+/** El camí fins a una pàgina del menú: la seva secció, si encara no hi és, i la seva pestanya. */
+const nav = (id: string): string => `.nav-section:not(.is-on)[data-pages~="${id}"], .nav-tab[data-screen="${id}"]:not(.is-on)`;
 /** Pantalles: es diu què s'ha d'obrir, sense lletres; el botó que toca queda ressaltat (decisió de l'usuari). */
-const fromMenu = (name: string): string => `Obre el menú i tria <strong>${name}</strong>.`;
+const fromMenu = (id: string): string => `Obre el menú i tria <strong>${menuPath(id)}</strong>.`;
 const openMap = (h: TutorialHost): string => (h.isTouch() ? 'Toca el <strong>GPS</strong> per obrir el plànol.' : 'Obre el <strong>plànol</strong> amb el botó de baix.');
 const MAP_MARK = `.hud-minimap, .hud-hints [data-hint="map"], ${nav('map')}`;
 
@@ -211,7 +212,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'avatar',
         title: 'Obre l’avatar',
-        text: () => fromMenu('Avatar'),
+        text: () => fromMenu('character'),
         allow: ['character'],
         mark: `${MENU}, ${nav('character')}`,
         done: (h) => h.getScreen() === 'character',
@@ -219,7 +220,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'triar',
         title: 'Canvia alguna cosa',
-        text: (h) => `${h.getScreen() === 'character' ? '' : `${fromMenu('Avatar')} `}Tria qui ets, o canvia el cabell o la roba.`,
+        text: (h) => `${h.getScreen() === 'character' ? '' : `${fromMenu('character')} `}Tria qui ets, o canvia el cabell o la roba.`,
         allow: ['character'],
         mark: '.cs-ids, .cs-parts',
         done: (h, p) => h.getLookKey() !== p.base.look,
@@ -227,10 +228,10 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'equip',
         title: 'Mira el teu equip',
-        text: (h) => `${h.getScreen() === 'character' ? '' : `${fromMenu('Avatar')} `}Obre <strong>Equip fotogràfic</strong>: la càmera i l’objectiu que portes.`,
-        allow: ['character'],
-        mark: '.cs-tabs [data-tab="equip"]',
-        done: (h) => h.getAvatarTab() === 'equip',
+        text: (h) => `${h.getScreen() === 'character' ? 'Obre <strong>Equip fotogràfic</strong>, a dalt:' : fromMenu('gear')} La càmera i l’objectiu que portes.`,
+        allow: ['character', 'gear'],
+        mark: nav('gear'),
+        done: (h) => h.getScreen() === 'gear',
       },
     ],
   },
@@ -316,7 +317,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'carrilet',
         title: 'Puja al Carrilet',
-        text: () => `${fromMenu('Carrilet')} Després, tria una parada i prem <strong>Viatjar</strong>.`,
+        text: () => `${fromMenu('carrilet')} Després, tria una parada i prem <strong>Viatjar</strong>.`,
         allow: ['carrilet', 'travel', 'mobility', 'vehicle'],
         outdoors: true,
         near: 'stop',
@@ -375,7 +376,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         title: 'El taulell',
         text: () => 'Les fotos es lliuren soles en arribar. Aquí veus què ha valgut cada una. Repetir la mateixa foto paga menys.',
         allow: ['hq', 'door'],
-        free: 'summary, #hq-tab-office',
+        free: 'summary',
         screen: HQ_SCREEN,
         info: true,
       },
@@ -384,7 +385,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         title: 'Millora el teu ull',
         text: () => 'L’<strong>Ull de Fotògraf</strong> costa punts i et marca els monuments des de més lluny.',
         allow: ['hq', 'door'],
-        free: '[data-skill-up], summary, #hq-tab-office',
+        free: '[data-skill-up], summary',
         mark: '[data-skill-up]',
         screen: HQ_SCREEN,
         info: true,
@@ -392,12 +393,11 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'comunitat',
         title: 'Mira les fotos dels altres',
-        text: (h) => `${h.getScreen() === 'hq' ? '' : `${fromMenu('Associació FFC')} `}Obre <strong>🖼️ Fotos de la comunitat</strong>. Votar-les dona punts.`,
-        allow: ['hq', 'door'],
-        free: '#hq-tab-community',
-        click: '#hq-tab-community',
-        mark: '#hq-tab-community',
-        done: (_h, p) => p.seen.has('click'),
+        text: (h) => `${h.getScreen() === 'hq' ? 'Obre <strong>Fotos de la comunitat</strong>, a dalt.' : fromMenu('community')} Votar-les dona punts.`,
+        allow: ['hq', 'community', 'door'],
+        free: 'summary',
+        mark: nav('community'),
+        done: (h) => h.getScreen() === 'community',
       },
     ],
   },
@@ -459,7 +459,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         id: 'quadern',
         title: 'El Quadern',
         text: () => 'Hi ha les <strong>missions</strong>, el <strong>curs</strong> de fotografia i les <strong>rutes</strong> per arribar a cada lloc.',
-        screen: { id: 'notebook', name: 'Quadern' },
+        screen: 'notebook',
         allow: ['notebook'],
         free: 'summary',
         mark: nav('notebook'),
@@ -468,7 +468,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'telefon',
         title: 'El telèfon',
-        text: () => `${fromMenu('Telèfon')} Hi ha missatges, fotos i música.`,
+        text: () => `${fromMenu('phone')} Hi ha missatges, fotos i música.`,
         allow: ['phone'],
         mark: `${MENU}, ${nav('phone')}`,
         done: (h) => h.getScreen() === 'phone',
@@ -476,7 +476,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'grup',
         title: 'Sortir en grup',
-        text: () => `${fromMenu('Grup')} Les fotos fetes amb altres fotògrafs paguen més.`,
+        text: () => `${fromMenu('group')} Les fotos fetes amb altres fotògrafs paguen més.`,
         allow: ['group'],
         mark: `${MENU}, ${nav('group')}`,
         done: (h) => h.getScreen() === 'group',
@@ -484,7 +484,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'clima',
         title: 'Hora, estació i temps',
-        text: (h) => `${h.getScreen() === 'settings' ? '' : `${fromMenu('Configuració')} `}Canvia l’hora, l’estació o el temps.`,
+        text: (h) => `${h.getScreen() === 'settings' ? '' : `${fromMenu('settings')} `}Canvia l’hora, l’estació o el temps.`,
         allow: ['settings'],
         free: '[data-season], [data-time], [data-weather]',
         mark: `${MENU}, ${nav('settings')}, [data-time]:not(.is-active)`,
@@ -493,10 +493,9 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'so',
         title: 'So i música',
-        text: (h) => `${h.getScreen() === 'settings' ? '' : `${fromMenu('Configuració')} `}Obre <strong>So i música</strong>: volum de la ciutat i Spotify.`,
+        text: (h) => `${h.getScreen() === 'settings' ? 'Obre <strong>So i música</strong>, a dalt:' : fromMenu('sound')} Volum de la ciutat i Spotify.`,
         allow: ['settings'],
-        free: '[data-screen-tab="sound"], [data-screen-tab="settings"]',
-        mark: `${MENU}, ${nav('settings')}, [data-screen-tab="sound"], [data-menu="sound"]`,
+        mark: `${MENU}, ${nav('sound')}`,
         done: (h) => h.getScreen() === 'sound',
       },
     ],
@@ -525,14 +524,14 @@ export function findDetour(step: TutorialStep, h: TutorialHost, k: KeyText): Det
   if (step.needsFilm && h.isStorageFull()) {
     return h.getScreen() === 'hq'
       ? { title: 'Descarta una foto', text: `Prem dues vegades <strong>Descartar</strong> en una foto que no t’agradi i torna amb ${k('Esc', '«Tornar al joc»')}.`, allow: ['hq'], free: '[data-roll-discard]', mark: '[data-roll-discard]' }
-      : { title: 'No hi caben més fotos', text: `${fromMenu('Associació FFC')} Allà, descarta’n una.`, allow: ['hq'], mark: `${MENU}, ${nav('hq')}` };
+      : { title: 'No hi caben més fotos', text: `${fromMenu('hq')} Allà, descarta’n una.`, allow: ['hq'], mark: `${MENU}, ${nav('hq')}` };
   }
   if (step.world && h.getScreen()) {
-    return { title: 'Torna al joc', text: `Prem ${k('Esc', 'el botó de dalt a la dreta')} fins que tornis a ser al carrer.`, mark: '.nav-back' };
+    return { title: 'Torna al joc', text: `Prem ${k('Esc', 'el botó de dalt a la dreta')}.`, mark: '.nav-back' };
   }
-  if (step.screen && h.getScreen() !== step.screen.id) {
-    const { id, name } = step.screen;
-    return { title: `Obre «${name}»`, text: fromMenu(name), allow: [id], mark: `${MENU}, ${nav(id)}` };
+  if (step.screen && h.getScreen() !== step.screen) {
+    const id = step.screen;
+    return { title: `Obre «${menuPath(id)}»`, text: fromMenu(id), allow: [id], mark: `${MENU}, ${nav(id)}` };
   }
   if (step.onFoot && h.isRiding()) {
     return { title: 'Baixa del vehicle', text: `Torna a obrir els vehicles i tria <strong>A peu</strong>.`, allow: ['mobility', 'vehicle'], mark: '.tc-mobility, .hud-hints [data-hint="ride"], .mp-card[data-mode="a_peu"]' };
