@@ -40,6 +40,7 @@ HEROES = {
     "Heroi_Filipinos": "Els Filipinos", "Heroi_SantAgusti": "Convent de Sant Agustí",
     "Heroi_Orfeo": "Teatre de l'Orfeó Calellenc", "Heroi_CanSaleta": "Hostal Vell (Can Saleta)",
     "Heroi_SantElm": "Capella de Sant Elm", "Heroi_CanBartrina": "Can Bartrina",
+    "Heroi_CanLiro": "Museu-Arxiu Municipal (Can Liro)",
 }
 SPORT_NAMES = {
     "soccer": "Camp de futbol", "basketball": "Pista de bàsquet", "multi": "Pista poliesportiva",

@@ -565,30 +565,6 @@ def paint_quadras(c, L, H, main, corner=None, **kw):
     return balc
 
 
-def paint_liro(c, L, H, main, **kw):
-    """Can Liro, seu del Museu-Arxiu (fitxa 95975): casa pairal de dos cossos units al s. XVII; PB, pis i golfes;
-    dues aigües amb el carener paral·lel a la façana; sis eixos simètrics d'obertures de llinda plana de pedra
-    carejada, menys el portal de mig punt dovellat; ràfec d'imbricacions amb mènsules del matacà antic al
-    dessota; arrebossat i pintat."""
-    c.rect(0, 0, L, .5, RENDER_D)
-    c.imbricated(H)
-    if not main: return []
-    xs = np.linspace(L / 12, L - L / 12, 6)
-    for k, x in enumerate(xs):
-        if k == 2:
-            c.door("round", x, 2.4, 1.5, fw=.45)
-            for j in range(13):
-                a = math.pi * j / 12
-                c.d.line([c.X(x + .75 * math.cos(a)), c.Y(2.4 + .75 * math.sin(a)), c.X(x + 1.2 * math.cos(a)), c.Y(2.4 + 1.2 * math.sin(a))], fill=STONE_D, width=2)
-        else:
-            c.opening("flat", x, 1.1, 2.6, .85)
-        c.opening("flat", x, 4.6, 6.4, .9)
-        c.opening("flat", x, H - 1.9, H - 1.0, .6, fw=.1)
-    for x in np.linspace(L * .35, L * .65, 4):   # mènsules de l'antic matacà
-        c.rect(x - .12, H - .85, x + .12, H - .5, STONE_D)
-    return []
-
-
 def paint_mainegre(c, L, H, main, **kw):
     """Can Mainegre (fitxa 96136): cantonera, 3 crugies, PB + pis, dues aigües; façana del Raval amb portal de
     mig punt dovellat i, al damunt, finestra de llinda de pedra amb una creu a la llinda; una altra finestra de
@@ -744,9 +720,7 @@ SPECS = [
          street="Carrer de l'Església", street2="Carrer del Romaní", H=11.6, roof="flat", base=(236, 226, 206),
          paint=paint_quadras, prov="colors; la capelleta va pintada a la façana, prop de la cantonada"),
     # tanda 3
-    dict(name="Heroi_CanLiro", fitxa=95975, ll=(41.61285, 2.65729), ref="1570027DG7017S", min_floors=3,
-         street="Carrer Escoles Pies", H=10.2, roof="gable", rise=2.4, base=RENDER, paint=paint_liro,
-         prov="colors i alçades; posició del portal dins els sis eixos"),
+    # Can Liro (Museu-Arxiu) es fa a museu_arxiu.py, amb la forma real
     dict(name="Heroi_CanMainegre", fitxa=96136, ll=(41.61402, 2.65906), ref="1772601DG7017S",
          street="Carrer del Raval", H=7.8, roof="gable", rise=2.0, base=RENDER, paint=paint_mainegre,
          prov="colors; posició de les obertures modernes"),
