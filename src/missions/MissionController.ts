@@ -1,8 +1,9 @@
 /**
- * Uneix el carret, les missions i les fotos pendents d'entregar.
+ * Uneix les fotos per revelar, les missions i les fotos pendents d'entregar.
  * No sap res de la pantalla: `MissionUi.ts` el dibuixa i `main.ts` el connecta amb el joc.
  */
-import type { PhotoMetadata } from '../types';
+import type { CameraTierId, PhotoMetadata } from '../types';
+import { CAMERA_STORAGE, DELIVERY_LIMIT, counterText } from './CameraStorage';
 import {
   deliverToMission,
   deliveredPlaces,
@@ -128,7 +129,39 @@ export class MissionController {
 
   // --------------------------------------------------------------------------- Revelat i tria
 
-  /** Fotos que es lliuren soles en arribar a l'Associació: totes, tret de les guardades. */
+  /** Fotos que encara caben a la càmera. Cada càmera té el seu espai. */
+  getShotsLeft(camera: CameraTierId): number {
+    const tiers = new Map(this.getPending().map((p) => [p.id, p.cameraTier]));
+    // Una foto que encara s'està desant no és a la llista: compta per a la càmera que es porta
+    const used = this.store.getRoll().filter((id) => (tiers.get(id) ?? camera) === camera).length;
+    return Math.max(0, CAMERA_STORAGE[camera].shots - used);
+  }
+
+  getCounterText(camera: CameraTierId): string {
+    return counterText(camera, this.getShotsLeft(camera), this.getPending().length);
+  }
+
+  /**
+   * Fotos de la pròxima entrega: les que serveixen per a la missió en curs i, fins al màxim, les més
+   * antigues. Les altres queden per a l'entrega següent.
+   */
+  getBatch(): PhotoMetadata[] {
+    const selected = this.getSelected();
+    const mission = this.getActive();
+    const wanted = new Set(mission ? Object.values(this.getAssignment(mission)) : []);
+    const oldestFirst = [...selected].reverse();
+    const order = [...oldestFirst.filter((p) => wanted.has(p.id)), ...oldestFirst.filter((p) => !wanted.has(p.id))];
+    const ids = new Set(order.slice(0, DELIVERY_LIMIT).map((p) => p.id));
+    return selected.filter((p) => ids.has(p.id));
+  }
+
+  /** Hi ha fotos per lliurar que serveixen per a la missió en curs? */
+  hasMissionPhotos(): boolean {
+    const mission = this.getActive();
+    return !!mission && Object.keys(this.assignmentFor(mission, this.getReadyToDeliver())).length > 0;
+  }
+
+  /** Fotos que es volen lliurar: totes, tret de les guardades. */
   getReadyToDeliver(): PhotoMetadata[] {
     return this.getPending().filter((p) => this.isSelected(p.id));
   }

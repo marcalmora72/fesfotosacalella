@@ -1,4 +1,4 @@
-/* Avisos: a dalt a la dreta, sota els punts i el carret (--hud-stats-bottom el mesura GameHud). */
+/* Avisos: a dalt a la dreta, sota els punts i el comptador de fotos (--hud-stats-bottom el mesura GameHud). */
 #ffc-hud .hud-toasts { position: absolute; top: calc(var(--hud-stats-bottom, 180px) + 10px); right: var(--hud-safe-r); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: min(320px, 40vw); }
 #ffc-hud .hud-toast {
   display: flex; align-items: center; gap: 9px; box-sizing: border-box; max-width: 100%; padding: 8px 13px; border-radius: 12px; background: rgba(13, 18, 27, 0.88);

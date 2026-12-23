@@ -1,7 +1,8 @@
 import { APERTURE_STOPS, ISO_VALUES, SHUTTER_SPEEDS_SEC } from '../CameraSystem';
 import { CAMERA_ACCESSORIES, CAMERA_SUPPORTS, LENS_HOODS, OPTICAL_FILTERS, type CosmeticOption } from '../CustomizationManager';
 import { COURSE_EXERCISES, SHOP_CATALOG, type ShopItem } from '../FotofilmHQ';
-import type { PlayerProfile } from '../types';
+import { storageSpec } from '../missions/CameraStorage';
+import type { CameraTierId, PlayerProfile } from '../types';
 
 /**
  * Dades de presentació de la botiga de la Fàbrica Llobet-Guri (dossier-botiga-seu-rdr2.md §4.2).
@@ -144,16 +145,17 @@ const EXTRA: Record<string, Omit<EquipmentSheet, 'item'>> = {
   },
 };
 
-export const EQUIPMENT_SHEETS: EquipmentSheet[] = SHOP_CATALOG.map((item) => ({
-  item,
-  ...(EXTRA[item.id] ?? {
+export const EQUIPMENT_SHEETS: EquipmentSheet[] = SHOP_CATALOG.map((item) => {
+  const sheet: Omit<EquipmentSheet, 'item'> = EXTRA[item.id] ?? {
     typeLabel: item.kind === 'camera' ? 'Càmera' : 'Objectiu',
     illustration: item.kind === 'camera' ? 'reflex' : 'lens85',
     tagline: item.description,
     unlocks: [item.description],
     comparison: '',
-  }),
-}));
+  };
+  const storage = item.kind === 'camera' ? storageSpec(item.targetId as CameraTierId) : null;
+  return { item, ...sheet, unlocks: storage ? [...sheet.unlocks, storage] : sheet.unlocks };
+});
 
 export function getEquipmentSheet(itemId: string): EquipmentSheet | undefined {
   return EQUIPMENT_SHEETS.find((s) => s.item.id === itemId);

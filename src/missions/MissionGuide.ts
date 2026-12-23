@@ -14,7 +14,8 @@ export interface GuideContext {
   /** És al lloc i el veu. */
   atPlace: boolean;
   hasGear: boolean;
-  posesLeft: number;
+  /** «Targeta plena», «Mòbil ple»… si no hi cap cap més foto. */
+  storageFull: string | null;
   timeOfDay: TimeOfDay;
   /** El que falta per lliurar està marcat com a «Guardada»: no es lliurarà sol. */
   onlyKept: boolean;
@@ -45,7 +46,7 @@ export function missionStep(c: GuideContext): GuideStep {
   const toHq = (text: string): GuideStep => ({ text, goal: 'hq', arrived: false });
   if (c.openShots.length === 0) return toHq(c.onlyKept ? 'Tens fotos guardades: marca-les per lliurar a l’Associació FFC' : 'Torna a l’Associació FFC');
   if (!c.hasGear) return toHq(`Aconsegueix ${c.mission.gearName ?? 'l’equip que falta'} a l’Associació FFC`);
-  if (c.posesLeft === 0) return toHq('Carret ple: torna a l’Associació FFC');
+  if (c.storageFull) return toHq(`${c.storageFull}: torna a l’Associació FFC`);
   if (!c.atPlace) return { text: `Ves ${toPlace(c.placeName)}`, goal: 'place', arrived: false };
 
   // En una missió de diversos llocs, aquí només se'n fa una

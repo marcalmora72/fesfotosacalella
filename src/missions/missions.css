@@ -1,4 +1,4 @@
-/* Missions i carret: mateixes variables que la resta de menús (screens.css). */
+/* Missions i revelat: mateixes variables que la resta de menús (screens.css). */
 .mission-card { margin-bottom: 12px; padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-card); color: var(--ui-text); }
 .mission-card header, .mission-card footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mission-card header small { display: block; color: var(--ui-soft); font-size: 11px; }
@@ -64,9 +64,6 @@
 
 .nav-res .nav-roll { margin-left: 9px; padding-left: 9px; border-left: 1px solid rgba(251, 191, 36, 0.4); color: var(--ui-text); }
 
-@media (max-width: 1000px) {
-  .nav-res .nav-roll i { display: none; }
-}
 @media (max-width: 900px), (pointer: coarse) {
   /* A l'esquerra: a la dreta hi ha el disparador. */
   #ffc-mission-vf { top: 46px; right: auto; left: var(--hud-safe-l); width: 168px; padding: 6px 8px; }

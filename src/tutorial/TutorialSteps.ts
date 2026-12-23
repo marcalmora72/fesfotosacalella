@@ -56,7 +56,8 @@ export interface TutorialHost {
   hasTargetPhoto(): boolean;
   /** Revela i entrega d'un sol cop la foto del Mercat. Retorna els punts guanyats, o null si no s'ha pogut. */
   deliverTargetPhotos(): number | null;
-  getPosesLeft(): number;
+  /** No hi cap cap més foto a la càmera. */
+  isStorageFull(): boolean;
   getDeliveredCount(): number;
   getPoints(): number;
   /** Torna al joc: tanca pantalles i visor, i allibera el ratolí per poder clicar el missatge. */
@@ -102,7 +103,7 @@ export interface TutorialStep {
   info?: boolean;
   /** Pantalla que ha de ser oberta: si no ho és, primer es demana obrir-la. */
   screen?: { id: string; name: string };
-  /** Cal que quedin captures al carret. */
+  /** Cal que hi càpiguen més fotos. */
   needsFilm?: boolean;
   /** Botó del missatge que fa l'acció del pas. `run` diu el resultat, o null si no s'ha pogut fer. */
   /** `auto`: es fa tota sola, sense botó, quan és a punt. */
@@ -517,14 +518,14 @@ const NEAR_LIMIT_M = 95;
 
 /**
  * Què falta per poder fer el pas, si falta alguna cosa. Evita que el jugador quedi encallat:
- * pantalla oberta, visor tancat, carret ple, massa lluny o a la banda equivocada de la porta.
+ * pantalla oberta, visor tancat, càmera plena, massa lluny o a la banda equivocada de la porta.
  */
 export function findDetour(step: TutorialStep, h: TutorialHost, k: KeyText): Detour | null {
   const eye = h.isViewfinderActive();
-  if (step.needsFilm && h.getPosesLeft() === 0) {
+  if (step.needsFilm && h.isStorageFull()) {
     return h.getScreen() === 'hq'
       ? { title: 'Descarta una foto', text: `Prem dues vegades <strong>Descartar</strong> en una foto que no t’agradi i torna amb ${k('Esc', '«Tornar al joc»')}.`, allow: ['hq'], free: '[data-roll-discard]', mark: '[data-roll-discard]' }
-      : { title: 'Carret ple', text: `No et queden captures. ${fromMenu('Associació FFC')} Allà, descarta’n una.`, allow: ['hq'], mark: `${MENU}, ${nav('hq')}` };
+      : { title: 'No hi caben més fotos', text: `${fromMenu('Associació FFC')} Allà, descarta’n una.`, allow: ['hq'], mark: `${MENU}, ${nav('hq')}` };
   }
   if (step.world && h.getScreen()) {
     return { title: 'Torna al joc', text: `Prem ${k('Esc', 'el botó de dalt a la dreta')} fins que tornis a ser al carrer.`, mark: '.nav-back' };
