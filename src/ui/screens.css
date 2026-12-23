@@ -15,41 +15,52 @@
   --ui-scrim: linear-gradient(135deg, rgba(10, 14, 20, 0.55), rgba(30, 18, 12, 0.68));
   --ui-shadow: 0 24px 70px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --ui-radius: 18px;
+  /* Tot el que és «on ets» o «el que està triat» es marca igual: bloc taronja i lletra fosca */
+  --ui-select: #fb923c;
+  --ui-select-text: #1d1007;
   --nav-h: 58px;
+  --rail-w: calc(108px + env(safe-area-inset-left, 0px));
 }
 
-/* ---------- Barra comuna: hi és a totes les pantalles ---------- */
-#ffc-nav {
-  position: fixed; top: 0; left: 0; right: 0; height: var(--nav-h); z-index: 75; display: none; align-items: stretch; gap: 14px;
-  padding: 0 var(--hud-safe-r) 0 var(--hud-safe-l);
-  background: linear-gradient(90deg, rgba(24, 28, 34, 0.98), rgba(32, 20, 15, 0.98)); border-bottom: 1px solid var(--ui-border);
-  color: var(--ui-text); font-family: var(--hud-font); user-select: none; -webkit-user-select: none;
+/* ---------- Marc comú, com el menú d'una rèflex: seccions a l'esquerra i pàgines a dalt ---------- */
+#ffc-nav { position: fixed; inset: 0; z-index: 75; display: none; pointer-events: none; color: var(--ui-text); font-family: var(--hud-font); user-select: none; -webkit-user-select: none; }
+body.ui-open #ffc-nav { display: block; }
+#ffc-nav button { font-family: inherit; cursor: pointer; }
+#ffc-nav button:focus-visible { outline: 2px solid var(--ui-gold); outline-offset: -3px; }
+
+.nav-rail {
+  position: absolute; inset: 0 auto 0 0; box-sizing: border-box; width: var(--rail-w); padding: 0 0 0 env(safe-area-inset-left, 0px); pointer-events: auto;
+  display: flex; flex-direction: column; background: #15181d; border-right: 1px solid var(--ui-line);
 }
-body.ui-open #ffc-nav { display: flex; }
-.nav-brand { flex: none; display: flex; align-items: center; gap: 10px; width: 232px; }
-.nav-brand-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(226, 232, 240, 0.12); }
-.nav-brand-ico .ic { width: 21px; height: 21px; }
-.nav-brand strong { display: block; font-size: 13px; font-weight: 900; letter-spacing: 0.03em; white-space: nowrap; }
-.nav-brand small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; color: var(--ui-soft); font-size: 11px; line-height: 1.15; }
-.nav-tabs { flex: 1; min-width: 0; display: flex; justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
+.nav-section {
+  flex: 1 1 0; min-height: 0; max-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 2px;
+  border: 0; border-radius: 0; background: none; color: var(--ui-soft); font-size: 12.5px; font-weight: 700; line-height: 1.1; white-space: nowrap;
+}
+.nav-section .ic { width: 26px; height: 26px; }
+.nav-section:hover { background: rgba(251, 146, 60, 0.12); color: var(--ui-text); }
+.nav-section.is-on { background: var(--ui-select); color: var(--ui-select-text); }
+
+.nav-head {
+  position: absolute; inset: 0 0 auto var(--rail-w); box-sizing: border-box; height: var(--nav-only, var(--nav-h)); padding: 0 var(--hud-safe-r) 0 24px; pointer-events: auto;
+  display: flex; align-items: stretch; gap: 18px; background: #1b1e24; border-bottom: 2px solid var(--ui-select);
+}
+.nav-title { flex: none; align-self: center; font-size: 19px; font-weight: 800; white-space: nowrap; }
+.nav-tabs { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .nav-tabs::-webkit-scrollbar { display: none; }
-.nav-tab {
-  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 58px; padding: 0 6px;
-  border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; border-radius: 0; background: transparent; color: var(--ui-soft); font: 700 11px var(--hud-font); cursor: pointer;
-}
-.nav-tab .ic { width: 20px; height: 20px; }
+.nav-tab { flex: none; height: calc(100% - 12px); padding: 0 16px; border: 0; border-radius: 9px 9px 0 0; background: none; color: var(--ui-soft); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.nav-tab:hover { background: rgba(251, 146, 60, 0.12); color: var(--ui-text); }
+.nav-tab.is-on { background: var(--ui-select); color: var(--ui-select-text); }
 /* Drecera de teclat: lletra subratllada */
-.nav-tab u { text-decoration: underline; text-decoration-color: var(--ui-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; color: var(--ui-text); }
-body.is-touch .nav-tab u { text-decoration: none; color: inherit; }
-body.is-touch .nav-tab u.is-extra { display: none; }
-.nav-tab:hover, .nav-tab:focus-visible { outline: none; background: rgba(251, 146, 60, 0.1); color: var(--ui-text); }
-.nav-tab.is-on { color: var(--ui-accent); border-bottom-color: var(--ui-accent); background: rgba(251, 146, 60, 0.1); }
-.nav-res { flex: none; align-self: center; padding: 6px 12px; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 999px; color: var(--ui-gold); font: 800 13px var(--hud-font); white-space: nowrap; }
+#ffc-nav u { text-decoration: underline; text-decoration-color: var(--ui-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+#ffc-nav .is-on u { text-decoration-color: currentColor; }
+body.is-touch #ffc-nav u { text-decoration: none; }
+body.is-touch #ffc-nav u.is-extra { display: none; }
+.nav-res { flex: none; align-self: center; color: var(--ui-gold); font-size: 13.5px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .nav-back {
   flex: none; align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 13px;
-  border: 1px solid rgba(226, 232, 240, 0.3); border-radius: 10px; background: rgba(15, 23, 42, 0.42); color: var(--ui-text); font: 800 12px var(--hud-font); white-space: nowrap; cursor: pointer;
+  border: 1px solid rgba(226, 232, 240, 0.3); border-radius: 9px; background: none; color: var(--ui-text); font-size: 13px; font-weight: 700; white-space: nowrap;
 }
-.nav-back:hover, .nav-back:focus-visible { outline: none; border-color: var(--ui-accent); background: rgba(251, 146, 60, 0.22); }
+.nav-back:hover { border-color: var(--ui-accent); background: rgba(251, 146, 60, 0.16); }
 
 /* ---------- Mentre hi ha una pantalla oberta ---------- */
 /* El HUD del carrer s'amaga; només els avisos queden, i per damunt de tot. */
@@ -58,90 +69,74 @@ body.ui-open #ffc-hud > :not(.hud-toasts):not(.hud-banner) { display: none !impo
 body.ui-open #touch-controls, body.ui-open .shop-tip { visibility: hidden; }
 #ffc-screen-backdrop { position: fixed; inset: 0; z-index: 29; display: none; background: var(--ui-scrim); }
 body.panel-open #ffc-screen-backdrop { display: block; }
-.hud-overlay { top: var(--nav-h); }
+.hud-overlay { top: var(--nav-h); left: var(--rail-w); }
 
-/* ---------- Finestres (Quadern, Associació FFC, Carrilet, Grup, Configuració, Mòbil) ---------- */
+/* ---------- Pàgines de contingut: totes omplen el mateix espai, sota la fila de pàgines ---------- */
 .ffc-panel {
-  position: fixed; z-index: 31; top: calc(var(--nav-h) + 14px) !important; left: 50%; transform: translateX(-50%);
-  width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - var(--nav-h) - 28px) !important; overflow-y: auto; padding: 18px 20px;
-  background: var(--ui-window) !important; border: 1px solid var(--ui-border) !important; border-radius: var(--ui-radius) !important; box-shadow: var(--ui-shadow) !important;
-  font-size: 13px; animation: screen-in 0.2s ease;
+  --page-max: 1180px;
+  position: fixed; z-index: 31; inset: var(--nav-h) 0 0 var(--rail-w); box-sizing: border-box; overflow: hidden auto;
+  padding: 22px max(24px, calc((100vw - var(--rail-w) - var(--page-max)) / 2)) 28px;
+  background: var(--ui-window); color: var(--ui-text); font: 13px var(--hud-font); animation: screen-in 0.2s ease;
 }
 @keyframes screen-in { from { opacity: 0; } }
-.ffc-panel[data-panel='hq'] { width: min(1180px, calc(100vw - 24px)); }
-.ffc-panel[data-panel='phone'] { width: min(440px, calc(100vw - 24px)); }
+/* En canviar el temps o el so, la ciutat s'ha de veure i sentir al costat */
+.ffc-panel:is([data-panel='settings'], [data-panel='sound']) { right: auto; width: min(620px, calc(100vw - var(--rail-w))); padding: 20px 24px; border-right: 1px solid var(--ui-line); }
+body:is([data-screen='settings'], [data-screen='sound']) #ffc-screen-backdrop { background: none; }
+.page-note { margin: 0 0 14px; color: var(--ui-soft); font-size: 14px; }
+.photo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; }
+.photo-cards > div { margin: 0 !important; }
+.photo-cards > .page-note { grid-column: 1 / -1; }
 .ffc-panel button { min-height: 30px; }
-.ffc-panel button.is-active { background: var(--ui-primary) !important; border-color: var(--ui-accent) !important; }
+.ffc-panel button.is-active { background: var(--ui-select) !important; border-color: var(--ui-select) !important; color: var(--ui-select-text) !important; }
 .ffc-panel button:disabled { opacity: 0.5; }
 .ffc-panel [data-pin-id] { min-height: 0; border-radius: 50% !important; }
 .ffc-panel .ffc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; align-items: start; }
-.office-tabs { align-items: center; padding-top: 0 !important; }
-.office-tabs .office-head-status { margin-left: auto; }
 
-/* ---------- Menú principal ---------- */
-#ffc-menu .menu-wrap-bento { padding: 14px; background: var(--ui-scrim); }
-#ffc-menu { background: none; }
-#ffc-menu .menu-shell-bento { max-height: 100%; margin: auto; background: var(--ui-window); border-color: var(--ui-border); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow); gap: 12px; padding: 16px 18px; }
-.menu-blocks { display: grid; gap: 14px; }
-.menu-block h2 { margin: 0 0 7px; color: var(--ui-soft); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-.menu-block-cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
-.menu-block-row { display: grid; grid-template-columns: 1fr 2fr 3fr; gap: 14px; }
-.menu-block-row .menu-bento-card { min-height: 138px; }
-.menu-bento-card.is-big { min-height: 178px; padding: 18px; background: linear-gradient(150deg, rgba(124, 67, 30, 0.42), rgba(30, 41, 59, 0.42)); }
-.menu-bento-card.is-big strong { font-size: 19px; }
-.menu-bento-card.is-big > span:not(.menu-bento-card-head) { font-size: 13px; }
-.menu-bento-card.is-big .ic { width: 38px; height: 38px; }
-.menu-bento-icon { display: grid; color: var(--ui-text); filter: none; }
-.menu-bento-icon .ic { width: 28px; height: 28px; }
-.office-department-card.is-link { cursor: pointer; }
-.office-department-card.is-link:hover, .office-department-card.is-link:focus-visible { outline: none; border-color: var(--ui-accent); }
-.menu-system { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
-.menu-more-row.is-game { margin-left: auto; }
-.menu-bento-card em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-more-btn.is-link { border-color: transparent; background: none; color: var(--ui-soft); text-decoration: underline; }
-.menu-more-btn.is-armed { border-color: var(--ui-gold); color: var(--ui-gold); text-decoration: none; }
-.menu-more-btn.is-primary { padding: 0 16px; border-color: var(--ui-accent); background: var(--ui-primary); color: #fff7ed; font-weight: 800; }
-.menu-more-row { font-size: 11px; }
-.menu-more-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 12px; color: var(--ui-text); }
-.menu-more-btn .ic { width: 17px; height: 17px; color: var(--ui-accent); }
+/* ---------- Partida › Resum: files de nom i valor, com les d'una càmera ---------- */
+#ffc-menu { background: var(--ui-window); overflow-y: auto; }
+.menu-page { box-sizing: border-box; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 40px; align-items: start; max-width: 1228px; margin: 0 auto; padding: 22px 24px 28px; }
+.menu-list h2 { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--ui-soft); }
+.menu-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px;
+  border: 0; border-top: 1px solid var(--ui-line); background: none; color: var(--ui-text); font: 600 15.5px var(--hud-font); text-align: left; cursor: pointer;
+}
+.menu-row:last-child { border-bottom: 1px solid var(--ui-line); }
+.menu-row-name small { display: block; margin-top: 2px; color: var(--ui-soft); font-size: 12.5px; font-weight: 400; }
+.menu-row-value { max-width: 250px; overflow: hidden; color: var(--ui-gold); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+/* Com el cursor d'una càmera: tota la fila es pinta */
+.menu-row:hover, .menu-row:focus-visible, .menu-row.is-armed { outline: none; background: var(--ui-select); color: var(--ui-select-text); }
+:is(.menu-row:hover, .menu-row:focus-visible, .menu-row.is-armed) :is(.menu-row-value, small, .hud-key) { border-color: currentColor; color: inherit; }
+body.is-touch .menu-row .hud-key { visibility: hidden; }
 
 /* ---------- Mapa ---------- */
 #ffc-map .glass { background: var(--ui-window); border-color: var(--ui-border); }
 
 /* ---------- Pantalles estretes i mòbil apaïsat ---------- */
-@media (max-width: 1320px) {
-  .nav-brand strong { display: none; }
-  .nav-brand { width: 160px; }
-}
-@media (max-width: 1080px) {
-  .nav-brand { display: none; }
+@media (max-width: 1240px) {
+  .nav-title { display: none; }
+  .nav-head { padding-left: 12px; gap: 12px; }
+  .nav-tab { padding: 0 12px; }
 }
 @media (max-width: 900px), (max-height: 520px) {
-  :root { --nav-h: 46px; }
-  #ffc-nav { gap: 8px; }
-  .nav-tab { min-width: 46px; font-size: 0; gap: 0; }
-  .nav-tab.is-on { font-size: 11px; gap: 2px; }
+  :root { --nav-h: 44px; --rail-w: calc(66px + env(safe-area-inset-left, 0px)); }
+  .nav-section { gap: 2px; font-size: 10px; }
+  .nav-section .ic { width: 20px; height: 20px; }
+  .nav-head { padding-left: 6px; gap: 8px; }
+  .nav-tab { height: calc(100% - 6px); padding: 0 9px; font-size: 12.5px; }
+  .nav-res { font-size: 11.5px; }
+  .nav-roll { display: none; }
   .nav-back .hud-key { display: none; }
-  .nav-back { padding: 0 10px; min-height: 34px; }
-  .ffc-panel { top: calc(var(--nav-h) + 6px) !important; max-height: calc(100dvh - var(--nav-h) - 12px) !important; padding: 12px; }
-  #ffc-menu .menu-wrap-bento { padding: 6px; }
-  #ffc-menu .menu-shell-bento { padding: 10px 12px; gap: 9px; }
-  .menu-blocks { gap: 9px; }
-  .menu-block-row { gap: 9px; }
-  .menu-system { padding-top: 8px; gap: 6px; }
-  .menu-system .hud-key { display: none; }
-  .menu-more-row { gap: 5px; }
-  .menu-more-btn { padding: 0 9px; min-height: 30px; font-size: 11px; }
-  .nav-res { padding: 5px 9px; font-size: 12px; }
-  .menu-block-cards { gap: 7px; }
-  .menu-block h2 { margin-bottom: 4px; font-size: 9.5px; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .menu-block-row .menu-bento-card, .menu-bento-card.is-big { min-height: 0; padding: 9px 10px; gap: 3px; }
-  .menu-bento-card.is-big strong { font-size: 15px; }
-  .menu-block-row .menu-bento-card strong { font-size: 12.5px; }
-  .menu-bento-icon .ic, .menu-bento-card.is-big .ic { width: 22px; height: 22px; }
-  .menu-block-row .menu-bento-card > span:not(.menu-bento-card-head) { display: none; }
+  .nav-back { padding: 0 10px; min-height: 34px; font-size: 12px; }
+  .ffc-panel { padding: 12px !important; }
+  .menu-page { gap: 4px 18px; padding: 10px 12px; }
+  .menu-list h2 { margin-bottom: 3px; font-size: 13px; }
+  .menu-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-height: 44px; padding: 3px 8px; font-size: 13.5px; }
+  .menu-row .hud-key, .menu-row > span:empty:last-child { display: none; }
+  .menu-row-name small { font-size: 11px; }
+  .menu-row-value { max-width: 150px; }
 }
 @media (max-width: 620px) {
-  .ffc-panel .ffc-cols { grid-template-columns: 1fr; }
-  .menu-block-row { grid-template-columns: 1fr; }
+  .ffc-panel .ffc-cols, .menu-page { grid-template-columns: 1fr; }
+  .nav-res { display: none; }
 }
+.ffc-panel button { font-family: inherit; }

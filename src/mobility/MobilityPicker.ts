@@ -176,8 +176,7 @@ export class MobilityPicker {
     const d = this.opts.getDistances();
     this.root.innerHTML = `
       <div class="mp-panel">
-        <header><h2>Vehicles i mobilitat</h2>
-          <p class="mp-km">Has fet <strong>${formatKm(d.a_peu + d.patinet + d.bici)}</strong> · a peu ${formatKm(d.a_peu)} · patinets ${formatKm(d.patinet)} · bicis ${formatKm(d.bici)}</p></header>
+        <p class="mp-km">Has fet <strong>${formatKm(d.a_peu + d.patinet + d.bici)}</strong> · a peu ${formatKm(d.a_peu)} · patinets ${formatKm(d.patinet)} · bicis ${formatKm(d.bici)}</p>
         <div class="mp-grid">${CHOICES.map((id, i) => this.cardHtml(id, i)).join('')}</div>
         ${this.selected ? this.optionsHtml(this.selected) : ''}
         <p class="mp-foot"><span class="hud-key">1</span>-<span class="hud-key">6</span> trien · <span class="hud-key">Shift</span> corre a peu i dona impuls amb els vehicles · per fer fotos baixes i el deixes aparcat</p>
@@ -204,16 +203,13 @@ function injectStyles(): void {
   stylesInjected = true;
   const css = document.createElement('style');
   css.textContent = `
-    #ffc-mobility-picker { position: fixed; inset: var(--nav-h) 0 0; z-index: 60; display: none; align-items: center; justify-content: center;
-      background: var(--ui-scrim); backdrop-filter: blur(4px); }
-    #ffc-mobility-picker.is-open { display: flex; }
-    #ffc-mobility-picker .mp-panel { padding: 22px 24px 16px; border-radius: var(--ui-radius); max-width: min(820px, 94vw); max-height: calc(100% - 20px); box-sizing: border-box; overflow-y: auto; color: var(--ui-text); background: var(--ui-window); border: 1px solid var(--ui-border); box-shadow: var(--ui-shadow); }
-    #ffc-mobility-picker header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; }
-    #ffc-mobility-picker .mp-km { margin: 0; font-size: 12.5px; color: var(--ui-soft); }
-    #ffc-mobility-picker .mp-km strong { color: var(--ui-text); }
-    #ffc-mobility-picker h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: .04em; color: var(--ui-accent); }
+    #ffc-mobility-picker { position: fixed; inset: var(--nav-h) 0 0 var(--rail-w); z-index: 60; display: none; background: var(--ui-window); overflow-y: auto; }
+    #ffc-mobility-picker.is-open { display: block; }
+    #ffc-mobility-picker .mp-panel { box-sizing: border-box; max-width: 1228px; margin: 0 auto; padding: 22px 24px 28px; color: var(--ui-text); }
     #ffc-mobility-picker .mp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    #ffc-mobility-picker .mp-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 12px 12px;
+    #ffc-mobility-picker .mp-km { margin: 0 0 14px; font-size: 14px; color: var(--ui-soft); }
+    #ffc-mobility-picker .mp-km strong { color: var(--ui-text); }
+    #ffc-mobility-picker .mp-card { font-family: inherit; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 12px 12px;
       border-radius: 14px; border: 1px solid var(--ui-line); background: var(--ui-card); color: inherit; text-align: left; cursor: pointer; }
     #ffc-mobility-picker .mp-card:hover { border-color: var(--ui-accent); background: var(--ui-hover); }
     #ffc-mobility-picker .mp-card.is-on { border-color: var(--ui-accent); background: var(--ui-hover); box-shadow: inset 0 0 0 1px rgba(251, 146, 60, .3); }
@@ -244,7 +240,6 @@ function injectStyles(): void {
     #ffc-mobility-picker .mp-foot { margin: 12px 0 0; font-size: 11.5px; opacity: .75; }
     @media (max-height: 520px) {
       #ffc-mobility-picker .mp-panel { padding: 12px 14px 10px; }
-      #ffc-mobility-picker header { margin-bottom: 8px; }
       #ffc-mobility-picker .mp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
       #ffc-mobility-picker .mp-card { padding: 7px; }
       #ffc-mobility-picker .mp-card svg, #ffc-mobility-picker .mp-ico { height: 42px; }

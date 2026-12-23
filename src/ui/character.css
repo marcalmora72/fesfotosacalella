@@ -1,12 +1,12 @@
 /* Full del personatge (maqueta personatge.jpeg). Colors i vores comuns: screens.css */
-.cs-overlay { position: fixed; inset: var(--nav-h, 58px) 0 0; z-index: 60; display: none; padding: 14px; background: var(--ui-scrim); backdrop-filter: blur(8px); color: var(--ui-text); font-family: var(--hud-font); font-size: 13px; }
+.cs-overlay { position: fixed; inset: var(--nav-h) 0 0 var(--rail-w); z-index: 60; display: none; background: var(--ui-window); color: var(--ui-text); font-family: var(--hud-font); font-size: 13px; }
 .cs-overlay.open { display: flex; }
 .cs-overlay button { font-family: inherit; min-height: 0; }
 .cs-overlay kbd { display: inline-block; min-width: 1.5em; padding: 1px 5px; border: 1px solid rgba(226, 232, 240, 0.32); border-radius: 5px; background: rgba(15, 23, 42, 0.45); font: 700 11px var(--hud-font); text-align: center; }
 .cs-overlay :focus-visible { outline: 2px solid var(--ui-gold); outline-offset: 2px; }
 
 /* Dues zones: el personatge en gran i els controls directes */
-.cs-sheet { margin: auto; width: min(1640px, 100%); height: min(940px, 100%); min-height: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(400px, 1fr); overflow: hidden; background: linear-gradient(160deg, rgba(38, 42, 48, 0.95), rgba(44, 30, 24, 0.96)); border: 1px solid var(--ui-border); border-radius: 22px; box-shadow: var(--ui-shadow); }
+.cs-sheet { width: 100%; height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(400px, 1fr); overflow: hidden; }
 
 /* ---------- Personatge ---------- */
 .cs-stage { position: relative; min-width: 0; min-height: 0; background: radial-gradient(ellipse 60% 62% at 52% 48%, rgba(251, 176, 110, 0.26), transparent 72%), linear-gradient(180deg, rgba(20, 22, 27, 0.1), rgba(20, 22, 27, 0.5)); }
@@ -50,14 +50,9 @@
 
 /* ---------- Controls ---------- */
 .cs-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; background: rgba(20, 22, 27, 0.5); border-left: 1px solid var(--ui-line); }
-.cs-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.cs-head h2 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.2; }
+.cs-head { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
 .cs-name { flex: 0 1 200px; display: flex; align-items: center; gap: 8px; color: var(--ui-soft); font-size: 12px; }
 .cs-name input { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid rgba(251, 146, 60, 0.42); border-radius: 9px; background: rgba(15, 23, 42, 0.48); color: var(--ui-text); font: 700 14px var(--hud-font); }
-.cs-tabs { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 11px; background: rgba(15, 23, 42, 0.35); }
-.cs-tabs button { flex: 1; padding: 9px 8px; border: 0; border-radius: 8px; background: none; color: var(--ui-soft); font-size: 13.5px; font-weight: 700; white-space: nowrap; }
-.cs-tabs button:hover { color: var(--ui-text); background: rgba(251, 146, 60, 0.12); }
-.cs-tabs button.active { background: var(--ui-primary); color: #fff; }
 .cs-parts { display: flex; gap: 6px; }
 .cs-parts:empty { display: none; }
 .cs-parts button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 3px; border: 1px solid var(--ui-line); border-radius: 11px; background: rgba(148, 163, 184, 0.07); color: var(--ui-soft); font-size: 12px; font-weight: 600; line-height: 1.2; }
@@ -118,12 +113,9 @@
 }
 /* Mòbil apaïsat: sense dreceres de teclat ni textos secundaris */
 @media (max-height: 560px) {
-  .cs-overlay { padding: 5px; }
-  .cs-sheet { border-radius: 14px; grid-template-columns: minmax(0, 1fr) minmax(330px, 1.05fr); }
-  .cs-overlay kbd, .cs-hint, .cs-head h2 { display: none; }
-  .cs-panel { gap: 7px; padding: 8px 10px; }
+  .cs-sheet { grid-template-columns: minmax(0, 1fr) minmax(330px, 1.05fr); }
+  .cs-overlay kbd, .cs-hint,   .cs-panel { gap: 7px; padding: 8px 10px; }
   .cs-head { display: none; }
-  .cs-tabs button { padding: 7px 6px; font-size: 12.5px; }
   .cs-parts button { padding: 5px 2px; min-height: 40px; justify-content: center; }
   .cs-parts span { display: none; }
   .cs-parts .ic { width: 24px; height: 24px; }
@@ -143,11 +135,9 @@
 }
 /* Pantalla dreta (vertical): el personatge a dalt i els controls a sota */
 @media (max-width: 760px) and (min-height: 561px) {
-  .cs-overlay { padding: 6px; }
   .cs-sheet { height: 100%; grid-template: minmax(0, 0.85fr) minmax(0, 1fr) / minmax(0, 1fr); }
   .cs-panel { gap: 9px; padding: 10px 12px; border-left: 0; border-top: 1px solid var(--ui-line); }
-  .cs-overlay kbd, .cs-hint, .cs-head h2 { display: none; }
-  .cs-name { flex: 1; }
+  .cs-overlay kbd, .cs-hint,   .cs-name { flex: 1; }
   .cs-ids { left: 8px; }
   .cs-motions { flex-wrap: nowrap; }
   .cs-id { width: 84px; flex-basis: 100px; }

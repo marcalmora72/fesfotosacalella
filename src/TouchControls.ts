@@ -1,3 +1,5 @@
+import { mobilityIcon } from './mobility/MobilityHud';
+import { uiIcon } from './ui/icons';
 import type { PlayerController } from './PlayerController';
 
 /**
@@ -51,11 +53,11 @@ export class TouchControls {
     this.root.innerHTML = `
       <div class="tc-stick" aria-label="Joystick de moviment"><div class="tc-knob"></div></div>
       <div class="tc-buttons">
-        <button type="button" class="tc-btn" data-act="view" aria-label="Canviar vista">👁️<small>Vista</small></button>
-        <button type="button" class="tc-btn" data-act="crouch" aria-label="Ajupir-se">🧎<small>Ajupir</small></button>
-        <button type="button" class="tc-btn" data-act="run" aria-label="Córrer">🏃<small>Córrer</small></button>
-        <button type="button" class="tc-btn" data-act="jump" aria-label="Saltar">⤴️<small>Saltar</small></button>
-        <button type="button" class="tc-btn tc-photo" data-act="photo" aria-label="Modo Foto">📷<small>Foto</small></button>
+        <button type="button" class="tc-btn" data-act="view" aria-label="Canviar vista">${uiIcon('view')}<small>Vista</small></button>
+        <button type="button" class="tc-btn" data-act="crouch" aria-label="Ajupir-se">${uiIcon('crouch')}<small>Ajupir</small></button>
+        <button type="button" class="tc-btn" data-act="run" aria-label="Córrer">${uiIcon('run')}<small>Córrer</small></button>
+        <button type="button" class="tc-btn" data-act="jump" aria-label="Saltar">${uiIcon('jump')}<small>Saltar</small></button>
+        <button type="button" class="tc-btn tc-photo" data-act="photo" aria-label="Modo Foto">${uiIcon('photo')}<small>Foto</small></button>
       </div>
       <button type="button" class="tc-btn tc-mobility" data-act="mobility" aria-label="Canviar de desplaçament"
         style="position:absolute; left:calc(max(18px, env(safe-area-inset-left)) + 146px); bottom:18px; pointer-events:auto;"></button>
@@ -118,8 +120,8 @@ export class TouchControls {
 
   private syncMobility(): void {
     const m = this.player.getMobilityConfig();
-    this.mobilityBtn.innerHTML = `${m.icon}<small>${m.label}</small>`;
-    this.runBtn.innerHTML = m.isVehicle ? '⚡<small>Impuls</small>' : '🏃<small>Córrer</small>';
+    this.mobilityBtn.innerHTML = `${mobilityIcon(this.player)}<small>${m.label}</small>`;
+    this.runBtn.innerHTML = m.isVehicle ? `${uiIcon('boost')}<small>Impuls</small>` : `${uiIcon('run')}<small>Córrer</small>`;
     this.runBtn.setAttribute('aria-label', m.isVehicle ? 'Impuls (mantén premut)' : 'Córrer');
     if (this.running) {
       this.running = false;

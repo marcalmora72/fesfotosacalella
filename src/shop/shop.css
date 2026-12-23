@@ -2,22 +2,17 @@
 
 /* ------------------------------------------------------------------ Catàleg d'articles */
 #ffc-catalog {
-  position: fixed; inset: var(--nav-h) 0 0; z-index: 45; display: none; place-items: center; box-sizing: border-box;
-  padding: 20px var(--hud-safe-r, 14px) 20px var(--hud-safe-l, 14px);
-  font-family: var(--hud-font, system-ui, sans-serif); color: var(--ui-text); background: var(--ui-scrim);
-  backdrop-filter: blur(6px) saturate(0.9); -webkit-backdrop-filter: blur(6px) saturate(0.9);
+  position: fixed; inset: var(--nav-h) 0 0 var(--rail-w); z-index: 45; display: none; place-items: center; box-sizing: border-box;
+  font-family: var(--hud-font, system-ui, sans-serif); color: var(--ui-text); background: var(--ui-window);
 }
 #ffc-catalog.is-open { display: grid; }
 #ffc-catalog button { font-family: inherit; }
 .cat-window {
-  width: min(1240px, 100%); height: min(690px, 100%); min-height: 0; box-sizing: border-box; overflow: hidden;
+  width: 100%; height: 100%; min-height: 0; box-sizing: border-box; overflow: hidden;
   display: grid; grid-template-columns: 200px minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr);
-  background: var(--ui-window); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow);
 }
 
 .cat-side { display: flex; flex-direction: column; gap: 18px; padding: 22px 16px; border-right: 1px solid var(--ui-line); overflow-y: auto; }
-.cat-side header small { color: var(--ui-soft); font-size: 12px; font-weight: 600; }
-.cat-side h1 { margin: 2px 0 0; font-size: 26px; font-weight: 900; letter-spacing: -0.01em; }
 .cat-side nav { display: flex; flex-direction: column; gap: 4px; }
 .cat-side nav button {
   display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px;
@@ -25,8 +20,8 @@
 }
 .cat-side nav button span { color: var(--ui-soft); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cat-side nav button:hover, .cat-side nav button:focus-visible { outline: none; background: var(--ui-hover); }
-.cat-side nav button.is-on { background: var(--ui-primary); }
-.cat-side nav button.is-on span { color: #fed7aa; }
+.cat-side nav button.is-on { background: var(--ui-select); color: var(--ui-select-text); }
+.cat-side nav button.is-on span { color: inherit; }
 .cat-course { margin: auto 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ui-soft); }
 .cat-course b { display: block; color: var(--ui-gold); }
 .cat-keys { margin: 0; color: var(--ui-soft); font-size: 11px; line-height: 2; }
@@ -82,10 +77,9 @@
 }
 /* Mòbil apaïsat: les seccions passen a dalt i la fitxa es queda a la dreta */
 @media (max-width: 900px), (max-height: 520px) {
-  #ffc-catalog { padding: 6px; }
-  .cat-window { grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: auto minmax(0, 1fr); height: 100%; border-radius: 12px; }
+  .cat-window { grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: auto minmax(0, 1fr); }
   .cat-side { grid-column: 1; flex-direction: row; padding: 8px 10px 0; border-right: 0; overflow: visible; }
-  .cat-side header, .cat-course, .cat-keys { display: none; }
+  .cat-course, .cat-keys { display: none; }
   .cat-side nav { flex: 1; flex-direction: row; }
   .cat-side nav button { flex: 1; justify-content: center; gap: 6px; min-height: 40px; padding: 0 4px; font-size: 13px; }
   .cat-grid { grid-column: 1; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; padding: 8px 10px 10px; }

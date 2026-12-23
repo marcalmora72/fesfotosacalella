@@ -35,6 +35,7 @@ export interface WorkshopScreenDeps {
   /** Acabat acabat de pagar i ja posat (id de l'opció). */
   onUnlocked?: (optionId: string) => void;
   playGearMount?: (kind: GearMountSound) => void;
+  openCatalog?: () => void;
 }
 
 type GearField = 'opticalFilter' | 'hood' | 'support' | 'accessory' | 'cameraFinish' | 'lensRing' | 'gripColor';
@@ -88,7 +89,9 @@ export class WorkshopScreen {
     this.overlay.setAttribute('aria-label', 'Taller de càmeres');
     this.overlay.innerHTML = `
       <div class="ws-stage"></div>
-      <h2 class="ws-title">${uiIcon('photo')}Taller de càmeres <span>· Calella 3D</span></h2>
+      <div class="ws-empty"><p>Aquí es desmunten les càmeres rèflex peça per peça, i ara no en portes cap.</p>
+        <p>Si ja en tens una, posa-te-la a «Equip fotogràfic». Si no, n’hi ha al catàleg.</p>
+        <button type="button" data-act="catalog">Obrir el catàleg</button></div>
       <section class="ws-panel">
         <div class="ws-slots" role="group" aria-label="Ranures de la càmera"></div>
         <div class="ws-options"></div>
@@ -121,15 +124,18 @@ export class WorkshopScreen {
   }
 
   isVisible(): boolean {
-    return this.renderer !== null;
+    return this.overlay.classList.contains('open');
   }
 
   open(): void {
-    if (this.renderer) return;
+    if (this.isVisible()) return;
     this.draft = this.equipped();
     this.slot = null;
     this.message = '';
     this.overlay.classList.add('open');
+    const canOpen = WORKSHOP_TIERS.includes(this.draft.tier);
+    this.overlay.classList.toggle('is-empty', !canOpen);
+    if (!canOpen) return;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -158,6 +164,7 @@ export class WorkshopScreen {
 
   /** Surt sense aplicar el que només s'estava provant, i no deixa res a la memòria de vídeo. */
   close(): void {
+    this.overlay.classList.remove('open');
     if (!this.renderer) return;
     cancelAnimationFrame(this.rafId);
     this.held.clear();
@@ -169,7 +176,6 @@ export class WorkshopScreen {
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
     this.renderer = null;
-    this.overlay.classList.remove('open');
   }
 
   // ---------------------------------------------------------------------------
@@ -381,6 +387,7 @@ export class WorkshopScreen {
     } else if (d.act === 'rotate') this.workshop?.turn(Math.PI / 4);
     else if (d.act === 'explode') this.workshop?.toggle();
     else if (d.act === 'equip') this.equip();
+    else if (d.act === 'catalog') this.deps.openCatalog?.();
     else if (d.tier) {
       const tier = d.tier as CameraTierId;
       const fits = this.lenses(tier);

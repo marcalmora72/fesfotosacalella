@@ -28,12 +28,15 @@ import {
 
 export interface HudMenuItem {
   id: string;
+  /** Llista del Resum on surt: com va la partida, o les opcions. */
+  group: 'now' | 'game';
   label: string;
-  desc: string;
-  key: string;
+  key?: string;
   action: () => void;
-  /** Dada real que surt a la targeta (objectiu, equip, mode actual…). */
+  /** Valor actual, a la dreta de la fila (objectiu, equip, mode actual…). */
   metric?: () => string;
+  /** Aclariment sota el nom. */
+  note?: string;
   /** Commutador: s'aplica sense tancar el menú. */
   stay?: boolean;
   /** Demana un segon clic amb aquest text abans d'executar l'acció. */
@@ -210,7 +213,7 @@ export class GameHud {
       <div class="hud-stats">
         <span class="hud-chip glass is-accent hud-chip-tickets" title="Punts"></span>
         <span class="hud-chip glass hud-chip-roll" title="Disparos que et queden a la càmera"></span>
-        <span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats" hidden><span class="ic">📷</span><span class="txt"></span></span>
+        <span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats" hidden>${uiIcon('photo')}<span class="txt"></span></span>
         <span class="hud-stats-more"></span>
       </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
@@ -309,16 +312,13 @@ export class GameHud {
     );
     this.bindMapGestures();
 
-    // Menú de pausa
+    // Pàgina «Resum» del menú general
     this.menuOverlay = document.createElement('div');
     this.menuOverlay.id = 'ffc-menu';
     this.menuOverlay.className = 'hud-overlay';
     this.menuOverlay.setAttribute('role', 'dialog');
     this.menuOverlay.setAttribute('aria-label', 'Menú del joc');
     document.body.appendChild(this.menuOverlay);
-    this.menuOverlay.addEventListener('click', (e) => {
-      if (e.target === this.menuOverlay || (e.target as HTMLElement).classList.contains('menu-wrap')) this.toggleMenu(false);
-    });
 
     window.addEventListener('resize', () => {
       this.mmAccum = 1;
@@ -349,13 +349,13 @@ export class GameHud {
     this.cameraChip.hidden = !s.cameraLabel;
     if (!this.cameraSwapTimer) this.paintCamera();
     const chips: string[] = [
-      `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
+      `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${s.weather === 'assolellat' ? TIME_ICON[s.timeOfDay] : WEATHER_ICON[s.weather]}</span>${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]}</span>`,
     ];
     if (s.pendingPhotos > 0) {
-      chips.push(`<span class="hud-chip glass is-pulse hud-chip-pending" title="L’Associació FFC accepta, de moment, 24 fotos cada vegada"><span class="ic">📷</span>${s.deliveryLabel}</span>`);
+      chips.push(`<span class="hud-chip glass is-pulse hud-chip-pending" title="L’Associació FFC accepta, de moment, 24 fotos cada vegada">${uiIcon('hq')}${s.deliveryLabel}</span>`);
     }
-    if (s.groupCount > 0) chips.push(`<span class="hud-chip glass"><span class="ic">👥</span>${s.groupCount}</span>`);
-    if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent hud-chip-stop"><span class="ic">🚌</span>Parada · ${esc(s.atStopName)}</span>`);
+    if (s.groupCount > 0) chips.push(`<span class="hud-chip glass">${uiIcon('group')}${s.groupCount}</span>`);
+    if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent hud-chip-stop">${uiIcon('carrilet')}Parada · ${esc(s.atStopName)}</span>`);
     const html = chips.join('');
     if (html !== this.lastStatsHtml) {
       this.stats.innerHTML = html;
@@ -401,6 +401,11 @@ export class GameHud {
     this.setObjectiveState(null);
     if (obj && changed) (this.objectiveEl.querySelector('.txt') as HTMLElement).textContent = obj.label;
     if (this.isMapOpen()) this.drawBigMap();
+  }
+
+  /** La targeta de la missió ja diu el lloc i la distància: el rètol del GPS no els repeteix. */
+  setObjectiveTold(told: boolean): void {
+    this.objectiveEl.classList.toggle('is-told', told);
   }
 
   getObjective(): HudObjective | null {
@@ -496,7 +501,7 @@ export class GameHud {
       document.exitPointerLock?.();
       this.renderMenu();
       this.menuOverlay.classList.add('is-open');
-      (this.menuOverlay.querySelector('.menu-bento-card') as HTMLElement | null)?.focus({ preventScroll: true });
+      (this.menuOverlay.querySelector('.menu-row') as HTMLElement | null)?.focus({ preventScroll: true });
     } else {
       this.menuOverlay.classList.remove('is-open');
     }
@@ -856,52 +861,20 @@ export class GameHud {
     this.opts.menu.find((m) => m.id === id)?.action();
   }
 
+  /** Pàgina «Resum»: files de nom i valor, com les d'una càmera. */
   private renderMenu(): void {
     const itemById = new Map(this.opts.menu.map((m) => [m.id, m]));
-    const keyTag = (m: HudMenuItem) => (m.key ? '<span class="hud-key">' + esc(m.key) + '</span>' : '');
-    const card = (id: string, big = false): string => {
-      const m = itemById.get(id);
-      if (!m) return '';
-      const metric = m.metric?.() ?? '';
-      return (
-        '<button type="button" class="menu-bento-card' + (big ? ' is-big' : '') + '" data-menu="' + m.id + '">' +
-        '<span class="menu-bento-card-head"><span class="menu-bento-icon">' + uiIcon(m.id) + '</span>' + keyTag(m) + '</span>' +
-        '<strong>' + esc(m.label) + '</strong><span>' + esc(m.desc) + '</span>' +
-        (metric ? '<em>' + esc(metric) + '</em>' : '') + '</button>'
-      );
-    };
-    const chip = (id: string, cls = ''): string => {
-      const m = itemById.get(id);
-      if (!m) return '';
-      const metric = m.metric?.();
-      return (
-        '<button type="button" class="menu-more-btn ' + cls + '" data-menu="' + m.id + '" title="' + esc(m.desc) + '">' +
-        uiIcon(m.id) + '<span class="lbl">' + esc(m.label) + (metric ? ': <b>' + esc(metric) + '</b>' : '') + '</span>' + keyTag(m) + '</button>'
-      );
-    };
-    const block = (title: string, ids: string[]): string =>
-      '<section class="menu-block" style="--n:' + ids.length + '"><h2>' + title + '</h2><div class="menu-block-cards">' +
-      ids.map((id) => card(id)).join('') + '</div></section>';
-
-    this.menuOverlay.innerHTML = [
-      '<div class="menu-wrap menu-wrap-bento">',
-      '<div class="menu-shell menu-shell-bento">',
-      '<main class="menu-blocks">',
-      '<section class="menu-block is-core" style="--n:3"><h2>Exploració i fotografia</h2><div class="menu-block-cards">' +
-        ['map', 'photo', 'notebook'].map((id) => card(id, true)).join('') + '</div></section>',
-      '<div class="menu-block-row">',
-      block('Fotògraf/a i equip', ['character']),
-      block('Transport', ['mobility', 'carrilet']),
-      block('Ciutat i associació', ['hq', 'phone', 'group']),
-      '</div>',
-      '</main>',
-      '<footer class="menu-system" aria-label="Món i sistema">',
-      '<div class="menu-more-row">' + ['settings', 'view', 'streets', 'sound', 'tutorial'].map((id) => chip(id)).join('') + '</div>',
-      '<div class="menu-more-row is-game">' + chip('restart', 'is-link') + chip('exit') +
-        '<button type="button" class="menu-more-btn is-primary" data-resume><span class="lbl">Continuar</span><span class="hud-key">Esc</span></button></div>',
-      '</footer>',
-      '</div></div>',
-    ].join('');
+    const list = (title: string, group: HudMenuItem['group']): string =>
+      `<section class="menu-list"><h2>${title}</h2>${this.opts.menu
+        .filter((m) => m.group === group)
+        .map(
+          (m) => `<button type="button" class="menu-row" data-menu="${m.id}">
+            <span class="menu-row-name"><span class="lbl">${esc(m.label)}</span>${m.note ? `<small>${esc(m.note)}</small>` : ''}</span>
+            <span class="menu-row-value">${esc(m.metric?.() ?? '')}</span>${m.key ? `<span class="hud-key">${esc(m.key)}</span>` : '<span></span>'}
+          </button>`
+        )
+        .join('')}</section>`;
+    this.menuOverlay.innerHTML = `<div class="menu-page">${list('Ara mateix', 'now')}${list('Opcions', 'game')}</div>`;
 
     this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-menu]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -928,6 +901,5 @@ export class GameHud {
         (btn.querySelector('.lbl') as HTMLElement).textContent = itemById.get(btn.dataset.menu!)?.label ?? '';
       });
     });
-    this.menuOverlay.querySelector('[data-resume]')?.addEventListener('click', () => this.toggleMenu(false));
   }
 }

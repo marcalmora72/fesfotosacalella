@@ -50,7 +50,7 @@ export const SKILLS: readonly SkillInfo[] = [
   {
     id: 'ciclista',
     name: 'Ciclista Urbà',
-    description: 'La bici i el patinet arrenquen abans, corren una mica més i s’agafen millor als revolts. Es veu a Vehicles i mobilitat.',
+    description: 'La bici i el patinet arrenquen abans, corren una mica més i s’agafen millor als revolts. Es veu a Mobilitat.',
     effect: (level) =>
       level === 0
         ? 'Sense millora'
