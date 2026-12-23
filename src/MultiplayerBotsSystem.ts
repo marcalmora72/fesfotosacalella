@@ -54,7 +54,6 @@ interface BotRuntime {
   lentOutToPlayer: boolean;
   mesh: THREE.Group;
   ringMesh: THREE.Mesh;
-  flashLight: THREE.PointLight;
   position: THREE.Vector3;
   targetPos: THREE.Vector3;
   currentAreaName: string;
@@ -147,12 +146,15 @@ export class MultiplayerBotsSystem {
   private readonly loader: CalellaLoader;
   private readonly rootGroup = new THREE.Group();
   private readonly bots: BotRuntime[] = [];
+  /** Un sol flaix per a tots els robots: cada llum de l'escena es calcula a cada píxel, també apagada. */
+  private readonly flashLight = new THREE.PointLight(0xfef08a, 0, 8);
 
   constructor(scene: THREE.Scene, loader: CalellaLoader) {
     this.scene = scene;
     this.loader = loader;
     this.rootGroup.name = 'Calella_Multiplayer_Bots';
     this.scene.add(this.rootGroup);
+    this.rootGroup.add(this.flashLight);
     this.spawnBots();
   }
 
@@ -171,7 +173,7 @@ export class MultiplayerBotsSystem {
         startLocal.z + 3
       );
 
-      const { group, ringMesh, flashLight } = this.buildBotAvatar(profile);
+      const { group, ringMesh } = this.buildBotAvatar(profile);
       group.position.copy(startPos);
       this.rootGroup.add(group);
 
@@ -182,7 +184,6 @@ export class MultiplayerBotsSystem {
         lentOutToPlayer: false,
         mesh: group,
         ringMesh,
-        flashLight,
         position: startPos.clone(),
         targetPos: startPos.clone(),
         currentAreaName: areaName,
@@ -205,7 +206,6 @@ export class MultiplayerBotsSystem {
   private buildBotAvatar(profile: BotPhotographerProfile): {
     group: THREE.Group;
     ringMesh: THREE.Mesh;
-    flashLight: THREE.PointLight;
   } {
     const group = new THREE.Group();
     group.name = `Bot_Player_${profile.id}`;
@@ -285,11 +285,7 @@ export class MultiplayerBotsSystem {
     ringMesh.position.y = 0.05;
     group.add(ringMesh);
 
-    const flashLight = new THREE.PointLight(0xfef08a, 0, 8);
-    flashLight.position.set(0, 1.32, -0.42);
-    group.add(flashLight);
-
-    return { group, ringMesh, flashLight };
+    return { group, ringMesh };
   }
 
   private pickNextRoamTarget(bot: BotRuntime): void {
@@ -622,10 +618,13 @@ export class MultiplayerBotsSystem {
     const right = new THREE.Vector3(Math.cos(playerYaw), 0, -Math.sin(playerYaw));
     const basePlayerY = Math.max(0, playerPos.y - 1.68);
 
+    let flashing: BotRuntime | null = null;
     for (const bot of this.bots) {
       if (bot.flashTimerSec > 0) {
         bot.flashTimerSec -= deltaSec;
-        bot.flashLight.intensity = bot.flashTimerSec > 0 ? 5.0 : 0;
+        const isNearest =
+          !flashing || bot.position.distanceToSquared(playerPos) < flashing.position.distanceToSquared(playerPos);
+        if (bot.flashTimerSec > 0 && isNearest) flashing = bot;
       }
 
       if (bot.isPosingForPhoto) {
@@ -687,5 +686,8 @@ export class MultiplayerBotsSystem {
         bot.mesh.rotation.y = Math.atan2(-dx, -dz);
       }
     }
+
+    this.flashLight.intensity = flashing ? 5 : 0;
+    if (flashing) flashing.mesh.localToWorld(this.flashLight.position.set(0, 1.32, -0.42));
   }
 }
