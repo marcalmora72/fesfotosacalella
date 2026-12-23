@@ -69,17 +69,12 @@
 .hud-actions .hud-hint { font-size: 14px; padding: 7px 14px 7px 8px; }
 body.is-touch .hud-actions { bottom: 250px; }
 
-/* Avisos */
 /* Etiqueta «Objectiu» del xip de dalt: deixa clar què indica el rombe ◆ */
-.hud-toast.is-strong { font-size: 15px; padding: 10px 20px; border: 1px solid rgba(253, 230, 138, 0.7); box-shadow: 0 0 18px rgba(253, 230, 138, 0.25); }
-.hud-toasts { position: absolute; top: 112px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.hud-toast { padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; animation: hud-toast 4.2s ease forwards; white-space: nowrap; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; }
-@keyframes hud-toast { 0% { opacity: 0; transform: translateY(-8px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
 @keyframes hud-in { from { opacity: 0; transform: translateY(-4px); } }
 
 /* Modo Foto: la vista queda neta, només un recordatori per sortir */
 .hud-photo-exit { position: absolute; top: 30px; right: calc(var(--hud-safe-r) + 18px); display: none; pointer-events: auto; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px; font: 600 12px var(--hud-font); color: var(--hud-text); cursor: pointer; }
-body.viewfinder-on #ffc-hud > :not(.hud-photo-exit):not(.hud-toasts) { display: none !important; }
+body.viewfinder-on #ffc-hud > :not(.hud-photo-exit):not(.hud-toasts):not(.hud-banner) { display: none !important; }
 body.viewfinder-on .hud-photo-exit { display: inline-flex; }
 
 /* ---------- Pantalles superposades (mapa gran i menú) ---------- */
@@ -234,7 +229,6 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
   .hud-menu-btn { top: 8px; right: calc(var(--hud-safe-r) + 128px); height: 36px; padding: 0 10px; }
   .hud-menu-btn .lbl, .hud-menu-btn .hud-key { display: none; }
   .hud-hints { display: none; }
-  .hud-toasts { top: 80px; }
   .hud-photo-exit { top: 14px; }
   .menu-wrap { justify-content: flex-start; padding-top: 14px; gap: 10px; }
   .menu-head h2 { font-size: 20px; }
