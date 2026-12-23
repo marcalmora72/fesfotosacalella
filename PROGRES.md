@@ -109,6 +109,11 @@ Pendent: provar-ho en un mòbil real i amb partides llargues.
 
 Pendent: ajustar els temps jugant-hi de debò, en ordinador i mòbil reals.
 
+## Tasca 6.12 — Quins encàrrecs falten i quins són fets (2026-12-23)
+
+- «7 actius / 16 completats» de l'Associació FFC comptava els set certàmens i les pràctiques del curs, no els encàrrecs. Ara diu els encàrrecs per fer i fets, i obre el Quadern.
+- El Quadern comença amb la llista «Et falten» i «Fets» (`missionIndexHtml`); tocar-ne un porta a la seva fitxa.
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.

@@ -37,7 +37,7 @@ import { RaceStore } from './progression/RaceStore';
 import { ProgressionStore } from './progression/ProgressionStore';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
-import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml } from './missions/MissionUi';
+import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, missionIndexHtml, splitMissions } from './missions/MissionUi';
 import { CAMERA_STORAGE, DELIVERY_LIMIT, deliveryText, storageFullText } from './missions/CameraStorage';
 import { type Mission, type PhotoFacts } from './missions/MissionLogic';
 import { PLACE_NOTICE_COOLDOWN_MS, placeNotice } from './missions/PlaceNotice';
@@ -659,6 +659,7 @@ async function bootstrap(): Promise<void> {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-screen-tab]')?.dataset.screenTab;
     if (id) screens.open(id);
     else if ((e.target as HTMLElement).closest('[data-hq-catalog]')) screens.open('catalog', true);
+    else if ((e.target as HTMLElement).closest('[data-hq-missions]')) screens.open('notebook');
   });
   const soundPanel = new SoundPanel({ store: audioSettings, soundscape, openMusicApp: () => openMusicApp() });
   soundPanel.el.insertAdjacentHTML('afterbegin', screenTabs('settings', 'sound'));
@@ -2019,6 +2020,7 @@ async function bootstrap(): Promise<void> {
         <span>🏅 ${playerProfile.badges.length}</span>
       </div>
 
+      ${missionIndexHtml(missions)}
       ${missionCardsHtml(missions, hasMissionGear, (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id), zonePlaces)}
 
       <div style="margin-bottom:10px;padding:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
@@ -2072,6 +2074,13 @@ async function bootstrap(): Promise<void> {
         syncMissionReady();
         // Es torna al carrer: la targeta de dalt a l'esquerra ja diu què toca fer
         if (!tutorial.isActive()) screens.closeAll();
+      })
+    );
+    notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-go]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const card = notebookPanel.querySelector<HTMLElement>(`[data-mission-card="${btn.dataset.missionGo}"]`);
+        card?.scrollIntoView({ block: 'start' });
+        card?.focus({ preventScroll: true });
       })
     );
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-map]').forEach((btn) =>
@@ -2280,6 +2289,7 @@ async function bootstrap(): Promise<void> {
           (!canBrowseCatalog ? '<small class="office-muted">Ves a l’Associació FFC (a ' + officeStatus.distanceToOfficeM + ' m) per comprar.</small>' : '') +
         '</div>';
 
+      const missionCount = splitMissions(missions);
       const randomLeagueTheme =
         SOCIAL_LEAGUE_THEMES[Math.floor(Math.random() * SOCIAL_LEAGUE_THEMES.length)];
 
@@ -2303,7 +2313,7 @@ async function bootstrap(): Promise<void> {
         '<article class="office-department-card"><span>🧪</span><div><strong>Laboratori de Revelat</strong><small>Revelat químic i gestió de negatius</small></div></article>',
         '<article class="office-department-card"><span>🏛️</span><div><strong>Arxiu Patrimonial</strong><small>Col·lecció històrica de Calella</small><em>' + photographedLocationIds.size + '/' + catalog.locations.length + ' llocs fotografiats</em></div></article>',
         '<article class="office-department-card is-link" data-hq-catalog role="button" tabindex="0"><span>🛍️</span><div><strong>Catàleg</strong><small>Càmeres, objectius i complements</small><em>Obrir el catàleg</em></div></article>',
-        '<article class="office-department-card is-active"><span>📋</span><div><strong>Encàrrecs</strong><small>Comissions i contractes fotogràfics actius</small><em>' + COMPETITIONS.length + ' actius / ' + playerProfile.completedCourseExercises.length + ' completats</em></div><b>ACTIU</b></article>',
+        '<article class="office-department-card is-link is-active" data-hq-missions role="button" tabindex="0"><span>📋</span><div><strong>Encàrrecs</strong><small>Obre la llista al Quadern</small><em>' + missionCount.open.length + ' per fer · ' + missionCount.done.length + (missionCount.done.length === 1 ? ' fet' : ' fets') + '</em></div></article>',
         '<button id="btn-toggle-member" class="office-member-action">' + (playerProfile.isMember ? '🪪 Carnet actiu · Soci/a' : '🪪 Fer-se soci/a') + '</button>',
         '</aside>',
         '<section class="office-contracts"><div class="office-section-head"><div><h3>ENCÀRRECS I CONTRACTES DE PATRIMONI</h3><p>Completa els objectius fotogràfics i cobra les recompenses.</p></div><span class="office-section-kicker">PATRIMONI</span></div>',

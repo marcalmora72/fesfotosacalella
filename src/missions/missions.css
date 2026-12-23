@@ -20,6 +20,21 @@
 .mission-zone h3 b { color: var(--ui-gold); font-size: 13px; }
 .mission-zone h3 small { margin-left: auto; color: var(--ui-soft); font-size: 12px; font-weight: 600; }
 .mission-card .mission-hint { padding: 7px 10px; border-radius: 9px; background: rgba(251, 191, 36, 0.1); color: var(--ui-text); }
+.mission-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 4px 16px; margin-bottom: 8px; }
+.mission-index h3 { margin: 4px 0 8px; font-size: 16px; }
+.mission-index h3 b { color: var(--ui-gold); }
+.mission-index p { margin: 0; color: var(--ui-soft); font-size: 13px; }
+.mission-index ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mission-index button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; text-align: left; }
+.mission-index i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--ui-soft); border-radius: 5px; font: 800 12px var(--hud-font); }
+.mission-index .is-done i { border-color: #a3e635; background: #a3e635; color: #14210a; }
+.mission-index button span { flex: 1; min-width: 0; }
+.mission-index button strong { display: block; font-size: 13.5px; }
+.mission-index button small { color: var(--ui-soft); font-size: 11.5px; }
+.mission-index button > b { flex: none; color: var(--ui-gold); font-size: 11.5px; }
+.mission-index .is-done > b { color: #bef264; }
+.mission-card { scroll-margin-top: 12px; }
+.mission-card:focus { outline: 2px solid var(--ui-gold); outline-offset: 2px; }
 .mission-note { display: block; margin: 0 0 8px; color: var(--ui-soft); font-size: 12px; }
 
 .mission-shots { margin: 8px 0; padding: 0; list-style: none; }

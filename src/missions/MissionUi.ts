@@ -31,6 +31,40 @@ function shotListHtml(ctl: MissionController, mission: Mission, frame: PhotoFact
 
 // ----------------------------------------------------------------------------- Quadern
 
+/** Encàrrecs que falten i encàrrecs fets. Un de fet és un de cobrat. */
+export function splitMissions(ctl: MissionController): { open: Mission[]; done: Mission[] } {
+  const isDone = (m: Mission) => ctl.store.getProgress(m.id).status === 'claimed';
+  const all = [...ctl.getMissions()];
+  return { open: all.filter((m) => !isDone(m)), done: all.filter(isDone) };
+}
+
+function stateText(ctl: MissionController, m: Mission): string {
+  const { status, delivered } = ctl.store.getProgress(m.id);
+  if (status === 'claimed') return 'Fet';
+  if (status === 'accepted') return ctl.isReady(m) ? 'A punt per lliurar' : 'En curs';
+  return Object.keys(delivered).length > 0 ? 'En pausa' : 'Disponible';
+}
+
+/** Resum de dalt del Quadern: quins encàrrecs falten i quins són fets. Tocar-ne un porta a la seva fitxa. */
+export function missionIndexHtml(ctl: MissionController): string {
+  const { open, done } = splitMissions(ctl);
+  const row = (m: Mission) => {
+    const shots = ctl.getShots(m);
+    const isDone = ctl.store.getProgress(m.id).status === 'claimed';
+    const made = shots.filter((s) => s.delivered || s.ready).length;
+    const zone = ZONES.find((z) => z.id === missionZone(m))?.title ?? '';
+    return `<li><button type="button" data-mission-go="${m.id}" class="${isDone ? 'is-done' : ''}">
+      <i>${isDone ? '✓' : ''}</i><span><strong>${esc(m.title)}</strong><small>${esc(zone)}${isDone ? '' : ` · ${made}/${shots.length} fotos`}</small></span><b>${stateText(ctl, m)}</b>
+    </button></li>`;
+  };
+  // El que hi ha en marxa, primer
+  const inHand = (m: Mission) => Number(ctl.store.getProgress(m.id).status === 'accepted');
+  const pending = [...open].sort((a, b) => inHand(b) - inHand(a));
+  const group = (title: string, list: Mission[], empty: string) =>
+    `<section><h3>${title} <b>${list.length}</b></h3>${list.length ? `<ul>${list.map(row).join('')}</ul>` : `<p>${empty}</p>`}</section>`;
+  return `<div class="mission-index">${group('Et falten', pending, 'Cap: els has fet tots.')}${group('Fets', done, 'Encara cap.')}</div>`;
+}
+
 export function missionCardsHtml(
   ctl: MissionController,
   /** Té el jugador l'equip que demana la missió? */
@@ -44,7 +78,6 @@ export function missionCardsHtml(
       const { status, delivered } = ctl.store.getProgress(m.id);
       const paused = status === 'available' && Object.keys(delivered).length > 0;
       const ready = status === 'accepted' && ctl.isReady(m);
-      const state = status === 'claimed' ? 'Cobrada' : ready ? 'A punt per validar' : status === 'accepted' ? 'En curs' : paused ? 'En pausa' : 'Disponible';
       const extra = m.extra ? ` <small>+${m.extra.rewardPoints} amb l’extra</small>` : '';
       const actions =
         status === 'available'
@@ -52,8 +85,8 @@ export function missionCardsHtml(
           : status === 'accepted'
             ? `<button type="button" class="mission-btn" data-mission-map="${m.id}">Marcar al mapa</button>`
             : '';
-      return `<article class="mission-card is-${status}">
-        <header><div><small>Missió · ${esc(m.client)}</small><strong>${esc(m.title)}</strong></div><b>${state}</b></header>
+      return `<article class="mission-card is-${status}" data-mission-card="${m.id}" tabindex="-1">
+        <header><div><small>Missió · ${esc(m.client)}</small><strong>${esc(m.title)}</strong></div><b>${stateText(ctl, m)}</b></header>
         <p>${esc(m.brief)}</p>
         ${status !== 'claimed' ? `<p class="mission-hint">💡 ${esc(m.hint)}</p>` : ''}
         ${shotListHtml(ctl, m)}
@@ -72,7 +105,7 @@ export function missionCardsHtml(
       const done = list.filter((m) => ctl.store.getProgress(m.id).status === 'claimed').length;
       const places = zonePlaces(zone.id);
       return `<section class="mission-zone">
-        <h3>${esc(zone.title)} <b>${done}/${list.length} encàrrecs</b><small>${places.done}/${places.total} llocs fotografiats</small></h3>
+        <h3>${esc(zone.title)} <b>${done}/${list.length} encàrrecs fets</b><small>${places.done}/${places.total} llocs fotografiats</small></h3>
         <div class="mission-list">${list.map(card).join('')}</div>
       </section>`;
     })
