@@ -3,12 +3,14 @@ import type {
   BagStyle,
   CameraAccessory,
   CameraFinish,
+  CameraSupport,
   CharacterCustomization,
   CharacterGender,
   GearCustomization,
   GlassesStyle,
   HairStyle,
   HatStyle,
+  LensHood,
   PantsStyle,
   ShoeStyle,
   TopStyle,
@@ -57,7 +59,9 @@ export const DEFAULT_CHARACTER_CUSTOMIZATION: CharacterCustomization = {
 export const DEFAULT_GEAR_CUSTOMIZATION: GearCustomization = {
   cameraFinish: 'plata_retro',
   gripColor: '#4a2c1d',
+  hood: 'cap',
   accessory: 'cap',
+  support: 'cap',
   opticalFilter: 'cap',
   lensRing: 'negre_mate',
   reticleColor: '#ffffff',
@@ -148,10 +152,18 @@ export const CAMERA_FINISHES: CosmeticOption<CameraFinish>[] = [
   { id: 'edicio_festimatge', label: 'Edició Festimatge (Or)', costTickets: 80 },
 ];
 
-export const CAMERA_ACCESSORIES: CosmeticOption<CameraAccessory>[] = [
-  { id: 'cap', label: 'Sense accessori', costTickets: 0 },
+export const LENS_HOODS: CosmeticOption<LensHood>[] = [
+  { id: 'cap', label: 'Sense para-sol', costTickets: 0 },
   { id: 'para_sol', label: 'Para-sol de pètals', costTickets: 15, description: 'Redueix reflexos laterals al sol.' },
+];
+
+export const CAMERA_ACCESSORIES: CosmeticOption<CameraAccessory>[] = [
+  { id: 'cap', label: 'Sense flaix', costTickets: 0 },
   { id: 'flash_extern', label: 'Flaix extern', costTickets: 30, description: 'Il·lumina primers plans de nit.' },
+];
+
+export const CAMERA_SUPPORTS: CosmeticOption<CameraSupport>[] = [
+  { id: 'cap', label: 'Sense trípode', costTickets: 0 },
   { id: 'tripode_plegat', label: 'Trípode de viatge', costTickets: 40, description: 'Estabilitat extra per a llargues exposicions.' },
 ];
 
@@ -322,6 +334,20 @@ export function lookOf(c: CharacterLook | CharacterCustomization): CharacterLook
   return look as unknown as CharacterLook;
 }
 
+/**
+ * Equip vàlid a partir de dades desades de qualsevol versió. Fins al 23-12-2026 el para-sol, el
+ * flaix i el trípode compartien el camp `accessory`: el que es portava passa al seu lloc nou.
+ */
+export function readGear(raw: unknown, fallback: GearCustomization): GearCustomization {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const out: Record<string, string> = { ...fallback };
+  for (const key of Object.keys(fallback)) if (typeof r[key] === 'string') out[key] = r[key];
+  if (r.accessory === 'para_sol') out.hood = 'para_sol';
+  if (r.accessory === 'tripode_plegat') out.support = 'tripode_plegat';
+  if (!CAMERA_ACCESSORIES.some((o) => o.id === out.accessory)) out.accessory = 'cap';
+  return out as unknown as GearCustomization;
+}
+
 const STORAGE_KEY = 'fotofilm_calella_customization_v1';
 
 export class CustomizationManager {
@@ -355,7 +381,7 @@ export class CustomizationManager {
         profile.character = readCharacter(parsed.character, profile.character);
       }
       if (parsed.gear) {
-        profile.gear = { ...profile.gear, ...parsed.gear };
+        profile.gear = readGear(parsed.gear, profile.gear);
       }
       for (const g of GENDERS) {
         const saved = parsed.wardrobe?.[g];

@@ -71,7 +71,10 @@ export type CameraFinish =
   | 'titani_pro'
   | 'edicio_festimatge';
 
-export type CameraAccessory = 'cap' | 'para_sol' | 'flash_extern' | 'tripode_plegat';
+/** Tres llocs diferents de la càmera: es poden portar alhora. */
+export type LensHood = 'cap' | 'para_sol';
+export type CameraAccessory = 'cap' | 'flash_extern';
+export type CameraSupport = 'cap' | 'tripode_plegat';
 
 export type OpticalFilterType =
   | 'cap'
@@ -107,7 +110,12 @@ export interface CharacterCustomization {
 export interface GearCustomization {
   cameraFinish: CameraFinish;
   gripColor: string;
+  /** Boca de l'objectiu. */
+  hood: LensHood;
+  /** Sabata superior. */
   accessory: CameraAccessory;
+  /** Rosca de la base. */
+  support: CameraSupport;
   opticalFilter: OpticalFilterType;
   lensRing: LensRingColor;
   reticleColor: string;
