@@ -12,6 +12,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Ajuntament i Ajuntament Vell (Pl. de l'Ajuntament) | `ajuntaments.py` |
 | Fàbrica Llobet-Guri, amb el porxo blau, la torre i la xemeneia | `llobet_guri.py` (substitueix `fabrica.py` i `fabrica_entrada`) |
 | Escola Pia de Calella, amb els dos claustres i l'església | `escola_pia.py` (edificis) + `patrimoni_heroes.py` (recinte) |
+| Museu-Arxiu Municipal (Can Liro), amb el pati | `museu_arxiu.py` |
 | Far de Calella | `far.py` |
 | Les Torretes | `torretes.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
@@ -30,10 +31,11 @@ for s in mercat_v2 esglesia ajuntaments fabrica far torretes herois2; do python3
 python3 export_heroes.py --tiles OUT --out ../../public/models/calella_heroes.glb
 # 4. Poliment sobre el GLB ja exportat (Mercat, Can Salvador, Can Saleta, treu la torre del Mercat)
 python3 polish_heroes.py
-# 4b. Patrimoni, fàbrica Llobet-Guri i Escola Pia (aquestes dues porten alçades absolutes: reseat_heroes.py se les salta)
+# 4b. Patrimoni, fàbrica Llobet-Guri, Escola Pia i Museu-Arxiu (aquestes tres porten alçades absolutes: reseat_heroes.py se les salta)
 python3 patrimoni_heroes.py
 python3 llobet_guri.py
 python3 escola_pia.py
+python3 museu_arxiu.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -84,7 +86,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   Tanda 2 (nucli antic): Can Galceran (95564), Can Basart (96133), Can Llort (95566, només el finestral és
   segur), Can Rodona (95736) i Can Quadras amb la capelleta (96248). Les plantes noves es retallen per no
   trepitjar cap altre edifici singular.
-  Tanda 3: Can Liro / Museu-Arxiu (95975), Can Mainegre (96136) i Can Marrè (96400).
+  Tanda 3: Can Mainegre (96136) i Can Marrè (96400). Can Liro / Museu-Arxiu (95975) ara surt de `museu_arxiu.py`.
   Tanda 4 (2026-12-22): recinte de l'Escola Pia de Calella (tanca, mural i murs; els edificis són a
   `escola_pia.py`). Antiga Biblioteca Costa i Fornaguera, avui Escola Bressol El Carrilet
   (96402): substitueix el `Heroi_Biblioteca` de `herois2.py` (un sol bloc de 7 m) per un cos central de dues
@@ -106,3 +108,9 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   Façanes de Sant Pere, de mar i de Sant Jaume segons les fotos de l'usuari, que no es desen al repositori. L'ala de
   llevant porta un footprint amb `slot`: el nivell no dibuixa el volum genèric de sota i la resta de la ciutat no canvia.
   **Provisional**: arcs i finestres dels claustres, façana de llevant, ala de llevant i lletra del rètol.
+- Museu-Arxiu Municipal, Can Liro (2026-12-23, `museu_arxiu.py`; fitxa 95975, C. Escoles Pies 36): planta del Catastro
+  (1570027DG7017S), alçades absolutes del LiDAR de l'ICGC 2021-2023 (ràfecs a 9,5 i 9,7 m sobre el mar i carener fins a
+  11,5 m; el carrer és a 4,8 m), cobertes, plaques solars i pati de l'ortofoto ICGC 2025 (CC BY 4.0). Façana segons les fotos
+  de la fitxa de la Diputació, que no es desen al repositori. Rètol amb la lletra UnifrakturMaguntia (llicència OFL, a
+  `fonts/`). Porta un footprint amb `slot`. **Provisional**: façana i murs del pati, palmera, lletra exacta del rètol i
+  posició de les obertures (±0,4 m). No hi són la pancarta d'exposicions, els cables ni els fanals municipals.

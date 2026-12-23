@@ -20,7 +20,7 @@ import numpy as np
 
 GROUP = re.compile(r"^Hero_(Heroi_[A-Za-z]+|Mercat|Esglesia|Ajuntament_Vell|Ajuntament|Fabrica|Far|Torreta\d)")
 SINK = 0.4  # el mateix enfonsament que export_heroes.py
-ABSOLUTE = {"Fabrica", "Heroi_EscolaPia"}  # llobet_guri.py i escola_pia.py ja posen les alçades absolutes (LiDAR)
+ABSOLUTE = {"Fabrica", "Heroi_EscolaPia", "Heroi_CanLiro"}  # llobet_guri.py, escola_pia.py i museu_arxiu.py ja posen les alçades absolutes (LiDAR)
 
 
 def main() -> None:

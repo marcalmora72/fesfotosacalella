@@ -239,6 +239,12 @@ export class CalellaLoader implements WorldQuery {
       if (!(child instanceof THREE.Mesh)) return;
       child.castShadow = true;
       child.receiveShadow = true;
+      // El vidre dels fanals de façana s'encén al capvespre i de nit, com els del carrer
+      const mat = child.material;
+      if (mat instanceof THREE.MeshStandardMaterial && /CanLiro_fanal$/.test(mat.name)) {
+        mat.emissive.set(0xfdba74);
+        registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.2 });
+      }
     });
     applyLowPolyStyle(gltf.scene);
     return gltf.scene;
