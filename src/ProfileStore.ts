@@ -104,6 +104,7 @@ function readSkills(raw: unknown, defaults: PlayerProfile['skills']): PlayerProf
   return {
     ull_fotograf: level('ull_fotograf'),
     pols_ferm: level('pols_ferm'),
+    hora_daurada: level('hora_daurada'),
     arxiver: level('arxiver'),
     ciclista: level('ciclista'),
   };

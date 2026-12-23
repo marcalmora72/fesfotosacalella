@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { hasLineOfSight } from './world/ArrivalZones';
+import { DEFAULT_GOLDEN, clampGolden, type GoldenSetting } from './skills/GoldenHour';
 import type { Engine } from './Engine';
 import type { PlayerController } from './PlayerController';
 import type { CalellaLoader } from './CalellaLoader';
@@ -270,6 +271,8 @@ export interface ViewfinderRect {
 export const FULL_VIEWFINDER_RECT: ViewfinderRect = { x: 0, y: 0, w: 1, h: 1 };
 
 export interface CameraStateSnapshot {
+  /** Ajust d'Hora Daurada i nivell de l'habilitat. */
+  golden: GoldenSetting & { level: number };
   isMounted: boolean;
   isScenePaused: boolean;
   activeCamera: CameraTierId;
@@ -349,6 +352,8 @@ export class CameraSystem {
     exposure: ExposureSettings;
     focusMode: FocusMode;
   } | null = null;
+  private golden: GoldenSetting = { ...DEFAULT_GOLDEN };
+  private goldenLevel = 0;
   private focusMode: FocusMode = 'AF';
   private measuredFocusM: number | null = null;
   private afAccum = 0;
@@ -414,6 +419,23 @@ export class CameraSystem {
 
   isViewfinderActive(): boolean {
     return this.isMounted;
+  }
+
+  /** Nivell d'Hora Daurada: el que ja no es permet, es treu. */
+  setGoldenLevel(level: number): void {
+    if (level === this.goldenLevel) return;
+    this.goldenLevel = level;
+    this.setGolden(this.golden);
+  }
+
+  setGolden(setting: GoldenSetting): void {
+    this.golden = clampGolden(setting, this.goldenLevel);
+    this.applyExposureToRenderer();
+    this.emitState();
+  }
+
+  getGolden(): GoldenSetting {
+    return this.golden;
   }
 
   getActiveLens(): LensId {
@@ -1125,6 +1147,7 @@ export class CameraSystem {
       taggedLocationIds: Array.from(this.taggedLocationIds),
       meterEv: this.computeMeterEv(),
       selfie: this.selfie ? { ...this.selfie } : null,
+      golden: { ...this.golden, level: this.goldenLevel },
       focusMode: this.focusMode,
       measuredFocusM: this.measuredFocusM,
       subjectInFocus: this.isSubjectInFocus(),
@@ -1137,7 +1160,7 @@ export class CameraSystem {
     const apertureFactor = Math.log2((5.6 / this.exposure.aperture) ** 2);
     const isoFactor = Math.log2(this.exposure.iso / 100);
     // Mateixa relació que applyExposureToRenderer: 0,2·biaix de llum ≡ 0,25·passos.
-    return shutterFactor + apertureFactor + isoFactor + this.filterStopShift() + this.lightBias() * 0.8;
+    return shutterFactor + apertureFactor + isoFactor + this.filterStopShift() + this.golden.ev + this.lightBias() * 0.8;
   }
 
   private lightBias(): number {
@@ -1200,7 +1223,7 @@ export class CameraSystem {
     const apertureFactor = Math.log2((5.6 / this.exposure.aperture) ** 2);
     const isoFactor = Math.log2(this.exposure.iso / 100);
     const evShift =
-      (shutterFactor + apertureFactor + isoFactor + this.filterStopShift()) * 0.25 + this.lightBias() * 0.2;
+      (shutterFactor + apertureFactor + isoFactor + this.filterStopShift() + this.golden.ev) * 0.25 + this.lightBias() * 0.2;
 
     this.engine.renderer.toneMappingExposure = THREE.MathUtils.clamp(
       Math.pow(2, evShift),

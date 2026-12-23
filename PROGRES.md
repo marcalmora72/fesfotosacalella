@@ -132,6 +132,17 @@ Pendent: provar-ho en un mòbil real.
 
 Pendent: sentir-ho en un ordinador i un mòbil reals; efecte del trípode i barra «Estabilitat» del taller.
 
+## Tasca 6.15 — Hora Daurada (2026-12-23)
+
+- Dials «Llum» i «Filtre» a la fila d'exposició de totes les càmeres, també amb botó dret i rodeta (`src/skills/GoldenHour.ts`, lògica pura). Llum: ±1, 1,5, 2, 2,5 i 3 passos, de mig en mig.
+- Filtres per nivell: to de capvespre, pel·lícula analògica, blanc i negre i contrast nocturn; al nivell 5, intensitat del 25 al 100 %. Valors i ordre de l'usuari.
+- El visor i la foto fan servir la mateixa matriu (`filterMatrix` a `PhotoLabSettings.ts`): el que es veu és el que surt.
+- Amb filtre, la foto és «Retocada» (`isEdited`, `labFilter`) i perd el +35 % d'original. Moure només la llum no compta com a retoc.
+- Mòbil: es torna a amagar la bateria i la roda de modes del visor, que la unificació de menús havia deixat a la vista.
+- PROPOSTA, no confirmada: passos de 0,5 i de 25 %, i que el dial i el filtre es mantinguin en sortir del visor.
+
+Pendent: comprovar els filtres del visor en un iPhone real; desafiament de blanc i negre de Mestre de la Llum (ara ja és possible).
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.

@@ -46,6 +46,7 @@ import { GoalPin, type PinTarget } from './ui/hud/GoalPin';
 import { CourseController } from './course/CourseController';
 import { courseCardHtml, courseStepsHtml } from './course/CourseUi';
 import { PhotographerEye } from './skills/PhotographerEye';
+import { FilterPreview } from './skills/FilterPreview';
 import { SteadyHand, hasSway } from './skills/SteadyHand';
 import { ARCHIVIST_BONUS, EYE_RANGE_M, skillLevel, upgradeSkill } from './skills/SkillLogic';
 import { skillShopHtml } from './skills/SkillUi';
@@ -124,7 +125,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   unlockedCosmetics: [],
   badges: [],
   completedCourseExercises: [],
-  skills: { ull_fotograf: 0, pols_ferm: 0, arxiver: 0, ciclista: 0 },
+  skills: { ull_fotograf: 0, pols_ferm: 0, hora_daurada: 0, arxiver: 0, ciclista: 0 },
   godModeUnlocked: false,
   photographerRank: 0,
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
@@ -534,6 +535,7 @@ async function bootstrap(): Promise<void> {
       },
       onSelectLens: (lens) => selectLensFromViewfinder(lens),
       onExposure: (partial) => cameraSystem.updateExposure(partial),
+      onGolden: (setting) => cameraSystem.setGolden(setting),
       onToggleFocusMode: () => toggleFocusMode(),
       onShutter: () => triggerCapture(),
       onOpenOptions: () => viewfinder.toggleSettings(),
@@ -2490,7 +2492,7 @@ async function bootstrap(): Promise<void> {
       timeOfDay: env.timeOfDay,
       weather: env.weather,
       personCategory: npcCrowd.detectPersonCategoryInView(engine.camera),
-      isEdited: false,
+      isEdited: state.golden.filter !== 'none',
       cameraTier: state.activeCamera,
       exposure: state.exposure,
       quality: { inFocus: state.subjectInFocus },
@@ -2582,14 +2584,17 @@ async function bootstrap(): Promise<void> {
       hud.toast('Foto de l’arribada feta', { kind: 'mission' });
     }
 
-    const labSettings = { ...DEFAULT_LAB_SETTINGS };
+    const golden = cameraSystem.getGolden(); // abans de cap espera: després podria haver canviat
+    const labSettings = { ...DEFAULT_LAB_SETTINGS, filter: golden.filter, filterIntensity: golden.intensity };
     if (photo.opticalFilter === 'polaritzador_cpl') {
       labSettings.contrast = 1.12;
       labSettings.saturation = 1.15;
     }
 
     photo.dataUrl = (await (await photoLab.load()).processPhoto(photo, labSettings)).dataUrl;
-    photo.isEdited = false;
+    // El polaritzador és una peça de l'equip; un filtre de color sí que és un retoc
+    photo.isEdited = golden.filter !== 'none';
+    if (photo.isEdited) photo.labFilter = golden.filter;
 
     await Promise.all([ownPhotosReady, cameraSystem.whenMeasured(photo)]);
     const estimate = estimatePoints(photo);
@@ -2902,6 +2907,7 @@ async function bootstrap(): Promise<void> {
     () => EYE_RANGE_M[skillLevel(playerProfile, 'ull_fotograf')]
   );
   const steadyHand = new SteadyHand(engine.camera);
+  const filterPreview = new FilterPreview(engine.renderer.domElement);
 
   // ---------------------------------------------------------------- De l'espai del tutorial a tota la ciutat
   let lastEdgeNotice = 0;
@@ -2991,6 +2997,8 @@ async function bootstrap(): Promise<void> {
     // Far de la bici i del patinet: s'encén amb els fanals
     player.setHeadlightLevel(environment.getLampLevel());
     soundscape.update(deltaSec, outdoorPos);
+    cameraSystem.setGoldenLevel(skillLevel(playerProfile, 'hora_daurada'));
+    filterPreview.update(cameraSystem.isViewfinderActive() ? cameraSystem.getGolden() : null);
     player.setRidingSkill(skillLevel(playerProfile, 'ciclista'));
     player.setVehicles(playerProfile.vehicles);
     const canHearSteps = audioSettings.settings.enabled && !paused && !startScreen.isOpen();

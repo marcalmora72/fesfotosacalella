@@ -381,7 +381,8 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   .cam-primary { gap: 6px; flex-wrap: nowrap; }
   .cam-drawer { padding-bottom: 4px; flex-wrap: wrap; }
   .cam-lcd { padding: 4px 6px; }
-  .cam-lcd .cam-modedial, .cam-lcd .cam-batt, .cam-zoombar i,   .cam-lens-btn { padding: 4px 8px; font-size: 12px; min-height: 32px; }
+  .cam-modedial, .cam-lcd .cam-batt, .cam-zoombar i { display: none !important; }
+  .cam-lens-btn { padding: 4px 8px; font-size: 12px; min-height: 32px; }
   .cam-hud[data-skin='mobil_basic'] .cam-lens-btn { width: 36px; height: 36px; font-size: 11px; }
   .cam-pose { min-width: 52px; height: 38px; padding: 2px 5px; font-size: 15px; }
   .cam-pose small { font-size: 9px; }

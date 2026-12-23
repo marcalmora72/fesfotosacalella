@@ -1,5 +1,5 @@
 import type { PhotoMetadata } from './types';
-import type { CropAspectRatio, PhotoLabSettings } from './PhotoLabSettings';
+import { filterMatrix, type CropAspectRatio, type PhotoLabSettings } from './PhotoLabSettings';
 
 export * from './PhotoLabSettings';
 
@@ -112,6 +112,7 @@ export class PhotoLab {
       (259 * (settings.contrast + 255)) / (255 * (259 - settings.contrast));
     const satFactor = 1 + settings.saturation / 100;
     const tempShift = settings.temperature * 0.65;
+    const matrix = filterMatrix(settings.filter, settings.filterIntensity);
 
     for (let i = 0; i < data.length; i += 4) {
       let r = data[i];
@@ -135,24 +136,12 @@ export class PhotoLab {
       b = luma + (b - luma) * satFactor;
 
       // 4. Filtres predefinits
-      if (settings.filter === 'bw_classic') {
-        const bw = 0.3 * r + 0.59 * g + 0.11 * b;
-        const bwContrast = 1.12 * (bw - 128) + 128;
-        r = bwContrast;
-        g = bwContrast;
-        b = bwContrast;
-      } else if (settings.filter === 'analog_film') {
-        r = r * 1.04 + 6;
-        g = g * 1.01 + 3;
-        b = b * 0.94 + 8;
-      } else if (settings.filter === 'night_contrast') {
-        r = 1.18 * (r - 128) + 122;
-        g = 1.18 * (g - 128) + 124;
-        b = 1.22 * (b - 128) + 132;
-      } else if (settings.filter === 'sunset_tone') {
-        r = r * 1.1 + 10;
-        g = g * 1.02 + 2;
-        b = b * 0.88;
+      if (settings.filter !== 'none') {
+        const [mr, mg, mb] = matrix;
+        const [r0, g0, b0] = [r, g, b];
+        r = mr[0] * r0 + mr[1] * g0 + mr[2] * b0 + mr[3];
+        g = mg[0] * r0 + mg[1] * g0 + mg[2] * b0 + mg[3];
+        b = mb[0] * r0 + mb[1] * g0 + mb[2] * b0 + mb[3];
       }
 
       data[i] = this.clampByte(r);

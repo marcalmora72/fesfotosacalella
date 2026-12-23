@@ -32,13 +32,22 @@ import {
   type FocusReadout,
   type LensAvailability,
 } from '../../CameraSystem';
+import {
+  GOLDEN_DIAL_NAMES,
+  formatGolden,
+  goldenDials,
+  stepGolden,
+  type GoldenDial,
+  type GoldenSetting,
+} from '../../skills/GoldenHour';
 import { formatShutterLong } from './Viewfinder';
 import type { ModeCard, Viewfinder } from './Viewfinder';
 
 export type DialId = 'shutter' | 'aperture' | 'iso' | 'focus';
-/** El que pot canviar la rodeta: l'objectiu (zoom) i els quatre dials. */
-export type ModeId = 'lens' | DialId;
-const MODE_ORDER: ModeId[] = ['lens', 'shutter', 'aperture', 'iso', 'focus'];
+/** El que pot canviar la rodeta: l'objectiu (zoom), els quatre dials i els d'Hora Daurada. */
+export type ModeId = 'lens' | DialId | GoldenDial;
+const MODE_ORDER: ModeId[] = ['lens', 'shutter', 'aperture', 'iso', 'focus', 'ev', 'filter', 'intensity'];
+const isGolden = (m: ModeId): m is GoldenDial => m in GOLDEN_DIAL_NAMES;
 export const LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 
 const CAMERA_NAMES: Record<CameraTierId, string> = {
@@ -68,6 +77,7 @@ const DIAL_NAMES: Record<ModeId, string> = {
   aperture: 'Obertura',
   iso: 'ISO',
   focus: 'Enfocament',
+  ...GOLDEN_DIAL_NAMES,
 };
 
 const AUTO_REASON: Record<CameraTierId, string> = {
@@ -86,6 +96,8 @@ export interface CameraHudDeps {
   getSceneTags: () => string[];
   onSelectLens: (lens: LensId) => void;
   onExposure: (partial: { shutterSpeedSec?: number; aperture?: number; iso?: number; focusDistanceM?: number }) => void;
+  /** Dial de llum o filtre d'Hora Daurada. */
+  onGolden: (setting: GoldenSetting) => void;
   /** Alterna AF/MF (només rèflex). */
   onToggleFocusMode: () => void;
   onShutter: () => void;
@@ -175,7 +187,8 @@ export class CameraHud {
       prev,
       value: mode === 'focus' ? `${s.focusMode} ${value}` : value,
       next,
-      modes: MODE_ORDER.map((m) => ({ name: this.modeName(m), active: m === mode, auto: !this.isUsable(m) })),
+      // Els dials d'Hora Daurada no hi surten fins que se'n té el nivell
+      modes: MODE_ORDER.filter((m) => !isGolden(m) || this.isUsable(m)).map((m) => ({ name: this.modeName(m), active: m === mode, auto: !this.isUsable(m) })),
     };
   }
 
@@ -188,6 +201,7 @@ export class CameraHud {
   }
 
   private isUsable(mode: ModeId): boolean {
+    if (isGolden(mode)) return !!this.lastState && goldenDials(this.lastState.golden.level, this.lastState.golden).includes(mode);
     return mode === 'lens' || dialSteps(this.lastState?.activeCamera ?? 'mobil_basic', mode).length > 0;
   }
 
@@ -210,6 +224,11 @@ export class CameraHud {
       const lenses = this.usableLenses();
       const i = lenses.indexOf(s.activeLens);
       return [mm(lenses[i - 1]), mm(s.activeLens), mm(lenses[i + 1])];
+    }
+    if (isGolden(mode)) {
+      const text = formatGolden(s.golden, mode);
+      const at = (dir: 1 | -1) => formatGolden(stepGolden(s.golden, s.golden.level, mode, dir), mode);
+      return [at(-1) === text ? '' : at(-1), text, at(1) === text ? '' : at(1)];
     }
     const e = s.exposure;
     const [current, format] = {
@@ -335,9 +354,13 @@ export class CameraHud {
     return stepValue(steps, e.focusDistanceM, dir);
   }
 
-  private nudge(dial: DialId, dir: 1 | -1): void {
+  private nudge(dial: DialId | GoldenDial, dir: 1 | -1): void {
     const s = this.lastState;
     if (!s || !this.isUsable(dial)) return;
+    if (isGolden(dial)) {
+      this.deps.onGolden(stepGolden(s.golden, s.golden.level, dial, dir));
+      return;
+    }
     const value = this.steppedValue(s, dial, dir);
     if (dial === 'shutter') this.deps.onExposure({ shutterSpeedSec: value });
     else if (dial === 'aperture') this.deps.onExposure({ aperture: value });
@@ -355,11 +378,11 @@ export class CameraHud {
       if (this.lastState) this.update(this.lastState);
     }
     else if (act === 'step') {
-      const dial = el.dataset.dial as DialId;
+      const dial = el.dataset.dial as DialId | GoldenDial;
       this.selectedMode = dial;
       this.nudge(dial, Number(el.dataset.dir) === 1 ? 1 : -1);
     } else if (act === 'select-dial') {
-      this.selectedMode = el.dataset.dial as DialId;
+      this.selectedMode = el.dataset.dial as DialId | GoldenDial;
       if (this.lastState) this.update(this.lastState);
     } else if (act === 'shutter') this.deps.onShutter();
     else if (act === 'options') this.deps.onOpenOptions();
@@ -439,6 +462,17 @@ export class CameraHud {
     if (!manual) {
       return `<div class="cam-dial is-auto" title="${AUTO_REASON[s.activeCamera]}"><span class="cam-k">${label}</span><b>AUTO</b></div>`;
     }
+    return this.stepDial(dial, value, label);
+  }
+
+  /** Els dials d'Hora Daurada que el nivell deixa tocar, iguals a totes les càmeres. */
+  private goldenDials(s: CameraStateSnapshot): string {
+    return goldenDials(s.golden.level, s.golden)
+      .map((d) => this.stepDial(d, formatGolden(s.golden, d, true), GOLDEN_DIAL_NAMES[d]))
+      .join('');
+  }
+
+  private stepDial(dial: DialId | GoldenDial, value: string, label: string): string {
     const sel = this.selectedMode === dial ? ' is-sel' : '';
     return `<div class="cam-dial${sel}"><span class="cam-k" data-act="select-dial" data-dial="${dial}">${label}</span><div class="cam-v"><button type="button" data-act="step" data-dial="${dial}" data-dir="-1" aria-label="${label} menys">◀</button><b data-act="select-dial" data-dial="${dial}">${value}</b><button type="button" data-act="step" data-dial="${dial}" data-dir="1" aria-label="${label} més">▶</button></div></div>`;
   }
@@ -478,10 +512,11 @@ export class CameraHud {
   private renderPhone(s: CameraStateSnapshot): string {
     const e = s.exposure;
     return this.layoutRows(
-      `<div class="cam-dials">
+      `<div class="cam-dials${s.golden.level ? ' is-golden' : ''}">
           ${this.dial(s, 'shutter', formatShutterLong(e.shutterSpeedSec), '☀ Exposició')}
           ${this.dial(s, 'aperture', '')}
           ${this.dial(s, 'iso', '')}
+          ${this.goldenDials(s)}
         </div>`,
       `${s.selfie ? this.selfieButtons(s.selfie.pose) : `<div class="cam-zoom${this.lensSel()}">${this.lensButtons(s, (l) => `${PHONE_ZOOM[l]}<small>${l.replace('mm', '')}</small>`)}</div>${this.lensHint()}`}
         ${this.focusControl(s)}
@@ -494,10 +529,11 @@ export class CameraHud {
     const e = s.exposure;
     return `<div class="cam-lcd">${this.layoutRows(
       `<span class="cam-modedial">S</span>
-          <div class="cam-dials">
+          <div class="cam-dials${s.golden.level ? ' is-golden' : ''}">
             ${this.dial(s, 'shutter', formatShutterLong(e.shutterSpeedSec))}
             ${this.dial(s, 'aperture', '')}
             ${this.dial(s, 'iso', String(e.iso))}
+            ${this.goldenDials(s)}
           </div><span class="cam-batt" aria-hidden="true"></span>`,
       `<span class="cam-zoombar${this.lensSel()}"><i>W</i>${this.lensButtons(s, (l) => l.replace('mm', ''))}<i>T</i></span>${this.lensHint()}
           ${this.focusControl(s)}
@@ -513,11 +549,12 @@ export class CameraHud {
     const ticks = [-3, -2, -1, 0, 1, 2, 3].map((t) => `<i style="left:${((t + 3) / 6) * 100}%"></i>`).join('');
     return this.layoutRows(
       `<span class="cam-modedial">M</span>
-        <div class="cam-dials">
+        <div class="cam-dials${s.golden.level ? ' is-golden' : ''}">
           ${this.dial(s, 'shutter', formatShutterLong(e.shutterSpeedSec))}
           ${this.dial(s, 'aperture', formatAperture(e.aperture))}
           <div class="cam-meter is-${evState(ev)}" title="Fotòmetre: 0 = exposició correcta"><div class="cam-meter-scale">${ticks}<b style="left:${pos}%"></b></div><span>${ev > 0 ? '+' : ev < 0 ? '−' : '±'}${Math.abs(ev).toFixed(1).replace('.', ',')} EV</span></div>
           ${this.dial(s, 'iso', String(e.iso))}
+          ${this.goldenDials(s)}
         </div>`,
       `<div class="cam-lenses${this.lensSel()}">${this.lensButtons(s, (l) => l.replace('mm', ''))}</div>${this.lensHint()}
         ${this.focusControl(s)}

@@ -29,3 +29,21 @@ body.ffc-eye-lock .vf-reticle b { width: 7px; height: 7px; margin: -3.5px 0 0 -3
 #ffc-steady b { width: 84px; height: 6px; border-radius: 3px; background: rgba(226, 232, 240, 0.25); overflow: hidden; }
 #ffc-steady i { display: block; height: 100%; border-radius: 3px; background: var(--hud-accent); }
 #ffc-steady.is-firm i { background: #86efac; }
+
+/* Hora Daurada: amb els dials de llum i filtre, la fila d'exposició s'estreny perquè hi càpiga tot */
+.cam-dials.is-golden { gap: 2px; }
+.is-golden .cam-dial { min-width: 0; padding: 4px 3px; }
+.is-golden .cam-v { gap: 2px; }
+.is-golden .cam-v b { min-width: 46px; font-size: 15px; white-space: nowrap; }
+.is-golden .cam-v b[data-dial='shutter'], .is-golden .cam-v b[data-dial='ev'] { min-width: 64px; }
+.is-golden .cam-v b[data-dial='filter'] { min-width: 80px; }
+.is-golden .cam-meter { min-width: 96px; }
+.is-golden .cam-meter-scale { width: 88px; }
+/* Al mòbil, l'exposímetre ja es veu a la franja de dalt */
+body.is-touch .is-golden .cam-meter { display: none; }
+body.is-touch .is-golden .cam-dial { padding: 2px 1px; }
+body.is-touch .is-golden .cam-v { gap: 1px; }
+body.is-touch .is-golden .cam-v button { width: 27px; }
+body.is-touch .is-golden .cam-v b { min-width: 34px; font-size: 13px; }
+body.is-touch .is-golden .cam-v b[data-dial='shutter'], body.is-touch .is-golden .cam-v b[data-dial='ev'] { min-width: 54px; }
+body.is-touch .is-golden .cam-v b[data-dial='filter'] { min-width: 66px; }
