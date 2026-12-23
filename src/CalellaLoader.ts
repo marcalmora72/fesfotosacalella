@@ -5,6 +5,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
 import { CityZones } from './world/CityZones';
 import { applyTextureFallback } from './world/TextureFallback';
+import { fetchBinary } from './perf/fetchBinary';
 import type {
   CalellaLocation,
   GeoCoord,
@@ -349,8 +350,8 @@ export class CalellaLoader implements WorldQuery {
     if (!metaRes.ok) throw new Error(`No s'ha pogut carregar calella_level.json (${metaRes.status})`);
     const meta: CalellaLevelData = await metaRes.json();
     const [terrainBuf, collisionBuf] = await Promise.all([
-      fetch(baseUrl + meta.terrain.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(meta.terrain.url)))),
-      fetch(baseUrl + meta.collision.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(meta.collision.url)))),
+      fetchBinary(baseUrl + meta.terrain.url),
+      fetchBinary(baseUrl + meta.collision.url),
     ]);
     this.terrainHeights = new Int16Array(terrainBuf);
     this.collisionBits = new Uint8Array(collisionBuf);

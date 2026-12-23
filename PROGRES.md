@@ -208,3 +208,17 @@ Implementat:
 - Mesura simulada a 5 Mbps, fins a la pantalla d'inici: d'11,3 a 5,5 MB i de 23 a 15 s. Triar «Jugar» de seguida afegeix uns 9 s, una sola vegada.
 
 Pendent de verificar: rendiment en un mòbil real.
+
+## Rendiment i comprovació de la màquina (2026-12-23)
+
+Petició de l'usuari: que el joc vagi més fluid i s'adapti sol a cada màquina.
+
+- `src/boot.ts` comprova WebGL 2 i ofereix la versió lite al mòbil abans de baixar el joc i Three.js.
+- `src/story/SafeCover.ts` és la portada segura: sense WebGL 2, error de càrrega o pèrdua de la memòria gràfica. Si el context torna, el joc continua sol.
+- `src/perf/QualityGovernor.ts` mesura els fotogrames des de la pantalla d'inici i baixa graons (densitat 2, 1,5, 1,25 sense ombres, 1). Els valors són a `QUALITY_LEVELS` i `GOVERNOR_TUNING`.
+- Amb un menú obert no es redibuixa la ciutat (`Engine.setDrawInterval`), tret de Configuració.
+- Les ombres es refan un fotograma sí i un no. Una captura sempre les refà.
+- El nombre de llums de l'escena no ha de canviar durant la partida: si canvia, es recompilen tots els materials. S'apaguen amb intensitat 0.
+- La màscara de col·lisions i el relleu es publiquen comprimits (`.gzbin`, generats a `vite.config.ts`).
+
+Pendent: mesurar-ho en un ordinador i un mòbil reals. KTX2 i blocs més petits, només si aquelles mesures ho demanen.

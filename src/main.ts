@@ -8,7 +8,9 @@ import { LandmarkTitle } from './ui/hud/LandmarkTitle';
 import { Lazy, prefetchWhenIdle } from './ui/LazyModule';
 import * as THREE from 'three';
 import { introStory, replayStory } from './story/IntroStory';
-import { LITE_URL, offerLiteVersion } from './story/LiteOffer';
+import { LITE_URL } from './story/LiteOffer';
+import { hideSafeCover, showSafeCover } from './story/SafeCover';
+import { prefersReducedMotion } from './perf/motion';
 import { Engine } from './Engine';
 import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
@@ -156,7 +158,6 @@ function finishPreload(): Promise<void> {
 }
 
 async function bootstrap(): Promise<void> {
-  await offerLiteVersion();
   introStory.begin();
   setPreloadProgress(5, 'Preparant la càmera i el perfil…');
   const appContainer = document.getElementById('app');
@@ -2567,6 +2568,22 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  // Amb un menú a sobre, la ciutat es queda quieta amb l'última imatge i la gràfica descansa.
+  // A Configuració es continua dibuixant, perquè s'hi veu canviar l'hora i el temps.
+  engine.setDrawInterval(() => {
+    if (startScreen.isOpen()) return prefersReducedMotion() ? 2000 : 0;
+    const screen = screens.getCurrent();
+    return screen && screen !== 'settings' && screens.isOpen() ? Infinity : 0;
+  });
+  let coverTimer = 0;
+  engine.onContextChange((lost) => {
+    window.clearTimeout(coverTimer);
+    if (!lost) return hideSafeCover();
+    profileStore.saveNow();
+    // Si es recupera de seguida, no cal espantar ningú amb la portada
+    coverTimer = window.setTimeout(() => showSafeCover('lost'), 600);
+  });
+
   syncUi();
   engine.start();
   // La resta de la ciutat (zones veïnes i edificis detallats) arriba ara, amb el joc ja en marxa;
@@ -2584,6 +2601,7 @@ async function bootstrap(): Promise<void> {
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
   await finishPreload();
+  engine.startQualityProbe();
   const { deliveredPhotosCount: delivered, tickets } = playerProfile;
   const hasSavedGame = delivered > 0 || tickets !== DEFAULT_PLAYER_PROFILE.tickets || missions.getActive() !== null;
   // Qui ja té partida i no té cap tutorial a mitges segurament triarà «Jugar»: s'hi avança feina
@@ -2621,26 +2639,9 @@ function renderDeliveryBreakdown(photos: PhotoMetadata[], results: EvaluationRes
     <div style="margin-top:6px;font-size:12px;line-height:1.35;">${rows}</div>`;
 }
 
-/** Pantalla d'error visible si el joc no arrenca (abans només sortia a la consola). */
-function showStartupError(err: unknown): void {
-  const detail = err instanceof Error ? err.message : String(err);
-  const box = document.createElement('div');
-  box.id = 'ffc-startup-error';
-  box.setAttribute('role', 'alert');
-  box.style.cssText =
-    'position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#0b0f17;color:#f1f5f9;font:15px/1.5 system-ui,sans-serif;padding:24px;';
-  box.innerHTML = `<div style="max-width:440px;text-align:center;">
-      <div style="font-size:20px;font-weight:700;margin-bottom:8px;">No s'ha pogut carregar Foto-Film Calella 3D</div>
-      <p style="margin:0 0 14px;color:#cbd5e1;">Comprova la connexió i torna-ho a provar. Si continua passant, el detall de sota ajuda a trobar-ne la causa.</p>
-      <button type="button" style="padding:8px 18px;border-radius:8px;border:0;background:#f59e0b;color:#111827;font-weight:700;cursor:pointer;">Tornar a carregar</button>
-      <pre style="margin-top:14px;white-space:pre-wrap;font-size:12px;color:#94a3b8;">${escapeHtml(detail)}</pre>
-    </div>`;
-  box.querySelector('button')?.addEventListener('click', () => location.reload());
-  document.body.appendChild(box);
-}
-
 bootstrap().catch((err) => {
   console.error('Error iniciant Fotofilm Calella 3D:', err);
   introStory.abort();
-  showStartupError(err);
+  // Portada amb «Tornar a carregar» i la versió lite; el detall ajuda a trobar la causa
+  showSafeCover('failed', err instanceof Error ? err.message : String(err));
 });
