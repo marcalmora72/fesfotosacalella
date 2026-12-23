@@ -13,6 +13,7 @@ import {
   type Mission,
   type MissionDeliveryResult,
   type MissionShot,
+  type PhotoFacts,
 } from './MissionLogic';
 import { MISSIONS } from './missions';
 import { MissionStore } from './MissionStore';
@@ -28,7 +29,6 @@ export interface MissionShotView {
 
 export class MissionController {
   readonly store = new MissionStore();
-  private readonly skipped = new Set<string>();
   /** Fotos triades a mà per a cada demanda: «missió/foto demanada» → id de la foto. */
   private readonly chosen = new Map<string, string>();
 
@@ -115,7 +115,17 @@ export class MissionController {
     return covers || this.isExtraMet(mission) !== this.isExtraMet(mission, before) ? shot : null;
   }
 
+  /** Compliria aquesta demanda una foto feta ara mateix? */
+  isFramed(mission: Mission, shot: MissionShot, frame: PhotoFacts): boolean {
+    return fitsShot(mission, shot, frame, this.getUsedPlaces(mission));
+  }
+
   // --------------------------------------------------------------------------- Revelat i tria
+
+  /** Fotos que es lliuren soles en arribar a l'Associació: totes, tret de les guardades. */
+  getReadyToDeliver(): PhotoMetadata[] {
+    return this.getPending().filter((p) => this.isSelected(p.id));
+  }
 
   /** Fotos ja revelades: les úniques que es poden entregar. */
   getDeveloped(): PhotoMetadata[] {
@@ -123,11 +133,11 @@ export class MissionController {
   }
 
   isSelected(photoId: string): boolean {
-    return !this.skipped.has(photoId);
+    return !this.store.isKept(photoId);
   }
 
   toggleSelected(photoId: string): void {
-    if (!this.skipped.delete(photoId)) this.skipped.add(photoId);
+    this.store.setKept(photoId, !this.store.isKept(photoId));
   }
 
   getSelected(): PhotoMetadata[] {

@@ -105,7 +105,8 @@ export interface TutorialStep {
   /** Cal que quedin captures al carret. */
   needsFilm?: boolean;
   /** Botó del missatge que fa l'acció del pas. `run` diu el resultat, o null si no s'ha pogut fer. */
-  action?: { label: string; ready: (h: TutorialHost) => boolean; run: (h: TutorialHost) => string | null };
+  /** `auto`: es fa tota sola, sense botó, quan és a punt. */
+  action?: { label: string; auto?: boolean; ready: (h: TutorialHost) => boolean; run: (h: TutorialHost) => string | null };
   /** S'ha de fer a peu: damunt d'un vehicle no se salta ni s'ajup. */
   onFoot?: boolean;
   done?: (h: TutorialHost, p: StepProgress) => boolean;
@@ -180,10 +181,8 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'lliurar',
         title: 'Torna i lliura la foto',
-        text: (h) =>
-          h.isAtOffice()
-            ? 'Ja hi ets. Lliura la foto i cobra els primers punts.'
-            : 'Ves a l’<strong>Associació Foto-Film Calella (FFC)</strong>: és el <strong>punt groc</strong> del GPS.',
+        text: () =>
+          'La foto es lliura sola en arribar-hi. Ves a l’<strong>Associació Foto-Film Calella (FFC)</strong>: és el <strong>punt groc</strong> del GPS.',
         allow: ['door'],
         world: true,
         viewfinder: false,
@@ -191,6 +190,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         mark: (h) => (h.isAtOffice() ? undefined : '.hud-minimap'),
         action: {
           label: 'Lliurar',
+          auto: true,
           ready: (h) => h.isAtOffice(),
           run: (h) => {
             const points = h.deliverTargetPhotos();
@@ -372,7 +372,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'encarrecs',
         title: 'El taulell',
-        text: () => 'Aquí reveles el carret i entregues les fotos. Repetir la mateixa foto paga menys.',
+        text: () => 'Les fotos es lliuren soles en arribar. Aquí veus què ha valgut cada una. Repetir la mateixa foto paga menys.',
         allow: ['hq', 'door'],
         free: 'summary, #hq-tab-office',
         screen: HQ_SCREEN,
