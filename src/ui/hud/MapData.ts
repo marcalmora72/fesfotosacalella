@@ -27,8 +27,8 @@ export interface MapPoi {
   name: string;
   x: number;
   z: number;
-  /** `mark`: punt lliure que el jugador ha marcat al plànol; no és a `pois`. */
-  kind: 'hq' | 'location' | 'carrilet' | 'mark';
+  /** `mark`: punt lliure que el jugador ha marcat al plànol; `encounter`: trobada del carrer. No són a `pois`. */
+  kind: 'hq' | 'location' | 'carrilet' | 'mark' | 'encounter';
   circuit: CircuitId | null;
   isHero: boolean;
   location: CalellaLocation | null;

@@ -66,6 +66,8 @@ export interface BodyPose {
   headTiltDeg: number;
   /** Braç que fa el gest (i els dos, si el mòbil està recolzat), segons el temps en segons. */
   arm: (t: number) => ArmTarget;
+  /** L'altre braç, si fa una cosa diferent (tocar la guitarra). Sense això, cau al costat. */
+  otherArm?: (t: number) => ArmTarget;
 }
 
 export interface SelfiePose extends BodyPose {

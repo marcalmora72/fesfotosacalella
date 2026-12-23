@@ -504,7 +504,7 @@ export class PhotographerAvatar {
           ? this.toArmVectors(pose.arm(this.posedTime), side)
           : s.holdsPhone
             ? this.phoneArm(s.camera, side)
-            : this.toArmVectors(RELAXED_ARM, side);
+            : this.toArmVectors(pose.otherArm?.(this.posedTime) ?? RELAXED_ARM, side);
       const current = this.posedArms[side];
       if (!current) {
         this.posedArms[side] = target;

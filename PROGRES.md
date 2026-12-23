@@ -143,6 +143,17 @@ Pendent: sentir-ho en un ordinador i un mòbil reals; efecte del trípode i barr
 
 Pendent: comprovar els filtres del visor en un iPhone real; desafiament de blanc i negre de Mestre de la Llum (ara ja és possible).
 
+## Tasca 6.16 — Trobades pel carrer i blanc i negre (2026-12-23)
+
+- Trobades (`src/encounters/`): pescador vora l'aigua, músic al Passeig, colla de sardanes a la plaça de l'Ajuntament i un veí en un carrer dels voltants. «?» blau al minimapa i al plànol, on es poden marcar com a destinació. N'hi ha com a molt una alhora.
+- Lògica i valors a `Encounters.ts` (pura); sortida i foto a `EncounterDirector.ts`; aspecte i postures a `EncounterCast.ts`. Per afegir-ne una: una entrada a `ENCOUNTERS`, una postura i un aspecte.
+- La foto compta si hi surten tots, prou grans i sense parets al mig. Es paga en sortir del visor i la foto també es lliura com qualsevol altra.
+- No en surten al tutorial, durant una cursa, a la botiga ni amb un menú obert.
+- Mestre de la Llum, rang 4: 5 fotos en blanc i negre (abans, 10 al capvespre). Qui ja tenia el rang el conserva.
+- Proposta de Claude, sense confirmar: llocs exactes, textos, temps (la primera al cap d'1 min, 2 min 30 s entre l'una i l'altra, 4 min d'espera), punts (15 la primera foto de cada trobada, 5 les següents) i el rang 4.
+
+Pendent de verificar: ritme de sortida jugant de debò i fluïdesa en un mòbil real amb la colla (quatre personatges detallats).
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.

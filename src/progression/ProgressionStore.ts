@@ -66,7 +66,7 @@ export class ProgressionStore {
   private readStats(raw: unknown): void {
     if (!raw || typeof raw !== 'object') return;
     const r = raw as Record<string, unknown>;
-    for (const key of ['unseen', 'dusk', 'night', 'rain', 'thirds', 'tele', 'top', 'walkM', 'bikeM', 'scooterM', 'scooterBestM', 'scooterTotalM'] as const) {
+    for (const key of ['unseen', 'dusk', 'night', 'rain', 'bw', 'thirds', 'tele', 'top', 'walkM', 'bikeM', 'scooterM', 'scooterBestM', 'scooterTotalM'] as const) {
       const v = r[key];
       if (typeof v === 'number' && Number.isFinite(v) && v >= 0) this.stats[key] = v;
     }

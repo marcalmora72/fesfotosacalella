@@ -48,6 +48,8 @@ export interface ProgressionStats {
   dusk: number;
   night: number;
   rain: number;
+  /** Fotos en blanc i negre (filtre d'Hora Daurada). */
+  bw: number;
   thirds: number;
   tele: number;
   top: number;
@@ -64,13 +66,13 @@ export interface ProgressionStats {
 }
 
 export const emptyStats = (): ProgressionStats => ({
-  unseen: 0, places: {}, dusk: 0, night: 0, rain: 0, thirds: 0, tele: 0, top: 0,
+  unseen: 0, places: {}, dusk: 0, night: 0, rain: 0, bw: 0, thirds: 0, tele: 0, top: 0,
   walkM: 0, bikeM: 0, scooterM: 0, scooterBestM: 0, scooterTotalM: 0, landmarks: [], stops: [],
 });
 
 /** El que se sap d'una foto lliurada. Les de l'Arxiu antic no tenen ni nota ni enquadrament. */
 export type DeliveredPhoto = Pick<PhotoMetadata, 'locationId' | 'lens' | 'timeOfDay' | 'weather'> &
-  Partial<Pick<PhotoMetadata, 'quality'>>;
+  Partial<Pick<PhotoMetadata, 'quality' | 'labFilter'>>;
 
 export interface PhotoVerdict {
   isRepeat: boolean;
@@ -100,6 +102,7 @@ export function countPhoto(s: ProgressionStats, p: DeliveredPhoto, v: PhotoVerdi
   if (p.timeOfDay === 'capvespre') s.dusk++;
   if (p.timeOfDay === 'nit') s.night++;
   if (p.weather === 'plujos' || p.weather === 'temporal_llevant') s.rain++;
+  if (p.labFilter === 'bw_classic') s.bw++;
   if (isOnThirds(p)) s.thirds++;
   if (parseInt(p.lens, 10) >= TELE_MIN_MM) s.tele++;
   if ((v.mark ?? 0) >= TOP_MARK) s.top++;
@@ -152,7 +155,7 @@ export const CHALLENGES: readonly Challenge[] = [
       { goal: 'Fes 2 fotos al capvespre', target: 2, value: (s) => s.dusk },
       { goal: 'Fes 3 fotos de nit', target: 3, value: (s) => s.night },
       { goal: 'Fes 3 fotos amb pluja', target: 3, value: (s) => s.rain },
-      { goal: 'Fes 10 fotos al capvespre', target: 10, value: (s) => s.dusk },
+      { goal: 'Fes 5 fotos en blanc i negre (filtre d’Hora Daurada, nivell 3)', target: 5, value: (s) => s.bw },
       {
         goal: 'Fotografia 3 llocs amb les tres llums: dia, capvespre i nit',
         target: 3,
