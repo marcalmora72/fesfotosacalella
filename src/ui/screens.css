@@ -139,3 +139,4 @@ body.is-touch .menu-row .hud-key { visibility: hidden; }
   .ffc-panel .ffc-cols, .menu-page { grid-template-columns: 1fr; }
   .nav-res { display: none; }
 }
+.ffc-panel button { font-family: inherit; }

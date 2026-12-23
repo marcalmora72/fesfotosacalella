@@ -209,7 +209,7 @@ function injectStyles(): void {
     #ffc-mobility-picker .mp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     #ffc-mobility-picker .mp-km { margin: 0 0 14px; font-size: 14px; color: var(--ui-soft); }
     #ffc-mobility-picker .mp-km strong { color: var(--ui-text); }
-    #ffc-mobility-picker .mp-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 12px 12px;
+    #ffc-mobility-picker .mp-card { font-family: inherit; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 12px 12px;
       border-radius: 14px; border: 1px solid var(--ui-line); background: var(--ui-card); color: inherit; text-align: left; cursor: pointer; }
     #ffc-mobility-picker .mp-card:hover { border-color: var(--ui-accent); background: var(--ui-hover); }
     #ffc-mobility-picker .mp-card.is-on { border-color: var(--ui-accent); background: var(--ui-hover); box-shadow: inset 0 0 0 1px rgba(251, 146, 60, .3); }
