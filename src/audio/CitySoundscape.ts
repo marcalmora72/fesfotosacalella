@@ -111,6 +111,9 @@ export class CitySoundscape {
   // Natura
   private birds: Emitter[] = [];
   private crickets: THREE.Audio;
+  /** Final de l'estona de grills en curs i principi de la següent (s). */
+  private cricketsUntilSec = 0;
+  private cricketsNextSec = 6;
 
   // Clima
   private rain: THREE.Audio;
@@ -363,8 +366,14 @@ export class CitySoundscape {
     }
 
     // ── Grills (nits sense pluja, no a l'hivern) ───────────────────────
-    const cricketLevel = night && rainLevel === 0 && !winter ? (summer ? 0.55 : 0.35) : 0;
-    this.crickets.gain.gain.setTargetAtTime(cricketLevel * cat.natura, now, 1.5);
+    // Canten una estona curta i callen: sempre sonant, cansen
+    const cricketNight = this.settings.crickets && night && rainLevel === 0 && !winter;
+    if (cricketNight && this.elapsed > this.cricketsNextSec) {
+      this.cricketsUntilSec = this.elapsed + 3 + Math.random() * 3;
+      this.cricketsNextSec = this.cricketsUntilSec + 30 + Math.random() * 40;
+    }
+    const cricketLevel = cricketNight && this.elapsed < this.cricketsUntilSec ? (summer ? 0.4 : 0.28) : 0;
+    this.crickets.gain.gain.setTargetAtTime(cricketLevel * cat.natura, now, 0.6);
 
     // ── Clima ─────────────────────────────────────────────────────────
     this.rain.gain.gain.setTargetAtTime(rainLevel * 0.75 * cat.clima, now, 1.2);

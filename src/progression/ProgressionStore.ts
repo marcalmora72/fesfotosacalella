@@ -17,7 +17,9 @@ import {
 
 const STORAGE_KEY = 'ffc_progressio_v1';
 /** Un salt més llarg que això (m) entre dos fotogrames és un viatge ràpid, no un recorregut. */
-const MAX_STEP_M = 4;
+const MAX_STEP_M = 6;
+
+export type TravelDistances = Record<'a_peu' | 'patinet' | 'bici', number>;
 
 export interface ProgressionMotion {
   x: number;
@@ -64,10 +66,12 @@ export class ProgressionStore {
   private readStats(raw: unknown): void {
     if (!raw || typeof raw !== 'object') return;
     const r = raw as Record<string, unknown>;
-    for (const key of ['unseen', 'dusk', 'night', 'rain', 'thirds', 'tele', 'top', 'walkM', 'bikeM', 'scooterM', 'scooterBestM'] as const) {
+    for (const key of ['unseen', 'dusk', 'night', 'rain', 'thirds', 'tele', 'top', 'walkM', 'bikeM', 'scooterM', 'scooterBestM', 'scooterTotalM'] as const) {
       const v = r[key];
       if (typeof v === 'number' && Number.isFinite(v) && v >= 0) this.stats[key] = v;
     }
+    // Els desats d'abans no en guardaven el total: com a mínim, el millor tram
+    this.stats.scooterTotalM = Math.max(this.stats.scooterTotalM, this.stats.scooterBestM);
     for (const key of ['landmarks', 'stops'] as const) {
       const ids = r[key];
       if (Array.isArray(ids)) this.stats[key] = ids.filter((id): id is string => typeof id === 'string');
@@ -77,6 +81,12 @@ export class ProgressionStore {
         if (Array.isArray(lights)) this.stats.places[id] = lights.filter((t) => t === 'dia' || t === 'capvespre' || t === 'nit');
       }
     }
+  }
+
+  /** Metres fets desplaçant-se, sense comptar el Carrilet. */
+  getDistances(): TravelDistances {
+    const { walkM, scooterTotalM, bikeM } = this.stats;
+    return { a_peu: walkM, patinet: scooterTotalM, bici: bikeM };
   }
 
   getDone(id: ChallengeId): number {
@@ -127,6 +137,7 @@ export class ProgressionStore {
     if (m.mode === 'bici') this.stats.bikeM += step;
     else if (m.mode === 'patinet') {
       this.stats.scooterM += step;
+      this.stats.scooterTotalM += step;
       this.stats.scooterBestM = Math.max(this.stats.scooterBestM, this.stats.scooterM);
     } else this.stats.walkM += step;
   }
