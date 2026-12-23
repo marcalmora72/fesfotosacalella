@@ -1,4 +1,6 @@
 /** Targeta de l'objectiu actiu (dalt a l'esquerra): un sol pas, el següent, i la distància. */
+import { formatMeters } from '../ui/hud/GoalPin';
+
 export interface MissionCardView {
   title: string;
   step: string;
@@ -7,16 +9,31 @@ export interface MissionCardView {
 }
 
 export class MissionCard {
-  private readonly el = document.createElement('div');
+  private readonly el = document.createElement('button');
   private readonly title = document.createElement('small');
   private readonly step = document.createElement('strong');
   private readonly distance = document.createElement('span');
 
-  constructor(parent: HTMLElement) {
+  /** `onRemind`: tocar la targeta fa el mateix que la tecla de recordatori (al mòbil no n'hi ha). */
+  constructor(parent: HTMLElement, onRemind: () => void) {
+    this.el.type = 'button';
     this.el.className = 'hud-mission glass';
-    this.el.setAttribute('role', 'status');
-    this.el.append(this.title, this.step, this.distance);
+    this.el.title = 'Recorda’m on he d’anar (R)';
+    this.step.setAttribute('aria-live', 'polite');
+    const key = document.createElement('kbd');
+    key.className = 'hud-key';
+    key.textContent = 'R';
+    this.el.append(this.title, key, this.step, this.distance);
+    this.el.addEventListener('click', () => {
+      this.el.blur(); // si no, l'espai de saltar la tornaria a prémer
+      onRemind();
+    });
     parent.appendChild(this.el);
+  }
+
+  /** Es ressalta mentre dura el recordatori. */
+  setReminding(on: boolean): void {
+    this.el.classList.toggle('is-remind', on);
   }
 
   update(view: MissionCardView | null): void {
@@ -34,6 +51,6 @@ export class MissionCard {
       this.el.classList.add('is-new');
     }
     const m = view.distanceM;
-    set(this.distance, m === null ? '' : m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`);
+    set(this.distance, m === null ? '' : formatMeters(m));
   }
 }

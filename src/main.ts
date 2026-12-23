@@ -31,6 +31,8 @@ import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { MissionController } from './missions/MissionController';
 import { MissionCard, type MissionCardView } from './missions/MissionCard';
 import { missionStep, toPlace } from './missions/MissionGuide';
+import { PLACE_NOTICE_COOLDOWN_MS, placeNotice } from './missions/PlaceNotice';
+import { GoalPin, type PinTarget } from './ui/hud/GoalPin';
 import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, rollText, rollUnit } from './missions/MissionUi';
 import { ROLL_CAPACITY, type Mission, type PhotoFacts } from './missions/MissionLogic';
 import { CourseController } from './course/CourseController';
@@ -130,6 +132,8 @@ const AUTO_DELIVERY_DELAY_SEC = 1.2;
 const ARRIVAL_LEAVE_FACTOR = 1.35;
 /** Cada quant es refresquen la targeta de l'objectiu i la llista del visor (s). */
 const GUIDE_REFRESH_SEC = 0.2;
+/** Durada del recordatori de l'objectiu (tecla R o tocar la targeta). */
+const REMINDER_MS = 3000;
 const CITY_RETRY_MS = 15000;
 
 const SEASON_LABELS: Record<SeasonType, string> = {
@@ -1131,7 +1135,13 @@ async function bootstrap(): Promise<void> {
     };
   };
 
-  const missionCard = new MissionCard(hud.root);
+  let reminderUntil = 0;
+  const remindGoal = (): void => {
+    if (tutorial.isActive() || startScreen.isOpen() || shop.isInside() || cameraSystem.isViewfinderActive()) return;
+    reminderUntil = performance.now() + REMINDER_MS;
+  };
+  const missionCard = new MissionCard(hud.root, remindGoal);
+  const goalPin = new GoalPin(hud.root);
   const distanceTo = (p: { x: number; z: number }): number => Math.hypot(p.x - player.position.x, p.z - player.position.z);
   /** Què diu la targeta de dalt a l'esquerra. Durant el tutorial només parla el tutorial. */
   const getMissionCardView = (): MissionCardView | null => {
@@ -1143,6 +1153,15 @@ async function bootstrap(): Promise<void> {
     if (next) return { title: next.mission.title, step: next.step.text, distanceM: next.step.arrived ? null : distanceTo(next.poi) };
     const anyLeft = missions.getMissions().some((m) => missions.store.getProgress(m.id).status !== 'claimed');
     return anyLeft ? { title: 'Sense cap missió', step: 'Tria’n una al Quadern', distanceM: null } : null;
+  };
+
+  /** On clava el senyal groc: el mateix lloc que diu la targeta, fins que s'hi arriba. */
+  const getPinTarget = (): PinTarget | null => {
+    if (tutorial.isActive() || startScreen.isOpen() || shop.isInside()) return null;
+    const next = getMissionStep();
+    const marked = waypoint && !(next && isMissionPlaceDone(next.mission, waypoint.id)) ? waypoint : null;
+    const goal = marked ?? (next && !next.step.arrived ? next.poi : null);
+    return goal && { x: goal.x, z: goal.z, groundY: loader.getGroundHeight(goal.x, goal.z), distanceM: distanceTo(goal) };
   };
 
   /** Avisa un sol cop quan la missió en curs ja té totes les fotos. */
@@ -2703,6 +2722,7 @@ async function bootstrap(): Promise<void> {
     }
     // Esc: el gestiona ScreenManager (tanca la pantalla oberta o, si no n'hi ha cap, desar i sortir).
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
+    if (e.code === 'KeyR' && !inViewfinder) remindGoal();
     if (e.code === 'KeyJ' && inViewfinder) toggleSelfie();
     if (e.code === 'Space' && cameraSystem.isSelfieActive()) {
       e.preventDefault(); // l'espai tornaria a prémer l'últim botó
@@ -2717,6 +2737,7 @@ async function bootstrap(): Promise<void> {
 
   // Avís discret en entrar a la zona d'un lloc fotografiable (dins del radi i a la vista)
   let currentZoneId: string | null = null;
+  const placeNoticeAt = new Map<string, number>();
   const announceZone = () => {
     if (cameraSystem.isViewfinderActive() || shop.isInside()) return;
     const px = player.position.x;
@@ -2735,7 +2756,26 @@ async function bootstrap(): Promise<void> {
     if (id === currentZoneId) return;
     currentZoneId = id;
     if (inside && inside.kind !== 'hq' && !tutorial.isActive()) {
-      hud.toast(`📍 ${shortName(inside.name)} · ${touchMode ? 'botó de càmera' : 'F'} per fotografiar`);
+      const now = performance.now();
+      if (now - (placeNoticeAt.get(inside.id) ?? -Infinity) < PLACE_NOTICE_COOLDOWN_MS) return;
+      const active = missions.getActive();
+      const notice = placeNotice({
+        placeId: inside.id,
+        placeName: shortName(inside.name),
+        photographed: photographedLocationIds.has(inside.id),
+        timeOfDay: environment.getState().timeOfDay,
+        active: active && {
+          mission: active,
+          openShots: missions.getShots(active).filter((s) => !s.delivered && !s.ready).map((s) => s.shot),
+          usedPlaces: missions.getUsedPlaces(active),
+          hasGear: hasMissionGear(active),
+        },
+        missions: missions.getMissions().map((mission) => ({ mission, status: missions.store.getProgress(mission.id).status })),
+        photoKey: touchMode ? 'botó de càmera' : 'tecla F',
+      });
+      if (!notice) return;
+      placeNoticeAt.set(inside.id, now);
+      hud.toast(notice.text, { kind: notice.kind });
     }
   };
 
@@ -2749,6 +2789,7 @@ async function bootstrap(): Promise<void> {
   const cityZones = loader.getCityZones();
   let hudSyncAccum = 0;
   let guideAccum = 0;
+  let pinTarget: PinTarget | null = null;
   const photographerEye = new PhotographerEye(
     cameraSystem,
     () => viewfinder.getRect(),
@@ -2865,8 +2906,12 @@ async function bootstrap(): Promise<void> {
     if (guideAccum > GUIDE_REFRESH_SEC) {
       guideAccum = 0;
       missionCard.update(getMissionCardView());
+      pinTarget = getPinTarget();
       if (viewfinderOn) syncMissionPanel();
     }
+    const reminding = performance.now() < reminderUntil;
+    missionCard.setReminding(reminding);
+    goalPin.update(engine.camera, viewfinderOn ? null : pinTarget, reminding);
     hudSyncAccum += deltaSec;
     if (hudSyncAccum > 0.75) {
       hudSyncAccum = 0;

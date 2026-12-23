@@ -1,0 +1,35 @@
+/* Senyal del destí: el peu de la tija és el punt assenyalat */
+#ffc-hud .hud-goal-pin { position: absolute; top: 0; left: 0; display: none; opacity: 0.92; }
+#ffc-hud .hud-goal-pin.is-on { display: block; }
+#ffc-hud .hud-goal-pin span {
+  position: absolute; bottom: 47px; left: 0; transform: translateX(-50%); padding: 2px 9px; border-radius: 999px; background: rgba(13, 18, 27, 0.82);
+  color: #fde047; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#ffc-hud .hud-goal-pin i { position: absolute; bottom: 0; left: -1.5px; width: 3px; height: 32px; border-radius: 2px; background: linear-gradient(#facc15, rgba(250, 204, 21, 0.25)); }
+#ffc-hud .hud-goal-pin i::before { content: ''; position: absolute; top: -9px; left: -5.5px; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid #1c1917; border-radius: 3px; background: #facc15; transform: rotate(45deg); }
+#ffc-hud .hud-goal-pin.is-remind { opacity: 1; }
+#ffc-hud .hud-goal-pin.is-remind:not(.is-turn) i::before { animation: goal-pin-pulse 1s ease-out infinite; }
+#ffc-hud .hud-goal-pin.is-remind span { font-size: 15px; }
+
+/* Fora de la vista: fletxa a la vora */
+#ffc-hud .hud-goal-pin.is-turn { --edge: 5vw; }
+#ffc-hud .hud-goal-pin.is-right { left: auto; right: var(--edge); }
+#ffc-hud .hud-goal-pin.is-left { left: var(--edge); }
+#ffc-hud .hud-goal-pin.is-turn span { position: static; display: block; transform: none; }
+#ffc-hud .hud-goal-pin.is-turn i { bottom: auto; top: 50%; width: 0; height: 0; margin-top: -11px; border-radius: 0; background: none; border-block: 11px solid transparent; }
+#ffc-hud .hud-goal-pin.is-turn i::before { display: none; }
+#ffc-hud .hud-goal-pin.is-right i { left: calc(100% + 7px); border-left: 15px solid #facc15; animation: goal-pin-right 0.7s ease-in-out infinite alternate; }
+#ffc-hud .hud-goal-pin.is-left i { left: -22px; border-right: 15px solid #facc15; animation: goal-pin-left 0.7s ease-in-out infinite alternate; }
+
+@keyframes goal-pin-pulse { from { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75); } to { box-shadow: 0 0 0 16px rgba(250, 204, 21, 0); } }
+@keyframes goal-pin-right { to { transform: translateX(6px); } }
+@keyframes goal-pin-left { to { transform: translateX(-6px); } }
+
+@media (max-width: 900px), (pointer: coarse) {
+  #ffc-hud .hud-goal-pin span { font-size: 11px; }
+  /* A la dreta hi ha els botons del mòbil */
+  #ffc-hud .hud-goal-pin.is-right { --edge: 24vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ffc-hud .hud-goal-pin i, #ffc-hud .hud-goal-pin i::before { animation: none !important; }
+}
