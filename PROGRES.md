@@ -123,6 +123,15 @@ Pendent: ajustar els temps jugant-hi de debò, en ordinador i mòbil reals.
 
 Pendent: provar-ho en un mòbil real.
 
+## Tasca 6.14 — Pols Ferm (2026-12-23)
+
+- Balanceig suau del visor amb els objectius de 85 mm o més (`src/skills/SteadyHand.ts`). S'aplica just després d'orientar la càmera: enfocament, marques i foto veuen el mateix quadre.
+- Barra «Estabilitat» a baix a la dreta del quadre, per a tothom. Al selfie i amb menys de 85 mm no hi és. Amb l'escena congelada, la mà s'atura.
+- Habilitat de 5 nivells (−10, 20, 35, 45 i 60 %), amb els preus de sempre. Valors de l'usuari.
+- PROPOSTA, no confirmada: amplitud (0,35° i 0,26°), el doble caminant i un 30 % menys ajupit. No canvia la nota: la foto surt com es veu. Amb «menys moviment» activat al sistema, no hi ha balanceig.
+
+Pendent: sentir-ho en un ordinador i un mòbil reals; efecte del trípode i barra «Estabilitat» del taller.
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.
