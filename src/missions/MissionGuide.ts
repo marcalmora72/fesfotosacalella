@@ -49,7 +49,8 @@ export function missionStep(c: GuideContext): GuideStep {
   if (!c.atPlace) return { text: `Ves ${toPlace(c.placeName)}`, goal: 'place', arrived: false };
 
   // En una missió de diversos llocs, aquí només se'n fa una
-  const shots = c.mission.distinctPlaces ? c.openShots.slice(0, 1) : c.openShots;
+  const here = c.openShots.filter((s) => s.placeId === c.openShots[0].placeId);
+  const shots = c.mission.distinctPlaces ? here.slice(0, 1) : here;
   const what =
     shots.length === 1
       ? `1 foto${shots[0].short ? `: ${shots[0].short}` : ' del lloc'}`

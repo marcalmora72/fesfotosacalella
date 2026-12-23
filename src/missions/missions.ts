@@ -1,4 +1,7 @@
+import type { CameraTierId } from '../types';
 import type { Mission } from './MissionLogic';
+
+const REFLEX: CameraTierId[] = ['reflex_mirrorless', 'reflex_4_3', 'reflex_medium_format'];
 
 /** Catàleg de missions. Totes s'han de poder fer amb l'equip de `minCamera`. */
 export const MISSIONS: readonly Mission[] = [
@@ -74,6 +77,87 @@ export const MISSIONS: readonly Mission[] = [
     minCamera: 'compacta_bridge',
     gearNote: 'Cal la compacta, o una rèflex amb el teleobjectiu.',
     gearName: 'un teleobjectiu',
+  },
+  // Missions de natura, definides per l'usuari el 23-12-2026. Premis de la 1 a la 3: proposta de Claude.
+  {
+    id: 'guardians_passeig',
+    title: 'Els guardians del Passeig',
+    client: 'Associació FFC',
+    brief: 'Els plàtans fan ombra al Passeig de Mar des de fa més d’un segle. Fes-ne una vista general des de sota i acosta’t a un per fer-ne un detall.',
+    locationId: 'passeig_manuel_puigvert',
+    shots: [
+      {
+        id: 'avinguda',
+        label: 'L’avinguda amb 24 mm: que s’hi vegin quatre plàtans o més',
+        short: 'quatre plàtans, 24 mm',
+        conditions: { lenses: ['24mm'], nature: { species: ['platan'], placeId: 'passeig_manuel_puigvert', minCount: 4 } },
+      },
+      {
+        id: 'detall',
+        label: 'Detall d’un tronc o d’una capçada amb 50 mm, de prop',
+        short: 'detall d’un plàtan, 50 mm',
+        conditions: { lenses: ['50mm', '55mm', '85mm', '200mm'], nature: { species: ['platan'], placeId: 'passeig_manuel_puigvert', minSize: 2.2 } },
+      },
+    ],
+    extra: { label: 'Extra: una al capvespre', conditions: { timeOfDay: ['capvespre'] }, rewardPoints: 30 },
+    rewardPoints: 60,
+    minCamera: 'mobil_basic',
+  },
+  {
+    id: 'ocells_litoral',
+    title: 'Ocells del litoral',
+    client: 'Associació FFC',
+    brief: 'Els corbs marins s’assequen a les roques i les gavines planen sobre Les Torretes. Si corres o hi vas en bici, els de les roques s’espanten: acosta-t’hi a peu.',
+    shots: [
+      {
+        id: 'corbs',
+        label: 'Un corb marí a les roques (50 mm o més)',
+        short: 'un corb marí, 50 mm o més',
+        placeId: 'platja_les_roques',
+        conditions: { lenses: ['50mm', '55mm', '85mm', '200mm'], timeOfDay: ['dia', 'capvespre'], nature: { species: ['corb_mari'] } },
+      },
+      {
+        id: 'gavines',
+        label: 'Una gavina sobre Les Torretes (50 mm o més)',
+        short: 'una gavina, 50 mm o més',
+        placeId: 'les_torretes',
+        conditions: { lenses: ['50mm', '55mm', '85mm', '200mm'], timeOfDay: ['dia', 'capvespre'], nature: { species: ['gavina'], placeId: 'les_torretes' } },
+      },
+    ],
+    extra: {
+      label: 'Extra: una amb 85 o 200 mm, enfocada i a 1/500 o més ràpid',
+      conditions: { lenses: ['85mm', '200mm'], sharp: true, maxShutterSec: 1 / 500 },
+      rewardPoints: 40,
+    },
+    rewardPoints: 80,
+    minCamera: 'mobil_basic',
+  },
+  {
+    id: 'pulmo_verd',
+    title: 'Pulmó verd del Parc Dalmau',
+    client: 'Associació FFC',
+    brief: 'El Parc Dalmau és el bosc de la vila. Porta’n un pi pinyer o una alzina, i una mallerenga entre les branques. Són petites: busca-les als pins que toquen els camins.',
+    locationId: 'parc_dalmau',
+    shots: [
+      // Primer la mallerenga: gairebé sempre surt amb un pi, i aquella foto no s'ha de gastar en l'arbre
+      {
+        id: 'mallerenga',
+        label: 'Una mallerenga (50 mm o més)',
+        short: 'una mallerenga, 50 mm o més',
+        conditions: { cameras: REFLEX, lenses: ['50mm', '55mm', '85mm', '200mm'], timeOfDay: ['dia', 'capvespre'], nature: { species: ['mallerenga'] } },
+      },
+      {
+        id: 'arbre',
+        label: 'Un pi pinyer o una alzina',
+        short: 'un pi pinyer o una alzina',
+        conditions: { cameras: REFLEX, nature: { species: ['pi_pinyer', 'alzina'], placeId: 'parc_dalmau', minSize: 0.5 } },
+      },
+    ],
+    extra: { label: 'Extra: que hi surti un camí o un banc, sense retocar', conditions: { scenery: ['cami', 'banc'], originalOnly: true }, rewardPoints: 40 },
+    rewardPoints: 90,
+    minCamera: 'reflex_mirrorless',
+    gearNote: 'Cal una rèflex, amb l’objectiu de 50 mm o un de més llarg.',
+    gearName: 'una rèflex',
   },
 ];
 

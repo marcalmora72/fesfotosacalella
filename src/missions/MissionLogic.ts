@@ -5,7 +5,8 @@
  * amb les dades que ja desa cada captura. El carret limita les fotos per revelar: descartar-ne
  * una en recupera la pose i revelar-lo en dona un de nou, sempre gratuït.
  */
-import type { CameraTierId, LensId, PersonCategory, PhotoMetadata, TimeOfDay, WeatherType } from '../types';
+import { meetsNature, type NatureCondition, type SceneryId } from '../nature/NatureLogic';
+import type { CameraTierId, LensId, PersonCategory, PhotoMetadata, PhotoQualityReading, TimeOfDay, WeatherType } from '../types';
 
 /** Condicions d'una foto demanada: les que no hi són, no compten. */
 export interface ShotConditions {
@@ -15,6 +16,15 @@ export interface ShotConditions {
   weather?: WeatherType[];
   people?: PersonCategory[];
   originalOnly?: boolean;
+  cameras?: CameraTierId[];
+  /** Arbre o ocell que s'hi ha de veure. */
+  nature?: NatureCondition;
+  /** N'hi ha prou que hi surti una d'aquestes coses. */
+  scenery?: SceneryId[];
+  /** Enfocada. */
+  sharp?: boolean;
+  /** Obturació, en segons: aquesta o una de més ràpida. */
+  maxShutterSec?: number;
 }
 
 export interface MissionShot {
@@ -22,6 +32,8 @@ export interface MissionShot {
   label: string;
   /** Text curt per a la targeta del carrer: «general 24 mm». */
   short?: string;
+  /** On porta el mapa per fer aquesta foto, si la missió passa per més d'un lloc. */
+  placeId?: string;
   conditions: ShotConditions;
 }
 
@@ -69,7 +81,8 @@ export interface DeliveredShot {
 export type PhotoFacts = Pick<
   PhotoMetadata,
   'id' | 'locationId' | 'locationName' | 'lens' | 'timeOfDay' | 'weather' | 'personCategory' | 'isEdited'
->;
+  | 'cameraTier' | 'nature' | 'scenery' | 'exposure'
+> & { quality?: Pick<PhotoQualityReading, 'inFocus'> };
 
 export const EMPTY_PROGRESS: MissionProgress = { status: 'available', delivered: {} };
 
@@ -80,6 +93,11 @@ export function meetsConditions(photo: PhotoFacts, c: ShotConditions): boolean {
   if (c.weather && !c.weather.includes(photo.weather)) return false;
   if (c.people && !c.people.includes(photo.personCategory)) return false;
   if (c.originalOnly && photo.isEdited) return false;
+  if (c.cameras && !c.cameras.includes(photo.cameraTier)) return false;
+  if (c.nature && !meetsNature(photo.nature, c.nature)) return false;
+  if (c.scenery && !c.scenery.some((s) => photo.scenery?.includes(s))) return false;
+  if (c.sharp && !photo.quality?.inFocus) return false;
+  if (c.maxShutterSec && photo.exposure.shutterSpeedSec > c.maxShutterSec * 1.01) return false;
   return true;
 }
 
@@ -105,8 +123,8 @@ export function fitsShot(
 }
 
 /**
- * Tria una foto per a cada foto demanada que falta. A igualtat, prefereix la que compleix
- * l'extra; si no, la primera de la llista. Cap foto no serveix per a dues demandes.
+ * Tria una foto per a cada foto demanada que falta. Prefereix la que no faria servei per a cap altra
+ * demanda; a igualtat, la que compleix l'extra; si no, la primera de la llista. Cap foto no serveix per a dues demandes.
  */
 export function suggestAssignment(
   mission: Mission,
@@ -121,8 +139,11 @@ export function suggestAssignment(
   const places = new Set([...deliveredPlaces(progress), ...takenPlaces]);
   for (const shot of openShots(mission, progress)) {
     const valid = photos.filter((p) => !used.has(p.id) && fitsShot(mission, shot, p, places));
-    const extra = mission.extra;
-    const pick = (extra && valid.find((p) => meetsConditions(p, extra.conditions))) ?? valid[0];
+    const later = openShots(mission, progress).filter((s) => s.id !== shot.id && !out[s.id]);
+    const cost = (p: PhotoFacts) =>
+      later.filter((s) => fitsShot(mission, s, p, places)).length * 2 +
+      (mission.extra && meetsConditions(p, mission.extra.conditions) ? 0 : 1);
+    const pick = valid.reduce<PhotoFacts | null>((a, b) => (a && cost(a) <= cost(b) ? a : b), null);
     if (!pick) continue;
     out[shot.id] = pick.id;
     used.add(pick.id);

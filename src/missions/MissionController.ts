@@ -94,6 +94,12 @@ export class MissionController {
     );
   }
 
+  /** Lloc on toca anar ara, si la missió en té un de fix (o un per a cada foto). */
+  getNextPlaceId(mission: Mission): string | null {
+    const next = this.getShots(mission).find((s) => !s.delivered && !s.ready);
+    return next?.shot.placeId ?? mission.locationId ?? mission.shots.at(-1)?.placeId ?? null;
+  }
+
   /** Llocs que la missió ja té coberts, amb fotos entregades o per entregar. */
   getUsedPlaces(mission: Mission): Set<string> {
     const places = deliveredPlaces(this.store.getProgress(mission.id));
