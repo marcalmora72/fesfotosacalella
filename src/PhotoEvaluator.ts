@@ -8,6 +8,7 @@ import type {
 } from './types';
 import type { ArchiveHistory, ArchiveRecord } from './ArchiveHistory';
 import { ARCHIVIST_BONUS, skillLevel } from './skills/SkillLogic';
+import { getSpecies } from './nature/species';
 import { framingFactor, lightFactor, qualityMark } from './PhotoQuality';
 
 export interface OpportunityContext {
@@ -50,7 +51,7 @@ const COMPETITION_MULTIPLIER: Record<CompetitionType, number> = {
 };
 
 const LIVING_SUBJECT_LABELS: Record<LivingSubjectType, string> = {
-  aus: 'Aus / Gavines litorals',
+  aus: 'Ocells en llibertat',
   animals_marins: 'Animals marins / Dofins',
   cursa_ciclista: 'Cursa ciclista',
   triatlo: 'Triatló de Calella',
@@ -70,7 +71,7 @@ const REPEAT_CURVE = [0.3, 0.1, 0] as const;
 const SAME_FRAMING = { distanceM: 10, turnRad: 0.35, lensRatio: 1.5 } as const;
 
 function isSameFraming(a: ArchiveRecord, b: ArchiveRecord): boolean {
-  if (a.locationId !== b.locationId) return false;
+  if (a.locationId !== b.locationId || a.natureSubject !== b.natureSubject) return false;
   if (a.timeOfDay !== b.timeOfDay || a.weather !== b.weather || a.season !== b.season) return false;
   const dist = Math.hypot(a.cameraPosition.x - b.cameraPosition.x, a.cameraPosition.z - b.cameraPosition.z);
   if (dist >= SAME_FRAMING.distanceM) return false;
@@ -104,8 +105,10 @@ export class PhotoEvaluator {
       notes.push(`Bonus d'accés difícil (${location?.name ?? 'Mirador'}): +${difficultyBonus}`);
     }
 
-    const framing = framingFactor(photo, location);
-    const light = lightFactor(photo, location);
+    // Si el motiu és un arbre o un ocell, l'enquadrament i l'hora no es jutgen amb el monument del costat
+    const subjectPlace = photo.natureSubject ? null : location;
+    const framing = framingFactor(photo, subjectPlace);
+    const light = lightFactor(photo, subjectPlace);
     const techniqueScore = qualityMark(framing.multiplier, light.multiplier);
     notes.unshift(
       `Nota ${techniqueScore.toFixed(1).replace('.', ',')} de 10`,
@@ -233,6 +236,12 @@ export class PhotoEvaluator {
 
   /** Novetat d'un enquadrament que l'Arxiu encara no té. */
   private placeNovelty(photo: ArchiveRecord, archived: readonly ArchiveRecord[]): { multiplier: number; note: string } {
+    if (photo.natureSubject) {
+      const name = getSpecies(photo.natureSubject).name;
+      return archived.some((a) => a.natureSubject === photo.natureSubject)
+        ? { multiplier: 1.15, note: `Una altra mirada a aquesta espècie: ${name} (x1.15)` }
+        : { multiplier: 1.6, note: `Primera foto d’aquesta espècie a l’Arxiu: ${name} (x1.60)` };
+    }
     if (!photo.locationId) return { multiplier: 1, note: 'Escena urbana lliure: novetat estàndard' };
     const sameLocation = archived.filter((a) => a.locationId === photo.locationId);
     if (sameLocation.length === 0) {

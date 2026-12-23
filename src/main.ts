@@ -1,5 +1,9 @@
 import { StreetLamps } from './world/StreetLamps';
 import { StreetProps } from './world/StreetProps';
+import { NatureSystem } from './nature/NatureSystem';
+import { NatureAlbum } from './nature/NatureAlbum';
+import { getSpecies, isBird } from './nature/species';
+import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
 import { WorldColorProgress } from './world/WorldColorProgress';
 import { registerCityMaterials } from './style/LowPolyStyle';
@@ -300,6 +304,11 @@ async function bootstrap(): Promise<void> {
   const screenFade = new ScreenFade();
   carrilet.setTransition(screenFade);
   const cameraSystem = new CameraSystem(engine, player, playerProfile.gear, loader);
+  const nature = new NatureSystem(engine.scene, loader, cameraSystem);
+  nature.load().catch((err) => console.warn('No s\'han pogut carregar els arbres i els ocells:', err));
+  nature.onScared = () => hud.toast('Els ocells s’han espantat. Espera’t una mica i acosta-t’hi a poc a poc o ajup-te.', { kind: 'hint' });
+  cameraSystem.setFocusProbe(() => nature.focusDistance());
+  const natureAlbum = new NatureAlbum();
   cameraSystem.setLocations(
     catalog.locations.filter((l) => {
       const at = loader.latLonToLocal(l.lat, l.lon);
@@ -456,6 +465,7 @@ async function bootstrap(): Promise<void> {
       getPendingPhotos: () => office.getStatus(player.position, playerProfile).pendingCount,
       getSceneTags: () => {
         const tags = livingEvents.detectVisibleSubjects(engine.camera).map((sub) => LIVING_LABELS[sub]);
+        for (const s of nature.scan().sightings) if (isBird(s.species)) tags.push(`🐦 ${getSpecies(s.species).name}`);
         const group = multiplayerBots.detectGroupPhotoContext(engine.camera);
         if (group.isGroupPhoto) tags.push('👥 Foto de grup!');
         else if (group.groupMemberCount > 0) tags.push(`👥 En grup (${group.groupMemberCount})`);
@@ -566,6 +576,13 @@ async function bootstrap(): Promise<void> {
     'el Taller de càmeres'
   );
 
+  viewfinder.getNatureName = (hasPlace) => {
+    const subject = mainNatureSubject(nature.scan().sightings, hasPlace ? { x: 0, y: 0 } : null);
+    return subject && sightingName(subject);
+  };
+  const naturePanel = document.createElement('aside');
+  naturePanel.style.display = 'none';
+  document.body.appendChild(naturePanel);
   const notebookPanel = document.createElement('aside');
   notebookPanel.style.display = 'none';
   document.body.appendChild(notebookPanel);
@@ -606,7 +623,7 @@ async function bootstrap(): Promise<void> {
   // Pantalles agrupades: cada pestanya és una pantalla registrada (Configuració i Quadern).
   const SCREEN_TABS = {
     settings: [['settings', '🌦️ Estacions i clima'], ['sound', '🔊 So i música']],
-    notebook: [['notebook', '📔 Encàrrecs i curs'], ['guide', '🧭 Rutes i llocs'], ['tutorial', '🎓 Tutorial']],
+    notebook: [['notebook', '📔 Encàrrecs i curs'], ['guide', '🧭 Rutes i llocs'], ['nature', '🌿 Natura'], ['tutorial', '🎓 Tutorial']],
   } as const;
   const screenTabs = (group: keyof typeof SCREEN_TABS, active: string): string =>
     `<div class="office-tabs">${SCREEN_TABS[group]
@@ -638,7 +655,7 @@ async function bootstrap(): Promise<void> {
   };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  for (const [id, panel] of Object.entries({ notebook: notebookPanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, tutorial: tutorialPanel })) {
+  for (const [id, panel] of Object.entries({ notebook: notebookPanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, tutorial: tutorialPanel })) {
     panel.classList.add('ffc-panel');
     panel.dataset.panel = id;
   }
@@ -708,7 +725,7 @@ async function bootstrap(): Promise<void> {
         },
         action: () => togglePhotoMode(),
       },
-      { id: 'notebook', label: 'Quadern', desc: 'Encàrrecs i curs · Rutes i llocs', key: 'Q', metric: () => `Curs ${playerProfile.completedCourseExercises.length}/${COURSE_EXERCISES.length}`, action: () => screens.open('notebook') },
+      { id: 'notebook', label: 'Quadern', desc: 'Encàrrecs, rutes i natura', key: 'Q', metric: () => `Curs ${playerProfile.completedCourseExercises.length}/${COURSE_EXERCISES.length}`, action: () => screens.open('notebook') },
       // Bloc B: fotògraf i equip
       { id: 'character', label: 'Avatar', desc: 'Aparença i equip fotogràfic', key: 'A', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('character') },
       // Bloc C: mobilitat i transport
@@ -988,9 +1005,13 @@ async function bootstrap(): Promise<void> {
     bindChapterList(tutorialPanel, tutorial, () => screens.closeAll());
   };
 
+  const renderNaturePanel = () => {
+    naturePanel.innerHTML = screenTabs('notebook', 'nature') + natureAlbum.html();
+  };
+
   /** On porta el mapa una missió: el seu lloc o, si es pot triar, el primer de la seva ruta que encara no hi compta. */
   const getMissionTarget = (mission: Mission): MapPoi | null => {
-    const placeId = mission.locationId ?? null;
+    const placeId = missions.getNextPlaceId(mission);
     if (placeId) return mapData.pois.find((p) => p.id === placeId) ?? null;
     const used = missions.getUsedPlaces(mission);
     const planned = mapData.pois.find((p) => p.id === mission.route?.find((id) => !used.has(id)));
@@ -1011,16 +1032,18 @@ async function bootstrap(): Promise<void> {
 
   /** El destí marcat ja és de la missió: deixa de tapar-ne l'objectiu. */
   const isMissionPlaceDone = (mission: Mission, placeId: string): boolean =>
-    placeId === mission.locationId || (!mission.locationId && missions.getUsedPlaces(mission).has(placeId));
+    placeId === mission.locationId ||
+    mission.shots.some((s) => s.placeId === placeId) ||
+    (!mission.locationId && missions.getUsedPlaces(mission).has(placeId));
 
   const hasMissionGear = (mission: Mission): boolean =>
     mission.shots.every((s) => {
-      const lenses = s.conditions.lenses;
+      const { lenses, cameras: wanted } = s.conditions;
+      const cameras = playerProfile.unlockedCameras.filter((camera) => !wanted || wanted.includes(camera));
+      if (cameras.length === 0) return false;
       return (
         !lenses ||
-        playerProfile.unlockedCameras.some((camera) =>
-          lenses.some((lens) => lensAvailability(camera, lens, playerProfile.unlockedLenses, null).ok)
-        )
+        cameras.some((camera) => lenses.some((lens) => lensAvailability(camera, lens, playerProfile.unlockedLenses, null).ok))
       );
     });
 
@@ -1955,6 +1978,13 @@ async function bootstrap(): Promise<void> {
         const count = res.deliveredCount === 1 ? '1 foto lliurada' : `${res.deliveredCount} fotos lliurades`;
         hud.toast(`${count}: +${res.totalTicketsEarned} punts${archivistNote()}`, { kind: 'points' });
       }
+      const found = natureAlbum.register(deliveredBatch);
+      if (found.fresh.length > 0) {
+        playerProfile.tickets += found.points;
+        const list = found.fresh.map((s) => s.name).join(', ');
+        missionNotice += `<br/>Patrimoni Natural: ${list} (+${found.points} punts).`;
+        if (!tutorial.isActive()) hud.toast(`Fitxa nova al Quadern: ${list} · +${found.points} punts`, { kind: 'points', strong: true });
+      }
       for (const p of deliveredBatch) {
         communityGallery.publishOwnPhoto(p);
       }
@@ -2184,6 +2214,7 @@ async function bootstrap(): Promise<void> {
       close: () => fieldGuide.current?.toggle(false),
       isOpen: () => fieldGuide.current?.isOpen() ?? false,
     },
+    { id: 'nature', label: 'Patrimoni Natural', sub: 'Quadern · arbres i ocells', navTab: 'notebook', ...panelScreen(naturePanel, () => renderNaturePanel()) },
     { id: 'tutorial', label: 'Tutorial', sub: 'Quadern · tutorial per capítols', navTab: 'notebook', ...panelScreen(tutorialPanel, () => renderTutorialPanel()) },
     { id: 'hq', label: 'Associació FFC', sub: 'Associació FFC · entregues i encàrrecs', key: 'H', ...panelScreen(hqPanel, () => renderHqPanel()) },
     {
@@ -2279,6 +2310,7 @@ async function bootstrap(): Promise<void> {
   const getFrameFacts = (): PhotoFacts => {
     const state = cameraSystem.getState();
     const env = environment.getState();
+    const view = nature.scan();
     return {
       id: '',
       locationId: state.targetedLocation?.id ?? null,
@@ -2288,7 +2320,19 @@ async function bootstrap(): Promise<void> {
       weather: env.weather,
       personCategory: npcCrowd.detectPersonCategoryInView(engine.camera),
       isEdited: false,
+      cameraTier: state.activeCamera,
+      exposure: state.exposure,
+      quality: { inFocus: state.subjectInFocus },
+      nature: view.sightings,
+      scenery: view.scenery,
     };
+  };
+  /** Falta a la missió en curs la foto que sortiria ara? */
+  const isMissionFrame = (): boolean => {
+    const mission = missions.getActive();
+    if (!mission) return false;
+    const frame = getFrameFacts();
+    return missions.getShots(mission).some((s) => !s.delivered && !s.ready && missions.isFramed(mission, s.shot, frame));
   };
   const syncMissionPanel = (): void => {
     const mounted = cameraSystem.isViewfinderActive();
@@ -2399,11 +2443,11 @@ async function bootstrap(): Promise<void> {
     // Confirmació visible: miniatura de la foto i quantes en queden per entregar.
     if (cameraSystem.isViewfinderActive()) {
       const pending = office.getStatus(player.position, playerProfile).pendingCount;
-      const subject = photo.locationId ? shortName(photo.locationName) : 'Carrers de Calella';
+      const subject = photo.natureSubject ? getSpecies(photo.natureSubject).name : shortName(photo.locationName);
       const missionShot = missions.getShotCoveredBy(photo.id);
       const captureState = missionShot
         ? `✓ Missió: ${missions.getActive()?.distinctPlaces ? subject : missionShot.label}`
-        : `${wasAlreadyPhotographed ? 'Ja hi tenies foto' : photo.locationId ? '✓ Lloc nou' : '✓ Foto feta'}: ${subject}`;
+        : `${photo.natureSubject ? '✓ Natura' : wasAlreadyPhotographed ? 'Ja hi tenies foto' : photo.locationId ? '✓ Lloc nou' : '✓ Foto feta'}: ${subject}`;
       const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
       const count = `${pending} per entregar${touchMode ? '' : ' (H)'}`;
       if (tutorial.isActive()) viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${count}\n${captureState}`);
@@ -2443,13 +2487,16 @@ async function bootstrap(): Promise<void> {
       return;
     }
     const personCategory = npcCrowd.detectPersonCategoryInView(engine.camera);
+    const natureView = nature.scan(true);
     const livingSubjects = livingEvents.detectVisibleSubjects(engine.camera);
+    if (natureView.sightings.some((s) => isBird(s.species))) livingSubjects.push('aus');
     const groupCtx = multiplayerBots.detectGroupPhotoContext(engine.camera);
     const targetBeforeCapture = cameraSystem.getState().targetedLocation;
     if (
       targetBeforeCapture?.id &&
       photographedLocationIds.has(targetBeforeCapture.id) &&
-      !missions.needsPhotoOf(targetBeforeCapture.id)
+      !missions.needsPhotoOf(targetBeforeCapture.id) &&
+      !isMissionFrame()
     ) {
       hud.toast(`⚠️ Ja tens la foto de ${shortName(targetBeforeCapture.name)}. Si la repeteixes igual, val menys.`, { strong: true });
     }
@@ -2464,7 +2511,8 @@ async function bootstrap(): Promise<void> {
         syncUi();
       },
       livingSubjects,
-      groupCtx
+      groupCtx,
+      natureView
     );
   };
 
@@ -2736,6 +2784,7 @@ async function bootstrap(): Promise<void> {
     });
     shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);
+    nature.update(deltaSec, player.position, player.isCrouched(), environment.getState().timeOfDay, livingEvents.isActive('aus'), paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
     npcCrowd.update(deltaSec, engine.camera, cameraSystem.isViewfinderActive() && !cameraSystem.isSelfieActive(), paused);
     carrilet.update(player.position);
@@ -2817,7 +2866,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

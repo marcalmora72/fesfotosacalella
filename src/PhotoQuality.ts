@@ -50,12 +50,13 @@ export function framingFactor(photo: PhotoMetadata, location: CalellaLocation | 
   if (!reading) return { multiplier: 1, notes: [] };
   const notes: string[] = [];
   let m = 1;
-  if (location && reading.subjectX !== null) {
+  // Un arbre o un ocell no té objectiu recomanat: només compta on és dins del quadre
+  if ((location || photo.natureSubject) && reading.subjectX !== null) {
     m = positionScore(reading);
     if (m >= 1.2) notes.push('Motiu en un punt fort dels terços');
     else if (m < 0.9) notes.push('El motiu queda fora o massa a la vora del quadre');
     else notes.push('Motiu centrat: prova de posar-lo en un terç');
-    if (!location.recommendedLenses.includes(photo.lens)) {
+    if (location && !location.recommendedLenses.includes(photo.lens)) {
       m -= T.penaltyLens;
       notes.push(`Aquí va millor un objectiu de ${location.recommendedLenses.map((l) => l.replace('mm', ' mm')).join(' o ')}`);
     }

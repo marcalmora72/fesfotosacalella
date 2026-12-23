@@ -306,6 +306,9 @@ export class Viewfinder {
     this.reticle.classList.toggle('is-sharp', r.subjectInFocus);
   }
 
+  /** Arbre o ocell que seria el motiu de la foto, si no ho és el lloc apuntat. */
+  getNatureName: ((hasPlace: boolean) => string | null) | null = null;
+
   update(state: CameraStateSnapshot): void {
     this.lastState = state;
     const show = state.isMounted;
@@ -328,8 +331,9 @@ export class Viewfinder {
     this.reticle.style.display = o.reticle ? '' : 'none';
     this.reticle.style.setProperty('--vf-reticle', state.reticleColor || '#ffffff');
     // Motiu reconegut: si hi ha un lloc a la vista, la foto comptarà per a aquest lloc
-    const name = state.targetedLocation ? shortName(state.targetedLocation.name) : '';
-    const completed = this.subject.dataset.completed === 'true';
+    const natural = state.selfie ? null : (this.getNatureName?.(!!state.targetedLocation) ?? null);
+    const name = natural ?? (state.targetedLocation ? shortName(state.targetedLocation.name) : '');
+    const completed = !natural && this.subject.dataset.completed === 'true';
     const subjectText = name
       ? `${completed ? '✓ Ja tens la foto ·' : '◆'} ${name}`
       : state.selfie

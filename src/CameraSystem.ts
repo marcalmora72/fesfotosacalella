@@ -34,6 +34,8 @@ import {
 } from './selfie/SelfieMode';
 import { DEFAULT_GEAR_CUSTOMIZATION } from './CustomizationManager';
 import { MeshBVH } from 'three-mesh-bvh';
+import { mainNatureSubject, sightingName } from './nature/NatureLogic';
+import type { NatureView } from './nature/NatureSystem';
 import { BASE_WALK_FOV } from './mobility/MobilityModes';
 
 const LENS_FOV_DEG: Record<LensId, number> = {
@@ -353,6 +355,7 @@ export class CameraSystem {
   private readonly tmpSphere = new THREE.Sphere();
   private readonly tmpVec = new THREE.Vector3();
   private focusTargetsAge = Infinity;
+  private focusProbe: (() => number | null) | null = null;
 
   private locations: CalellaLocation[] = [];
   private taggedLocationIds = new Set<string>();
@@ -737,7 +740,9 @@ export class CameraSystem {
   private measureCenterDistance(): number | null {
     const body = this.bodyInFrame();
     if (body && bodyCovers(body, 0, 0)) return body.distanceM;
-    return this.measureDistanceAt(0, 0)?.distanceM ?? null;
+    const world = this.measureDistanceAt(0, 0)?.distanceM ?? null;
+    const thin = this.focusProbe?.() ?? null;
+    return thin !== null && (world === null || thin < world + 0.5) ? thin : world;
   }
 
   /** Com `measureCenterDistance`, per a qualsevol punt de la pantalla (NDC). Diu si és terra. */
@@ -887,7 +892,8 @@ export class CameraSystem {
     hideOverlayFn?: () => void,
     restoreOverlayFn?: () => void,
     livingSubjects: LivingSubjectType[] = [],
-    groupContext?: GroupCaptureContext
+    groupContext?: GroupCaptureContext,
+    natureView: NatureView = { sightings: [], scenery: [] }
   ): PhotoMetadata | null {
     if (!this.isMounted) return null;
 
@@ -917,12 +923,16 @@ export class CameraSystem {
         : `https://www.openstreetmap.org/?mlat=${subjectGeoCoord.lat}&mlon=${subjectGeoCoord.lon}#map=18/${subjectGeoCoord.lat}/${subjectGeoCoord.lon}`
       : undefined;
 
+    const quality = this.readPhotoQuality(targetLoc);
+    const natural = mainNatureSubject(natureView.sightings, targetLoc ? { x: quality.subjectX, y: quality.subjectY } : null);
+    if (natural) Object.assign(quality, { subjectX: natural.x, subjectY: natural.y });
+
     const photo: PhotoMetadata = {
       id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       dataUrl,
       timestamp: Date.now(),
       locationId: targetLoc?.id ?? null,
-      locationName: targetLoc?.name ?? 'Carrers de Calella',
+      locationName: targetLoc?.name ?? (natural ? sightingName(natural) : 'Carrers de Calella'),
       geoCoord,
       osmUrl,
       subjectGeoCoord: subjectGeoCoord ?? undefined,
@@ -945,12 +955,15 @@ export class CameraSystem {
         selfie: { pose: this.selfie.pose, faceX: Number((this.bodyInFrame()?.headX ?? 0).toFixed(3)) },
       }),
       livingSubjects: [...livingSubjects],
+      nature: natureView.sightings,
+      scenery: natureView.scenery,
+      ...(natural ? { natureSubject: natural.species } : {}),
       groupMemberCount: groupContext?.groupMemberCount ?? 0,
       isGroupPhoto: groupContext?.isGroupPhoto ?? false,
       groupCompanionAliases: groupContext?.groupCompanionAliases ?? [],
       opticalFilter: this.gearCustom.opticalFilter,
       cameraFinish: this.gearCustom.cameraFinish,
-      quality: this.readPhotoQuality(targetLoc),
+      quality,
       ticketValue: 0,
     };
 
@@ -1002,6 +1015,35 @@ export class CameraSystem {
 
   getPlaceName(locationId: string): string {
     return this.locations.find((l) => l.id === locationId)?.name ?? '';
+  }
+
+  /** Un punt del món al quadre del visor, o null si queda al darrere. */
+  projectToFrame(point: THREE.Vector3): { x: number; y: number; distanceM: number; sizeOf: (metres: number) => number } | null {
+    const cam = this.engine.camera;
+    const depth = this.tmpVec.copy(point).applyMatrix4(cam.matrixWorldInverse).z * -1;
+    if (depth < 0.2) return null;
+    const { x, y } = this.toFrame(point.clone().project(cam));
+    const frameHeightM = 2 * depth * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * this.viewfinderRect.h;
+    return { x, y, distanceM: cam.position.distanceTo(point), sizeOf: (metres) => metres / frameHeightM };
+  }
+
+  getEyePosition(): THREE.Vector3 {
+    return this.engine.camera.position;
+  }
+
+  /** Cert si entre la càmera i el punt no hi ha res, tret dels últims `toleranceM` metres (el mateix arbre). */
+  isPointVisible(point: THREE.Vector3, toleranceM: number): boolean {
+    const cam = this.engine.camera;
+    const ndc = point.clone().project(cam);
+    if (ndc.z > 1) return false;
+    this.focusTargetsAge -= 1; // aquestes lectures no han de fer refer la llista de malles més sovint
+    const hit = this.measureDistanceAt(ndc.x, ndc.y);
+    return !hit || hit.distanceM >= cam.position.distanceTo(point) - toleranceM;
+  }
+
+  /** Objectes prims que l'autofocus ha de poder agafar (ocells): distància al que hi ha al centre. */
+  setFocusProbe(probe: () => number | null): void {
+    this.focusProbe = probe;
   }
 
   /** Llocs del catàleg que es veuen des d'aquí a menys de `maxDistM`. */

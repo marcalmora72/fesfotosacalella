@@ -1,3 +1,6 @@
+import type { NatureSighting, SceneryId } from './nature/NatureLogic';
+import type { SpeciesId } from './nature/species';
+
 export type CircuitId = 'nucli_antic' | 'modernisme_cultura' | 'litoral_natura' | 'memoria_democratica';
 
 export type LensId = '12mm' | '18mm' | '22mm' | '24mm' | '45mm' | '50mm' | '55mm' | '85mm' | '200mm';
@@ -298,6 +301,11 @@ export interface PhotoMetadata {
   /** Autoretrat: la posa i on surt la cara dins del quadre (0 = centre, ±1 = vora). */
   selfie?: { pose: SelfiePoseId; faceX: number };
   livingSubjects?: LivingSubjectType[];
+  /** Arbres i ocells que s'hi veuen. */
+  nature?: NatureSighting[];
+  scenery?: SceneryId[];
+  /** Espècie que és el motiu de la foto, quan no ho és cap monument. */
+  natureSubject?: SpeciesId;
   groupMemberCount?: number;
   isGroupPhoto?: boolean;
   groupCompanionAliases?: string[];
