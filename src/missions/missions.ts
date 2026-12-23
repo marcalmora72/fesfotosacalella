@@ -75,6 +75,35 @@ export const MISSIONS: readonly Mission[] = [
     gearNote: 'Cal la compacta, o una rèflex amb el teleobjectiu.',
     gearName: 'un teleobjectiu',
   },
+  {
+    id: 'memoria_sota_els_pins',
+    title: 'Memòria sota els pins',
+    client: 'Museu-Arxiu',
+    brief: 'Sota el Parc Dalmau hi ha el refugi que protegia la gent de Calella dels bombardejos de la Guerra Civil. El Museu-Arxiu en vol una vista de l’entrada entre els pins i un detall.',
+    locationId: 'refugi_antiaeri_parc_dalmau',
+    shots: [
+      {
+        id: 'general',
+        label: 'L’entrada i el bosc amb 24 mm',
+        short: 'general 24 mm',
+        conditions: { locationId: 'refugi_antiaeri_parc_dalmau', lenses: ['24mm'] },
+      },
+      {
+        id: 'detall',
+        label: 'Detall de l’accés o del plafó amb 50 mm',
+        short: 'detall 50 mm',
+        conditions: { locationId: 'refugi_antiaeri_parc_dalmau', lenses: ['50mm'] },
+      },
+    ],
+    // L'usuari demanava blanc i negre: el joc encara no té cap manera de fer-ne (el laboratori no té pantalla)
+    extra: {
+      label: 'Extra: una amb cel ennuvolat o pluja',
+      conditions: { weather: ['nuvol', 'plujos'] },
+      rewardPoints: 40,
+    },
+    rewardPoints: 80,
+    minCamera: 'mobil_basic',
+  },
 ];
 
 /** Reptes d'abans de les missions (`fotofilm_calella_phase6_claimed_v1`): els ja cobrats no es tornen a pagar. */

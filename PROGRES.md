@@ -223,3 +223,12 @@ Implementat:
 - Mesura simulada a 5 Mbps, fins a la pantalla d'inici: d'11,3 a 5,5 MB i de 23 a 15 s. Triar «Jugar» de seguida afegeix uns 9 s, una sola vegada.
 
 Pendent de verificar: rendiment en un mòbil real.
+
+## Missions de memòria històrica (23-12-2026)
+
+- Missió «Memòria sota els pins» (`src/missions/missions.ts`): entrada del refugi del Parc Dalmau amb 24 mm i un detall amb 50 mm. 80 punts, i 40 més si una foto és amb cel ennuvolat o pluja. L'usuari demanava blanc i negre, però el joc encara no en pot fer: el laboratori no té pantalla.
+- `src/world/MemorySites.ts`: entrada del refugi, plafó i làpida del Pati de l'Ós. Les posicions són reals (OpenStreetMap i Diputació). L'aspecte és PROVISIONAL, fet a partir de la descripció de la fitxa: cal una foto real.
+- Fitxa històrica al Quadern: camp `history` a `locations.json`. S'obre amb una foto del lloc o, amb `missionId`, en completar la missió. En tenen vuit llocs, amb les fonts a `sources`.
+- No s'ha posat com a fet, perquè les fonts es contradiuen: si el retaule perdut el 1936 a la capella de Sant Quirze era gòtic o barroc, i fins quan va estar dedicada a Sant Elm.
+
+Pendent: el Cementiri Vell (1899). Al nivell els seus nínxols es dibuixen com cases amb finestres; s'han de refer abans de demanar-ne fotos. Del tercer refugi, el del Roser, no se n'ha trobat la posició.

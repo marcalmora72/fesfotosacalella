@@ -80,6 +80,7 @@ const AF_RATE_HZ = 8;
 const FOCUS_TARGET_NAMES = [
   'Calella_Base_City',
   'Calella_Hero_Assets',
+  'Calella_Memory_Sites',
   'Calella_LowPoly_Placeholder',
   'Calella_NPC_Crowd',
   'Calella_Multiplayer_Bots',
