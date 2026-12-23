@@ -12,11 +12,13 @@ export const MISSIONS: readonly Mission[] = [
       {
         id: 'general',
         label: 'Vista general amb 24 mm',
+        short: 'general 24 mm',
         conditions: { locationId: 'mercat_municipal', lenses: ['24mm'] },
       },
       {
         id: 'detall',
         label: 'Detall amb 50 mm',
+        short: 'detall 50 mm',
         conditions: { locationId: 'mercat_municipal', lenses: ['50mm'] },
       },
     ],
@@ -32,7 +34,8 @@ export const MISSIONS: readonly Mission[] = [
     id: 'ruta_patrimonial',
     title: 'Ruta patrimonial',
     client: 'Arxiu de Calella',
-    brief: 'L’Arxiu vol ampliar la col·lecció. Fotografia tres llocs diferents de la vila, els que vulguis.',
+    brief: 'L’Arxiu vol ampliar la col·lecció. Fotografia tres llocs diferents de la vila. Te’n proposem tres del nucli antic, però valen els que vulguis.',
+    route: ['esglesia_santa_maria', 'can_salvador_placa', 'capella_sant_elm'],
     distinctPlaces: true,
     shots: [
       { id: 'primer', label: 'Un lloc de Calella', conditions: {} },
@@ -47,10 +50,11 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Llum de Calella',
     client: 'Associació FFC',
     brief: 'La llum del capvespre dura poc. Torna amb dos llocs diferents fotografiats a aquesta hora.',
+    route: ['teatre_orfeo_calellenc', 'passeig_manuel_puigvert'],
     distinctPlaces: true,
     shots: [
-      { id: 'primer', label: 'Un lloc al capvespre', conditions: { timeOfDay: ['capvespre'] } },
-      { id: 'segon', label: 'Un altre lloc al capvespre', conditions: { timeOfDay: ['capvespre'] } },
+      { id: 'primer', label: 'Un lloc al capvespre', short: 'al capvespre', conditions: { timeOfDay: ['capvespre'] } },
+      { id: 'segon', label: 'Un altre lloc al capvespre', short: 'al capvespre', conditions: { timeOfDay: ['capvespre'] } },
     ],
     rewardPoints: 70,
     minCamera: 'mobil_basic',
@@ -60,14 +64,16 @@ export const MISSIONS: readonly Mission[] = [
     title: 'Mirada detallista',
     client: 'Associació FFC',
     brief: 'Finestres, relleus i rètols de prop. Fotografia dos llocs diferents amb un teleobjectiu.',
+    route: ['casa_sant_josep_16', 'finestral_can_llort'],
     distinctPlaces: true,
     shots: [
-      { id: 'primer', label: 'Un lloc amb 85 o 200 mm', conditions: { lenses: ['85mm', '200mm'] } },
-      { id: 'segon', label: 'Un altre lloc amb 85 o 200 mm', conditions: { lenses: ['85mm', '200mm'] } },
+      { id: 'primer', label: 'Un lloc amb 85 o 200 mm', short: 'amb 85 o 200 mm', conditions: { lenses: ['85mm', '200mm'] } },
+      { id: 'segon', label: 'Un altre lloc amb 85 o 200 mm', short: 'amb 85 o 200 mm', conditions: { lenses: ['85mm', '200mm'] } },
     ],
     rewardPoints: 80,
     minCamera: 'compacta_bridge',
     gearNote: 'Cal la compacta, o una rèflex amb el teleobjectiu.',
+    gearName: 'un teleobjectiu',
   },
 ];
 

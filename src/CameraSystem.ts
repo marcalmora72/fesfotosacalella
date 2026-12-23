@@ -19,9 +19,19 @@ import type {
   PhotoQualityReading,
   PlayerProfile,
   SeasonType,
+  SelfiePoseId,
   TimeOfDay,
   WeatherType,
 } from './types';
+import {
+  SELFIE_LENS,
+  SELFIE_TUNING,
+  bodyCovers,
+  nextSelfieSide,
+  selfiePose,
+  type BodyInFrame,
+  type SelfieSide,
+} from './selfie/SelfieMode';
 import { DEFAULT_GEAR_CUSTOMIZATION } from './CustomizationManager';
 import { MeshBVH } from 'three-mesh-bvh';
 import { BASE_WALK_FOV } from './mobility/MobilityModes';
@@ -270,6 +280,8 @@ export interface CameraStateSnapshot {
   taggedLocationIds: string[];
   /** Fotòmetre: diferència en passos respecte de l'exposició correcta (0 = correcta). */
   meterEv: number;
+  /** Mòbil girat: posa i costat del protagonista (null = foto normal). */
+  selfie: { pose: SelfiePoseId; side: SelfieSide } | null;
   /** AF (enfoca sol al centre) o MF (anell manual). Mòbil i compacta sempre AF. */
   focusMode: FocusMode;
   /** Distància real fins al que hi ha al centre del visor (m); null = cel o massa lluny. */
@@ -326,6 +338,14 @@ export class CameraSystem {
     focusDistanceM: 12,
   };
 
+  private selfie: { pose: SelfiePoseId; side: SelfieSide } | null = null;
+  /** Equip que portaves abans de girar el mòbil: torna en acabar el selfie. */
+  private gearBeforeSelfie: {
+    camera: CameraTierId;
+    lens: LensId;
+    exposure: ExposureSettings;
+    focusMode: FocusMode;
+  } | null = null;
   private focusMode: FocusMode = 'AF';
   private measuredFocusM: number | null = null;
   private afAccum = 0;
@@ -407,6 +427,7 @@ export class CameraSystem {
 
   unmountCamera(): void {
     if (!this.isMounted) return;
+    this.endSelfie();
     this.isMounted = false;
     this.isScenePaused = false;
     this.player.setCameraMounted(false);
@@ -425,6 +446,114 @@ export class CameraSystem {
     return this.isMounted;
   }
 
+  isSelfieActive(): boolean {
+    return this.selfie !== null;
+  }
+
+  /** Gira el mòbil cap al protagonista o el torna a girar. Amb una altra càmera, treu el mòbil. */
+  toggleSelfie(): boolean {
+    if (!this.isMounted) return false;
+    if (this.selfie) {
+      this.endSelfie();
+    } else {
+      this.gearBeforeSelfie = {
+        camera: this.activeCamera,
+        lens: this.activeLens,
+        exposure: { ...this.exposure },
+        focusMode: this.focusMode,
+      };
+      this.activeCamera = 'mobil_basic';
+      this.activeLens = SELFIE_LENS;
+      this.clampExposureToCaps();
+      this.selfie = { pose: 'somriure', side: 'esquerra' };
+      this.applyGearChange();
+    }
+    this.emitState();
+    return this.selfie !== null;
+  }
+
+  setSelfiePose(pose: SelfiePoseId): void {
+    if (!this.selfie) return;
+    this.selfie.pose = pose;
+    this.syncSelfieView();
+    this.emitState();
+  }
+
+  /** Passa el protagonista a l'altre costat del quadre, o al centre. */
+  cycleSelfieSide(): void {
+    if (!this.selfie) return;
+    this.selfie.side = nextSelfieSide(this.selfie.side);
+    this.syncSelfieView();
+    this.emitState();
+  }
+
+  private endSelfie(): void {
+    if (!this.selfie) return;
+    this.selfie = null;
+    this.player.setSelfie(null);
+    const before = this.gearBeforeSelfie;
+    this.gearBeforeSelfie = null;
+    if (!before) return;
+    this.activeCamera = before.camera;
+    this.activeLens = before.lens;
+    this.exposure = before.exposure;
+    this.focusMode = before.focusMode;
+    this.applyGearChange();
+  }
+
+  private applyGearChange(): void {
+    this.player.setEquippedGear(this.activeCamera, this.activeLens, this.gearCustom);
+    this.applyLensFov();
+    this.applyExposureToRenderer();
+  }
+
+  /** Diu al jugador on ha de quedar la cara a la pantalla, segons el quadre del visor. */
+  private syncSelfieView(): void {
+    if (!this.selfie) return;
+    const T = SELFIE_TUNING;
+    const { propped, sideScale = 1 } = selfiePose(this.selfie.pose);
+    const r = this.viewfinderRect;
+    const frameX = T.sideX[this.selfie.side] * sideScale;
+    const frameY = propped ? T.proppedHeadY : T.handHeadY;
+    this.player.setSelfie({
+      pose: this.selfie.pose,
+      ndcX: (r.x + ((frameX + 1) / 2) * r.w) * 2 - 1,
+      ndcY: 1 - (r.y + ((1 - frameY) / 2) * r.h) * 2,
+      distanceM: propped ? T.proppedDistanceM : T.handDistanceM,
+    });
+  }
+
+  /** Lloc que ocupa el protagonista dins del quadre, o null si no és un selfie. */
+  private bodyInFrame(): BodyInFrame | null {
+    const distanceM = this.player.getSelfieDistance();
+    if (!this.selfie || distanceM === null) return null;
+    const cam = this.engine.camera;
+    cam.updateMatrixWorld();
+    const head = this.toFrame(this.player.getFacePosition().project(cam));
+    const halfV = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+    return {
+      headX: head.x,
+      headY: head.y,
+      distanceM,
+      halfWidthPerM: halfV * cam.aspect * this.viewfinderRect.w,
+      halfHeightPerM: halfV * this.viewfinderRect.h,
+    };
+  }
+
+  /** Al selfie, un monument només compta si el cos en deixa veure prou façana. */
+  private isHiddenByBody(poiPos: THREE.Vector3, body: BodyInFrame | null): boolean {
+    if (!body) return false;
+    const cam = this.engine.camera;
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+    const free = SELFIE_TUNING.subjectSamplesM.filter((m) => {
+      const p = poiPos.clone().addScaledVector(right, m);
+      p.y -= MARKER_ABOVE_FACADE_M;
+      const at = this.toFrame(p.project(cam));
+      return Math.abs(at.x) <= 1 && !bodyCovers(body, at.x, at.y);
+    });
+    return free.length < SELFIE_TUNING.minFreeSamples;
+  }
+
   toggleScenePause(): boolean {
     if (!this.isMounted) return false;
     this.isScenePaused = !this.isScenePaused;
@@ -434,6 +563,7 @@ export class CameraSystem {
 
   selectCameraTier(tier: CameraTierId, profile: PlayerProfile): boolean {
     if (!profile.unlockedCameras.includes(tier)) return false;
+    this.endSelfie(); // l'equip nou mana per sobre del que s'havia de recuperar
     this.activeCamera = tier;
     this.clampExposureToCaps();
     // Si l'objectiu actual no va amb aquesta càmera, passa al més proper que sí.
@@ -449,6 +579,7 @@ export class CameraSystem {
   }
 
   setBorrowedLens(lens: LensId | null, profile: PlayerProfile): void {
+    this.endSelfie();
     this.borrowedLens = lens;
     if (lens) {
       this.activeLens = lens;
@@ -464,6 +595,9 @@ export class CameraSystem {
 
   /** Es pot fer servir aquest objectiu amb la càmera actual i el material que tens? */
   lensAvailability(lens: LensId, profile: PlayerProfile): LensAvailability {
+    if (this.selfie && lens !== SELFIE_LENS) {
+      return { ok: false, reason: 'La càmera de davant del mòbil només té gran angular' };
+    }
     return lensAvailability(this.activeCamera, lens, profile.unlockedLenses, this.borrowedLens);
   }
 
@@ -601,6 +735,8 @@ export class CameraSystem {
    * englobant i s'ordena per distància, i es para tan aviat com cap altra pot ser més a prop.
    */
   private measureCenterDistance(): number | null {
+    const body = this.bodyInFrame();
+    if (body && bodyCovers(body, 0, 0)) return body.distanceM;
     return this.measureDistanceAt(0, 0)?.distanceM ?? null;
   }
 
@@ -805,6 +941,9 @@ export class CameraSystem {
       weather: this.currentWeather,
       isEdited: false,
       personCategory,
+      ...(this.selfie && {
+        selfie: { pose: this.selfie.pose, faceX: Number((this.bodyInFrame()?.headX ?? 0).toFixed(3)) },
+      }),
       livingSubjects: [...livingSubjects],
       groupMemberCount: groupContext?.groupMemberCount ?? 0,
       isGroupPhoto: groupContext?.isGroupPhoto ?? false,
@@ -901,11 +1040,16 @@ export class CameraSystem {
     const p = this.player.position;
     const eyeHeightM = cam.position.y - (this.loader?.getGroundHeight(p.x, p.z) ?? 0);
     const r = { ...this.viewfinderRect };
+    const body = this.bodyInFrame();
     const cells: number[] = [];
     for (const fy of [0.8, 0.4, 0, -0.4, -0.8]) {
       for (const fx of [-0.8, -0.4, 0, 0.4, 0.8]) {
         const ndcX = (r.x + ((fx + 1) / 2) * r.w) * 2 - 1;
         const ndcY = 1 - (r.y + ((1 - fy) / 2) * r.h) * 2;
+        if (body && bodyCovers(body, fx, fy)) {
+          cells.push(Number(body.distanceM.toFixed(1)));
+          continue;
+        }
         if (cells.length % COMPOSITION_RAYS_PER_SLICE === 0) await new Promise((done) => setTimeout(done, 0));
         const hit = this.measureDistanceAt(ndcX, ndcY, cam);
         cells.push(hit ? Number((hit.isGround ? -hit.distanceM : hit.distanceM).toFixed(1)) : 0);
@@ -933,6 +1077,7 @@ export class CameraSystem {
       targetedLocation: this.findTargetedOrNearestLocation(),
       taggedLocationIds: Array.from(this.taggedLocationIds),
       meterEv: this.computeMeterEv(),
+      selfie: this.selfie ? { ...this.selfie } : null,
       focusMode: this.focusMode,
       measuredFocusM: this.measuredFocusM,
       subjectInFocus: this.isSubjectInFocus(),
@@ -994,6 +1139,7 @@ export class CameraSystem {
     this.engine.camera.fov = Math.min(THREE.MathUtils.radToDeg(fullFovRad), 120);
     this.engine.camera.updateProjectionMatrix();
     this.applyDepthOfField();
+    this.syncSelfieView(); // el lloc de la cara depèn de l'angle i del quadre
   }
 
   private applyExposureToRenderer(): void {
@@ -1046,6 +1192,7 @@ export class CameraSystem {
     const hit = hits[0]?.object;
     const hitId = hit?.userData?.locationId as string | undefined;
     if (!hit || !hitId || !this.isPoiVisible(hit.position)) return null;
+    if (this.isHiddenByBody(hit.position, this.bodyInFrame())) return null;
     return this.locations.find((l) => l.id === hitId) ?? null;
   }
 
@@ -1069,8 +1216,9 @@ export class CameraSystem {
       if (distSq < SUBJECT_MAX_DIST_M * SUBJECT_MAX_DIST_M) candidates.push({ loc, poi, distSq });
     }
     candidates.sort((a, b) => a.distSq - b.distSq);
+    const body = this.bodyInFrame();
     for (const c of candidates) {
-      if (this.isPoiVisible(c.poi.position)) return c.loc;
+      if (this.isPoiVisible(c.poi.position) && !this.isHiddenByBody(c.poi.position, body)) return c.loc;
     }
     return null;
   }

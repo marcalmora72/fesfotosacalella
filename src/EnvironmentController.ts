@@ -163,6 +163,8 @@ const STREET_LAMPS: [number, number][] = [
 const RAIN_DROP_COUNT = 2200;
 const RAIN_AREA = 70;
 const LAMP_LIGHT_POOL = 8;
+/** Fanals amb llum real en mode lleuger (sempre els més propers al jugador). */
+const LAMP_LIGHT_POOL_LOW = 4;
 const TRAIN_CYCLE_PERIOD_SEC = 48;
 const TRAIN_VISIBLE_WINDOW_SEC = 14;
 /** R1 sobre la via real (`railPath`): velocitat de pas per Calella (m/s), espera entre trens i cotxes. */
@@ -257,6 +259,8 @@ export class EnvironmentController {
   private seaWavesGroup = new THREE.Group();
   private lighthouseBeamPivot: THREE.Group | null = null;
   private lighthouseSpot: THREE.SpotLight | null = null;
+  private lighthouseCone: THREE.Mesh | null = null;
+  private pmrem: THREE.PMREMGenerator | null = null;
   private lighthouseConeMat: THREE.MeshBasicMaterial | null = null;
   private r1TrainGroup: THREE.Group | null = null;
   private r1StartPos = new THREE.Vector3(-1200, 1.4, -62);
@@ -298,6 +302,17 @@ export class EnvironmentController {
     this.buildLighthouseBeam();
     this.buildR1Train();
     this.startTransition(0);
+
+    engine.onQualityChange((preset) => {
+      const budget = preset === 'normal' ? LAMP_LIGHT_POOL : LAMP_LIGHT_POOL_LOW;
+      this.lampLights.forEach((light, i) => (light.visible = i < budget));
+    });
+    // El mapa d'entorn només viu a la gràfica: si el context s'ha perdut, cal tornar-lo a dibuixar
+    engine.onContextChange((lost) => {
+      if (lost) return;
+      this.pmrem = null;
+      if (this.currentLook) this.updateEnvironmentMap(this.currentLook.envIntensity);
+    });
   }
 
   setOnChange(cb: (state: EnvironmentState) => void): void {
@@ -480,7 +495,9 @@ export class EnvironmentController {
     if (this.lighthouseBeamPivot && this.lighthouseSpot) {
       const level = this.currentLighthouseLevel();
       const active = level > 0.02;
-      this.lighthouseBeamPivot.visible = active;
+      // Només s'amaga el con: si el focus sortís de l'escena de dia, canviaria el nombre de llums i
+      // cada capvespre es recompilarien tots els materials, amb una estrebada.
+      if (this.lighthouseCone) this.lighthouseCone.visible = active;
       this.lighthouseSpot.intensity = 18 * level;
       if (this.lighthouseConeMat) this.lighthouseConeMat.opacity = 0.09 * Math.min(1, level * 2);
       if (active) {
@@ -667,9 +684,9 @@ export class EnvironmentController {
       const skyClone = new THREE.Mesh(this.engine.sky.mesh.geometry, this.engine.sky.mesh.material);
       this.envScene.add(skyClone);
     }
-    const pmrem = new THREE.PMREMGenerator(this.engine.renderer);
-    const target = pmrem.fromScene(this.envScene, 0.02, 0.1, 5000);
-    pmrem.dispose();
+    // Es reaprofita: crear-ne un cada cop torna a compilar els seus shaders enmig de la transició
+    this.pmrem ??= new THREE.PMREMGenerator(this.engine.renderer);
+    const target = this.pmrem.fromScene(this.envScene, 0.02, 0.1, 5000);
     this.envMapTarget?.dispose();
     this.envMapTarget = target;
     scene.environment = target.texture;
@@ -934,9 +951,10 @@ export class EnvironmentController {
     });
     this.lighthouseConeMat = coneMat;
     const coneMesh = new THREE.Mesh(coneGeo, coneMat);
+    coneMesh.visible = false;
     pivot.add(coneMesh);
+    this.lighthouseCone = coneMesh;
 
-    pivot.visible = false;
     this.engine.scene.add(pivot);
     this.lighthouseBeamPivot = pivot;
     this.lighthouseSpot = spot;

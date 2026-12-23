@@ -1,0 +1,44 @@
+/* Avisos: a dalt a la dreta, sota els punts i el carret (--hud-stats-bottom el mesura GameHud). */
+#ffc-hud .hud-toasts { position: absolute; top: calc(var(--hud-stats-bottom, 180px) + 10px); right: var(--hud-safe-r); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: min(320px, 40vw); }
+#ffc-hud .hud-toast {
+  display: flex; align-items: center; gap: 9px; box-sizing: border-box; max-width: 100%; padding: 8px 13px; border-radius: 12px; background: rgba(13, 18, 27, 0.88);
+  font-size: 13px; font-weight: 600; line-height: 1.3; text-wrap: pretty; animation: hud-toast-in 0.22s ease-out; transition: opacity 0.2s ease, transform 0.2s ease;
+}
+#ffc-hud .hud-toast.is-strong { font-size: 14px; border-color: rgba(253, 230, 138, 0.7); }
+#ffc-hud .hud-toast.is-leaving { opacity: 0; transform: translateX(12px); }
+#ffc-hud .hud-toast .ic { flex: none; width: 18px; height: 18px; }
+#ffc-hud .hud-toast.is-points { border-color: rgba(251, 191, 36, 0.5); color: #fff1bd; }
+#ffc-hud .hud-toast.is-mission { border-color: rgba(163, 230, 53, 0.5); color: #e6fbc0; }
+#ffc-hud .hud-toast.is-skill { border-color: rgba(95, 224, 233, 0.5); color: #d7fbff; }
+@keyframes hud-toast-in { from { opacity: 0; transform: translateX(16px); } }
+
+/* Bàner de fita */
+#ffc-hud .hud-banner {
+  position: absolute; top: 15%; left: 50%; display: flex; flex-direction: column; align-items: center; gap: 3px; box-sizing: border-box; min-width: 300px; max-width: min(560px, 86vw); padding: 13px 34px 15px;
+  border-block: 1px solid rgba(251, 191, 36, 0.6); background: linear-gradient(90deg, transparent, rgba(10, 14, 21, 0.86) 16%, rgba(10, 14, 21, 0.86) 84%, transparent);
+  text-align: center; opacity: 0; visibility: hidden; transform: translate(-50%, -8px); transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+}
+#ffc-hud .hud-banner.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+#ffc-hud .hud-banner small { color: var(--hud-gold); font-size: 12.5px; font-weight: 800; }
+#ffc-hud .hud-banner strong { color: #fff; font-size: clamp(19px, 2.4vw, 27px); line-height: 1.15; }
+#ffc-hud .hud-banner span { color: var(--hud-muted); font-size: 14px; font-weight: 600; }
+
+/* Visor: sota el comptador de captures */
+body.viewfinder-on #ffc-hud .hud-toasts { top: calc(var(--mission-vf-bottom, 94px) + 10px); width: min(250px, 21vw); }
+/* Amb un menú obert, a baix: no tapen els títols ni els botons de la finestra */
+body.ui-open #ffc-hud .hud-toasts { top: auto; bottom: 18px; }
+body.ui-open #ffc-hud .hud-banner { top: auto; bottom: 22px; background: linear-gradient(90deg, transparent, rgba(10, 14, 21, 0.97) 12%, rgba(10, 14, 21, 0.97) 88%, transparent); }
+
+@media (max-width: 900px), (pointer: coarse) {
+  /* A dalt a la dreta hi ha el GPS: els avisos van al seu costat */
+  #ffc-hud .hud-toasts { top: 50px; right: calc(var(--hud-safe-r) + 142px); width: min(260px, 32vw); }
+  #ffc-hud .hud-toast { padding: 5px 10px; font-size: 11.5px; }
+  #ffc-hud .hud-toast.is-strong { font-size: 12px; }
+  #ffc-hud .hud-toast .ic { width: 15px; height: 15px; }
+  /* Al mòbil el disparador és a la dreta: els avisos van sota la llista de la missió */
+  body.viewfinder-on #ffc-hud .hud-toasts { top: calc(var(--mission-vf-bottom, 94px) + 8px); right: auto; left: var(--hud-safe-l, 14px); align-items: flex-start; width: min(205px, 24vw); }
+  body.ui-open #ffc-hud .hud-toasts { right: var(--hud-safe-r); bottom: 10px; }
+  #ffc-hud .hud-banner { top: 24%; padding: 8px 28px 10px; min-width: 240px; }
+  #ffc-hud .hud-banner small { font-size: 11px; }
+  #ffc-hud .hud-banner span { font-size: 12px; }
+}

@@ -181,6 +181,20 @@ export function playShutter(ctx: BaseAudioContext, out: AudioNode, when = ctx.cu
   click(when + gapSec, 0.4, 2300);
 }
 
+/** Fita aconseguida: tres notes suaus ascendents (do, mi, sol), sense estridències. */
+export function playMilestone(ctx: BaseAudioContext, out: AudioNode, when = ctx.currentTime): void {
+  [523.25, 659.25, 783.99].forEach((freq, i) => {
+    const t = when + i * 0.13;
+    for (const [mult, level] of [[1, 0.1], [2, 0.025]] as const) {
+      const osc = ctx.createOscillator();
+      osc.frequency.value = freq * mult;
+      osc.connect(envelope(ctx, t, level, 0.02, 0.75)).connect(out);
+      osc.start(t);
+      osc.stop(t + 0.85);
+    }
+  });
+}
+
 /** Passa sobre llamborda: cop curt de soroll greu. */
 export function playFootstep(ctx: BaseAudioContext, out: AudioNode, when = ctx.currentTime, level = 0.3): void {
   const src = ctx.createBufferSource();

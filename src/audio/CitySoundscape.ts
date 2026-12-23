@@ -13,6 +13,7 @@ import {
   playGearMount,
   playGull,
   playRailClack,
+  playMilestone,
   playShutter,
   playThunder,
   playTrainHorn,
@@ -227,6 +228,12 @@ export class CitySoundscape {
   playShutter(shutterSec: number): void {
     if (!this.settings?.enabled || this.ctx.state !== 'running') return;
     playShutter(this.ctx, this.listener.getInput(), this.ctx.currentTime, Math.min(0.9, Math.max(0.05, shutterSec + 0.04)));
+  }
+
+  /** So subtil d'una fita gran (missió completada, emblema…). */
+  playMilestone(): void {
+    if (!this.settings?.enabled || this.ctx.state !== 'running') return;
+    playMilestone(this.ctx, this.listener.getInput());
   }
 
   /** So d'una peça de la càmera en muntar-la o treure-la, al taller. */

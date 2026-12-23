@@ -12,6 +12,7 @@ import { buildPhotographerAvatar, disposeObject } from './AvatarBuilder';
 import { buildCameraMesh } from './CameraModels';
 import type { VehicleSetup } from './types';
 import { BIKE_GEOMETRY, SCOOTER_GEOMETRY, SKATE_GEOMETRY } from './mobility/VehicleModels';
+import { RELAXED_ARM, SELFIE_TUNING, type ArmTarget, type BodyPose } from './selfie/SelfieMode';
 
 /**
  * Protagonista modelat a Blender (blender/build_photographer.py → public/models/photographer.glb).
@@ -79,6 +80,17 @@ export interface RidePose {
   lean: number;
 }
 
+/** Postura davant d'una càmera (selfie o vianant que posa). S'aplica damunt de l'animació de repòs, com la dels vehicles. */
+export interface PosedBody {
+  pose: BodyPose;
+  /** Braç de la banda de la vora del quadre (la dreta del protagonista és l'esquerra de la foto). */
+  outerArm: 'R' | 'L';
+  /** On és la càmera, a l'espai del personatge (mira cap a -Z). */
+  camera: THREE.Vector3;
+  /** El braç que no fa el gest aguanta el mòbil (selfie) o cau al costat. */
+  holdsPhone: boolean;
+}
+
 /** Segons que triga a passar de l'animació de peu a la postura de conducció, i a l'inrevés. */
 const RIDE_BLEND_SEC = 0.3;
 /** Patinet: malucs i peus girats de costat (rad) damunt la plataforma; les espatlles miren endavant. */
@@ -99,6 +111,11 @@ const THIGH = 0.92 - 0.51;
 const SHIN = 0.51 - 0.09;
 const HIP_Y = 0.92;
 const SHOULDER_X = 0.225;
+const SHOULDER_Y = 1.41;
+const UPPER_ARM = 1.41 - 1.13;
+const FOREARM = 1.13 - 0.88;
+/** Alçada dels ulls del model a escala 1 (m). */
+const FACE_HEIGHT = 1.64;
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 
 /**
@@ -116,6 +133,14 @@ function twoBoneIk(
   const a = Math.acos(THREE.MathUtils.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
   const inner = Math.acos(THREE.MathUtils.clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
   return { upper: aim + a, bend: Math.PI - inner };
+}
+
+/** Objectiu d'un braç a l'espai del protagonista (x = dreta, y = amunt, -z = endavant). */
+interface ArmVectors {
+  hand: THREE.Vector3;
+  elbow: THREE.Vector3;
+  fingers: THREE.Vector3;
+  palm: THREE.Vector3;
 }
 
 interface PhotographerTemplate {
@@ -232,6 +257,11 @@ export class PhotographerAvatar {
   private motion: AvatarMotion = 'idle';
   private currentAction: THREE.AnimationAction | null = null;
   private ridePose: RidePose | null = null;
+  private posed: PosedBody | null = null;
+  private posedTime = 0;
+  private readonly posedArms: Record<'R' | 'L', ArmVectors | null> = { R: null, L: null };
+  /** Orientació dels ossos dels braços en repòs, a l'espai del protagonista. */
+  private readonly armRest = new Map<RideBone, THREE.Quaternion>();
   /** Pes de la postura de conducció (0 a peu, 1 muntat del tot). */
   private rideWeight = 0;
   private steps = 0;
@@ -311,6 +341,158 @@ export class PhotographerAvatar {
     this.countSteps();
     this.updateGenderWalkPose(deltaSec);
     this.updateRidePose(deltaSec);
+    if (this.posed && this.rideBones.size > 0) this.applyBodyPose(this.posed, deltaSec);
+  }
+
+  /** Alçada de la cara (m) sobre els peus. */
+  get faceHeight(): number {
+    return FACE_HEIGHT * (this.rig?.scale.y ?? 1);
+  }
+
+  /** Posa el personatge davant d'una càmera (null per tornar a la postura normal). */
+  setPosed(body: PosedBody | null): void {
+    const changed = body?.pose !== this.posed?.pose;
+    if (!body && this.posed) {
+      for (const { bone, rest } of this.rideBones.values()) bone.quaternion.copy(rest);
+      this.posedArms.R = null;
+      this.posedArms.L = null;
+    }
+    this.posed = body;
+    if (changed) {
+      this.posedTime = 0;
+      this.syncFace();
+      // El mòbil és la càmera que fa la foto: no es pot veure a la mà.
+      this.gearHolder.visible = !body;
+    }
+  }
+
+  private syncFace(): void {
+    if (!this.look) return;
+    const smiling = this.posed ? this.posed.pose.smile : this.look.c.pose === 'somriure';
+    const suffix = BODY_SUFFIX[this.look.c.gender];
+    for (const [name, on] of [['Face_Smile', smiling], ['Face_Mouth', !smiling]] as const) {
+      for (const part of [name, name + suffix]) {
+        const node = this.meshes.get(part);
+        if (node) node.visible = on;
+      }
+    }
+  }
+
+  private applyBodyPose(s: PosedBody, deltaSec: number): void {
+    const { pose } = s;
+    this.posedTime += deltaSec;
+    const rad = THREE.MathUtils.degToRad;
+    const e = new THREE.Euler();
+    const q = new THREE.Quaternion();
+    const set = (name: RideBone, rx: number, ry = 0, rz = 0) => {
+      const b = this.rideBones.get(name);
+      if (b) b.bone.quaternion.copy(b.rest).multiply(q.setFromEuler(e.set(rx, ry, rz, 'XYZ')));
+    };
+    // La cara mira la càmera: amunt si és més alta, avall si és més baixa.
+    const lift = Math.atan2(s.camera.y - this.faceHeight, Math.hypot(s.camera.x, s.camera.z));
+    const outerSign = s.outerArm === 'R' ? 1 : -1;
+    const breath = Math.sin(this.posedTime * 1.8);
+    set('Spine', rad(0.6) * breath);
+    set('Chest', lift * 0.15);
+    set('Neck', lift * 0.35);
+    set('Head', lift * 0.5, 0, rad(pose.headTiltDeg) * outerSign);
+
+    const gesture = pose.gestureArm === 'fora' ? s.outerArm : s.outerArm === 'R' ? 'L' : 'R';
+    for (const side of ['R', 'L'] as const) {
+      const target =
+        pose.propped || side === gesture
+          ? this.toArmVectors(pose.arm(this.posedTime), side)
+          : s.holdsPhone
+            ? this.phoneArm(s.camera, side)
+            : this.toArmVectors(RELAXED_ARM, side);
+      const current = this.posedArms[side];
+      if (!current) {
+        this.posedArms[side] = target;
+      } else {
+        // El gest es mou tot sol; el suavitzat només es nota en canviar de posa.
+        const k = 1 - Math.exp(-deltaSec * SELFIE_TUNING.blendRate * 2);
+        for (const key of ['hand', 'elbow', 'fingers', 'palm'] as const) current[key].lerp(target[key], k);
+      }
+      this.poseArm(side, this.posedArms[side]!);
+    }
+  }
+
+  private toArmVectors(t: ArmTarget, side: 'R' | 'L'): ArmVectors {
+    const sx = side === 'R' ? 1 : -1;
+    const v = (a: readonly [number, number, number]) => new THREE.Vector3(sx * a[0], a[1], -a[2]);
+    return { hand: v(t.hand), elbow: v(t.elbow), fingers: v(t.fingers), palm: v(t.palm) };
+  }
+
+  /** Braç estirat cap al mòbil: la mà surt del quadre per sota, perquè no es vegi buida. */
+  private phoneArm(camera: THREE.Vector3, side: 'R' | 'L'): ArmVectors {
+    const sx = side === 'R' ? 1 : -1;
+    const hand = new THREE.Vector3(camera.x + sx * 0.12, camera.y - 0.62, camera.z);
+    const shoulder = new THREE.Vector3(sx * SHOULDER_X, SHOULDER_Y, 0);
+    return {
+      hand,
+      elbow: new THREE.Vector3(sx * 0.45, 0.95, -0.1),
+      fingers: hand.clone().sub(shoulder).normalize(),
+      palm: new THREE.Vector3(-sx, 0, 0),
+    };
+  }
+
+  /** Col·loca espatlla, colze i mà d'un braç perquè la mà arribi a l'objectiu (IK de dos ossos). */
+  private poseArm(side: 'R' | 'L', t: ArmVectors): void {
+    const upper = this.rideBones.get(`UpperArm${side}`)?.bone;
+    const lower = this.rideBones.get(`LowerArm${side}`)?.bone;
+    const hand = this.rideBones.get(`Hand${side}`)?.bone;
+    if (!upper || !lower || !hand) return;
+    const scale = this.rig?.scale.x ?? 1;
+    this.group.updateMatrixWorld(true);
+    const shoulder = this.group.worldToLocal(upper.getWorldPosition(new THREE.Vector3()));
+    const l1 = UPPER_ARM * scale;
+    const l2 = FOREARM * scale;
+
+    const toHand = t.hand.clone().multiplyScalar(scale).sub(shoulder);
+    const dist = THREE.MathUtils.clamp(toHand.length(), Math.abs(l1 - l2) + 0.05, l1 + l2 - 0.004);
+    toHand.normalize();
+    const along = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
+    const bend = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+    const pole = t.elbow.clone().multiplyScalar(scale).sub(shoulder);
+    pole.addScaledVector(toHand, -pole.dot(toHand)).normalize();
+    const elbow = shoulder.clone().addScaledVector(toHand, along).addScaledVector(pole, bend);
+    const wrist = shoulder.clone().addScaledVector(toHand, dist);
+
+    const foreDir = wrist.clone().sub(elbow).normalize();
+    this.orientBone(`UpperArm${side}`, upper, elbow.clone().sub(shoulder).normalize(), pole, side, true);
+    this.orientBone(`LowerArm${side}`, lower, foreDir, t.palm, side);
+    this.orientBone(`Hand${side}`, hand, t.fingers.clone().normalize(), t.palm, side);
+  }
+
+  /**
+   * Orienta un os del braç: `dir` és cap on apunta (en repòs, avall) i `face` cap on mira el
+   * palmell (en repòs, cap al cos). Per a l'espatlla, `face` és cap on surt el colze.
+   */
+  private orientBone(
+    name: RideBone,
+    bone: THREE.Object3D,
+    dir: THREE.Vector3,
+    face: THREE.Vector3,
+    side: 'R' | 'L',
+    faceIsElbow = false
+  ): void {
+    const rest = this.armRest.get(name);
+    if (!rest || !bone.parent) return;
+    const basis = (d: THREE.Vector3, f: THREE.Vector3) => {
+      const flat = f.clone().addScaledVector(d, -f.dot(d));
+      if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1).addScaledVector(d, d.z);
+      flat.normalize();
+      return new THREE.Matrix4().makeBasis(d, flat, d.clone().cross(flat));
+    };
+    // En repòs el colze surt cap enrere i el palmell mira cap a la cuixa.
+    const restFace = faceIsElbow ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(side === 'R' ? -1 : 1, 0, 0);
+    const turn = basis(dir, face).multiply(basis(new THREE.Vector3(0, -1, 0), restFace).invert());
+    const world = this.group
+      .getWorldQuaternion(new THREE.Quaternion())
+      .multiply(new THREE.Quaternion().setFromRotationMatrix(turn))
+      .multiply(rest);
+    bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+    bone.updateMatrixWorld(true);
   }
 
   /** Barreja l'animació de peu amb la postura del vehicle: pujar i baixar no és un tall sec. */
@@ -607,7 +789,9 @@ export class PhotographerAvatar {
 
     for (const name of RIDE_BONES) {
       const bone = rig.getObjectByName(name);
-      if (bone) this.rideBones.set(name, { bone, rest: bone.quaternion.clone() });
+      if (!bone) continue;
+      this.rideBones.set(name, { bone, rest: bone.quaternion.clone() });
+      if (/Arm|Hand/.test(name)) this.armRest.set(name, bone.getWorldQuaternion(new THREE.Quaternion()));
     }
 
     this.mixer = new THREE.AnimationMixer(rig);
@@ -685,6 +869,7 @@ export class PhotographerAvatar {
     if (gear.support === 'tripode_plegat' && (c.bag === 'trekking' || c.bag === 'sac')) show('Tripod');
     if (tier !== 'mobil_basic') show('Strap');
     for (const [name, node] of this.meshes) node.visible = visible.has(name);
+    this.syncFace();
 
     const tint = (name: string, color: THREE.ColorRepresentation) => {
       for (const m of this.materials.get(name) ?? []) m.color.set(color);
