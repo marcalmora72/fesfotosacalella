@@ -101,7 +101,13 @@ function pickNonNegativeInt(raw: unknown, fallback: number): number {
 function readSkills(raw: unknown, defaults: PlayerProfile['skills']): PlayerProfile['skills'] {
   const r = isRecord(raw) ? raw : {};
   const level = (id: SkillId) => Math.min(SKILL_MAX_LEVEL, pickNonNegativeInt(r[id], defaults[id]));
-  return { ull_fotograf: level('ull_fotograf'), arxiver: level('arxiver'), ciclista: level('ciclista') };
+  return {
+    ull_fotograf: level('ull_fotograf'),
+    pols_ferm: level('pols_ferm'),
+    hora_daurada: level('hora_daurada'),
+    arxiver: level('arxiver'),
+    ciclista: level('ciclista'),
+  };
 }
 
 /** Construeix un perfil vàlid a partir de dades desconegudes, partint dels valors per defecte. */

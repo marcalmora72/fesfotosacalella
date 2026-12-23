@@ -8,6 +8,14 @@ export const SKILL_PRICES = [40, 80, 130, 190, 260] as const;
 /** Ull de Fotògraf: distància (m) a què el visor ressalta els llocs, per nivell. 0 = no ressalta. */
 export const EYE_RANGE_M = [0, 50, 55, 60, 65, 70] as const;
 
+/** Pols Ferm: part del balanceig que es treu amb els teleobjectius, per nivell (0,1 = −10 %). */
+export const STEADY_HAND_REDUCTION = [0, 0.1, 0.2, 0.35, 0.45, 0.6] as const;
+
+/** Hora Daurada: passos de llum (EV) que es poden afegir o treure al visor, per nivell. */
+export const GOLDEN_RANGE_EV = [0, 1, 1.5, 2, 2.5, 3] as const;
+/** Què obre cada nivell d'Hora Daurada, a més de la llum. */
+const GOLDEN_UNLOCKS = ['', 'filtre de capvespre', 'pel·lícula analògica', 'blanc i negre', 'contrast nocturn', 'intensitat dels filtres'] as const;
+
 /** Arxiver de Calella: bonificació de punts de cada foto entregada, per nivell (0,05 = +5 %). */
 export const ARCHIVIST_BONUS = [0, 0.05, 0.1, 0.15, 0.2, 0.25] as const;
 
@@ -31,6 +39,18 @@ export const SKILLS: readonly SkillInfo[] = [
     name: 'Ull de Fotògraf',
     description: 'El visor marca els llocs del catàleg que tens a l’abast, i el punt central es torna taronja quan n’hi ha un d’enfocat.',
     effect: (level) => (level === 0 ? 'No ressalta' : `Abast ${EYE_RANGE_M[level]} m`),
+  },
+  {
+    id: 'pols_ferm',
+    name: 'Pols Ferm',
+    description: 'A partir de 85 mm la imatge es mou amb la teva mà. Cada nivell ho calma, i aturar-te o ajupir-te també hi ajuda.',
+    effect: (level) => (level === 0 ? 'Balanceig sencer' : `−${Math.round(STEADY_HAND_REDUCTION[level] * 100)} % de balanceig`),
+  },
+  {
+    id: 'hora_daurada',
+    name: 'Hora Daurada',
+    description: 'Un dial de llum al visor va més enllà del límit de la càmera. Cada nivell obre també un filtre; amb filtre, la foto compta com a retocada.',
+    effect: (level) => (level === 0 ? 'Sense dial' : `Llum ±${String(GOLDEN_RANGE_EV[level]).replace('.', ',')} EV i ${GOLDEN_UNLOCKS[level]}`),
   },
   {
     id: 'arxiver',

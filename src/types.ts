@@ -1,3 +1,4 @@
+import type { PhotoFilterId } from './PhotoLabSettings';
 import type { NatureSighting, SceneryId } from './nature/NatureLogic';
 import type { SpeciesId } from './nature/species';
 
@@ -271,7 +272,7 @@ export interface CompositionReading {
 }
 
 /** Habilitats que ja tenen efecte al joc. */
-export type SkillId = 'ull_fotograf' | 'arxiver' | 'ciclista';
+export type SkillId = 'ull_fotograf' | 'pols_ferm' | 'hora_daurada' | 'arxiver' | 'ciclista';
 
 /** Poses del protagonista al selfie (src/selfie/SelfieMode.ts). */
 export type SelfiePoseId = 'somriure' | 'saludar' | 'aplaudir' | 'assenyalar';
@@ -299,6 +300,8 @@ export interface PhotoMetadata {
   timeOfDay: TimeOfDay;
   weather: WeatherType;
   isEdited: boolean; // false = Original (higher ticket value), true = Retocada
+  /** Filtre de color amb què s'ha fet, si en porta. */
+  labFilter?: PhotoFilterId;
   personCategory: PersonCategory;
   /** Autoretrat: la posa i on surt la cara dins del quadre (0 = centre, ±1 = vora). */
   selfie?: { pose: SelfiePoseId; faceX: number };
