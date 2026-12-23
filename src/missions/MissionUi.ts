@@ -2,7 +2,7 @@
 import './missions.css';
 import type { CameraTierId, PhotoMetadata } from '../types';
 import type { MissionController } from './MissionController';
-import { ROLL_CAPACITY, type Mission } from './MissionLogic';
+import { ROLL_CAPACITY, meetsConditions, type Mission, type PhotoFacts } from './MissionLogic';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -18,15 +18,20 @@ export function rollText(left: number, camera: CameraTierId): string {
   return `${left}/${ROLL_CAPACITY} ${rollUnit(camera)}`;
 }
 
-function shotListHtml(ctl: MissionController, mission: Mission): string {
+/** `frame`: el que es veu ara pel visor, per marcar què compliria si es disparés. */
+function shotListHtml(ctl: MissionController, mission: Mission, frame: PhotoFacts | null = null): string {
+  let anyFramed = false;
   const items = ctl.getShots(mission).map(({ shot, delivered, ready, placeName }) => {
-    const state = delivered ? 'is-done' : ready ? 'is-ready' : '';
-    const note = delivered ? 'entregada' : ready ? 'feta' : '';
-    return `<li class="${state}"><i>${state ? '✓' : ''}</i><span>${esc(placeName ?? shot.label)}</span>${note ? `<em>${note}</em>` : ''}</li>`;
+    const framed = !delivered && !ready && !!frame && ctl.isFramed(mission, shot, frame);
+    anyFramed ||= framed;
+    const state = delivered ? 'is-done' : ready ? 'is-ready' : framed ? 'is-framed' : '';
+    const note = delivered ? 'entregada' : ready ? 'feta' : framed ? 'dispara!' : '';
+    return `<li class="${state}"><i>${delivered || ready ? '✓' : ''}</i><span>${esc(placeName ?? shot.label)}</span>${note ? `<em>${note}</em>` : ''}</li>`;
   });
   if (mission.extra) {
     const met = ctl.isExtraMet(mission);
-    items.push(`<li class="is-extra ${met ? 'is-ready' : ''}"><i>${met ? '✓' : ''}</i><span>${esc(mission.extra.label)}</span></li>`);
+    const framed = !met && anyFramed && !!frame && meetsConditions(frame, mission.extra.conditions);
+    items.push(`<li class="is-extra ${met ? 'is-ready' : framed ? 'is-framed' : ''}"><i>${met ? '✓' : ''}</i><span>${esc(mission.extra.label)}</span></li>`);
   }
   return `<ul class="mission-shots">${items.join('')}</ul>`;
 }
@@ -36,7 +41,8 @@ function shotListHtml(ctl: MissionController, mission: Mission): string {
 export function missionCardsHtml(
   ctl: MissionController,
   /** Té el jugador l'equip que demana la missió? */
-  hasGear: (mission: Mission) => boolean
+  hasGear: (mission: Mission) => boolean,
+  placeName: (locationId: string) => string
 ): string {
   const active = ctl.getActive();
   const cards = ctl
@@ -57,9 +63,10 @@ export function missionCardsHtml(
         <header><div><small>Missió · ${esc(m.client)}</small><strong>${esc(m.title)}</strong></div><b>${state}</b></header>
         <p>${esc(m.brief)}</p>
         ${shotListHtml(ctl, m)}
+        ${m.route && status !== 'claimed' ? `<p class="mission-route">Et portem a: ${m.route.map((id) => esc(placeName(id))).join(', ')}.</p>` : ''}
         ${m.gearNote && status !== 'claimed' && !hasGear(m) ? `<p class="mission-gear">🔒 ${esc(m.gearNote)} La trobaràs al catàleg de l’Associació FFC.</p>` : ''}
         <footer><span>+${m.rewardPoints} punts${extra}</span>${actions}</footer>
-        ${ready ? '<p class="mission-next">Porta les fotos a l’Associació FFC per revelar-les i cobrar.</p>' : ''}
+        ${ready ? '<p class="mission-next">Torna a l’Associació FFC: les fotos es lliuren soles en arribar-hi.</p>' : ''}
       </article>`;
     })
     .join('');
@@ -85,18 +92,20 @@ export class MissionViewfinderPanel {
     document.body.appendChild(this.el);
   }
 
-  update(visible: boolean, camera: CameraTierId): void {
+  update(visible: boolean, camera: CameraTierId, frame: PhotoFacts | null = null): void {
     this.el.classList.toggle('is-on', visible);
     if (!visible) return;
     const left = this.ctl.store.getPosesLeft();
     const mission = this.ctl.getActive();
     const fallback = mission ? null : this.getFallback();
     const html = `<div class="mission-roll ${left === 0 ? 'is-empty' : left <= 3 ? 'is-low' : ''}">${rollText(left, camera)}</div>${
-      mission ? `<strong>${esc(mission.title)}</strong>${shotListHtml(this.ctl, mission)}` : fallback ? `<strong>${esc(fallback.title)}</strong>${fallback.stepsHtml}` : ''
+      mission ? `<strong>${esc(mission.title)}</strong>${shotListHtml(this.ctl, mission, frame)}` : fallback ? `<strong>${esc(fallback.title)}</strong>${fallback.stepsHtml}` : ''
     }`;
     if (html === this.lastHtml) return;
     this.lastHtml = html;
     this.el.innerHTML = html;
+    // Els avisos del visor van a sota
+    document.documentElement.style.setProperty('--mission-vf-bottom', `${this.el.offsetTop + this.el.offsetHeight}px`);
   }
 }
 
@@ -130,6 +139,10 @@ const discardButton = (p: PhotoMetadata) =>
   }</button>`;
 
 export function darkroomHtml(ctl: MissionController, ctx: DarkroomContext, pending: readonly PhotoMetadata[]): string {
+  const keepButton = (p: PhotoMetadata) => {
+    const on = ctl.isSelected(p.id);
+    return `<button type="button" data-roll-toggle="${p.id}" aria-pressed="${on}">${on ? '✓ Lliurar' : 'Guardada'}</button>`;
+  };
   const canWork = ctx.atOffice || ctx.emailUnlocked;
   const inRoll = pending.filter((p) => ctl.store.isInRoll(p.id));
   const developed = ctl.getDeveloped();
@@ -141,13 +154,13 @@ export function darkroomHtml(ctl: MissionController, ctx: DarkroomContext, pendi
 
   const where = ctx.atOffice
     ? 'Ets a l’Associació FFC.'
-    : `Ets a ${ctx.distanceM} m de l’Associació FFC.${ctx.emailUnlocked ? ' Pots revelar i entregar per correu.' : ' Des d’aquí pots descartar fotos per recuperar captures.'}`;
+    : `Ets a ${ctx.distanceM} m de l’Associació FFC.${ctx.emailUnlocked ? ' Pots revelar i entregar per correu.' : ' Quan hi arribis, les fotos es lliuraran soles. Descarta les que no vulguis, o toca «✓ Lliurar» per guardar-ne alguna.'}`;
 
   const roll = `<div class="office-delivery-head"><strong>1. REVELAT</strong><span>${rollText(ctl.store.getPosesLeft(), ctx.camera)}</span></div>
     <small>${where}</small>
     ${
       inRoll.length
-        ? `<div class="roll-grid">${inRoll.map((p) => photoCardHtml(p, '', discardButton(p))).join('')}</div>
+        ? `<div class="roll-grid">${inRoll.map((p) => photoCardHtml(p, '', keepButton(p) + discardButton(p), !ctl.isSelected(p.id))).join('')}</div>
            <div class="office-delivery-actions"><button type="button" class="office-action is-primary" data-roll-develop ${canWork ? '' : 'disabled'}>🧪 Revelar ${inRoll.length} ${inRoll.length === 1 ? 'foto' : 'fotos'}</button></div>
            <small>En revelar, tornes a tenir ${ROLL_CAPACITY} ${unit}, sense cap cost.</small>`
         : '<small>No tens cap foto per revelar.</small>'
@@ -177,7 +190,7 @@ export function darkroomHtml(ctl: MissionController, ctx: DarkroomContext, pendi
            return photoCardHtml(
              p,
              shotOf(p.id) ? 'Missió' : '',
-             `<button type="button" data-roll-toggle="${p.id}" aria-pressed="${on}">${on ? '✓ Entregar' : 'Guardar'}</button>${discardButton(p)}`,
+             keepButton(p) + discardButton(p),
              !on
            );
          })

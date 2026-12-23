@@ -55,6 +55,21 @@ Implementat (fase 1 del bucle de joc):
 
 Pendent: provar-ho en un mòbil real i amb una partida antiga real.
 
+## Tasca 6.7 — Guia de missió, avisos i lliurament automàtic (2026-12-23)
+
+Decisions de l'usuari (23-12): un sol pas a la vegada, fotos que es lliuren soles i cap brúixola a dalt.
+
+- «Acceptar» fixa un lloc concret i torna al carrer. Les missions que deixen triar proposen una ruta (`route` a `missions.ts`), però hi val qualsevol lloc.
+- Targeta de dalt a l'esquerra amb el pas següent i la distància: `MissionGuide.ts` (lògica pura) i `MissionCard.ts`.
+- La llista del visor marca «dispara!» quan la foto que tens enquadrada compta.
+- Avisos en cua a dalt a la dreta i bàner per a missions i emblemes: `src/ui/hud/NoticeQueue.ts` i `HudNotices.ts`.
+- En arribar a l'Associació FFC (radi de 45 m), el carret es revela i es lliura sol al cap d'1,2 s, sense visor ni menús oberts. Una foto marcada com a «Guardada» no es lliura.
+- El capítol 1 del tutorial també lliura sol; el botó només queda si falla.
+
+Ordre següent: (2) pin al món, tecla de recordatori i avís de proximitat; (3) Quadern per zones, filtres i punt GPS lliure amb ruta; (4) rang i desafiaments, amb les curses de bici; (5) mobilitat i habilitats; (6) trobades pel carrer.
+
+Pendent: provar-ho en un mòbil real, amb ratolí real i amb so.
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.
@@ -88,7 +103,7 @@ Implementat (fase 2 del bucle de joc):
 - El visor ensenya la pràctica actual quan no hi ha cap missió en curs.
 - Habilitat «Ull de Fotògraf» (`src/skills/`): 5 nivells de 40, 80, 130, 190 i 260 punts, amb abast de 50 a 70 m. Es millora a l'Associació FFC i es consulta a l'Avatar.
 
-Pendent: les pràctiques 2 (vertical), 3 (autoretrat) i 8 (retalls) tenen un exercici provisional, perquè el joc encara no té aquestes eines.
+Pendent: les pràctiques 2 (vertical) i 8 (retalls) tenen un exercici provisional, perquè el joc encara no té aquestes eines.
 
 ## Tasca 6.6 — Arxiver i quatre missions (2026-12-22)
 
@@ -209,17 +224,6 @@ Implementat:
 
 Pendent de verificar: rendiment en un mòbil real.
 
-## Punts que pugen i equip nou (2026-12-23)
-
-Petició de l'usuari: que cobrar i estrenar equip es noti.
-
-- `src/rewards/PointsCounter.ts`: el saldo es desa de cop i només s'anima el número, a la pastilla del carrer i a la barra dels menús. Dura de 0,8 a 1,5 s segons l'import, amb un clic cada 65 ms com a màxim i un «+N». Valors a `POINTS_TUNING`. S'engega sol amb `ProfileStore.onTicketsChange`: qui paga només ha de sumar i desar.
-- En fer una foto no puja res, perquè es cobra en entregar: sona una nota fluixa si serveix per a la missió o és d'un lloc nou.
-- `src/rewards/GearReveal.ts`: en comprar o guanyar una peça sona un acord i, en tancar el menú, surt l'avís «Nou equip», la llum daurada al personatge (`RevealGlow.ts`) i el pols de la pastilla. Quiet, es gira per ensenyar-la; caminant o en bici, no s'atura.
-- Casella «Posar-m'ho en comprar-ho» al catàleg (activada per defecte, `ffc_posa_equip_nou_v1`). També val per a les peces del curs, menys els filtres, que canvien l'exposició.
-
-Pendent: escoltar els sons i provar-ho en un mòbil real. El trípode, el flaix i el para-sol es veuen però no canvien la foto. La Gorra i l'acabat Plata Retro que dona el curs ja són gratuïts d'entrada.
-
 ## Taller de càmeres (2026-12-23)
 
 Encàrrec de l'usuari, amb la seva maqueta com a referència. S'hi entra des d'Avatar > Equip fotogràfic, amb una de les tres rèflex a la mà.
@@ -233,3 +237,17 @@ Encàrrec de l'usuari, amb la seva maqueta com a referència. S'hi entra des d'A
 - Rendiment (normes de l'usuari): només dibuixa si alguna cosa es mou, densitat de píxels màxima de 2, i en sortir s'allibera tot, també el renderitzador de l'Avatar.
 
 Pendent: efecte real del para-sol, el flaix, el trípode i els filtres UV i difusor; estabilitat amb Pols Ferm; la compacta al taller. Provar-ho en un mòbil real i escoltar-ne el so.
+
+## Selfie, poses i vianants que posen (2026-12-23)
+
+Implementat:
+
+- Dins el visor, `J` (o el botó 🤳) gira el mòbil: el protagonista es posa davant, d'esquena al que miraves. Amb una altra càmera surt el mòbil, i en acabar tornen la càmera, l'objectiu i els ajustos d'abans.
+- Quatre poses (`1`-`4` o botons): somriure, saludar, aplaudir i assenyalar. `Espai` (o «Costat») passa el protagonista a l'altre costat o al centre. Per afegir-ne una, n'hi ha prou amb una entrada a `SELFIE_POSES` (`src/selfie/SelfieMode.ts`); la postura es calcula en codi, sense tocar el model.
+- El lloc del fons compta com a motiu si el cos en deixa veure prou façana; si el tapa, el visor avisa. El selfie no dona punts extra i la foto desa `selfie`.
+- La pràctica 3 del curs demana un selfie amb un lloc al fons i la cara fora del centre. La pràctica 4 (sense ningú) no accepta selfies.
+- Dos vianants per zona tenen cara i braços. Si els enfoques a menys de 10 m, s'aturen, es giren i posen; quan deixes d'enfocar-los, continuen caminant. Valors a `POSER_TUNING` (`src/NpcCrowdSystem.ts`).
+
+Limitacions: la cara només té dues expressions (neutra i somriure) i les mans no poden tancar els dits. La resta de vianants encara són figures senzilles.
+
+Pendent de verificar: tacte i rendiment en un ordinador i un mòbil reals (cada vianant detallat afegeix unes 22 malles i 13.000 triangles).

@@ -15,6 +15,7 @@ import {
   playRailClack,
   playChime,
   playPointTick,
+  playMilestone,
   playShutter,
   playThunder,
   playTrainHorn,
@@ -249,6 +250,12 @@ export class CitySoundscape {
   private playUi(play: (out: AudioNode) => void): void {
     if (!this.settings?.enabled || this.ctx.state !== 'running') return;
     play(this.listener.getInput());
+  }
+
+  /** So subtil d'una fita gran (missió completada, emblema…). */
+  playMilestone(): void {
+    if (!this.settings?.enabled || this.ctx.state !== 'running') return;
+    playMilestone(this.ctx, this.listener.getInput());
   }
 
   /** So d'una peça de la càmera en muntar-la o treure-la, al taller. */

@@ -40,6 +40,8 @@ function sanitizeProgress(raw: unknown): MissionProgress {
 export class MissionStore {
   private progress: Record<string, MissionProgress> = {};
   private roll: string[] = [];
+  /** Fotos que el jugador vol guardar: no es lliuren fins que ho desmarqui. */
+  private kept: string[] = [];
   private readonly sessionIds = new Set<string>();
 
   constructor() {
@@ -57,6 +59,7 @@ export class MissionStore {
       if (Array.isArray(raw.roll)) {
         this.roll = raw.roll.filter((id): id is string => typeof id === 'string').slice(0, ROLL_CAPACITY);
       }
+      if (Array.isArray(raw.kept)) this.kept = raw.kept.filter((id): id is string => typeof id === 'string');
     } catch (err) {
       console.warn('[MissionStore] No s’ha pogut llegir l’estat de les missions.', err);
     }
@@ -104,6 +107,16 @@ export class MissionStore {
     this.save();
   }
 
+  isKept(photoId: string): boolean {
+    return this.kept.includes(photoId);
+  }
+
+  setKept(photoId: string, keep: boolean): void {
+    this.kept = this.kept.filter((id) => id !== photoId);
+    if (keep) this.kept.push(photoId);
+    this.save();
+  }
+
   /** Revela el carret: les fotos queden a punt per triar i en comença un de nou. */
   developRoll(): number {
     const n = this.roll.length;
@@ -117,15 +130,18 @@ export class MissionStore {
    * (posteriors a la càrrega) no es toquen: potser encara s'estan desant.
    */
   reconcile(existingIds: ReadonlySet<string>): void {
-    const next = reconcileRoll(this.roll, new Set([...existingIds, ...this.sessionIds]));
-    if (next.length === this.roll.length) return;
+    const known = new Set([...existingIds, ...this.sessionIds]);
+    const next = reconcileRoll(this.roll, known);
+    const kept = this.kept.filter((id) => known.has(id));
+    if (next.length === this.roll.length && kept.length === this.kept.length) return;
     this.roll = next;
+    this.kept = kept;
     this.save();
   }
 
   private save(): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ missions: this.progress, roll: this.roll }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ missions: this.progress, roll: this.roll, kept: this.kept }));
     } catch (err) {
       console.warn('[MissionStore] No s’ha pogut desar l’estat de les missions.', err);
     }

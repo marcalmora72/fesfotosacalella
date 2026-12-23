@@ -7,11 +7,13 @@ import type {
   GearCustomization,
   LensId,
   PlayableBounds,
+  SelfiePoseId,
 } from './types';
 import {
   DEFAULT_CHARACTER_CUSTOMIZATION,
   DEFAULT_GEAR_CUSTOMIZATION,
 } from './CustomizationManager';
+import { SELFIE_TUNING, selfiePose } from './selfie/SelfieMode';
 import { PhotographerAvatar, type AvatarMotion } from './PhotographerModel';
 import type { RevealAnchor } from './rewards/RevealGlow';
 import {
@@ -52,6 +54,14 @@ export interface MotionState {
 const REMOUNT_DISTANCE = 6;
 /** Pas màxim (m) per comprovar col·lisions a velocitat de bici (la graella és de 2 m). */
 const COLLISION_STEP = 0.45;
+
+/** Selfie: posa i lloc de la cara a la pantalla (-1..1), a una distància de la càmera. */
+export interface SelfieView {
+  pose: SelfiePoseId;
+  ndcX: number;
+  ndcY: number;
+  distanceM: number;
+}
 
 export interface MovementInput {
   forward: number; // -1..1
@@ -147,6 +157,9 @@ export class PlayerController {
 
   private viewMode: CameraViewMode = 'third_person';
   private isCameraMounted = false;
+  private selfie: SelfieView | null = null;
+  /** Valors suavitzats del selfie: canviar de costat o de posa no fa cap salt. */
+  private readonly selfieNow = { ndcX: 0, ndcY: 0, distanceM: 1 };
   private viewModeBeforeMount: CameraViewMode = 'third_person';
 
   private yaw = 0;
@@ -344,6 +357,29 @@ export class PlayerController {
   /** Estrena d'equip al personatge (només es veu en tercera persona). No atura el moviment. */
   playGearReveal(anchor: RevealAnchor): void {
     this.avatar.playReveal(anchor);
+  }
+
+  /** Gira el mòbil: el protagonista es posa davant de la càmera, d'esquena al que miraves. */
+  setSelfie(view: SelfieView | null): void {
+    if (view && !this.selfie) {
+      this.selfieNow.ndcX = view.ndcX;
+      this.selfieNow.ndcY = view.ndcY;
+      this.selfieNow.distanceM = view.distanceM;
+    }
+    this.selfie = view ? { ...view } : null;
+    if (!view) this.avatar.setPosed(null);
+    this.updateAvatarVisibility();
+    this.syncCameraAndAvatar();
+  }
+
+  /** Distància real de la càmera a la cara (m), o null si no hi ha cap selfie. */
+  getSelfieDistance(): number | null {
+    return this.selfie ? this.selfieNow.distanceM : null;
+  }
+
+  /** Posició de la cara al món (només durant el selfie). */
+  getFacePosition(): THREE.Vector3 {
+    return this.avatarGroup.position.clone().setY(this.avatarGroup.position.y + this.avatar.faceHeight);
   }
 
   setVirtualJoystick(x: number, y: number): void {
@@ -621,7 +657,7 @@ export class PlayerController {
     const input = this.readInput();
     const cfg = this.mobilityConfig();
     const riding = cfg.isVehicle;
-    this.isCrouching = input.crouch && !riding;
+    this.isCrouching = input.crouch && !riding && !this.selfie;
 
     const targetEye = this.isCrouching ? CROUCH_EYE_HEIGHT : cfg.eyeHeight;
     this.currentEyeHeight = THREE.MathUtils.lerp(
@@ -801,7 +837,8 @@ export class PlayerController {
       this.groundY = this.groundSampler(this.position.x, this.position.z);
     }
 
-    if ((input.jump || this.queuedJump) && this.isGrounded && !riding) {
+    if (this.selfie) this.queuedJump = false; // l'espai canvia de costat
+    else if ((input.jump || this.queuedJump) && this.isGrounded && !riding) {
       this.velocity.y = JUMP_VELOCITY;
       this.isGrounded = false;
       this.queuedJump = false;
@@ -900,16 +937,72 @@ export class PlayerController {
       return;
     }
     let motion: AvatarMotion;
-    if (this.isCameraMounted || (this.photoHoldSec > 0 && !moving)) motion = 'photo';
+    if (this.selfie) motion = 'idle';
+    else if (this.isCameraMounted || (this.photoHoldSec > 0 && !moving)) motion = 'photo';
     else if (!this.isGrounded) motion = 'jump';
     else if (this.isCrouching) motion = moving ? 'crouch_walk' : 'crouch';
     else if (moving) motion = this.horizontalSpeed > WALK_SPEED + 0.5 ? 'run' : 'walk';
     else motion = this.avatar.isShowingCamera() ? 'hold' : PhotographerAvatar.restingMotion(this.characterCustom.pose);
+    if (this.selfie) this.easeSelfie(deltaSec);
     this.avatar.setMotion(motion, this.horizontalSpeed);
     this.avatar.update(deltaSec);
   }
 
+  private easeSelfie(deltaSec: number): void {
+    const view = this.selfie;
+    if (!view) return;
+    const k = 1 - Math.exp(-deltaSec * SELFIE_TUNING.blendRate);
+    const now = this.selfieNow;
+    now.ndcX += (view.ndcX - now.ndcX) * k;
+    now.ndcY += (view.ndcY - now.ndcY) * k;
+    now.distanceM += (view.distanceM - now.distanceM) * k;
+  }
+
+  /**
+   * Selfie: la càmera és on era el jugador i el protagonista es planta davant, amb la cara sempre al
+   * mateix punt del quadre. La càmera puja o baixa segons la inclinació, com el braç que aguanta el mòbil.
+   */
+  private syncSelfie(view: SelfieView): void {
+    const now = this.selfieNow;
+    const rot = this.camera.quaternion;
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(rot);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rot);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(rot);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const ray = forward
+      .addScaledVector(right, now.ndcX * tanV * this.camera.aspect)
+      .addScaledVector(up, now.ndcY * tanV);
+    // Amb una paret al davant, el protagonista s'acosta a la càmera en lloc de travessar-la.
+    const q = this.worldQuery;
+    if (q && !q.isBlocked(this.position.x, this.position.z)) {
+      const isWallAt = (d: number) => q.isBlocked(this.position.x + ray.x * d, this.position.z + ray.z * d);
+      while (now.distanceM > SELFIE_TUNING.minDistanceM && isWallAt(now.distanceM + SELFIE_TUNING.bodyDepthM)) {
+        now.distanceM = Math.max(SELFIE_TUNING.minDistanceM, now.distanceM - 0.1);
+      }
+    }
+    const offset = ray.multiplyScalar(now.distanceM);
+    const x = this.position.x + offset.x;
+    const z = this.position.z + offset.z;
+    const groundY = this.groundSampler ? this.groundSampler(x, z) : this.position.y - this.currentEyeHeight;
+    this.avatarGroup.position.set(x, groundY, z);
+    this.avatarGroup.scale.y = 1;
+    // Mira la càmera: la cara del model és a -Z.
+    this.avatarGroup.rotation.set(0, Math.atan2(offset.x, offset.z), 0);
+    this.camera.position.set(this.position.x, groundY + this.avatar.faceHeight - offset.y, this.position.z);
+    this.avatarGroup.updateMatrixWorld(true);
+    this.avatar.setPosed({
+      pose: selfiePose(view.pose),
+      holdsPhone: true,
+      // La dreta del protagonista queda a l'esquerra de la foto.
+      outerArm: view.ndcX <= 0 ? 'R' : 'L',
+      camera: this.avatarGroup.worldToLocal(this.camera.position.clone()),
+    });
+  }
+
   private syncCameraAndAvatar(): void {
+    if (this.selfie) {
+      this.pitch = THREE.MathUtils.clamp(this.pitch, -SELFIE_TUNING.maxPitchRad, SELFIE_TUNING.maxPitchRad);
+    }
     const euler = new THREE.Euler(this.pitch, this.yaw + this.rideLookYaw, 0, 'YXZ');
     this.camera.quaternion.setFromEuler(euler);
     this.applyWalkFov();
@@ -940,7 +1033,9 @@ export class PlayerController {
     this.syncHeadlight();
     this.avatarGroup.scale.y = this.isCrouching && !this.avatar.isRigged ? 0.65 : 1.0;
 
-    if (this.viewMode === 'first_person') {
+    if (this.selfie) {
+      this.syncSelfie(this.selfie);
+    } else if (this.viewMode === 'first_person') {
       this.camera.position.copy(this.position);
     } else {
       const backDir = new THREE.Vector3(0, 0, 1).applyEuler(euler);
@@ -981,7 +1076,7 @@ export class PlayerController {
   }
 
   private updateAvatarVisibility(): void {
-    this.avatarGroup.visible = this.viewMode === 'third_person';
+    this.avatarGroup.visible = this.viewMode === 'third_person' || this.selfie !== null;
   }
 
   private rebuildAvatarMesh(): void {
