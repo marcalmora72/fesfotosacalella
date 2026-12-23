@@ -51,7 +51,7 @@ export class ScreenManager {
   private readonly backBtn: HTMLButtonElement;
   private readonly backdrop: HTMLElement;
 
-  private lastRoll = '';
+  private lastCounter = '';
   private current: string | null = null;
   /** Pantalla que s'està baixant (encara no és oberta). */
   private pending: string | null = null;
@@ -67,7 +67,7 @@ export class ScreenManager {
   constructor(
     private readonly onIdleEscape: () => void,
     /** Amb els punts, únic lloc dels menús on surten els recursos del jugador (cap pantalla no els ha de repetir). */
-    private readonly getRoll: () => { left: string; unit: string }
+    private readonly getCounter: () => string
   ) {
     this.backdrop = document.createElement('div');
     this.backdrop.id = 'ffc-screen-backdrop';
@@ -82,7 +82,7 @@ export class ScreenManager {
         <div><strong>FOTO-FILM CALELLA 3D</strong><small></small></div>
       </div>
       <div class="nav-tabs"></div>
-      <div class="nav-res" title="Punts i captures que et queden"><span class="nav-pts"></span><span class="nav-roll"></span></div>
+      <div class="nav-res" title="Punts i fotos"><span class="nav-pts"></span><span class="nav-roll"></span></div>
       <button type="button" class="nav-back"><span class="hud-key">Esc</span><span class="nav-back-lbl"></span></button>`;
     this.tabs = this.nav.querySelector('.nav-tabs') as HTMLElement;
     this.subEl = this.nav.querySelector('.nav-brand small') as HTMLElement;
@@ -197,9 +197,8 @@ export class ScreenManager {
   /** Cridat cada fotograma: detecta pantalles obertes o tancades sense passar per aquí. */
   sync(): void {
     if (this.current) {
-      const roll = this.getRoll();
-      const html = `${roll.left}<i style="font-style:normal"> ${roll.unit}</i>`;
-      if (this.lastRoll !== html) this.rollEl.innerHTML = this.lastRoll = html;
+      const counter = this.getCounter();
+      if (this.lastCounter !== counter) this.rollEl.textContent = this.lastCounter = counter;
     }
     if (this.pending) return;
     const current = this.current ? this.screens.get(this.current) : undefined;

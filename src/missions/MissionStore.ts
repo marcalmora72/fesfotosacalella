@@ -1,11 +1,9 @@
 /**
- * Desa l'estat de les missions i del carret al navegador. És un desat a part del perfil:
- * les partides antigues no el tenen i comencen amb un carret nou i la missió disponible.
+ * Desa l'estat de les missions i de les fotos per revelar al navegador. És un desat a part del perfil:
+ * les partides antigues no el tenen i comencen amb la càmera buida i la missió disponible.
  */
 import {
   EMPTY_PROGRESS,
-  ROLL_CAPACITY,
-  posesLeft,
   reconcileRoll,
   type MissionProgress,
 } from './MissionLogic';
@@ -57,7 +55,7 @@ export class MissionStore {
         for (const [id, p] of Object.entries(raw.missions)) this.progress[id] = sanitizeProgress(p);
       }
       if (Array.isArray(raw.roll)) {
-        this.roll = raw.roll.filter((id): id is string => typeof id === 'string').slice(0, ROLL_CAPACITY);
+        this.roll = raw.roll.filter((id): id is string => typeof id === 'string');
       }
       if (Array.isArray(raw.kept)) this.kept = raw.kept.filter((id): id is string => typeof id === 'string');
     } catch (err) {
@@ -88,8 +86,8 @@ export class MissionStore {
     this.save();
   }
 
-  getPosesLeft(): number {
-    return posesLeft(this.roll);
+  getRoll(): readonly string[] {
+    return this.roll;
   }
 
   isInRoll(photoId: string): boolean {
@@ -117,7 +115,7 @@ export class MissionStore {
     this.save();
   }
 
-  /** Revela el carret: les fotos queden a punt per triar i en comença un de nou. */
+  /** Revela les fotos de la càmera: queden a punt per triar i la càmera torna a ser buida. */
   developRoll(): number {
     const n = this.roll.length;
     this.roll = [];
@@ -126,7 +124,7 @@ export class MissionStore {
   }
 
   /**
-   * Treu del carret desat les fotos que el navegador ha perdut. Les fetes en aquesta sessió
+   * Treu de la llista desada les fotos que el navegador ha perdut. Les fetes en aquesta sessió
    * (posteriors a la càrrega) no es toquen: potser encara s'estan desant.
    */
   reconcile(existingIds: ReadonlySet<string>): void {

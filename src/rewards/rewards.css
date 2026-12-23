@@ -12,7 +12,7 @@
 /* El desenfocament de les pastilles les apila per ordre: la dels punts ha de quedar a sobre */
 #ffc-hud .hud-stats .hud-chip.pts { z-index: 3; gap: 4px; }
 @media (min-width: 901px) and (pointer: fine) {
-  /* En columna, a sota hi ha el carret: el «+72» baixa pel costat i no el tapa */
+  /* En columna, a sota hi ha el comptador de fotos: el «+72» baixa pel costat i no el tapa */
   #ffc-hud .pts-gain { top: 58%; right: calc(100% + 8px); }
 }
 .pts-gain.is-on { animation: pts-gain var(--pts-ms, 1.8s) ease-out both; }

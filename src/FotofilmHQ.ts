@@ -282,7 +282,7 @@ export const SOCIAL_LEAGUE_THEMES: SocialLeagueTheme[] = [
   { id: 6, title: 'Autoinclou-te', rule: 'Integra el teu personatge mitjançant reflexos, ombres o temporitzador.' },
   { id: 7, title: 'Sopa de lletres', rule: 'Captura formes arquitectòniques o rètols que dibuixin lletres.' },
   { id: 8, title: 'Fotopopurri', rule: 'Tema a l’atzar: reflex, ombra, tren R1, desenfocament o arbre.' },
-  { id: 9, title: 'Pel·lícula virtual', rule: 'Sortida amb rodet limitat de 24 o 36 trets sense esborrar captures.' },
+  { id: 9, title: 'Pel·lícula virtual', rule: 'Sortida amb carret limitat de 24 o 36 disparos sense esborrar captures.' },
 ];
 
 export interface CompetitionInfo {

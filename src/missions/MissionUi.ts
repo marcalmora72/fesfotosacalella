@@ -1,23 +1,15 @@
-/** Pantalles de les missions i del carret: targeta del Quadern, llista del visor i taula de revelat. */
+/** Pantalles de les missions i del revelat: targeta del Quadern, llista del visor i taula de revelat. */
 import './missions.css';
 import type { CameraTierId, PhotoMetadata } from '../types';
 import type { MissionController } from './MissionController';
 import { ZONES, type ZoneId } from '../data/zones';
-import { ROLL_CAPACITY, meetsConditions, missionZone, type Mission, type PhotoFacts } from './MissionLogic';
+import { CAMERA_STORAGE, DELIVERY_LIMIT, storageSpec } from './CameraStorage';
+import { meetsConditions, missionZone, type Mission, type PhotoFacts } from './MissionLogic';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const TIME_NAME: Record<PhotoMetadata['timeOfDay'], string> = { dia: 'dia', capvespre: 'capvespre', nit: 'nit' };
-
-/** Un mòbil no porta pel·lícula: hi diem «captures». El límit és el mateix amb totes les càmeres. */
-export function rollUnit(camera: CameraTierId): 'captures' | 'poses' {
-  return camera === 'mobil_basic' ? 'captures' : 'poses';
-}
-
-export function rollText(left: number, camera: CameraTierId): string {
-  return `${left}/${ROLL_CAPACITY} ${rollUnit(camera)}`;
-}
 
 /** `frame`: el que es veu ara pel visor, per marcar què compliria si es disparés. */
 function shotListHtml(ctl: MissionController, mission: Mission, frame: PhotoFacts | null = null): string {
@@ -93,7 +85,7 @@ export function missionCardsHtml(
 
 // ----------------------------------------------------------------------------- Visor
 
-/** Requadre del visor amb les captures que queden i les fotos que demana la missió. */
+/** Requadre del visor amb el comptador de la càmera i les fotos que demana la missió. */
 export class MissionViewfinderPanel {
   private readonly el = document.createElement('div');
   private lastHtml = '';
@@ -110,10 +102,10 @@ export class MissionViewfinderPanel {
   update(visible: boolean, camera: CameraTierId, frame: PhotoFacts | null = null): void {
     this.el.classList.toggle('is-on', visible);
     if (!visible) return;
-    const left = this.ctl.store.getPosesLeft();
+    const left = this.ctl.getShotsLeft(camera);
     const mission = this.ctl.getActive();
     const fallback = mission ? null : this.getFallback();
-    const html = `<div class="mission-roll ${left === 0 ? 'is-empty' : left <= 3 ? 'is-low' : ''}">${rollText(left, camera)}</div>${
+    const html = `<div class="mission-roll ${left === 0 ? 'is-empty' : left <= 3 ? 'is-low' : ''}">${this.ctl.getCounterText(camera)}</div>${
       mission ? `<strong>${esc(mission.title)}</strong>${shotListHtml(this.ctl, mission, frame)}` : fallback ? `<strong>${esc(fallback.title)}</strong>${fallback.stepsHtml}` : ''
     }`;
     if (html === this.lastHtml) return;
@@ -165,19 +157,21 @@ export function darkroomHtml(ctl: MissionController, ctx: DarkroomContext, pendi
   const mission = ctl.getActive();
   const assignment = mission ? ctl.getAssignment(mission) : {};
   const shotOf = (id: string) => mission?.shots.find((s) => assignment[s.id] === id);
-  const unit = rollUnit(ctx.camera);
+  const batch = new Set(ctl.getBatch().map((p) => p.id));
+  const waiting = selected.length - batch.size;
 
   const where = ctx.atOffice
     ? 'Ets a l’Associació FFC.'
     : `Ets a ${ctx.distanceM} m de l’Associació FFC.${ctx.emailUnlocked ? ' Pots revelar i entregar per correu.' : ' Quan hi arribis, les fotos es lliuraran soles. Descarta les que no vulguis, o toca «✓ Lliurar» per guardar-ne alguna.'}`;
 
-  const roll = `<div class="office-delivery-head"><strong>1. REVELAT</strong><span>${rollText(ctl.store.getPosesLeft(), ctx.camera)}</span></div>
-    <small>${where}</small>
+  const spec = storageSpec(ctx.camera);
+  const roll = `<div class="office-delivery-head"><strong>1. REVELAT</strong><span>${ctl.getCounterText(ctx.camera)}</span></div>
+    <small>${where} De moment, l’Associació accepta <strong>${DELIVERY_LIMIT} fotos</strong> cada vegada que n’entregues.</small>
     ${
       inRoll.length
         ? `<div class="roll-grid">${inRoll.map((p) => photoCardHtml(p, '', keepButton(p) + discardButton(p), !ctl.isSelected(p.id))).join('')}</div>
            <div class="office-delivery-actions"><button type="button" class="office-action is-primary" data-roll-develop ${canWork ? '' : 'disabled'}>🧪 Revelar ${inRoll.length} ${inRoll.length === 1 ? 'foto' : 'fotos'}</button></div>
-           <small>En revelar, tornes a tenir ${ROLL_CAPACITY} ${unit}, sense cap cost.</small>`
+           <small>${spec ? `En revelar, tornes a tenir ${CAMERA_STORAGE[ctx.camera].shots} disparos, sense cap cost.` : 'Revelar no costa res i fa lloc al mòbil.'}</small>`
         : '<small>No tens cap foto per revelar.</small>'
     }`;
 
@@ -197,21 +191,22 @@ export function darkroomHtml(ctl: MissionController, ctx: DarkroomContext, pendi
     : '';
 
   const choose = developed.length
-    ? `<div class="office-delivery-head"><strong>2. TRIA I ENTREGA</strong><span>${selected.length} de ${developed.length}</span></div>
+    ? `<div class="office-delivery-head"><strong>2. TRIA I ENTREGA</strong><span>${batch.size} de ${developed.length}</span></div>
+       ${waiting > 0 ? `<small class="roll-limit">S’entreguen ${DELIVERY_LIMIT} fotos cada vegada: primer les de la missió i les més antigues. ${waiting === 1 ? 'L’altra queda' : `Les altres ${waiting} queden`} per a la pròxima entrega. Per fer-hi lloc, toca «✓ Lliurar» en una que no vulguis entregar encara.</small>` : ''}
        ${missionBox}
        <div class="roll-grid">${developed
          .map((p) => {
            const on = ctl.isSelected(p.id);
            return photoCardHtml(
              p,
-             shotOf(p.id) ? 'Missió' : '',
+             shotOf(p.id) ? 'Missió' : on && !batch.has(p.id) ? 'Pròxima entrega' : '',
              keepButton(p) + discardButton(p),
-             !on
+             !batch.has(p.id)
            );
          })
          .join('')}</div>
        <div class="office-delivery-actions">
-         <button type="button" id="btn-deliver-office" class="office-action is-primary" ${selected.length && ctx.atOffice ? '' : 'disabled'}>🏛️ Entregar ${selected.length} ${selected.length === 1 ? 'foto' : 'fotos'}</button>
+         <button type="button" id="btn-deliver-office" class="office-action is-primary" ${selected.length && ctx.atOffice ? '' : 'disabled'}>🏛️ Entregar ${batch.size} ${batch.size === 1 ? 'foto' : 'fotos'}</button>
          ${ctx.emailUnlocked ? `<button type="button" id="btn-deliver-email" class="office-action" ${selected.length ? '' : 'disabled'}>📧 Enviar per correu</button>` : ''}
        </div>`
     : '';

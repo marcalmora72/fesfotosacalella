@@ -62,8 +62,10 @@ export interface HudStatus {
   weather: WeatherType;
   season: SeasonType;
   tickets: number;
-  /** Captures o poses que queden, p. ex. «21/24 captures». */
+  /** Disparos que queden, p. ex. «61/64 disparos». Buit amb el mòbil: només hi ha el límit d'entrega. */
   rollLabel: string;
+  /** Fotos per lliurar i màxim per entrega. */
+  deliveryLabel: string;
   pendingPhotos: number;
   groupCount: number;
   atStopName: string | null;
@@ -207,7 +209,7 @@ export class GameHud {
       </div>
       <div class="hud-stats">
         <span class="hud-chip glass is-accent hud-chip-tickets" title="Punts"></span>
-        <span class="hud-chip glass hud-chip-roll" title="El que et queda abans de revelar"></span>
+        <span class="hud-chip glass hud-chip-roll" title="Disparos que et queden a la càmera"></span>
         <span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats" hidden><span class="ic">📷</span><span class="txt"></span></span>
         <span class="hud-stats-more"></span>
       </div>
@@ -343,13 +345,14 @@ export class GameHud {
     this.pointsChip.classList.toggle('is-warning', s.tickets <= 0);
     this.pointsChip.classList.toggle('is-low', s.tickets > 0 && s.tickets < 10);
     setText(this.rollChip, s.rollLabel);
+    this.rollChip.hidden = !s.rollLabel;
     this.cameraChip.hidden = !s.cameraLabel;
     if (!this.cameraSwapTimer) this.paintCamera();
     const chips: string[] = [
       `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
     ];
     if (s.pendingPhotos > 0) {
-      chips.push(`<span class="hud-chip glass is-pulse hud-chip-pending" title="Fotos pendents d'entregar"><span class="ic">📷</span>${s.pendingPhotos} per entregar</span>`);
+      chips.push(`<span class="hud-chip glass is-pulse hud-chip-pending" title="L’Associació FFC accepta, de moment, 24 fotos cada vegada"><span class="ic">📷</span>${s.deliveryLabel}</span>`);
     }
     if (s.groupCount > 0) chips.push(`<span class="hud-chip glass"><span class="ic">👥</span>${s.groupCount}</span>`);
     if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent hud-chip-stop"><span class="ic">🚌</span>Parada · ${esc(s.atStopName)}</span>`);

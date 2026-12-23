@@ -32,10 +32,11 @@ import { MissionController } from './missions/MissionController';
 import { MissionCard, type MissionCardView } from './missions/MissionCard';
 import { zoneOf, type ZoneId } from './data/zones';
 import { missionStep, toPlace } from './missions/MissionGuide';
+import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml } from './missions/MissionUi';
+import { CAMERA_STORAGE, DELIVERY_LIMIT, deliveryText, storageFullText } from './missions/CameraStorage';
+import { type Mission, type PhotoFacts } from './missions/MissionLogic';
 import { PLACE_NOTICE_COOLDOWN_MS, placeNotice } from './missions/PlaceNotice';
 import { GoalPin, type PinTarget } from './ui/hud/GoalPin';
-import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, rollText, rollUnit } from './missions/MissionUi';
-import { ROLL_CAPACITY, type Mission, type PhotoFacts } from './missions/MissionLogic';
 import { CourseController } from './course/CourseController';
 import { courseCardHtml, courseStepsHtml } from './course/CourseUi';
 import { PhotographerEye } from './skills/PhotographerEye';
@@ -509,10 +510,7 @@ async function bootstrap(): Promise<void> {
     else if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
     else if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
     else if (!screenFade.isActive()) screens.open('menu'); // porta «Desar o sortir» i «Continuar»
-  }, () => ({
-    left: `${missions.store.getPosesLeft()}/${ROLL_CAPACITY}`,
-    unit: rollUnit(cameraSystem.getState().activeCamera),
-  }));
+  }, () => missions.getCounterText(cameraSystem.getState().activeCamera));
   const exitScreen = new ExitScreen({
     save: async () => {
       const profileSaved = profileStore.saveNow();
@@ -1034,7 +1032,7 @@ async function bootstrap(): Promise<void> {
         const ok = deliverBatch('presencial', forMission.length ? forMission : photos.slice(-1));
         return ok ? playerProfile.tickets - before : null;
       },
-      getPosesLeft: () => missions.store.getPosesLeft(),
+      isStorageFull: () => missions.getShotsLeft(cameraSystem.getState().activeCamera) === 0,
       getDeliveredCount: () => playerProfile.deliveredPhotosCount,
       getPoints: () => playerProfile.tickets,
       clearScreen: () => {
@@ -1112,13 +1110,14 @@ async function bootstrap(): Promise<void> {
     const mission = missions.getActive();
     if (!mission) return null;
     const place = getMissionTarget(mission);
+    const camera = cameraSystem.getState().activeCamera;
     const step = missionStep({
       mission,
       openShots: missions.getShots(mission).filter((s) => !s.delivered && !s.ready).map((s) => s.shot),
       placeName: place ? shortName(place.name) : '',
       atPlace: !!place && isAtMissionPlace(place),
       hasGear: hasMissionGear(mission),
-      posesLeft: missions.store.getPosesLeft(),
+      storageFull: missions.getShotsLeft(camera) === 0 ? storageFullText(camera) : null,
       timeOfDay: environment.getState().timeOfDay,
       onlyKept: missions.getReadyToDeliver().length === 0,
     });
@@ -1999,15 +1998,19 @@ async function bootstrap(): Promise<void> {
   };
 
   /**
-   * En trepitjar la zona de l'Associació, el carret es revela i les fotos es lliuren soles (decisió de
-   * l'usuari). Espera un moment sense visor ni menús, perquè fent fotos allà mateix es puguin descartar.
+   * En trepitjar la zona de l'Associació, les fotos es revelen i es lliuren soles (decisió de
+   * l'usuari), com a màxim DELIVERY_LIMIT cada vegada. Espera un moment sense visor ni menús, perquè fent fotos allà mateix es puguin descartar.
    */
   let deliverWaitSec = 0;
+  /** N'han quedat per a la pròxima entrega: no surten soles fins que el jugador se'n va i torna. */
+  let waitForNextVisit = false;
   const updateAutoDelivery = (deltaSec: number): void => {
     const blocked =
       !ownPhotosLoaded || tutorial.isActive() || startScreen.isOpen() || screenFade.isActive() || screens.isOpen() ||
       exitScreen.isOpen() || hud.isOverlayOpen() || cameraSystem.isViewfinderActive();
-    if (blocked || missions.getReadyToDeliver().length === 0 || !office.getStatus(player.position, playerProfile).isAtOffice) {
+    const isAtOffice = office.getStatus(player.position, playerProfile).isAtOffice;
+    if (!isAtOffice) waitForNextVisit = false;
+    if (blocked || missions.getReadyToDeliver().length === 0 || !isAtOffice || (waitForNextVisit && !missions.hasMissionPhotos())) {
       deliverWaitSec = 0;
       return;
     }
@@ -2015,7 +2018,7 @@ async function bootstrap(): Promise<void> {
     if (deliverWaitSec < AUTO_DELIVERY_DELAY_SEC) return;
     deliverWaitSec = 0;
     missions.store.developRoll();
-    deliverBatch('presencial', missions.getSelected());
+    deliverBatch('presencial', missions.getBatch());
   };
 
   /** Entrega unes fotos ja revelades i cobra la missió, si queda completa. Cert si s'han pogut entregar. */
@@ -2040,18 +2043,25 @@ async function bootstrap(): Promise<void> {
     );
     let missionNotice = '';
     if (res.ok) {
+      const left = missions.getReadyToDeliver().length;
+      if (deliveredBatch.length === DELIVERY_LIMIT && left > 0) {
+        waitForNextVisit = true;
+        const leftText = `de moment acceptem ${DELIVERY_LIMIT} fotos cada vegada: ${left === 1 ? 'te’n queda 1' : `te’n queden ${left}`} per a la pròxima.`;
+        missionNotice = `<br/>Associació FFC: ${leftText}`;
+        hud.toast(`Associació FFC: ${leftText}`, { kind: 'mission', strong: true });
+      }
       const outcome = missions.deliver(assignment, deliveredBatch);
       if (outcome?.completed) {
         playerProfile.tickets += outcome.points;
         const extraNote = outcome.extraMet ? ' (extra inclòs)' : '';
-        missionNotice = `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${extraNote}.`;
+        missionNotice += `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${extraNote}.`;
         if (!tutorial.isActive()) {
           hud.milestone({ kicker: 'Missió completada', title: outcome.mission.title, detail: `+${outcome.points} punts${extraNote}` });
         }
         if (waypoint && isMissionPlaceDone(outcome.mission, waypoint.id)) waypoint = null;
       } else if (outcome?.acceptedShots.length) {
         const n = outcome.acceptedShots.length;
-        missionNotice = `<br/>Missió «${outcome.mission.title}»: ${n === 1 ? '1 foto acceptada' : `${n} fotos acceptades`}. Encara no és completa.`;
+        missionNotice += `<br/>Missió «${outcome.mission.title}»: ${n === 1 ? '1 foto acceptada' : `${n} fotos acceptades`}. Encara no és completa.`;
         if (!tutorial.isActive()) {
           const shots = missions.getShots(outcome.mission);
           hud.toast(`${outcome.mission.title}: ${shots.filter((s) => s.delivered).length} de ${shots.length} fotos lliurades`, { kind: 'mission' });
@@ -2190,7 +2200,7 @@ async function bootstrap(): Promise<void> {
           void savePendingPhotos();
           syncUi();
         },
-        onDeliver: (method) => void deliverBatch(method, missions.getSelected()),
+        onDeliver: (method) => void deliverBatch(method, missions.getBatch()),
         refresh: () => renderHqPanel(),
       });
 
@@ -2375,7 +2385,8 @@ async function bootstrap(): Promise<void> {
       weather: env.weather,
       season: env.season,
       tickets: playerProfile.tickets,
-      rollLabel: rollText(missions.store.getPosesLeft(), state.activeCamera),
+      rollLabel: CAMERA_STORAGE[state.activeCamera].kind === 'phone' ? '' : missions.getCounterText(state.activeCamera),
+      deliveryLabel: deliveryText(officeStatus.pendingCount),
       pendingPhotos: officeStatus.pendingCount,
       groupCount: multiplayerBots.getGroupMembers().length,
       atStopName: carriletStatus.atStop?.name ?? null,
@@ -2539,7 +2550,7 @@ async function bootstrap(): Promise<void> {
       // Els punts es cobren en entregar: aquí només un so discret si la foto serveix per a alguna cosa
       if (missionShot || (photo.locationId && !wasAlreadyPhotographed) || (photo.natureSubject && !natureAlbum.has(photo.natureSubject))) soundscape.rewards.photoCounts();
       const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
-      const count = `${pending} per entregar${touchMode ? '' : ' (H)'}`;
+      const count = `${deliveryText(pending)}${touchMode ? '' : ' (H)'}`;
       if (tutorial.isActive()) viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${count}\n${captureState}`);
       else {
         // Els punts i la missió van als avisos; la miniatura només confirma la foto
@@ -2571,9 +2582,9 @@ async function bootstrap(): Promise<void> {
   };
 
   const triggerCapture = () => {
-    if (missions.store.getPosesLeft() === 0) {
-      const unit = rollUnit(cameraSystem.getState().activeCamera);
-      hud.toast(`Sense ${unit}: descarta una foto o revela-les (${touchMode ? 'menú ☰' : 'H'})`, { strong: true });
+    const camera = cameraSystem.getState().activeCamera;
+    if (missions.getShotsLeft(camera) === 0) {
+      hud.toast(`${storageFullText(camera)}: descarta una foto o revela-les (${touchMode ? 'menú ☰' : 'H'})`, { strong: true });
       return;
     }
     const personCategory = npcCrowd.detectPersonCategoryInView(engine.camera);

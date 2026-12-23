@@ -1,9 +1,9 @@
 /**
- * Missions fotogràfiques i carret: lògica pura (sense DOM, Three.js ni emmagatzematge).
+ * Missions fotogràfiques i fotos per revelar: lògica pura (sense DOM, Three.js ni emmagatzematge).
  *
  * Una missió demana unes quantes fotos (`shots`), cadascuna amb condicions que es comproven
- * amb les dades que ja desa cada captura. El carret limita les fotos per revelar: descartar-ne
- * una en recupera la pose i revelar-lo en dona un de nou, sempre gratuït.
+ * amb les dades que ja desa cada captura. Quantes fotos caben a cada càmera i quantes se'n
+ * poden entregar d'un cop és a CameraStorage.ts.
  */
 import { zoneOf, type ZoneId } from '../data/zones';
 import { meetsNature, type NatureCondition, type SceneryId } from '../nature/NatureLogic';
@@ -203,18 +203,12 @@ export function deliverToMission(
   };
 }
 
-// ----------------------------------------------------------------------------- Carret
+// ----------------------------------------------------------------------------- Fotos per revelar
 
-export const ROLL_CAPACITY = 24;
-
-/** Identificadors de les fotos fetes amb el carret actual, encara per revelar. */
+/** Identificadors de les fotos que encara són a la càmera, per revelar. */
 export type FilmRoll = readonly string[];
 
-export function posesLeft(roll: FilmRoll): number {
-  return Math.max(0, ROLL_CAPACITY - roll.length);
-}
-
-/** Treu del carret les fotos que ja no existeixen (p. ex. si el navegador n'ha esborrat el magatzem). */
+/** Treu de la llista les fotos que ja no existeixen (p. ex. si el navegador n'ha esborrat el magatzem). */
 export function reconcileRoll(roll: FilmRoll, existingIds: ReadonlySet<string>): string[] {
   return roll.filter((id) => existingIds.has(id));
 }
