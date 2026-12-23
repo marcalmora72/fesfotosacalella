@@ -13,6 +13,8 @@ export interface AudioSettings {
   master: number;
   /** Volum de cada família de sons (0..1). */
   categories: Record<SoundCategory, number>;
+  /** Grills de nit. */
+  crickets: boolean;
   /** Volum de l'ambient mentre sona Spotify (0..1 del volum normal). */
   duckWithMusic: number;
   /** Darrer enllaç o URI de Spotify carregat (playlist, àlbum, cançó...). */
@@ -29,6 +31,7 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   enabled: true,
   master: 0.8,
   categories: { mar: 0.9, ciutat: 0.75, natura: 0.85, clima: 0.8, moviment: 0.7 },
+  crickets: true,
   duckWithMusic: 0.3,
   spotifyLink: DEFAULT_SPOTIFY_LINK,
 };
@@ -62,6 +65,7 @@ export class AudioSettingsStore {
           clima: clamp01(cats.clima, d.categories.clima),
           moviment: clamp01(cats.moviment, d.categories.moviment),
         },
+        crickets: typeof p.crickets === 'boolean' ? p.crickets : d.crickets,
         duckWithMusic: clamp01(p.duckWithMusic, d.duckWithMusic),
         spotifyLink: typeof p.spotifyLink === 'string' && p.spotifyLink ? p.spotifyLink : d.spotifyLink,
       };

@@ -38,6 +38,10 @@
   #ffc-hud .mob-reminder { right: calc(var(--hud-safe-r) + 146px); bottom: 26px; padding: 7px 13px; font-size: 13px; }
   .mob-reminder .hud-key { display: none; }
 }
+/* Al mòbil, a sobre del botó de vehicle: més amunt taparia la targeta de la missió */
+.is-touch #ffc-hud .mob-pill { left: calc(max(18px, env(safe-area-inset-left)) + 146px); bottom: 92px; }
+.is-touch .mob-pips { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   #ffc-hud .mob-pill, #ffc-hud .mob-reminder { transition: opacity 0.2s ease; transform: none; }
   .mob-pill.is-on .mob-ico { animation: none; }

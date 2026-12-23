@@ -10,9 +10,9 @@ import type { CitySoundscape } from './CitySoundscape';
 const CATEGORY_ROWS: Array<{ id: SoundCategory; icon: string; label: string }> = [
   { id: 'mar', icon: '🌊', label: 'Mar i gavines' },
   { id: 'ciutat', icon: '🏘️', label: 'Carrers i tren R1' },
-  { id: 'natura', icon: '🐦', label: 'Ocells i grills' },
+  { id: 'natura', icon: '🐦', label: 'Ocells' },
   { id: 'clima', icon: '🌧️', label: 'Pluja, vent i trons' },
-  { id: 'moviment', icon: '👣', label: 'Passes, patinet i bici' },
+  { id: 'moviment', icon: '👣', label: 'Passes, patinets i bicis' },
 ];
 
 export interface SoundPanelOptions {
@@ -44,6 +44,7 @@ export class SoundPanel {
         (r) =>
           `<label class="snd-row"><span>${r.icon} ${r.label}</span><input type="range" min="0" max="100" data-cat="${r.id}" value="${Math.round(s.categories[r.id] * 100)}"/></label>`
       ).join('')}
+      <label class="snd-row snd-switch"><input type="checkbox" data-k="crickets" ${s.crickets ? 'checked' : ''}/> <span>🦗 Grills de nit, de tant en tant</span></label>
       <p class="snd-hint" data-unlock>Fes clic o prem una tecla dins el joc perquè el navegador deixi sonar l'àudio.</p>
 
       <label class="snd-row"><span>🔉 Ambient mentre sona la música</span><input type="range" min="0" max="100" data-k="duckWithMusic" value="${Math.round(s.duckWithMusic * 100)}"/></label>
@@ -75,6 +76,7 @@ export class SoundPanel {
       this.el.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((input) => {
         const k = input.dataset.k;
         if (k === 'enabled') input.checked = st.enabled;
+        else if (k === 'crickets') input.checked = st.crickets;
         else if (k === 'master') input.value = String(Math.round(st.master * 100));
         else if (k === 'duckWithMusic') input.value = String(Math.round(st.duckWithMusic * 100));
       });
@@ -92,6 +94,7 @@ export class SoundPanel {
     this.el.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((input) => {
       const k = input.dataset.k;
       if (k === 'enabled') s.enabled = input.checked;
+      else if (k === 'crickets') s.crickets = input.checked;
       else if (k === 'master') s.master = Number(input.value) / 100;
       else if (k === 'duckWithMusic') s.duckWithMusic = Number(input.value) / 100;
     });

@@ -130,6 +130,8 @@ function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
     character: readCharacter(r.character, defaults.character),
     gear: readGear(r.gear, defaults.gear),
     photographerRank: Math.min(4, pickNonNegativeInt(r.photographerRank, defaults.photographerRank)),
+    // Els desats d'abans dels bitllets reben els mateixos viatges de benvinguda que una partida nova
+    carriletTrips: pickNonNegativeInt(r.carriletTrips, defaults.carriletTrips),
     vehicles: readVehicles(r.vehicles, pickList(r.unlockedCosmetics, null, defaults.unlockedCosmetics)),
   };
 }

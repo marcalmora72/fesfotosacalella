@@ -5,7 +5,7 @@ import { chain, getNoiseBuffer, makeFilter, makeGain, startNoise, type NoiseColo
 
 /**
  * Sons del desplaçament del jugador, sintetitzats com la resta (cap mostra externa):
- * passes segons el terra, roda del patinet, cadena, timbre i brisa de la bici.
+ * passes segons el terra, rodes i empentes del patinet i el monopatí, cadena, timbre i brisa de la bici.
  */
 
 interface StepSound {
@@ -34,14 +34,26 @@ const STEP: Record<SurfaceKind, StepSound> = {
   gespa: { noise: 'pink', filter: 'highpass', freq: 2300, q: 0.6, level: 0.4, attack: 0.015, decay: 0.11, thump: 0.04, toe: 0.4 },
 };
 
-/** Quant tremola i com brunz la roda segons el terra. */
-const ROLL: Record<SurfaceKind, { rattle: number; tone: number }> = {
-  llambordes: { rattle: 0.65, tone: 1.15 },
-  asfalt: { rattle: 0.12, tone: 1 },
-  sorra: { rattle: 0.05, tone: 0.55 },
-  terra: { rattle: 0.4, tone: 0.75 },
-  gespa: { rattle: 0.2, tone: 0.6 },
+/** Quant tremola la roda, com sona i cada quants metres troba una junta, segons el terra. */
+const ROLL: Record<SurfaceKind, { rattle: number; tone: number; jointM: number }> = {
+  llambordes: { rattle: 0.65, tone: 1.15, jointM: 1.6 },
+  asfalt: { rattle: 0.12, tone: 1, jointM: 6 },
+  sorra: { rattle: 0.05, tone: 0.55, jointM: Infinity },
+  terra: { rattle: 0.4, tone: 0.75, jointM: Infinity },
+  gespa: { rattle: 0.2, tone: 0.6, jointM: Infinity },
 };
+
+/**
+ * Rodes petites i dures: fregament agut i clac-clac a les juntes. Res de brunzit greu ni continu,
+ * que sonava com el motor d'un cotxe.
+ */
+const SMALL_WHEELS = {
+  monopati: { freq: 1150, roll: 0.2, hiss: 0.1, clack: 0.75, push: 0.6 },
+  patinet: { freq: 1700, roll: 0.13, hiss: 0.07, clack: 0.28, push: 0.4 },
+} as const;
+/** Distància (m) entre les rodes del davant i del darrere. */
+const WHEELBASE_M = 0.5;
+const MIN_JOINT_SEC = 0.13;
 
 const SURFACE_PERIOD_SEC = 0.2;
 const vary = (v: number, k: number): number => v * (1 + (Math.random() * 2 - 1) * k);
@@ -51,10 +63,8 @@ export class MovementSounds {
   private readonly out: GainNode;
   private readonly rollFilter: BiquadFilterNode;
   private readonly rollGain: GainNode;
-  private readonly rattleOsc: OscillatorNode;
   private readonly rattleDepth: GainNode;
-  private readonly hum: OscillatorNode;
-  private readonly humGain: GainNode;
+  private readonly hissGain: GainNode;
   private readonly windFilter: BiquadFilterNode;
   private readonly windGain: GainNode;
 
@@ -63,6 +73,10 @@ export class MovementSounds {
   private surfaceAge = Infinity;
   private lastSteps = 0;
   private wasGrounded = true;
+  private lastKicks = 0;
+  private lastImpulses = 0;
+  /** Metres fins a la junta següent del paviment. */
+  private jointLeftM = 3;
   private chainCountdown = 0;
   private chainHigh = false;
   /** Sons emesos, per a les proves automàtiques. */
@@ -82,19 +96,14 @@ export class MovementSounds {
     this.rollFilter = makeFilter(ctx, 'bandpass', 300, 0.8);
     this.rollGain = makeGain(ctx, 0);
     const rattle = makeGain(ctx, 1);
-    this.rattleOsc = ctx.createOscillator();
-    this.rattleOsc.type = 'triangle';
+    // Tremolor irregular: una ona regular també recordava un motor
     this.rattleDepth = makeGain(ctx, 0);
-    this.rattleOsc.connect(this.rattleDepth).connect(rattle.gain);
-    this.rattleOsc.start();
+    chain(startNoise(ctx, 'brown'), makeFilter(ctx, 'lowpass', 18, 0.7), makeGain(ctx, 2.5), this.rattleDepth).connect(rattle.gain);
     chain(startNoise(ctx, 'pink'), this.rollFilter, rattle, this.rollGain, this.out);
 
-    // Brunzit de les rodes petites del patinet
-    this.hum = ctx.createOscillator();
-    this.hum.type = 'triangle';
-    this.humGain = makeGain(ctx, 0);
-    chain(this.hum, this.humGain, this.out);
-    this.hum.start();
+    // Fregament agut de les rodes petites
+    this.hissGain = makeGain(ctx, 0);
+    chain(startNoise(ctx, 'white'), makeFilter(ctx, 'bandpass', 4200, 0.7), this.hissGain, this.out);
 
     // Brisa a velocitat màxima
     this.windFilter = makeFilter(ctx, 'bandpass', 600, 0.5);
@@ -121,6 +130,10 @@ export class MovementSounds {
     const m = this.player.getMotionState();
     const stepped = m.steps !== this.lastSteps;
     const landed = m.grounded && !this.wasGrounded;
+    const kicked = m.kicks !== this.lastKicks;
+    const impulse = m.impulses !== this.lastImpulses;
+    this.lastKicks = m.kicks;
+    this.lastImpulses = m.impulses;
     this.lastSteps = m.steps;
     this.wasGrounded = m.grounded;
     if (!this.audible()) return;
@@ -139,6 +152,11 @@ export class MovementSounds {
     if (riding && landed) this.click(); // salt amb el monopatí
     this.updateRolling(m, now);
     if (m.mode === 'bici') this.updateChain(m, deltaSec);
+    if (m.mode === 'patinet') {
+      if (kicked) this.push(this.smallWheels().push);
+      this.updateJoints(m, deltaSec);
+    }
+    if (impulse) this.whoosh();
   }
 
   getSurface(): SurfaceKind {
@@ -156,18 +174,54 @@ export class MovementSounds {
   private updateRolling(m: MotionState, now: number): void {
     const roll = ROLL[this.surface];
     const pace = m.speed < 0.3 ? 0 : Math.min(1, m.speedRatio);
-    const scooter = m.mode === 'patinet' ? pace : 0;
+    const scooter = m.mode === 'patinet' && m.grounded ? pace : 0;
+    const small = this.smallWheels();
     const bike = m.mode === 'bici' ? pace : 0;
-    this.rollFilter.frequency.setTargetAtTime((scooter ? 420 : 260) * roll.tone * (0.6 + 1.3 * pace), now, 0.1);
-    this.rollGain.gain.setTargetAtTime(scooter * 0.34 + bike * 0.16, now, 0.1);
-    this.rattleOsc.frequency.setTargetAtTime(Math.min(26, 4 + m.speed * 1.4), now, 0.1);
+    this.rollFilter.frequency.setTargetAtTime((m.mode === 'patinet' ? small.freq * (0.8 + 0.5 * pace) : 260 * (0.6 + 1.3 * pace)) * roll.tone, now, 0.1);
+    this.rollGain.gain.setTargetAtTime(scooter * small.roll + bike * 0.16, now, scooter ? 0.1 : 0.03);
     this.rattleDepth.gain.setTargetAtTime(roll.rattle, now, 0.15);
-    this.hum.frequency.setTargetAtTime(85 + m.speed * 8, now, 0.12);
-    this.humGain.gain.setTargetAtTime(scooter * 0.045, now, 0.12);
+    this.hissGain.gain.setTargetAtTime(scooter * scooter * small.hiss * roll.tone, now, scooter ? 0.12 : 0.03);
     // La brisa només entra a prop de la velocitat de creuer de la bici
     const breeze = m.mode === 'bici' ? Math.min(1, Math.max(0, (m.speedRatio - 0.75) / 0.35)) : 0;
     this.windFilter.frequency.setTargetAtTime(450 + breeze * 450, now, 0.4);
     this.windGain.gain.setTargetAtTime(breeze * 0.42, now, 0.4);
+  }
+
+  private smallWheels(): (typeof SMALL_WHEELS)['monopati' | 'patinet'] {
+    return this.player.getMobilityConfig().canJump ? SMALL_WHEELS.monopati : SMALL_WHEELS.patinet;
+  }
+
+  /** «Clac-clac» de les rodes de davant i de darrere en passar una junta del paviment. */
+  private updateJoints(m: MotionState, deltaSec: number): void {
+    const { jointM } = ROLL[this.surface];
+    if (!m.grounded || m.speed < 1.5 || jointM === Infinity) return;
+    this.jointLeftM -= m.speed * deltaSec;
+    if (this.jointLeftM > 0) return;
+    this.jointLeftM = vary(Math.max(jointM, m.speed * MIN_JOINT_SEC), 0.35);
+    const level = this.smallWheels().clack * (0.45 + 0.55 * Math.min(1, m.speedRatio));
+    const t = this.ctx.currentTime;
+    const gap = Math.min(0.12, Math.max(0.04, WHEELBASE_M / m.speed));
+    for (const [dt, k] of [[0, 1], [gap, 0.75]] as const) {
+      this.tick(1050, level * k, 0.022, t + dt);
+      this.tick(2700, level * k * 0.5, 0.01, t + dt);
+    }
+    this.count('junta');
+  }
+
+  /** Empenta amb el peu: la sola que frega el terra. */
+  private push(level: number): void {
+    this.burst('pink', makeFilter(this.ctx, 'bandpass', vary(1500, 0.12), 0.7), this.ctx.currentTime, level, 0.04, 0.17);
+    this.count('empenta');
+  }
+
+  /** Aire que passa en agafar impuls amb Shift. */
+  private whoosh(): void {
+    const t = this.ctx.currentTime;
+    const filter = makeFilter(this.ctx, 'bandpass', 700, 0.8);
+    filter.frequency.setValueAtTime(700, t);
+    filter.frequency.exponentialRampToValueAtTime(1900, t + 0.35);
+    this.burst('pink', filter, t, 0.55, 0.18, 0.45);
+    this.count('impuls');
   }
 
   /** Clic-clac de la cadena pedalant fort; roda lliure, fluixa i ràpida, sense pedalar. */
