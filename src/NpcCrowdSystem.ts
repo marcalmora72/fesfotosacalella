@@ -1,8 +1,35 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from './CalellaLoader';
+import { HAIR_STYLES, SKIN_TONES, DEFAULT_CHARACTER_CUSTOMIZATION, DEFAULT_GEAR_CUSTOMIZATION } from './CustomizationManager';
+import { PhotographerAvatar } from './PhotographerModel';
+import { PASSERBY_POSES, type BodyPose } from './selfie/SelfieMode';
+import { hasLineOfSight } from './world/ArrivalZones';
 import type { PersonCategory, PhotoMetadata } from './types';
 
+/** Vianants que posen quan els enfoques. */
+const POSER_TUNING = {
+  /** Fins on es fixen en la càmera (m) i quina part del centre de la pantalla compta. */
+  noticeM: 10,
+  centerNdc: 0.45,
+  /** Temps d'enfocar-los fins que posen, i de deixar-ho fins que continuen (s). */
+  noticeSec: 0.4,
+  releaseSec: 1.2,
+  turnRate: 6,
+  /** Més enllà es dibuixen com la resta de vianants, que costa molt menys. */
+  detailM: 40,
+} as const;
+
+/** Vianant amb cara i braços, capaç de posar. El cos es crea quan t'hi acostes. */
+interface Poser {
+  avatar: PhotographerAvatar | null;
+  pose: BodyPose;
+  aimedSec: number;
+  releaseSec: number;
+  isPosing: boolean;
+}
+
 interface NpcAgent {
+  poser: Poser | null;
   mesh: THREE.Group;
   homePos: THREE.Vector3;
   targetPos: THREE.Vector3;
@@ -16,13 +43,16 @@ export class NpcCrowdSystem {
   private readonly loader: CalellaLoader;
   private readonly group = new THREE.Group();
   private readonly agents: NpcAgent[] = [];
+  /** Fora del grup dels vianants: l'autofocus hi mesura el cos senzill, molt més barat. */
+  private readonly poserGroup = new THREE.Group();
   private readonly zonePopularity = new Map<string, number>();
 
   constructor(scene: THREE.Scene, loader: CalellaLoader) {
     this.scene = scene;
     this.loader = loader;
     this.group.name = 'Calella_NPC_Crowd';
-    this.scene.add(this.group);
+    this.poserGroup.name = 'Calella_NPC_Posers';
+    this.scene.add(this.group, this.poserGroup);
     this.spawnInitialCrowd();
   }
 
@@ -44,12 +74,12 @@ export class NpcCrowdSystem {
       // 4 vianants + 2 membres de grup + 1 model per zona clau
       for (let i = 0; i < 7; i++) {
         const role: NpcAgent['role'] = i < 4 ? 'walker' : i < 6 ? 'group_member' : 'model';
-        this.createAgent(zoneId, new THREE.Vector3(center.x, center.y, center.z), role);
+        this.createAgent(zoneId, new THREE.Vector3(center.x, center.y, center.z), role, i === 0 || role === 'model');
       }
     }
   }
 
-  private createAgent(zoneId: string, center: THREE.Vector3, role: NpcAgent['role']): void {
+  private createAgent(zoneId: string, center: THREE.Vector3, role: NpcAgent['role'], poses = false): void {
     const npc = new THREE.Group();
     const shirtColors = [0xe11d48, 0x2563eb, 0x059669, 0xd97706, 0x7c3aed, 0x475569];
     const color = shirtColors[Math.floor(Math.random() * shirtColors.length)];
@@ -81,6 +111,9 @@ export class NpcCrowdSystem {
     this.group.add(npc);
 
     this.agents.push({
+      poser: poses
+        ? { avatar: null, pose: PASSERBY_POSES[this.agents.length % 2], aimedSec: 0, releaseSec: 0, isPosing: false }
+        : null,
       mesh: npc,
       homePos: center.clone(),
       targetPos: this.randomPointNear(center, role === 'model' ? 4 : 28),
@@ -153,10 +186,12 @@ export class NpcCrowdSystem {
     return 'cap';
   }
 
-  update(deltaSec: number, isScenePaused = false): void {
+  /** `camera`: la del joc; `aiming`: hi ha el visor obert (els vianants només posen aleshores). */
+  update(deltaSec: number, camera: THREE.PerspectiveCamera, aiming: boolean, isScenePaused = false): void {
     if (isScenePaused) return;
 
     for (const agent of this.agents) {
+      if (agent.poser && this.updatePoser(agent, agent.poser, camera, aiming, deltaSec)) continue;
       const dir = agent.targetPos.clone().sub(agent.mesh.position);
       dir.y = 0;
       const dist = dir.length();
@@ -172,6 +207,101 @@ export class NpcCrowdSystem {
         agent.mesh.rotation.y = Math.atan2(dir.x, dir.z);
       }
     }
+  }
+
+  /** Torna cert mentre el vianant posa (aleshores no camina). */
+  private updatePoser(
+    agent: NpcAgent,
+    poser: Poser,
+    camera: THREE.PerspectiveCamera,
+    aiming: boolean,
+    deltaSec: number
+  ): boolean {
+    const at = agent.mesh.position;
+    const toCamera = camera.position.clone().sub(at).setY(0);
+    const distance = toCamera.length();
+    const isDetailed = distance < POSER_TUNING.detailM;
+    if (isDetailed && !poser.avatar) poser.avatar = this.createPoserAvatar();
+    const avatar = poser.avatar;
+    if (!avatar) return false;
+    avatar.group.visible = isDetailed;
+    // El cos senzill no es pinta, però hi continua sent per a l'autofocus.
+    agent.mesh.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const material = mesh.material as THREE.Material;
+      material.colorWrite = !isDetailed;
+      material.depthWrite = !isDetailed;
+      mesh.castShadow = !isDetailed;
+    });
+    if (!isDetailed) {
+      poser.isPosing = false;
+      avatar.setPosed(null);
+      return false;
+    }
+
+    const isAimed = aiming && distance < POSER_TUNING.noticeM && this.isAimedAt(at, camera);
+    poser.aimedSec = isAimed ? poser.aimedSec + deltaSec : 0;
+    poser.releaseSec = isAimed ? POSER_TUNING.releaseSec : poser.releaseSec - deltaSec;
+    if (poser.aimedSec >= POSER_TUNING.noticeSec) poser.isPosing = true;
+    else if (poser.releaseSec <= 0) poser.isPosing = false;
+
+    if (poser.isPosing) {
+      const turn = Math.atan2(toCamera.x, toCamera.z) - agent.mesh.rotation.y;
+      agent.mesh.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, deltaSec * POSER_TUNING.turnRate);
+    }
+    avatar.group.position.copy(at);
+    avatar.group.rotation.y = agent.mesh.rotation.y + Math.PI; // el model mira cap a -Z
+    avatar.group.updateMatrixWorld(true);
+    avatar.setMotion(poser.isPosing ? 'idle' : 'walk', agent.speed);
+    avatar.setPosed(
+      poser.isPosing
+        ? {
+            pose: poser.pose,
+            outerArm: 'R',
+            camera: avatar.group.worldToLocal(camera.position.clone()),
+            holdsPhone: false,
+          }
+        : null
+    );
+    avatar.update(deltaSec);
+    return poser.isPosing;
+  }
+
+  private isAimedAt(at: THREE.Vector3, camera: THREE.PerspectiveCamera): boolean {
+    const chest = at.clone().setY(at.y + 1.3).project(camera);
+    if (chest.z > 1 || Math.abs(chest.x) > POSER_TUNING.centerNdc || Math.abs(chest.y) > 0.9) return false;
+    const { x, z } = camera.position;
+    return hasLineOfSight(x, z, at.x, at.z, (bx, bz) => this.loader.isBlocked(bx, bz));
+  }
+
+  private createPoserAvatar(): PhotographerAvatar {
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+    const avatar = new PhotographerAvatar();
+    avatar.group.name = 'NPC_Poser';
+    avatar.setLook(
+      {
+        ...DEFAULT_CHARACTER_CUSTOMIZATION,
+        gender: pick(['masculi', 'femeni', 'neutre'] as const),
+        skinTone: pick(SKIN_TONES).id,
+        hairStyle: pick(HAIR_STYLES).id,
+        hairColor: pick(['#2b1b12', '#5b3a1e', '#8a5a2b', '#c9a063', '#9a9a9a']),
+        topStyle: pick(['jaqueta', 'dessuadora'] as const),
+        jacketColor: pick(['#e11d48', '#2563eb', '#059669', '#d97706', '#7c3aed', '#475569']),
+        pantsStyle: pick(['llargs', 'curts'] as const),
+        pantsColor: pick(['#334155', '#3f3a34', '#5b6b7d', '#7a6a55']),
+        shoes: 'vambes',
+        hat: 'cap',
+        glasses: pick(['cap', 'cap', 'ulleres_sol'] as const),
+        bag: 'cap',
+        pose: 'neutre',
+      },
+      DEFAULT_GEAR_CUSTOMIZATION,
+      'mobil_basic',
+      '24mm'
+    );
+    this.poserGroup.add(avatar.group);
+    return avatar;
   }
 
   private randomPointNear(center: THREE.Vector3, radius: number): THREE.Vector3 {

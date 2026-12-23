@@ -52,22 +52,34 @@ export interface ArmTarget {
   palm: Vec3;
 }
 
-export interface SelfiePose {
-  id: SelfiePoseId;
-  icon: string;
-  label: string;
-  /** Amb el mòbil recolzat queden les dues mans lliures; si no, una l'aguanta. */
+export interface BodyPose {
+  id: string;
+  /** Les dues mans fan el gest (al selfie, amb el mòbil recolzat). */
   propped: boolean;
   smile: boolean;
   /** Quina mà fa el gest: la de la vora del quadre o la del costat del monument. */
   gestureArm: 'fora' | 'dins';
-  /** Quant s'acosta la cara al centre perquè el gest hi càpiga (1 = gens). */
-  sideScale?: number;
   /** Inclinació del cap cap al centre del quadre (graus). */
   headTiltDeg: number;
   /** Braç que fa el gest (i els dos, si el mòbil està recolzat), segons el temps en segons. */
   arm: (t: number) => ArmTarget;
 }
+
+export interface SelfiePose extends BodyPose {
+  id: SelfiePoseId;
+  icon: string;
+  label: string;
+  /** Quant s'acosta la cara al centre perquè el gest hi càpiga (1 = gens). */
+  sideScale?: number;
+}
+
+/** Braç caigut al costat del cos. */
+export const RELAXED_ARM: ArmTarget = {
+  hand: [0.3, 0.92, 0.05],
+  elbow: [0.45, 1.12, -0.25],
+  fingers: [0, -1, 0.1],
+  palm: [-1, 0, 0],
+};
 
 export const SELFIE_POSES: readonly SelfiePose[] = [
   {
@@ -78,7 +90,7 @@ export const SELFIE_POSES: readonly SelfiePose[] = [
     smile: true,
     gestureArm: 'fora',
     headTiltDeg: 7,
-    arm: () => ({ hand: [0.3, 0.92, 0.05], elbow: [0.45, 1.12, -0.25], fingers: [0, -1, 0.1], palm: [-1, 0, 0] }),
+    arm: () => RELAXED_ARM,
   },
   {
     id: 'saludar',
@@ -131,6 +143,19 @@ export const SELFIE_POSES: readonly SelfiePose[] = [
       fingers: [1, 0.2, -0.15],
       palm: [0, 0.3, 1],
     }),
+  },
+];
+
+/** Poses dels vianants quan els enfoques. */
+export const PASSERBY_POSES: readonly BodyPose[] = [
+  SELFIE_POSES[1],
+  {
+    id: 'gerra',
+    propped: true,
+    smile: true,
+    gestureArm: 'fora',
+    headTiltDeg: 5,
+    arm: () => ({ hand: [0.2, 1.02, 0.1], elbow: [0.75, 1.2, -0.2], fingers: [-0.6, -0.35, 0.7], palm: [-0.7, 0, -0.6] }),
   },
 ];
 

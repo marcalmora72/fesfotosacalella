@@ -7,11 +7,10 @@ import type {
   CharacterCustomization,
   GearCustomization,
   LensId,
-  SelfiePoseId,
 } from './types';
 import { buildPhotographerAvatar, disposeObject } from './AvatarBuilder';
 import { buildCameraMesh } from './CameraModels';
-import { SELFIE_TUNING, selfiePose, type ArmTarget } from './selfie/SelfieMode';
+import { RELAXED_ARM, SELFIE_TUNING, type ArmTarget, type BodyPose } from './selfie/SelfieMode';
 import { BIKE_GEOMETRY, SCOOTER_GEOMETRY } from './mobility/VehicleModels';
 
 /**
@@ -76,13 +75,15 @@ export interface RidePose {
   kicking: boolean;
 }
 
-/** Postura del selfie. S'aplica damunt de l'animació de repòs, com la dels vehicles. */
-export interface SelfieBody {
-  pose: SelfiePoseId;
+/** Postura davant d'una càmera (selfie o vianant que posa). S'aplica damunt de l'animació de repòs, com la dels vehicles. */
+export interface PosedBody {
+  pose: BodyPose;
   /** Braç de la banda de la vora del quadre (la dreta del protagonista és l'esquerra de la foto). */
   outerArm: 'R' | 'L';
-  /** On és el mòbil, a l'espai del protagonista (mira cap a -Z). */
+  /** On és la càmera, a l'espai del personatge (mira cap a -Z). */
   camera: THREE.Vector3;
+  /** El braç que no fa el gest aguanta el mòbil (selfie) o cau al costat. */
+  holdsPhone: boolean;
 }
 
 const RIDE_BONES = [
@@ -243,9 +244,9 @@ export class PhotographerAvatar {
   private motion: AvatarMotion = 'idle';
   private currentAction: THREE.AnimationAction | null = null;
   private ridePose: RidePose | null = null;
-  private selfie: SelfieBody | null = null;
-  private selfieTime = 0;
-  private readonly selfieArms: Record<'R' | 'L', ArmVectors | null> = { R: null, L: null };
+  private posed: PosedBody | null = null;
+  private posedTime = 0;
+  private readonly posedArms: Record<'R' | 'L', ArmVectors | null> = { R: null, L: null };
   /** Orientació dels ossos dels braços en repòs, a l'espai del protagonista. */
   private readonly armRest = new Map<RideBone, THREE.Quaternion>();
   private readonly rideBones = new Map<RideBone, { bone: THREE.Object3D; rest: THREE.Quaternion }>();
@@ -304,7 +305,7 @@ export class PhotographerAvatar {
     this.mixer?.update(deltaSec);
     this.updateGenderWalkPose(deltaSec);
     if (this.ridePose && this.rideBones.size > 0) this.applyRidePose(this.ridePose);
-    if (this.selfie && this.rideBones.size > 0) this.applySelfiePose(this.selfie, deltaSec);
+    if (this.posed && this.rideBones.size > 0) this.applyBodyPose(this.posed, deltaSec);
   }
 
   /** Alçada de la cara (m) sobre els peus. */
@@ -312,17 +313,17 @@ export class PhotographerAvatar {
     return FACE_HEIGHT * (this.rig?.scale.y ?? 1);
   }
 
-  /** Posa el protagonista davant del mòbil girat (null per tornar a la postura normal). */
-  setSelfie(body: SelfieBody | null): void {
-    const changed = body?.pose !== this.selfie?.pose;
-    if (!body && this.selfie) {
+  /** Posa el personatge davant d'una càmera (null per tornar a la postura normal). */
+  setPosed(body: PosedBody | null): void {
+    const changed = body?.pose !== this.posed?.pose;
+    if (!body && this.posed) {
       for (const { bone, rest } of this.rideBones.values()) bone.quaternion.copy(rest);
-      this.selfieArms.R = null;
-      this.selfieArms.L = null;
+      this.posedArms.R = null;
+      this.posedArms.L = null;
     }
-    this.selfie = body;
+    this.posed = body;
     if (changed) {
-      this.selfieTime = 0;
+      this.posedTime = 0;
       this.syncFace();
       // El mòbil és la càmera que fa la foto: no es pot veure a la mà.
       this.gearHolder.visible = !body;
@@ -331,7 +332,7 @@ export class PhotographerAvatar {
 
   private syncFace(): void {
     if (!this.look) return;
-    const smiling = this.selfie ? selfiePose(this.selfie.pose).smile : this.look.c.pose === 'somriure';
+    const smiling = this.posed ? this.posed.pose.smile : this.look.c.pose === 'somriure';
     const suffix = BODY_SUFFIX[this.look.c.gender];
     for (const [name, on] of [['Face_Smile', smiling], ['Face_Mouth', !smiling]] as const) {
       for (const part of [name, name + suffix]) {
@@ -341,9 +342,9 @@ export class PhotographerAvatar {
     }
   }
 
-  private applySelfiePose(s: SelfieBody, deltaSec: number): void {
-    const pose = selfiePose(s.pose);
-    this.selfieTime += deltaSec;
+  private applyBodyPose(s: PosedBody, deltaSec: number): void {
+    const { pose } = s;
+    this.posedTime += deltaSec;
     const rad = THREE.MathUtils.degToRad;
     const e = new THREE.Euler();
     const q = new THREE.Quaternion();
@@ -354,7 +355,7 @@ export class PhotographerAvatar {
     // La cara mira la càmera: amunt si és més alta, avall si és més baixa.
     const lift = Math.atan2(s.camera.y - this.faceHeight, Math.hypot(s.camera.x, s.camera.z));
     const outerSign = s.outerArm === 'R' ? 1 : -1;
-    const breath = Math.sin(this.selfieTime * 1.8);
+    const breath = Math.sin(this.posedTime * 1.8);
     set('Spine', rad(0.6) * breath);
     set('Chest', lift * 0.15);
     set('Neck', lift * 0.35);
@@ -364,17 +365,19 @@ export class PhotographerAvatar {
     for (const side of ['R', 'L'] as const) {
       const target =
         pose.propped || side === gesture
-          ? this.toArmVectors(pose.arm(this.selfieTime), side)
-          : this.phoneArm(s.camera, side);
-      const current = this.selfieArms[side];
+          ? this.toArmVectors(pose.arm(this.posedTime), side)
+          : s.holdsPhone
+            ? this.phoneArm(s.camera, side)
+            : this.toArmVectors(RELAXED_ARM, side);
+      const current = this.posedArms[side];
       if (!current) {
-        this.selfieArms[side] = target;
+        this.posedArms[side] = target;
       } else {
         // El gest es mou tot sol; el suavitzat només es nota en canviar de posa.
         const k = 1 - Math.exp(-deltaSec * SELFIE_TUNING.blendRate * 2);
         for (const key of ['hand', 'elbow', 'fingers', 'palm'] as const) current[key].lerp(target[key], k);
       }
-      this.poseArm(side, this.selfieArms[side]!);
+      this.poseArm(side, this.posedArms[side]!);
     }
   }
 

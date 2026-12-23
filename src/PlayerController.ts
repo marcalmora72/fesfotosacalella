@@ -13,7 +13,7 @@ import {
   DEFAULT_CHARACTER_CUSTOMIZATION,
   DEFAULT_GEAR_CUSTOMIZATION,
 } from './CustomizationManager';
-import { SELFIE_TUNING } from './selfie/SelfieMode';
+import { SELFIE_TUNING, selfiePose } from './selfie/SelfieMode';
 import { PhotographerAvatar, type AvatarMotion } from './PhotographerModel';
 import {
   MOBILITY_MODES,
@@ -301,7 +301,7 @@ export class PlayerController {
       this.selfieNow.distanceM = view.distanceM;
     }
     this.selfie = view ? { ...view } : null;
-    if (!view) this.avatar.setSelfie(null);
+    if (!view) this.avatar.setPosed(null);
     this.updateAvatarVisibility();
     this.syncCameraAndAvatar();
   }
@@ -820,8 +820,9 @@ export class PlayerController {
     this.avatarGroup.rotation.set(0, Math.atan2(offset.x, offset.z), 0);
     this.camera.position.set(this.position.x, groundY + this.avatar.faceHeight - offset.y, this.position.z);
     this.avatarGroup.updateMatrixWorld(true);
-    this.avatar.setSelfie({
-      pose: view.pose,
+    this.avatar.setPosed({
+      pose: selfiePose(view.pose),
+      holdsPhone: true,
       // La dreta del protagonista queda a l'esquerra de la foto.
       outerArm: view.ndcX <= 0 ? 'R' : 'L',
       camera: this.avatarGroup.worldToLocal(this.camera.position.clone()),

@@ -2542,7 +2542,7 @@ async function bootstrap(): Promise<void> {
     shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
-    npcCrowd.update(deltaSec, paused);
+    npcCrowd.update(deltaSec, engine.camera, cameraSystem.isViewfinderActive() && !cameraSystem.isSelfieActive(), paused);
     carrilet.update(player.position);
     const viewfinderOn = cameraSystem.isViewfinderActive();
     // Autofocus i telèmetre del visor (raig al centre, 8 cops per segon).
@@ -2599,7 +2599,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
