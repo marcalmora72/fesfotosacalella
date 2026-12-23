@@ -188,6 +188,37 @@ const HAT_MESH: Partial<Record<CharacterCustomization['hat'], string>> = {
   caputxa: 'Hat_Caputxa',
 };
 
+/** Peces petites i brillants que es veuen millor sense cares planes. */
+const SMOOTH_MATERIALS = /^M_(Eye|EyeWhite|EyeLight|Iris|Mouth|MouthIn|LensClear|LensSun)$/;
+/** Diferència de to entre cares veïnes (±), com el facetat pintat de les làmines. */
+const FACET_CONTRAST = 0.07;
+/** A la pell, molt més suau: la cara ha de llegir-se neta. */
+const SKIN_FACET_CONTRAST = 0.018;
+
+/**
+ * Acabat facetat: ombrejat pla i un matís una mica diferent a cada triangle. El to surt del
+ * número del vèrtex, de manera que no pesa gens al fitxer i no tremola amb l'animació.
+ */
+function applyFacetedFinish(mat: THREE.MeshStandardMaterial): void {
+  const contrast = mat.name === 'M_Skin' ? SKIN_FACET_CONTRAST : FACET_CONTRAST;
+  mat.flatShading = true;
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nflat out float vFacet;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvFacet = fract(sin(float(gl_VertexID % 4096) * 12.9898) * 43758.5453);'
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nflat in float vFacet;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + (vFacet - 0.5) * ${(contrast * 2).toFixed(3)};`
+      );
+  };
+  mat.customProgramCacheKey = () => `ffc_faceted_avatar_${contrast}`;
+}
+
 /** Animacions de repòs: es reinicien si canvia el posat al Full del personatge. */
 const RESTING: ReadonlySet<AvatarMotion> = new Set(['idle', 'hold', 'wave', 'think']);
 
@@ -319,12 +350,14 @@ export class PhotographerAvatar {
       lean = 8;
       // Els peus són a sobre de la plataforma: el manillar queda més baix respecte a l'avatar
       grip = { x: G.grip.x, y: G.grip.y - G.deckHeight, z: G.grip.z };
-      const stand = HIP_Y - 0.09;
+      // Genolls una mica flexionats: el cos baixa igual perquè les soles toquin la plataforma
+      const bend = 0.03;
+      const stand = HIP_Y - 0.09 - bend;
       // En empènyer, el genoll de suport es doblega i el cos baixa perquè el peu arribi a terra
       const t = p.kicking ? p.kickPhase : 0;
       const dip = p.kicking && t < 0.45 ? 0.11 * Math.sin((Math.PI * t) / 0.45) : 0;
-      if (this.rig) this.rig.position.y = -dip;
-      leg('L', 0.04, stand - 0.03 - dip);
+      if (this.rig) this.rig.position.y = -bend - dip;
+      leg('L', 0.04, stand - dip);
       if (p.kicking) {
         // Impuls: el peu dret baixa a terra, empeny enrere i torna enlaire
         let fwd: number;
@@ -340,7 +373,7 @@ export class PhotographerAvatar {
         }
         leg('R', fwd, down, t < 0.45 ? 15 : 0);
       } else {
-        leg('R', -0.06, stand - 0.03);
+        leg('R', -0.06, stand);
       }
     }
 
@@ -435,9 +468,10 @@ export class PhotographerAvatar {
         if (known) return known;
         const mm = (m as THREE.MeshStandardMaterial).clone();
         cloned.set(m, mm);
+        if (!SMOOTH_MATERIALS.test(mm.name)) applyFacetedFinish(mm);
         if (mm.name === 'M_LensClear') {
           mm.transparent = true;
-          mm.opacity = 0.55;
+          mm.opacity = 0.3;
           mm.depthWrite = false;
         }
         const list = this.materials.get(mm.name) ?? [];
@@ -557,6 +591,7 @@ export class PhotographerAvatar {
     };
     tint('M_Jacket', c.jacketColor);
     tint('M_JacketDark', darker(c.jacketColor, 0.78));
+    tint('M_JacketLight', new THREE.Color(c.jacketColor).lerp(new THREE.Color('#f3e6c8'), 0.42));
     tint('M_Shirt', c.shirtColor);
     tint('M_Pants', c.pantsColor);
     tint('M_PantsDark', darker(c.pantsColor, 0.8));
@@ -564,8 +599,11 @@ export class PhotographerAvatar {
     tint('M_Hat', c.hatColor);
     tint('M_HatDark', darker(c.hatColor, 0.8));
     tint('M_Skin', c.skinTone);
+    tint('M_SkinDark', darker(c.skinTone, 0.72));
     tint('M_Hair', c.hairColor);
     tint('M_Strap', c.strapColor);
+    tint('M_StrapDark', darker(c.strapColor, 0.5));
+    tint('M_Roll', new THREE.Color(c.backpackColor).lerp(new THREE.Color('#efe0bd'), 0.32));
     tint('M_Backpack', c.backpackColor);
     tint('M_BackpackDark', darker(c.backpackColor, 0.75));
 
