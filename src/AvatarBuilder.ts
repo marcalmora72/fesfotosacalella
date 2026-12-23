@@ -276,7 +276,7 @@ export function buildPhotographerAvatar(
       target.add(front, top);
     }
 
-    if (gear.accessory === 'tripode_plegat') {
+    if (gear.support === 'tripode_plegat') {
       const tripod = new THREE.Mesh(
         new THREE.CylinderGeometry(0.025, 0.025, 0.52, 6),
         mat(0x78716c, 0.35, 0.6)

@@ -10,6 +10,7 @@ import {
   playBirdPhrase,
   playClink,
   playFootstep,
+  playGearMount,
   playGull,
   playRailClack,
   playMilestone,
@@ -17,6 +18,7 @@ import {
   playThunder,
   playTrainHorn,
   startNoise,
+  type GearMountSound,
 } from './ProceduralSounds';
 
 /**
@@ -232,6 +234,12 @@ export class CitySoundscape {
   playMilestone(): void {
     if (!this.settings?.enabled || this.ctx.state !== 'running') return;
     playMilestone(this.ctx, this.listener.getInput());
+  }
+
+  /** So d'una peça de la càmera en muntar-la o treure-la, al taller. */
+  playGearMount(kind: GearMountSound): void {
+    if (!this.settings?.enabled || this.ctx.state !== 'running') return;
+    playGearMount(this.ctx, this.listener.getInput(), kind);
   }
 
   /** Context d'àudio actiu (els navegadors exigeixen un gest de l'usuari). */
