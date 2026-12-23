@@ -73,7 +73,16 @@ export interface RidePose {
   kickPhase: number;
   /** Cert mentre el patinet s'impulsa. */
   kicking: boolean;
+  /** Manillar, -1 (esquerra) a 1 (dreta). */
+  steer: number;
+  /** Inclinació del vehicle (rad): el tronc acompanya el revolt. */
+  lean: number;
 }
+
+/** Segons que triga a passar de l'animació de peu a la postura de conducció, i a l'inrevés. */
+const RIDE_BLEND_SEC = 0.3;
+/** Patinet: malucs i peus girats de costat (rad) damunt la plataforma; les espatlles miren endavant. */
+const SCOOTER_STANCE = 0.5;
 
 const RIDE_BONES = [
   'Spine', 'Chest', 'Neck', 'Head',
@@ -222,6 +231,12 @@ export class PhotographerAvatar {
   private motion: AvatarMotion = 'idle';
   private currentAction: THREE.AnimationAction | null = null;
   private ridePose: RidePose | null = null;
+  /** Pes de la postura de conducció (0 a peu, 1 muntat del tot). */
+  private rideWeight = 0;
+  private steps = 0;
+  private lastStepHalf = -1;
+  private riding = false;
+  private readonly rideFrom = new Map<RideBone, THREE.Quaternion>();
   private readonly rideBones = new Map<RideBone, { bone: THREE.Object3D; rest: THREE.Quaternion }>();
 
   constructor(group: THREE.Group = new THREE.Group()) {
@@ -330,17 +345,72 @@ export class PhotographerAvatar {
     this.glow.set(r.t / REVEAL_TUNING.durationSec, r.anchor === 'camera' ? 0.95 : 1.1);
   }
 
+  /** Passes comptades des de l'inici: una cada cop que un peu toca a terra (dues per cicle). */
+  getSteps(): number {
+    return this.steps;
+  }
+
+  private countSteps(): void {
+    const cyclic = this.motion === 'walk' || this.motion === 'run' || this.motion === 'crouch_walk';
+    if (this.riding || !cyclic || !this.currentAction) {
+      this.lastStepHalf = -1;
+      return;
+    }
+    const half = Math.floor((this.currentAction.time / this.currentAction.getClip().duration) * 2) % 2;
+    if (half !== this.lastStepHalf) this.steps++;
+    this.lastStepHalf = half;
+  }
+
   update(deltaSec: number): void {
     this.mixer?.update(deltaSec);
     this.updateReveal(deltaSec);
+    this.countSteps();
     this.updateGenderWalkPose(deltaSec);
-    if (this.ridePose && this.rideBones.size > 0) this.applyRidePose(this.ridePose);
+    this.updateRidePose(deltaSec);
+  }
+
+  /** Barreja l'animació de peu amb la postura del vehicle: pujar i baixar no és un tall sec. */
+  private updateRidePose(deltaSec: number): void {
+    const step = deltaSec / RIDE_BLEND_SEC;
+    this.rideWeight = THREE.MathUtils.clamp(this.rideWeight + (this.riding ? step : -step), 0, 1);
+    if (!this.ridePose || this.rideBones.size === 0) return;
+    if (this.rideWeight === 0) {
+      if (!this.riding) this.ridePose = null;
+      this.resetRigOffset();
+      return;
+    }
+    if (this.rideWeight === 1) {
+      this.applyRidePose(this.ridePose);
+      return;
+    }
+    for (const [name, { bone }] of this.rideBones) {
+      const from = this.rideFrom.get(name) ?? new THREE.Quaternion();
+      this.rideFrom.set(name, from.copy(bone.quaternion));
+    }
+    this.applyRidePose(this.ridePose);
+    const w = THREE.MathUtils.smoothstep(this.rideWeight, 0, 1);
+    for (const [name, { bone }] of this.rideBones) {
+      const from = this.rideFrom.get(name);
+      if (from) bone.quaternion.slerpQuaternions(from, bone.quaternion.clone(), w);
+    }
+    if (this.rig) {
+      this.rig.position.y *= w;
+      this.rig.rotation.y *= w;
+    }
+  }
+
+  private resetRigOffset(): void {
+    if (!this.rig) return;
+    this.rig.position.y = 0;
+    this.rig.rotation.y = 0;
   }
 
   /** Posa el personatge damunt la bici o el patinet (null per baixar). */
   setRidePose(pose: RidePose | null): void {
-    this.ridePose = pose ? { ...pose } : null;
-    if (!pose && this.rig) this.rig.position.y = 0;
+    this.riding = pose !== null;
+    if (!pose) return; // la postura s'esvaeix a updateRidePose
+    if (this.ridePose && this.ridePose.kind !== pose.kind) this.rideWeight = 0;
+    this.ridePose = { ...pose };
   }
 
   private applyRidePose(p: RidePose): void {
@@ -363,10 +433,16 @@ export class PhotographerAvatar {
     const s = this.rig?.scale.x ?? 1; // la noia i el noi tenen una alçada una mica diferent
     let lean: number; // inclinació del tronc endavant (graus)
     let grip: { x: number; y: number; z: number };
+    /** Eix del manillar (z) i gir, com a VehicleModels, perquè les mans segueixin els punys. */
+    let steerPivot: number;
+    let steerAngle: number;
+    let stance = 0;
     if (p.kind === 'bici') {
       const G = BIKE_GEOMETRY;
       lean = 24;
       grip = G.grip;
+      steerPivot = G.steerPivotZ;
+      steerAngle = -p.steer * G.maxSteer;
       if (this.rig) this.rig.position.y = HIP_Y * (1 - s); // els malucs, sempre al selló
       for (const [side, off] of [['R', 0], ['L', Math.PI]] as const) {
         const a = p.crank + off;
@@ -379,6 +455,9 @@ export class PhotographerAvatar {
       lean = 8;
       // Els peus són a sobre de la plataforma: el manillar queda més baix respecte a l'avatar
       grip = { x: G.grip.x, y: G.grip.y - G.deckHeight, z: G.grip.z };
+      steerPivot = G.steerPivotZ;
+      steerAngle = -p.steer * G.maxSteer;
+      stance = SCOOTER_STANCE;
       const stand = HIP_Y - 0.09;
       // En empènyer, el genoll de suport es doblega i el cos baixa perquè el peu arribi a terra
       const t = p.kicking ? p.kickPhase : 0;
@@ -404,10 +483,15 @@ export class PhotographerAvatar {
       }
     }
 
-    set('Spine', -lean * 0.6);
-    set('Chest', -lean * 0.4);
-    set('Neck', lean * 0.55);
-    set('Head', lean * 0.3);
+    // Postura lateral del patinet: gira tot el cos i les espatlles tornen a mirar endavant.
+    // Als revolts el tronc s'inclina una mica més que el vehicle i el cap es manté dret.
+    if (this.rig) this.rig.rotation.y = -stance;
+    const square = deg(stance);
+    const sway = deg(p.lean) * 0.25;
+    set('Spine', -lean * 0.6, square * 0.55, sway);
+    set('Chest', -lean * 0.4, square * 0.45, sway * 0.5);
+    set('Neck', lean * 0.55, 0, -sway * 1.2);
+    set('Head', lean * 0.3, 0, -sway * 1.2);
 
     // Braços: postura inicial (colze doblegat) i CCD fins que el canell arriba al puny
     for (const [side, sx, sz] of [['R', 1, -1], ['L', -1, 1]] as const) {
@@ -417,7 +501,11 @@ export class PhotographerAvatar {
       set(`LowerArm${side}`, 55);
       set(`Hand${side}`, -12);
       // El canell queda una mica per darrere i per sobre del centre del puny
-      this.reachTarget.set(sx * grip.x, grip.y + 0.02, grip.z + 0.05);
+      const gx = sx * grip.x;
+      const gz = grip.z - steerPivot;
+      const cos = Math.cos(steerAngle);
+      const sin = Math.sin(steerAngle);
+      this.reachTarget.set(gx * cos + gz * sin, grip.y + 0.02, steerPivot + gz * cos - gx * sin + 0.05);
       this.solveArmCcd(side, this.reachTarget);
     }
   }
