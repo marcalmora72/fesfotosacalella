@@ -5,7 +5,7 @@
  * medalles, i «cal fer foto». Els temps i els punts són una proposta: els temps surten de recórrer el
  * traçat amb la bici de passeig sense errors (72 i 50 s amb esprint, 85 i 62 s sense).
  */
-export type Medal = 'bronze' | 'plata' | 'or';
+import { MEDALS, MEDAL_NAMES, type Medal } from './Medal';
 
 export interface BikeRace {
   id: string;
@@ -52,8 +52,6 @@ export const RACE_TUNING = {
   maxStepSec: 0.1,
 } as const;
 
-export const MEDALS: readonly Medal[] = ['bronze', 'plata', 'or'];
-export const MEDAL_NAMES: Record<Medal, string> = { bronze: 'Bronze', plata: 'Plata', or: 'Or' };
 /** Punts totals de cada medalla. En millorar-la només es paga la diferència. */
 export const MEDAL_POINTS: Record<Medal, number> = { bronze: 15, plata: 30, or: 50 };
 

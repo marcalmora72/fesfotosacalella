@@ -19,15 +19,15 @@ export interface PhotographerRank {
   name: string;
   /** Mèrits que calen per arribar-hi. */
   merits: number;
-  /** Què obre a la botiga, si obre res. */
+  /** Què obre, a la botiga o al Quadern. */
   unlocks?: string;
 }
 
 export const PHOTOGRAPHER_RANKS: readonly PhotographerRank[] = [
   { name: 'Aprenent', merits: 0 },
-  { name: 'Explorador', merits: 5, unlocks: 'objectiu de 12 mm' },
-  { name: 'Reporter', merits: 15, unlocks: 'càmera de mig format' },
-  { name: 'Cronista', merits: 30 },
+  { name: 'Explorador', merits: 5, unlocks: 'objectiu de 12 mm a la botiga' },
+  { name: 'Reporter', merits: 15, unlocks: 'càmera de mig format i encàrrec «Calella de nit»' },
+  { name: 'Cronista', merits: 30, unlocks: 'encàrrec «Calella sota la pluja»' },
   { name: 'Mestre de Calella', merits: 50 },
 ];
 

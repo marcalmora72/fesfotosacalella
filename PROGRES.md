@@ -114,6 +114,15 @@ Pendent: ajustar els temps jugant-hi de debò, en ordinador i mòbil reals.
 - «7 actius / 16 completats» de l'Associació FFC comptava els set certàmens i les pràctiques del curs, no els encàrrecs. Ara diu els encàrrecs per fer i fets, i obre el Quadern.
 - El Quadern comença amb la llista «Et falten» i «Fets» (`missionIndexHtml`); tocar-ne un porta a la seva fitxa.
 
+## Tasca 6.13 — Missions encadenades i medalles (2026-12-23)
+
+- Missions principals encadenades (`chapter` a `missions.ts`): El Mercat, La Fàbrica i Les Torretes. Cadascuna s'obre en acabar l'anterior i la targeta del carrer proposa la que toca.
+- Medalla als altres encàrrecs (`medalOf` a `MissionLogic.ts`): Bronze pel mínim; Plata si s'hi afegeix l'extra o una nota mitjana de 7; Or per totes dues coses. Es poden repetir per millorar-la: no baixa mai i només es paga l'extra, un sol cop. Un encàrrec d'abans, sense notes desades, té Bronze, o Plata si complia l'extra.
+- Encàrrecs especials per rang (`minRank`): «Calella de nit» (Reporter) i «Calella sota la pluja» (Cronista).
+- PROPOSTA, no confirmada per l'usuari: el criteri de la Plata, les fotos i els premis dels capítols 2 i 3, els tres extres nous i els dos encàrrecs especials.
+
+Pendent: provar-ho en un mòbil real.
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.

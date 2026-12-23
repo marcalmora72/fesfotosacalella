@@ -119,3 +119,11 @@
   #ffc-hud .hud-mission small { grid-column: 1 / -1; font-size: 10px; }
   #ffc-hud .hud-mission strong, #ffc-hud .hud-mission span { font-size: 12px; }
 }
+
+/* Medalles dels encàrrecs */
+.medal-dot { display: inline-block !important; width: 12px !important; height: 12px !important; margin-right: 6px; border: 0 !important; border-radius: 50% !important; vertical-align: -1px; }
+.medal-dot.is-bronze { background: #cd7f45 !important; }
+.medal-dot.is-plata { background: #cbd5e1 !important; }
+.medal-dot.is-or { background: #facc15 !important; }
+.mission-card .mission-medal b { margin-right: 4px; color: var(--ui-text); }
+.mission-card.is-locked > :not(header):not(.mission-gear) { opacity: 0.6; }

@@ -32,7 +32,8 @@ import { MissionController } from './missions/MissionController';
 import { MissionCard, type MissionCardView } from './missions/MissionCard';
 import { zoneOf, type ZoneId } from './data/zones';
 import { PHOTOGRAPHER_RANKS, progressText } from './progression/ProgressionLogic';
-import { BIKE_RACES, MEDAL_NAMES, RACE_TUNING, RaceRun, formatTime, medalFor, raceCardText } from './progression/BikeRace';
+import { medalTitle } from './progression/Medal';
+import { BIKE_RACES, RACE_TUNING, RaceRun, formatTime, medalFor, raceCardText } from './progression/BikeRace';
 import { RaceStore } from './progression/RaceStore';
 import { ProgressionStore } from './progression/ProgressionStore';
 import { progressionHtml } from './progression/ProgressionUi';
@@ -364,7 +365,10 @@ async function bootstrap(): Promise<void> {
   const communityGallery = new CommunityGallery();
   const album = new AlbumView();
   const archive = new ArchiveHistory();
-  const missions = new MissionController(() => office.getPendingPhotos());
+  const missions = new MissionController(
+    () => office.getPendingPhotos(),
+    () => playerProfile.photographerRank
+  );
   const course = new CourseController(playerProfile, () => [...office.getPendingPhotos(), ...album.getPhotos()]);
   const missionPanel = new MissionViewfinderPanel(missions, () => {
     const view = course.getCurrent();
@@ -931,7 +935,7 @@ async function bootstrap(): Promise<void> {
         tabsHtml: screenTabs('notebook', 'guide'),
         onMarkOnMap: markLocationOnMap,
         isPhotographed: (id) => photographedLocationIds.has(id),
-        isMissionDone: (id) => missions.store.getProgress(id).status === 'claimed',
+        isMissionDone: (id) => missions.isDone(id),
         missionTitle: (id) => missions.getMissions().find((m) => m.id === id)?.title ?? '',
       }),
     'el Quadern'
@@ -1065,7 +1069,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const progression = new ProgressionStore(
-    () => missions.getMissions().filter((m) => missions.store.getProgress(m.id).status === 'claimed').length,
+    () => missions.getMissions().filter((m) => missions.isDone(m.id)).length,
     { get: () => playerProfile.photographerRank, set: (r) => (playerProfile.photographerRank = r) }
   );
   const renderProgressPanel = () => {
@@ -1108,7 +1112,7 @@ async function bootstrap(): Promise<void> {
         profileStore.commit();
       }
       const detail = [formatTime(timeSec), points > 0 ? `+${points} punts` : isBest ? 'millor temps' : ''].filter(Boolean).join(' · ');
-      if (medal) hud.milestone({ kicker: race.title, title: `Medalla de ${MEDAL_NAMES[medal]}`.replace('de Or', 'd’Or'), detail });
+      if (medal) hud.milestone({ kicker: race.title, title: medalTitle(medal), detail });
       syncUi();
     }
     if (!raceRun) return;
@@ -1130,7 +1134,7 @@ async function bootstrap(): Promise<void> {
     else if (names.length) hud.toast(`Desafiament superat: ${names.join(' · ')}. +${points} punts`, { kind: 'mission', strong: true });
     if (newRank !== null) {
       const rank = PHOTOGRAPHER_RANKS[newRank];
-      hud.milestone({ kicker: 'Nou Rang de Fotògraf', title: rank.name, detail: rank.unlocks && `Ja pots comprar: ${rank.unlocks}` });
+      hud.milestone({ kicker: 'Nou Rang de Fotògraf', title: rank.name, detail: rank.unlocks && `S’ha obert: ${rank.unlocks}` });
     }
     if (completed.length || newRank !== null) profileStore.commit();
   };
@@ -1242,7 +1246,9 @@ async function bootstrap(): Promise<void> {
       return { title: 'Lloc que has marcat', step: `Ves ${toPlace(shortName(waypoint.name))}`, distanceM: distanceTo(waypoint) };
     }
     if (next) return { title: next.mission.title, step: next.step.text, distanceM: next.step.arrived ? null : distanceTo(next.poi) };
-    const anyLeft = missions.getMissions().some((m) => missions.store.getProgress(m.id).status !== 'claimed');
+    const chapter = missions.getNextChapter();
+    if (chapter) return { title: 'Missió principal, al Quadern', step: chapter.title, distanceM: null };
+    const anyLeft = missions.getMissions().some((m) => !missions.isDone(m.id) && !missions.getLock(m));
     return anyLeft ? { title: 'Sense cap missió', step: 'Tria’n una al Quadern', distanceM: null } : null;
   };
 
@@ -1267,7 +1273,7 @@ async function bootstrap(): Promise<void> {
     const isNew = id !== null && id !== readyMissionId;
     readyMissionId = id;
     if (!isNew || !mission || silent || tutorial.isActive()) return false;
-    const extra = mission.extra && !missions.isExtraMet(mission) ? ` Et falta l’extra: +${mission.extra.rewardPoints} punts.` : '';
+    const extra = mission.extra && !missions.isExtraMet(mission) ? ` Et falta l’extra${missions.store.getProgress(mission.id).extraPaid ? ', per a la medalla' : `: +${mission.extra.rewardPoints} punts`}.` : '';
     hud.toast(`Associació FFC: ja tens totes les fotos de «${mission.title}». Torna quan vulguis.${extra}`, { kind: 'mission', strong: true });
     return true;
   };
@@ -2177,13 +2183,20 @@ async function bootstrap(): Promise<void> {
         missionNotice = `<br/>Associació FFC: ${leftText}`;
         hud.toast(`Associació FFC: ${leftText}`, { kind: 'mission', strong: true });
       }
-      const outcome = missions.deliver(assignment, deliveredBatch);
+      const outcome = missions.deliver(assignment, deliveredBatch, new Map(res.results.map((r) => [r.photoId, r.techniqueScore])));
       if (outcome?.completed) {
         playerProfile.tickets += outcome.points;
-        const extraNote = outcome.extraMet ? ' (extra inclòs)' : '';
-        missionNotice += `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${extraNote}.`;
+        const { mission, medal, previousMedal } = outcome;
+        const pointsNote = outcome.points > 0 ? `+${outcome.points} punts${outcome.extraMet && mission.chapter ? ' (extra inclòs)' : ''}` : '';
+        // En repetir un encàrrec, la medalla que surt és la que es té: no baixa mai
+        const isSameMedal = !!previousMedal && medal === previousMedal;
+        const medalNote = medal ? (isSameMedal ? `Es manté la ${medalTitle(medal)}` : medalTitle(medal)) : '';
+        const detail = [medalNote, pointsNote].filter(Boolean).join(' · ');
+        const nextChapter = mission.chapter ? missions.getNextChapter() : null;
+        missionNotice += `<br/>Missió completada: «${mission.title}». ${detail}.`;
         if (!tutorial.isActive()) {
-          hud.milestone({ kicker: 'Missió completada', title: outcome.mission.title, detail: `+${outcome.points} punts${extraNote}` });
+          hud.milestone({ kicker: 'Missió completada', title: outcome.mission.title, detail });
+          if (nextChapter) hud.toast(`Missió principal ${nextChapter.chapter} oberta al Quadern: ${nextChapter.title}`, { kind: 'mission', strong: true });
         }
         if (waypoint && isMissionPlaceDone(outcome.mission, waypoint.id)) waypoint = null;
       } else if (outcome?.acceptedShots.length) {
@@ -2947,7 +2960,13 @@ async function bootstrap(): Promise<void> {
           usedPlaces: missions.getUsedPlaces(active),
           hasGear: hasMissionGear(active),
         },
-        missions: missions.getMissions().map((mission) => ({ mission, status: missions.store.getProgress(mission.id).status })),
+        missions: missions
+          .getMissions()
+          .filter((m) => !missions.getLock(m))
+          .map((mission) => {
+            const { status } = missions.store.getProgress(mission.id);
+            return { mission, status: status === 'available' && missions.isDone(mission.id) ? 'claimed' : status };
+          }),
         photoKey: touchMode ? 'botó de càmera' : 'tecla F',
       });
       if (!notice) return;

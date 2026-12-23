@@ -1,7 +1,8 @@
 /** Pestanya «Progrés» del Quadern: Rang de Fotògraf i les quatre categories de desafiaments. */
 import './progression.css';
 import { CHALLENGES, CHALLENGE_POINTS, PHOTOGRAPHER_RANKS, RANK_TUNING, progressText, type Challenge } from './ProgressionLogic';
-import { BIKE_RACES, MEDALS, MEDAL_NAMES, MEDAL_POINTS, formatTime, type BikeRace } from './BikeRace';
+import { BIKE_RACES, MEDAL_POINTS, formatTime, type BikeRace } from './BikeRace';
+import { MEDALS, MEDAL_NAMES } from './Medal';
 import type { RaceStore } from './RaceStore';
 import type { ProgressionStore } from './ProgressionStore';
 
@@ -20,7 +21,7 @@ function rankHtml(store: ProgressionStore): string {
   const from = PHOTOGRAPHER_RANKS[rank].merits;
   const progress = next
     ? `${bar((have - from) / (next.merits - from), `${have} de ${next.merits} mèrits`)}
-       <p>Et falten <b>${merits(Math.max(0, next.merits - have))}</b> per ser ${next.name}.${next.unlocks ? ` A la botiga s’obrirà: ${next.unlocks}.` : ''}</p>`
+       <p>Et falten <b>${merits(Math.max(0, next.merits - have))}</b> per ser ${next.name}.${next.unlocks ? ` S’obrirà: ${next.unlocks}.` : ''}</p>`
     : '<p>Has arribat al rang més alt.</p>';
   return `<section class="prog-rank">
     <small>Rang de Fotògraf</small>
