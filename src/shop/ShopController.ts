@@ -16,6 +16,7 @@ import {
   complementStatus,
   equipmentStatus,
   getEquipmentSheet,
+  complementSlot,
   isComplementEquipped,
   statusLabel,
   type ComplementGroup,
@@ -390,7 +391,7 @@ export class ShopController {
     const wasOwned = profile.unlockedCosmetics.includes(opt.id);
     const equip = wasOwned || getAutoEquip();
     const res = customization.unlockOrEquipOption(opt.id, opt.costTickets, profile, () => {
-      if (equip) (profile.gear as unknown as Record<string, string>)[group] = opt.id;
+      if (equip) (profile.gear as unknown as Record<string, string>)[complementSlot(group, opt.id)] = opt.id;
     });
     if (res.ok) {
       cameraSystem.setGearCustomization(profile.gear);

@@ -300,3 +300,41 @@ export function makeCricketBuffer(ctx: BaseAudioContext): AudioBuffer {
   }
   return buffer;
 }
+
+export type GearMountSound = 'twist' | 'lock' | 'release' | 'click';
+
+/**
+ * Peces de la càmera al taller: `twist` és el fregament de la baioneta mentre gira, `lock` el
+ * «clac» del pestell quan l'objectiu queda encaixat, `release` el botó que l'allibera i `click`
+ * la resta de peces (filtre, para-sol, flaix).
+ */
+export function playGearMount(ctx: BaseAudioContext, out: AudioNode, kind: GearMountSound, when = ctx.currentTime): void {
+  const tick = (t: number, level: number, freq: number, decay: number, q = 3) => {
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx, 'white');
+    chain(src, makeFilter(ctx, 'bandpass', freq, q), envelope(ctx, t, level, 0.001, decay), out);
+    src.start(t, Math.random() * 2);
+    src.stop(t + decay + 0.05);
+  };
+  const thunk = (t: number, level: number, freq: number, decay: number) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + decay);
+    chain(osc, envelope(ctx, t, level, 0.001, decay), out);
+    osc.start(t);
+    osc.stop(t + decay + 0.05);
+  };
+  if (kind === 'twist') {
+    for (let i = 0; i < 5; i++) tick(when + i * 0.045, 0.1 + i * 0.015, rand(1500, 1900), 0.04, 1.2);
+  } else if (kind === 'lock') {
+    tick(when, 0.6, 3600, 0.03);
+    tick(when + 0.028, 0.75, 2100, 0.05);
+    thunk(when + 0.028, 0.3, 210, 0.09);
+  } else if (kind === 'release') {
+    tick(when, 0.4, 2700, 0.03);
+    thunk(when, 0.12, 280, 0.05);
+  } else {
+    tick(when, 0.4, 3000, 0.03);
+  }
+}

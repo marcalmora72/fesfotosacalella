@@ -219,3 +219,17 @@ Petició de l'usuari: que cobrar i estrenar equip es noti.
 - Casella «Posar-m'ho en comprar-ho» al catàleg (activada per defecte, `ffc_posa_equip_nou_v1`). També val per a les peces del curs, menys els filtres, que canvien l'exposició.
 
 Pendent: escoltar els sons i provar-ho en un mòbil real. El trípode, el flaix i el para-sol es veuen però no canvien la foto. La Gorra i l'acabat Plata Retro que dona el curs ja són gratuïts d'entrada.
+
+## Taller de càmeres (2026-12-23)
+
+Encàrrec de l'usuari, amb la seva maqueta com a referència. S'hi entra des d'Avatar > Equip fotogràfic, amb una de les tres rèflex a la mà.
+
+- És una pantalla pròpia (`src/workshop/WorkshopScreen.ts`, id `workshop`). Esc torna a l'Avatar.
+- Sis ranures: cos, objectiu, filtre i para-sol, estabilització, accessoris i acabat. Triar-ne una hi acosta la càmera.
+- El que es tria es prova: les barres ho comparen amb el que portes i «Equipar» (Enter) ho aplica. Sortir sense equipar no canvia res. Les peces noves són a la Botiga; els acabats es poden pagar aquí i el botó diu el preu.
+- Barres (`workshopStats.ts`): abast, lluminositat i velocitat surten dels valors reals de `CameraSystem`. L'estabilitat surt «En preparació» perquè encara no té mecànica.
+- Para-sol, flaix i trípode tenen camps separats (`hood`, `accessory`, `support`) i es poden portar alhora. `readGear` adapta les partides antigues.
+- La vista depèn d'`explode` (0 muntada, 1 desmuntada); temps i gir de la baioneta a `WORKSHOP_TUNING` (`CameraWorkshop.ts`). La nau és un decorat amb la llum pintada (`WorkshopRoom.ts`).
+- Rendiment (normes de l'usuari): només dibuixa si alguna cosa es mou, densitat de píxels màxima de 2, i en sortir s'allibera tot, també el renderitzador de l'Avatar.
+
+Pendent: efecte real del para-sol, el flaix, el trípode i els filtres UV i difusor; estabilitat amb Pols Ferm; la compacta al taller. Provar-ho en un mòbil real i escoltar-ne el so.

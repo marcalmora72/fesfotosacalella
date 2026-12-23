@@ -1,0 +1,111 @@
+/* Taller de càmeres (maqueta de l'usuari). Colors i vores comuns: screens.css */
+.ws-overlay { position: fixed; inset: var(--nav-h, 58px) 0 0; z-index: 60; display: none; overflow: hidden; background: #0d0b0a; color: var(--ui-text); font-family: var(--hud-font); font-size: 13px; }
+.ws-overlay.open { display: block; }
+.ws-overlay button { font-family: inherit; min-height: 0; }
+.ws-overlay kbd { display: inline-block; min-width: 1.5em; padding: 2px 6px; border: 1px solid rgba(226, 232, 240, 0.45); border-radius: 5px; font: 700 11px var(--hud-font); text-align: center; }
+.ws-overlay :focus-visible { outline: 2px solid var(--ui-gold); outline-offset: 2px; }
+.ws-stage { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.ws-stage:active { cursor: grabbing; }
+.ws-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ws-title { position: absolute; left: 24px; top: 18px; display: flex; align-items: center; gap: 9px; margin: 0; font-size: 21px; font-weight: 800; text-transform: uppercase; text-shadow: 0 1px 8px #000; pointer-events: none; }
+.ws-title .ic { width: 28px; height: 28px; }
+.ws-title .ic, .ws-title span { color: var(--ui-gold); }
+
+/* ---------- Ranures i opcions ---------- */
+.ws-panel { position: absolute; left: 20px; top: 62px; bottom: 74px; width: 330px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.ws-panel > * { pointer-events: auto; box-sizing: border-box; border: 1px solid var(--ui-line); border-radius: 13px; background: rgba(16, 18, 23, 0.86); }
+.ws-slots { flex: none; display: flex; flex-direction: column; gap: 7px; padding: 10px; }
+.ws-slots button { position: relative; display: flex; align-items: center; gap: 13px; padding: 8px 12px 8px 20px; border: 1px solid var(--ui-line); border-radius: 9px; background: rgba(148, 163, 184, 0.09); color: var(--ui-text); text-align: left; }
+.ws-slots button:hover { border-color: rgba(251, 191, 36, 0.55); }
+.ws-slots button.active { border-color: var(--ui-gold); background: linear-gradient(90deg, rgba(251, 191, 36, 0.24), rgba(251, 191, 36, 0.08)); box-shadow: 0 0 14px rgba(251, 191, 36, 0.22); }
+.ws-slots button.changed::before { content: ''; position: absolute; left: 7px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--ui-accent); }
+.ws-slots .ic { flex: none; width: 29px; height: 29px; color: #cbd0d8; }
+.ws-slots .active .ic { color: var(--ui-gold); }
+.ws-slots span { min-width: 0; }
+.ws-slots strong { display: block; font-size: 15px; font-weight: 700; }
+.ws-slots small { display: block; overflow: hidden; color: var(--ui-soft); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ws-options { flex: 0 1 auto; min-height: 0; padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(251, 146, 60, 0.5) transparent; }
+.ws-options:empty { display: none; }
+.ws-group { flex: none; }
+.ws-group h3 { margin: 0 0 7px; color: var(--ui-gold); font-size: 13px; font-weight: 700; }
+.ws-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ws-list button { padding: 8px 9px; border: 1px solid rgba(226, 232, 240, 0.2); border-radius: 8px; background: rgba(15, 18, 24, 0.4); color: var(--ui-text); font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: left; }
+.ws-list button:hover { border-color: rgba(251, 191, 36, 0.55); }
+.ws-list button.active { border-color: var(--ui-gold); background: rgba(251, 191, 36, 0.16); }
+.ws-list small { display: block; margin-top: 2px; color: var(--ui-gold); font-size: 11.5px; }
+.ws-note { flex: none; margin: 0; color: var(--ui-soft); font-size: 12px; line-height: 1.35; }
+.ws-colors { display: flex; flex-wrap: wrap; gap: 9px; }
+.ws-swatch { position: relative; width: 30px; height: 30px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 6px; cursor: pointer; }
+.ws-swatch.active { box-shadow: 0 0 0 2px #16181d, 0 0 0 4px var(--ui-gold); }
+.ws-custom { overflow: hidden; background: conic-gradient(#e4572e, #f3c13a, #58a55c, #3a7bd5, #9b51e0, #e4572e); }
+.ws-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* ---------- Barres ---------- */
+.ws-stats { position: absolute; right: 20px; bottom: 74px; box-sizing: border-box; width: 390px; margin: 0; padding: 12px 16px; display: grid; gap: 9px; border: 1px solid var(--ui-line); border-radius: 13px; background: rgba(16, 18, 23, 0.86); font-size: 13.5px; pointer-events: none; }
+.ws-stats div { display: grid; grid-template-columns: 86px 1fr 134px; align-items: center; gap: 10px; }
+.ws-stats dt { color: #dfe3e9; }
+.ws-stats dd { margin: 0; text-align: right; white-space: nowrap; }
+.ws-stats .up { color: #6ee787; }
+.ws-stats .down { color: #fda172; }
+.ws-stats .pending { color: var(--ui-soft); }
+.ws-stats .pending dt { color: inherit; }
+.ws-bar { position: relative; height: 8px; background: rgba(148, 163, 184, 0.24); }
+.ws-bar b, .ws-bar u { position: absolute; top: 0; bottom: 0; }
+.ws-bar b { left: 0; background: #e8ebef; }
+.ws-bar u.up { background: #4ade80; }
+.ws-bar u.down { background: rgba(251, 146, 60, 0.6); }
+/* Segments, com a la maqueta */
+.ws-bar:not(.off)::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #17191e 9px 11px); }
+.ws-bar em { position: absolute; z-index: 1; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ui-accent); }
+.ws-bar.off { background: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.2) 0 9px, transparent 9px 11px); }
+
+/* ---------- Peu ---------- */
+.ws-foot { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: 58px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 20px; border-top: 1px solid var(--ui-line); background: rgba(16, 18, 23, 0.9); }
+.ws-msg { flex: 1; margin: 0; color: #fde68a; font-size: 13.5px; }
+.ws-range { display: flex; align-items: center; gap: 9px; color: var(--ui-soft); }
+.ws-range input { width: 170px; height: 28px; margin: 0; accent-color: var(--ui-accent); cursor: pointer; touch-action: none; }
+.ws-foot button { padding: 9px 13px; border: 1px solid var(--ui-line); border-radius: 9px; background: rgba(148, 163, 184, 0.1); color: var(--ui-text); font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.ws-foot button:hover:not(:disabled) { border-color: var(--ui-accent); }
+.ws-foot .ws-equip:not(:disabled) { border-color: var(--ui-accent); background: var(--ui-primary); color: #fff; }
+.ws-foot .ws-equip:disabled { opacity: 0.6; }
+
+@media (max-width: 1100px) {
+  .ws-stats { width: 340px; }
+  .ws-stats div { grid-template-columns: 82px 1fr 118px; gap: 7px; }
+}
+/* Mòbil apaïsat: ranures en columna d'icones, i les opcions al costat */
+@media (max-height: 560px) {
+  .ws-title, .ws-overlay kbd, .ws-range span { display: none; }
+  .ws-panel { left: 6px; top: 6px; bottom: 50px; width: auto; flex-direction: row; align-items: flex-start; gap: 6px; }
+  .ws-slots { max-height: 100%; padding: 4px; gap: 3px; }
+  .ws-slots button { flex: 1 1 44px; min-height: 0; width: 48px; justify-content: center; padding: 0; }
+  .ws-slots span { display: none; }
+  .ws-slots .ic { width: 25px; height: 25px; }
+  .ws-slots button.changed::before { left: 4px; top: 8px; }
+  .ws-options { width: 196px; max-height: 100%; padding: 8px; gap: 9px; }
+  .ws-list { grid-template-columns: 1fr; }
+  .ws-list button { min-height: 38px; }
+  .ws-stats { right: 6px; top: 6px; bottom: auto; width: 270px; padding: 7px 10px; gap: 4px; font-size: 11.5px; }
+  .ws-stats div { grid-template-columns: 68px 1fr 104px; }
+  .ws-bar { height: 6px; }
+  .ws-foot { height: 44px; padding: 0 6px; gap: 6px; }
+  .ws-foot button { padding: 8px 11px; font-size: 12.5px; }
+  .ws-range input { width: 110px; }
+}
+/* Pantalla dreta (vertical): la càmera a dalt i la llista a sota */
+@media (max-width: 760px) and (min-height: 561px) {
+  .ws-title { left: 12px; top: 10px; font-size: 15px; }
+  .ws-overlay kbd, .ws-range span { display: none; }
+  .ws-panel { left: 6px; right: 6px; top: auto; bottom: 58px; width: auto; max-height: 44%; gap: 6px; }
+  .ws-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 5px; }
+  .ws-slots button { justify-content: center; padding: 9px 0; }
+  .ws-slots span { display: none; }
+  .ws-slots button.changed::before { left: 4px; top: 8px; }
+  .ws-stats { left: 6px; right: 6px; top: 40px; bottom: auto; width: auto; padding: 8px 12px; gap: 5px; font-size: 12px; }
+  .ws-foot { height: 52px; padding: 0 6px; gap: 6px; }
+  .ws-foot button { padding: 10px 9px; font-size: 12.5px; }
+  .ws-range { flex: 1; min-width: 0; }
+  .ws-range input { width: 100%; min-width: 40px; }
+  .ws-msg:empty { display: none; }
+  .ws-msg { position: absolute; bottom: 100%; left: 12px; }
+}

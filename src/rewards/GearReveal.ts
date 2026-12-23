@@ -1,8 +1,10 @@
 import {
   CAMERA_ACCESSORIES,
   CAMERA_FINISHES,
+  CAMERA_SUPPORTS,
   GLASSES_STYLES,
   HAT_STYLES,
+  LENS_HOODS,
   LENS_RINGS,
   OPTICAL_FILTERS,
   TOP_STYLES,
@@ -79,11 +81,13 @@ const PIECES: { list: CosmeticOption[]; target: 'character' | 'gear'; field: str
   { list: CAMERA_FINISHES, target: 'gear', field: 'cameraFinish', anchor: 'camera' },
   { list: LENS_RINGS, target: 'gear', field: 'lensRing', anchor: 'camera' },
   { list: CAMERA_ACCESSORIES, target: 'gear', field: 'accessory', anchor: 'camera' },
+  { list: LENS_HOODS, target: 'gear', field: 'hood', anchor: 'camera' },
+  { list: CAMERA_SUPPORTS, target: 'gear', field: 'support', anchor: 'back' },
   { list: OPTICAL_FILTERS, target: 'gear', field: 'opticalFilter', anchor: 'camera' },
 ];
 
 /** Peces que van sobre l'objectiu: el mòbil no en té, i no s'hi veuen. */
-const NEEDS_LENS = new Set(['lensRing', 'accessory', 'opticalFilter']);
+const NEEDS_LENS = new Set(['lensRing', 'accessory', 'hood', 'opticalFilter']);
 
 /**
  * Peça desbloquejada de pagament, o null si és gratuïta (ja la tenia tothom) o no existeix.
@@ -100,7 +104,7 @@ export function newPiece(id: string, profile: PlayerProfile, hasLens: boolean, e
     : !hasLens && NEEDS_LENS.has(piece.field);
   return {
     name: option.label,
-    anchor: isTripod ? 'back' : piece.anchor,
+    anchor: piece.anchor,
     equipped: equip && !hidden,
     note: !equip ? 'és a l’avatar (K)' : !hidden ? undefined : isTripod ? 'es veu amb la motxilla posada' : 'es veurà quan portis una càmera',
   };
