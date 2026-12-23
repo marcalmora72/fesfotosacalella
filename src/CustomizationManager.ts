@@ -22,65 +22,32 @@ import type {
 /** Tot el que canvia l'aspecte d'una identitat (el nom del fotògraf/a és comú a les tres). */
 export type CharacterLook = Omit<CharacterCustomization, 'photographerName' | 'gender'>;
 
-/** Aspecte inicial de cada identitat, segons la maqueta de personalització (personatge.jpeg). */
+/** Conjunt comú de les làmines de l'usuari (personatgeF i personatgeM, 23-12-2026). */
+const SHEET_LOOK: CharacterLook = {
+  skinTone: '#e79d70',
+  hairStyle: 'curt',
+  hairColor: '#573829',
+  topStyle: 'explorador',
+  jacketColor: '#837a50',
+  shirtColor: '#ead8b8',
+  pantsStyle: 'cargo',
+  pantsColor: '#393b3a',
+  shoes: 'botes',
+  shoeColor: '#7f5336',
+  hat: 'gorra',
+  hatColor: '#3f547a',
+  glasses: 'cap',
+  bag: 'trekking',
+  backpackColor: '#9e7f57',
+  strapColor: '#5b3d2b',
+  pose: 'neutre',
+};
+
+/** Aspecte inicial de cada identitat. El neutre no té làmina i en comparteix el conjunt. */
 export const IDENTITY_LOOKS: Record<CharacterGender, CharacterLook> = {
-  masculi: {
-    skinTone: '#efb994',
-    hairStyle: 'curt',
-    hairColor: '#231c1a',
-    topStyle: 'explorador',
-    jacketColor: '#a9713a',
-    shirtColor: '#ece8e1',
-    pantsStyle: 'cargo',
-    pantsColor: '#5b5648',
-    shoes: 'botes',
-    shoeColor: '#7a4526',
-    hat: 'gorra',
-    hatColor: '#2f5f9e',
-    glasses: 'cap',
-    bag: 'trekking',
-    backpackColor: '#8a7a3e',
-    strapColor: '#4f3122',
-    pose: 'neutre',
-  },
-  femeni: {
-    skinTone: '#efb994',
-    hairStyle: 'trena',
-    hairColor: '#231c1a',
-    topStyle: 'explorador',
-    jacketColor: '#3f7a52',
-    shirtColor: '#b8653f',
-    pantsStyle: 'cargo',
-    pantsColor: '#6b6250',
-    shoes: 'botes',
-    shoeColor: '#8a4f2a',
-    hat: 'gorra_bicolor',
-    hatColor: '#c8602c',
-    glasses: 'cap',
-    bag: 'trekking',
-    backpackColor: '#b04a2a',
-    strapColor: '#4a2c22',
-    pose: 'neutre',
-  },
-  neutre: {
-    skinTone: '#efb994',
-    hairStyle: 'curt',
-    hairColor: '#231c1a',
-    topStyle: 'explorador',
-    jacketColor: '#a9713a',
-    shirtColor: '#ece8e1',
-    pantsStyle: 'cargo',
-    pantsColor: '#7a7148',
-    shoes: 'botes',
-    shoeColor: '#8a4f2a',
-    hat: 'gorra_plana',
-    hatColor: '#7d6440',
-    glasses: 'cap',
-    bag: 'trekking',
-    backpackColor: '#77713f',
-    strapColor: '#4f3122',
-    pose: 'neutre',
-  },
+  masculi: { ...SHEET_LOOK },
+  femeni: { ...SHEET_LOOK, hairStyle: 'cua' },
+  neutre: { ...SHEET_LOOK },
 };
 
 export const DEFAULT_CHARACTER_CUSTOMIZATION: CharacterCustomization = {
@@ -111,6 +78,7 @@ export const SKIN_TONES: { id: string; label: string }[] = [
   { id: '#fde2c4', label: 'Clar' },
   { id: '#efb994', label: 'Rosat' },
   { id: '#f1c27d', label: 'Mediterrani' },
+  { id: '#e79d70', label: 'Daurat' },
   { id: '#d89b65', label: 'Torrat' },
   { id: '#9c6644', label: 'Fosc' },
   { id: '#5c3a21', label: 'Profund' },
@@ -244,6 +212,67 @@ const PREVIOUS_DEFAULT: Record<string, unknown> = {
   strapColor: '#7c2d12',
 };
 
+/** Aspectes inicials del 22-12-2026: qui no els havia tocat rep els de les làmines. */
+const PREVIOUS_IDENTITY_LOOKS: Record<CharacterGender, CharacterLook> = {
+  masculi: {
+    skinTone: '#efb994',
+    hairStyle: 'curt',
+    hairColor: '#231c1a',
+    topStyle: 'explorador',
+    jacketColor: '#a9713a',
+    shirtColor: '#ece8e1',
+    pantsStyle: 'cargo',
+    pantsColor: '#5b5648',
+    shoes: 'botes',
+    shoeColor: '#7a4526',
+    hat: 'gorra',
+    hatColor: '#2f5f9e',
+    glasses: 'cap',
+    bag: 'trekking',
+    backpackColor: '#8a7a3e',
+    strapColor: '#4f3122',
+    pose: 'neutre',
+  },
+  femeni: {
+    skinTone: '#efb994',
+    hairStyle: 'trena',
+    hairColor: '#231c1a',
+    topStyle: 'explorador',
+    jacketColor: '#3f7a52',
+    shirtColor: '#b8653f',
+    pantsStyle: 'cargo',
+    pantsColor: '#6b6250',
+    shoes: 'botes',
+    shoeColor: '#8a4f2a',
+    hat: 'gorra_bicolor',
+    hatColor: '#c8602c',
+    glasses: 'cap',
+    bag: 'trekking',
+    backpackColor: '#b04a2a',
+    strapColor: '#4a2c22',
+    pose: 'neutre',
+  },
+  neutre: {
+    skinTone: '#efb994',
+    hairStyle: 'curt',
+    hairColor: '#231c1a',
+    topStyle: 'explorador',
+    jacketColor: '#a9713a',
+    shirtColor: '#ece8e1',
+    pantsStyle: 'cargo',
+    pantsColor: '#7a7148',
+    shoes: 'botes',
+    shoeColor: '#8a4f2a',
+    hat: 'gorra_plana',
+    hatColor: '#7d6440',
+    glasses: 'cap',
+    bag: 'trekking',
+    backpackColor: '#77713f',
+    strapColor: '#4f3122',
+    pose: 'neutre',
+  },
+};
+
 const GENDERS: CharacterGender[] = ['masculi', 'femeni', 'neutre'];
 const VALID_STYLES: Partial<Record<keyof CharacterLook, CosmeticOption[]>> = {
   hairStyle: HAIR_STYLES,
@@ -264,6 +293,10 @@ export function readLook(raw: unknown, base: CharacterLook): CharacterLook {
   if (isOld && Object.entries(PREVIOUS_DEFAULT).every(([k, v]) => r[k] === v)) {
     return { ...base, pose: readLook({ pose: r.pose }, base).pose };
   }
+  const untouched = Object.values(PREVIOUS_IDENTITY_LOOKS).some((look) =>
+    Object.entries(look).every(([k, v]) => k === 'pose' || r[k] === v)
+  );
+  if (untouched) return { ...base, pose: readLook({ pose: r.pose }, base).pose };
   const out = { ...base } as Record<string, string>;
   if (isOld) {
     // El model antic: pantalons rectes, sabates baixes i barret del color de la jaqueta o la corretja
