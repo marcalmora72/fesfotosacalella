@@ -7,6 +7,7 @@ import type { BadgeId,
   PhotoMetadata,
   PlayerProfile,
 } from './types';
+import { PHOTOGRAPHER_RANKS, RANK_FOR_ITEM } from './progression/ProgressionLogic';
 
 /** Noms de les insígnies, tal com surten al resum de l'Oficina. */
 export const BADGE_LABELS: Partial<Record<BadgeId, string>> = {
@@ -311,6 +312,11 @@ export class FotofilmHQ {
   buyItem(itemId: string, profile: PlayerProfile): { ok: boolean; message: string } {
     const item = SHOP_CATALOG.find((i) => i.id === itemId);
     if (!item) return { ok: false, message: 'Article no trobat.' };
+    const neededRank = RANK_FOR_ITEM[item.id] ?? 0;
+    const owned = item.kind === 'camera' ? profile.unlockedCameras.includes(item.targetId as CameraTierId) : profile.unlockedLenses.includes(item.targetId as LensId);
+    if (!owned && profile.photographerRank < neededRank) {
+      return { ok: false, message: `Cal el rang ${PHOTOGRAPHER_RANKS[neededRank].name}.` };
+    }
 
     if (item.kind === 'camera') {
       const camId = item.targetId as CameraTierId;

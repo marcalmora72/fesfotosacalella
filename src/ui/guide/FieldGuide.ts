@@ -8,6 +8,7 @@
  */
 import './fieldGuide.css';
 import type { CalellaLocation, CircuitId } from '../../types';
+import { ZONES, zoneOf, type ZoneId } from '../../data/zones';
 import { formatMeters, suggestRoute, type GuideStop, type RouteSuggestion } from './GuideRoutes';
 
 export interface FieldGuideOptions {
@@ -24,12 +25,11 @@ export interface FieldGuideOptions {
 }
 
 const CIRCUIT_LABEL: Record<CircuitId, string> = {
-  nucli_antic: 'Nucli Antic i places',
+  nucli_antic: 'Carrers i places històriques',
   modernisme_cultura: 'Modernisme i equipaments',
   litoral_natura: 'Litoral, miradors i natura',
   memoria_democratica: 'Ruta dels Espais de Memòria',
 };
-const CIRCUIT_ORDER: CircuitId[] = ['nucli_antic', 'modernisme_cultura', 'litoral_natura', 'memoria_democratica'];
 const MOBILITY_LABEL: Record<RouteSuggestion['mobility'], string> = {
   a_peu: '🚶 A peu',
   bici: '🚲 Bici o patinet',
@@ -88,9 +88,7 @@ export class FieldGuide {
     const dist = (l: CalellaLocation) => this.routes.get(l.id)?.distanceFromHqM ?? 0;
     return [...this.opts.locations].sort((a, b) => {
       if (a.isHQ !== b.isHQ) return a.isHQ ? -1 : 1;
-      const ca = CIRCUIT_ORDER.indexOf(a.circuit);
-      const cb = CIRCUIT_ORDER.indexOf(b.circuit);
-      return ca !== cb ? ca - cb : dist(a) - dist(b);
+      return zoneIndex(a) - zoneIndex(b) || dist(a) - dist(b);
     });
   }
 
@@ -99,14 +97,17 @@ export class FieldGuide {
     if (!this.currentId || !locs.some((l) => l.id === this.currentId)) {
       this.currentId = locs.find((l) => !l.isHQ)?.id ?? locs[0]?.id ?? null;
     }
-    let lastCircuit: CircuitId | null = null;
+    let lastZone: ZoneId | null = null;
     const index = locs
       .map((l) => {
         const r = this.routes.get(l.id);
         let head = '';
-        if (!l.isHQ && l.circuit !== lastCircuit) {
-          lastCircuit = l.circuit;
-          head = `<li class="fg-index-head">${esc(CIRCUIT_LABEL[l.circuit] ?? l.circuit)}</li>`;
+        const zone = zoneOf(l.id);
+        if (!l.isHQ && zone !== lastZone) {
+          lastZone = zone;
+          const places = locs.filter((p) => !p.isHQ && zoneOf(p.id) === zone);
+          const seen = places.filter((p) => this.opts.isPhotographed?.(p.id)).length;
+          head = `<li class="fg-index-head"><span>${esc(ZONES[zoneIndex(l)].title)}</span><span>${seen}/${places.length}</span></li>`;
         }
         const done = this.opts.isPhotographed?.(l.id) ? '<span class="fg-tick" title="Ja hi has fet foto">✓</span>' : '';
         const dist = l.isHQ ? 'seu' : r ? formatMeters(r.distanceFromHqM) : '';
@@ -171,7 +172,7 @@ export class FieldGuide {
       ? `<h4>Al lloc també hi ha</h4><p class="fg-tags">${r.extras.map((e) => `<span>${esc(e)}</span>`).join('')}</p>`
       : '';
     return `
-      <p class="fg-kicker">${esc(loc.isHQ ? 'La seu' : CIRCUIT_LABEL[loc.circuit] ?? '')}</p>
+      <p class="fg-kicker">${esc(loc.isHQ ? 'La seu' : `${ZONES[zoneIndex(loc)].title} · ${CIRCUIT_LABEL[loc.circuit] ?? ''}`)}</p>
       <h3>${esc(loc.name)}</h3>
       <p class="fg-meta">${esc(loc.address)} · ${esc(loc.style)} · ${esc(loc.era)}</p>
       <p class="fg-meta">Dificultat d’accés <span class="fg-stars" aria-label="${loc.difficulty} de 5">${stars}</span>
@@ -187,6 +188,10 @@ export class FieldGuide {
       <p class="fg-margin">— Proposta del quadern. Si trobes un altre camí o un altre angle, també val.</p>
       ${loc.isHQ ? '' : '<button type="button" class="fg-mark" data-act="mark">● Marcar al mapa</button>'}`;
   }
+}
+
+function zoneIndex(l: CalellaLocation): number {
+  return ZONES.findIndex((z) => z.id === zoneOf(l.id));
 }
 
 /** Títol curt per a l'índex (treu els parèntesis del nom oficial). */

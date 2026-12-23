@@ -291,6 +291,7 @@ export class ShopCatalogView {
   private actionFor(entry: Entry): { label: string; enabled: boolean; owned: boolean } {
     const profile = this.deps.getProfile();
     const status = entry.status(profile);
+    if (status.kind === 'locked') return { label: `Cal el rang ${status.rankName}`, enabled: false, owned: false };
     if (status.kind === 'missing') return { label: `Et falten ${status.missingTickets} punts`, enabled: false, owned: false };
     if (status.kind === 'available') return { label: `Comprar per ${entry.price} punts`, enabled: true, owned: false };
     if (entry.isActive(profile)) return { label: 'Equipat', enabled: false, owned: true };

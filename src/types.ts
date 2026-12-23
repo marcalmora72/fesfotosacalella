@@ -351,6 +351,8 @@ export interface PlayerProfile {
   godModeUnlocked: boolean;
   character: CharacterCustomization;
   gear: GearCustomization;
+  /** Rang de Fotògraf assolit (0 = Aprenent … 4 = Mestre de Calella). No baixa mai. */
+  photographerRank: number;
   /** Vehicle que es porta a cada mode. */
   vehicles: Record<VehicleFamily, VehicleSetup>;
 }

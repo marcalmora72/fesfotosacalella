@@ -2,6 +2,7 @@ import type { CalellaLoader } from '../../CalellaLoader';
 import type { CarriletStop } from '../../CarriletSystem';
 import type { CalellaLocation, CircuitId } from '../../types';
 import { isInsideOutline } from '../../world/TutorialStage';
+import { StreetRouter } from '../../nav/StreetRouter';
 import { arrivalRadiusFor, GENERIC_WAYPOINT_RADIUS_M } from '../../world/ArrivalZones';
 
 /**
@@ -26,7 +27,8 @@ export interface MapPoi {
   name: string;
   x: number;
   z: number;
-  kind: 'hq' | 'location' | 'carrilet';
+  /** `mark`: punt lliure que el jugador ha marcat al plànol; no és a `pois`. */
+  kind: 'hq' | 'location' | 'carrilet' | 'mark';
   circuit: CircuitId | null;
   isHero: boolean;
   location: CalellaLocation | null;
@@ -55,6 +57,21 @@ export const CIRCUIT_LABELS: Record<CircuitId, string> = {
   litoral_natura: 'Litoral i Miradors',
   memoria_democratica: 'Espais de Memòria',
 };
+
+/** A menys d'això (m) d'un carrer, el punt marcat hi va a parar. */
+const MARK_ON_STREET_M = 10;
+/** Fins on es busca un carrer si el punt marcat no es pot trepitjar (m). */
+const MARK_REACH_M = 60;
+
+/** Trossos d'una línia [x0, z0, x1, z1…] que queden dins del contorn. */
+function piecesInside(area: NonNullable<MapData['area']>, line: ArrayLike<number>): number[][] {
+  const pieces: number[][] = [[]];
+  for (let i = 0; i < line.length; i += 2) {
+    if (isInsideOutline(area, line[i], line[i + 1])) pieces[pieces.length - 1].push(line[i], line[i + 1]);
+    else if (pieces[pieces.length - 1].length) pieces.push([]);
+  }
+  return pieces;
+}
 
 function classify(highway: string): StreetClass {
   if (highway === 'primary' || highway === 'secondary' || highway === 'tertiary') return 'major';
@@ -164,6 +181,44 @@ export class MapData {
       });
     }
     this.setArea(this.area);
+  }
+
+  private router: { version: number; value: StreetRouter } | null = null;
+  /** Xarxa de carrers per a la ruta del GPS (només els de l'espai obert), o null si encara no han arribat. */
+  getRouter(): StreetRouter | null {
+    if (!this.streets.length) return null;
+    if (this.router?.version !== this.version) {
+      const area = this.area;
+      const lines: ArrayLike<number>[] = this.streets.flatMap((s) => s.lines);
+      this.router = { version: this.version, value: new StreetRouter(area ? lines.flatMap((l) => piecesInside(area, l)) : lines) };
+    }
+    return this.router.value;
+  }
+
+  /**
+   * Punt lliure per anar a (x, z). Si és dins d'un edifici o al mar, passa al carrer més proper;
+   * si no n'hi ha cap a prop, null.
+   */
+  freeMark(x: number, z: number): MapPoi | null {
+    if (this.area && !isInsideOutline(this.area, x, z)) return null;
+    const sea = this.loader.getLevelData()?.seaLevel ?? -Infinity;
+    const canStand = !this.loader.isBlocked(x, z) && this.loader.getGroundHeight(x, z) > sea + 0.05;
+    const street = this.getRouter()?.snap(x, z);
+    const snap = street && street.distM < (canStand ? MARK_ON_STREET_M : MARK_REACH_M);
+    if (!snap && !canStand) return null;
+    const at = snap ? street : { x, z };
+    return {
+      id: `marca_${Math.round(at.x)}_${Math.round(at.z)}`,
+      name: this.nearestStreet(at.x, at.z, MARK_REACH_M) ?? 'punt del plànol',
+      x: at.x,
+      z: at.z,
+      kind: 'mark',
+      circuit: null,
+      isHero: false,
+      location: null,
+      stop: null,
+      arrivalRadiusM: GENERIC_WAYPOINT_RADIUS_M,
+    };
   }
 
   /** Nom del carrer més proper (dins `maxDist` metres) o null. */
