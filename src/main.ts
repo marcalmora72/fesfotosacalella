@@ -1,6 +1,7 @@
 import { StreetLamps } from './world/StreetLamps';
 import { StreetProps } from './world/StreetProps';
 import { WorldCorrections } from './world/WorldCorrections';
+import { MemorySites } from './world/MemorySites';
 import { WorldColorProgress } from './world/WorldColorProgress';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
@@ -239,6 +240,8 @@ async function bootstrap(): Promise<void> {
   // Correccions urbanes modulars: piscina, bungalous, benzineres, carrers i arbrat.
   const worldCorrections = new WorldCorrections(engine.scene, loader);
   colorProgress.registerRoot(worldCorrections.group);
+  // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
+  if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
 
   setPreloadProgress(84, 'Col·locant el fotògraf i la càmera…');
   const spawnPos = loader.getSpawnPosition();
@@ -859,6 +862,8 @@ async function bootstrap(): Promise<void> {
         tabsHtml: screenTabs('notebook', 'guide'),
         onMarkOnMap: markLocationOnMap,
         isPhotographed: (id) => photographedLocationIds.has(id),
+        isMissionDone: (id) => missions.store.getProgress(id).status === 'claimed',
+        missionTitle: (id) => missions.getMissions().find((m) => m.id === id)?.title ?? '',
       }),
     'el Quadern'
   );

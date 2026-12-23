@@ -19,6 +19,8 @@ export interface FieldGuideOptions {
   onMarkOnMap: (locationId: string) => void;
   /** Cert si el jugador ja hi ha fet alguna foto en aquesta partida. */
   isPhotographed?: (locationId: string) => boolean;
+  isMissionDone?: (missionId: string) => boolean;
+  missionTitle?: (missionId: string) => string;
 }
 
 const CIRCUIT_LABEL: Record<CircuitId, string> = {
@@ -147,6 +149,15 @@ export class FieldGuide {
     this.root.querySelector('.fg-index-item.is-on')?.scrollIntoView({ block: 'nearest' });
   }
 
+  private historyHtml(loc: CalellaLocation): string {
+    if (!loc.history) return '';
+    const { facts, missionId } = loc.history;
+    const open = missionId ? this.opts.isMissionDone?.(missionId) : this.opts.isPhotographed?.(loc.id);
+    if (open) return `<h4>Fitxa històrica</h4>${facts.map((t) => `<p>${esc(t)}</p>`).join('')}`;
+    const how = missionId ? `Completa la missió «${this.opts.missionTitle?.(missionId) ?? ''}»` : 'Fes una foto del lloc';
+    return `<h4>Fitxa històrica</h4><p class="fg-aside">${esc(how)} per obrir-la.</p>`;
+  }
+
   private renderPage(id: string): string {
     const loc = this.opts.locations.find((l) => l.id === id);
     const r = this.routes.get(id);
@@ -172,6 +183,7 @@ export class FieldGuide {
       <ul>${list(r.howToShoot)}</ul>
       <p class="fg-aside">Obre el visor amb <span class="fg-key">F</span>, enquadra i dispara.${document.body.classList.contains('is-touch') ? '' : ` Dins el visor, el <span class="fg-key">Botó dret</span> tria què ajustes i la <span class="fg-key">Rodeta</span> en canvia el valor.`}</p>
       ${extras}
+      ${this.historyHtml(loc)}
       <p class="fg-margin">— Proposta del quadern. Si trobes un altre camí o un altre angle, també val.</p>
       ${loc.isHQ ? '' : '<button type="button" class="fg-mark" data-act="mark">● Marcar al mapa</button>'}`;
   }
