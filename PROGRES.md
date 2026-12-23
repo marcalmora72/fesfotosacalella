@@ -209,14 +209,16 @@ Implementat:
 
 Pendent de verificar: rendiment en un mòbil real.
 
-## Taller de la càmera: pilot (2026-12-23)
+## Taller de càmeres (2026-12-23)
 
-Encàrrec de l'usuari. Fet el pas 1, amb una sola càmera (la rèflex Full Frame):
+Encàrrec de l'usuari, amb la seva maqueta com a referència. S'hi entra des d'Avatar > Equip fotogràfic, amb una de les tres rèflex a la mà.
 
-- A Avatar > Equip fotogràfic, «Desmuntar la càmera» obre la càmera en gran i per peces: cos, objectiu, filtre, para-sol i sabata. La base i la corretja ja tenen ancoratge, però encara cap peça.
-- Tot depèn del valor `explode` (0 muntada, 1 desmuntada). Els temps i el gir de la baioneta són a `WORKSHOP_TUNING` (`src/workshop/CameraWorkshop.ts`).
-- Gir lliure, zoom i so de baioneta. Canviar d'objectiu amb el taller obert el fa entrar girant.
-- Rendiment (normes de l'usuari): només dibuixa si alguna cosa es mou, densitat de píxels màxima de 2, i en sortir s'allibera tot. En tancar l'Avatar també s'allibera el seu renderitzador.
-- `buildCameraParts` (`src/CameraModels.ts`) dona les peces; `buildCameraMesh` fa el mateix model de sempre.
+- És una pantalla pròpia (`src/workshop/WorkshopScreen.ts`, id `workshop`). Esc torna a l'Avatar.
+- Sis ranures: cos, objectiu, filtre i para-sol, estabilització, accessoris i acabat. Triar-ne una hi acosta la càmera.
+- El que es tria es prova: les barres ho comparen amb el que portes i «Equipar» (Enter) ho aplica. Sortir sense equipar no canvia res. Les peces noves són a la Botiga; els acabats es poden pagar aquí i el botó diu el preu.
+- Barres (`workshopStats.ts`): abast, lluminositat i velocitat surten dels valors reals de `CameraSystem`. L'estabilitat surt «En preparació» perquè encara no té mecànica.
+- Para-sol, flaix i trípode tenen camps separats (`hood`, `accessory`, `support`) i es poden portar alhora. `readGear` adapta les partides antigues.
+- La vista depèn d'`explode` (0 muntada, 1 desmuntada); temps i gir de la baioneta a `WORKSHOP_TUNING` (`CameraWorkshop.ts`). La nau és un decorat amb la llum pintada (`WorkshopRoom.ts`).
+- Rendiment (normes de l'usuari): només dibuixa si alguna cosa es mou, densitat de píxels màxima de 2, i en sortir s'allibera tot, també el renderitzador de l'Avatar.
 
-Pendent: ranures amb zoom, filtre i accessoris en llocs separats (ara el para-sol i el flaix no es poden portar alhora), barres comparatives i la resta de càmeres. Provar-ho en un mòbil real i escoltar-ne el so.
+Pendent: efecte real del para-sol, el flaix, el trípode i els filtres UV i difusor; estabilitat amb Pols Ferm; la compacta al taller. Provar-ho en un mòbil real i escoltar-ne el so.

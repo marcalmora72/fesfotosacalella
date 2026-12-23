@@ -7,10 +7,12 @@ import {
   BAG_STYLES,
   CAMERA_ACCESSORIES,
   CAMERA_FINISHES,
+  CAMERA_SUPPORTS,
   GLASSES_STYLES,
   HAIR_STYLES,
   HAT_STYLES,
   IDENTITY_LOOKS,
+  LENS_HOODS,
   LENS_RINGS,
   OPTICAL_FILTERS,
   PANTS_STYLES,
@@ -28,8 +30,7 @@ import type { PlayerController } from '../PlayerController';
 import type { CameraTierId, CharacterGender, LensId, PlayerProfile } from '../types';
 import { SKILLS as SKILL_INFO, SKILL_MAX_LEVEL, skillLevel } from '../skills/SkillLogic';
 import { skillEffectText } from '../skills/SkillUi';
-import { CameraWorkshop, WORKSHOP_TIERS } from '../workshop/CameraWorkshop';
-import type { GearMountSound } from '../audio/ProceduralSounds';
+import { ALL_CAMERAS, ALL_LENSES, CAMERA_INFO, LENS_INFO, WORKSHOP_TIERS } from './gearInfo';
 import { uiIcon } from './icons';
 import './character.css';
 
@@ -47,49 +48,11 @@ export interface CharacterSheetDeps {
   player: PlayerController;
   /** Es crida després de qualsevol canvi (punts, equip...) per refrescar el HUD. */
   onChanged?: () => void;
-  /** So de muntar o treure una peça al taller. */
-  playGearMount?: (kind: GearMountSound) => void;
+  /** Obre el Taller de càmeres, que és una pantalla a part. */
+  openWorkshop?: () => void;
 }
 
 type SheetTab = 'aparenca' | 'equip' | 'habilitats';
-
-const CAMERA_INFO: Record<CameraTierId, { label: string; spec: string }> = {
-  mobil_basic: {
-    label: 'Mòbil bàsic',
-    spec: 'Zoom digital limitat i soroll de nit. Suficient per a les 16 pràctiques del curs.',
-  },
-  compacta_bridge: {
-    label: 'Compacta / Bridge',
-    spec: "Zoom òptic moderat, compensació d'exposició i obturació esglaonada.",
-  },
-  reflex_mirrorless: {
-    label: 'Rèflex / Mirrorless Full Frame',
-    spec: "Triangle d'exposició complet (1/2000 a 6 s), focus manual i sensor net de nit.",
-  },
-  reflex_4_3: {
-    label: 'Rèflex Micro Quatre Terços',
-    spec: 'Cos lleuger i versàtil, amb sensor 4/3 i bon abast per a carrers i natura.',
-  },
-  reflex_medium_format: {
-    label: 'Rèflex de mig format',
-    spec: 'Sensor gran, màxim detall i profunditat de color per a façanes i textures.',
-  },
-};
-
-const LENS_INFO: Record<LensId, { label: string; spec: string }> = {
-  '12mm': { label: 'Ultra gran angular 12 mm', spec: 'Perspectives molt àmplies per a places, platja i arquitectura.' },
-  '18mm': { label: 'Gran angular 18 mm', spec: 'Carrers estrets, edificis sencers i escenes urbanes.' },
-  '22mm': { label: 'Gran angular 22 mm', spec: 'Equilibri entre amplitud i proporció en façanes.' },
-  '24mm': { label: 'Gran angular 24 mm', spec: 'Places estretes i panoràmiques des dels miradors.' },
-  '45mm': { label: 'Fix natural 45 mm', spec: 'Perspectiva natural amb una mica més d’abast.' },
-  '50mm': { label: 'Fix estàndard 50 mm', spec: 'Perspectiva natural per a façanes modernistes.' },
-  '55mm': { label: 'Fix estàndard 55 mm', spec: 'Detall quotidià i retrats amb proporcions naturals.' },
-  '85mm': { label: 'Retrat 85 mm', spec: 'Bokeh i nota màxima en retrats.' },
-  '200mm': { label: 'Teleobjectiu 200 mm', spec: 'Detalls elevats i marcatge des de Les Torretes.' },
-};
-
-const ALL_CAMERAS: CameraTierId[] = ['mobil_basic', 'compacta_bridge', 'reflex_mirrorless', 'reflex_4_3', 'reflex_medium_format'];
-const ALL_LENSES: LensId[] = ['12mm', '18mm', '22mm', '24mm', '45mm', '50mm', '55mm', '85mm', '200mm'];
 
 const esc = (txt: string) =>
   txt.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
@@ -189,7 +152,9 @@ const STYLE_GROUPS: Record<string, { list: CosmeticOption[]; target: 'character'
   pose: { list: AVATAR_POSES, target: 'character' },
   cameraFinish: { list: CAMERA_FINISHES, target: 'gear' },
   lensRing: { list: LENS_RINGS, target: 'gear' },
+  hood: { list: LENS_HOODS, target: 'gear' },
   accessory: { list: CAMERA_ACCESSORIES, target: 'gear' },
+  support: { list: CAMERA_SUPPORTS, target: 'gear' },
   opticalFilter: { list: OPTICAL_FILTERS, target: 'gear' },
 };
 
@@ -249,10 +214,6 @@ export class CharacterSheet {
   private lastFrame = 0;
   private resizeObs: ResizeObserver | null = null;
 
-  /** Taller: la càmera equipada en gran i per peces, al lloc del personatge. */
-  private workshop: CameraWorkshop | null = null;
-  private inWorkshop = false;
-
   constructor(deps: CharacterSheetDeps) {
     this.deps = deps;
 
@@ -277,18 +238,12 @@ export class CharacterSheet {
               </button>`
             ).join('')}
           </div>
-          <div class="cs-tags" aria-hidden="true"></div>
           <div class="cs-stage-foot">
-            <button type="button" class="cs-open-workshop" data-act="workshop">${svg('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><path d="M12 11v5M9.5 13.5h5"/>')} Desmuntar la càmera</button>
-            <div class="cs-workshop" role="group" aria-label="Taller de la càmera">
-              <button type="button" data-act="explode"></button>
-              <input type="range" min="0" max="100" value="0" data-explode data-key="explode" aria-label="Separació de les peces" />
-              <button type="button" data-act="leave-workshop">Tornar a l'avatar</button>
-            </div>
+            <button type="button" class="cs-open-workshop" data-act="workshop">${svg('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><path d="M12 11v5M9.5 13.5h5"/>')} Taller de càmeres</button>
             <div class="cs-motions" role="group" aria-label="Moviments">
               ${PREVIEW_MOTIONS.map((m) => `<button type="button" data-motion="${m.id}">${m.label}</button>`).join('')}
             </div>
-            <p class="cs-hint"><kbd>←</kbd> <kbd>→</kbd> Girar el model, o arrossega'l<span class="cs-hint-zoom">. Rodeta per acostar-t'hi</span></p>
+            <p class="cs-hint"><kbd>←</kbd> <kbd>→</kbd> Girar el model, o arrossega'l</p>
           </div>
         </section>
         <section class="cs-panel">
@@ -365,7 +320,6 @@ export class CharacterSheet {
   close(): void {
     if (!this.isOpen) return;
     this.isOpen = false;
-    this.leaveWorkshop();
     this.turnKeys.clear();
     this.overlay.classList.remove('open');
     cancelAnimationFrame(this.rafId);
@@ -400,7 +354,6 @@ export class CharacterSheet {
     this.overlay.dataset.tab = this.tab;
     this.overlay.classList.toggle('finder', this.showsFinder());
     this.overlay.classList.toggle('can-workshop', this.canUseWorkshop());
-    this.overlay.classList.toggle('workshop', this.inWorkshop);
     this.previewReticle();
     const tab = this.tab;
     this.partsBar.innerHTML =
@@ -427,37 +380,8 @@ export class CharacterSheet {
     return this.tab === 'equip' && this.part.equip === 'reticula' && !this.wholeBody;
   }
 
-  /** De moment el taller només coneix les càmeres de WORKSHOP_TIERS, i la que portes a la mà. */
   private canUseWorkshop(): boolean {
     return this.tab === 'equip' && this.part.equip !== 'reticula' && WORKSHOP_TIERS.includes(this.deps.cameraSystem.getState().activeCamera);
-  }
-
-  private enterWorkshop(): void {
-    if (!this.renderer || this.inWorkshop || !this.canUseWorkshop()) return;
-    this.workshop = new CameraWorkshop(this.renderer, this.canvasWrap, this.overlay.querySelector('.cs-tags') as HTMLElement, {
-      onSound: (kind) => this.deps.playGearMount?.(kind),
-      onExplode: (value, target) => this.syncExplode(value, target),
-    });
-    this.inWorkshop = true;
-    this.turnKeys.clear();
-    this.render(); // abans de mesurar: canvia els botons de sota i ensenya les etiquetes
-    this.rebuildPreview();
-    this.resize();
-    this.workshop.enter();
-  }
-
-  private leaveWorkshop(): void {
-    if (!this.inWorkshop) return;
-    this.inWorkshop = false;
-    this.workshop?.dispose();
-    this.workshop = null;
-    this.overlay.classList.remove('workshop');
-  }
-
-  private syncExplode(value: number, target: number): void {
-    const slider = this.overlay.querySelector('[data-explode]') as HTMLInputElement;
-    slider.value = String(Math.round(value * 100));
-    (this.overlay.querySelector('[data-act="explode"]') as HTMLElement).textContent = target > 0 ? 'Muntar' : 'Desmuntar';
   }
 
   /** Pinta la retícula amb el color triat i repeteix el gest d'enfocar, com al visor de debò. */
@@ -584,7 +508,7 @@ export class CharacterSheet {
             '<p class="cs-note">És la marca del centre del visor. En enfocar, les cantonades es tanquen i la distància passa a verd.</p>'
         );
       default:
-        return this.group('Accessori', this.chips('accessory', true)) + this.group('Filtre òptic', this.chips('opticalFilter', true)) + shopNote + phoneNote;
+        return this.group('Filtre òptic', this.chips('opticalFilter', true)) + this.group('Accessoris', this.chips('hood', true) + this.chips('accessory', true) + this.chips('support', true)) + shopNote + phoneNote;
     }
   }
 
@@ -652,13 +576,7 @@ export class CharacterSheet {
     else if (d.act === 'reset') this.resetLook();
     else if (d.act === 'random') this.randomLook();
     else if (d.act === 'undo') this.undo();
-    else if (d.act === 'workshop') this.enterWorkshop();
-    else if (d.act === 'explode') this.workshop?.toggle();
-    else if (d.act === 'leave-workshop') {
-      this.leaveWorkshop();
-      this.rebuildPreview();
-      this.render();
-    }
+    else if (d.act === 'workshop') this.deps.openWorkshop?.();
     else if (d.tab) {
       this.tab = d.tab as SheetTab;
       this.optionsCol.scrollTop = 0;
@@ -698,8 +616,7 @@ export class CharacterSheet {
   }
 
   private onInput(t: HTMLInputElement): void {
-    if ('explode' in t.dataset) this.workshop?.setExplode(Number(t.value) / 100);
-    else if (t === this.nameInput) {
+    if (t === this.nameInput) {
       this.deps.profile.character.photographerName = t.value;
       this.deps.customization.save(this.deps.profile);
     } else if (t.dataset.toneField) {
@@ -883,7 +800,6 @@ export class CharacterSheet {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.workshop?.resize(w, h, (this.overlay.querySelector('.cs-stage-foot') as HTMLElement).offsetHeight + 14);
     this.frameCamera();
   }
 
@@ -906,9 +822,6 @@ export class CharacterSheet {
     if (!this.renderer) return;
     const { profile, cameraSystem } = this.deps;
     const state = cameraSystem.getState();
-
-    if (this.inWorkshop && !this.canUseWorkshop()) this.leaveWorkshop();
-    if (this.inWorkshop) this.workshop?.setGear(profile.gear, state.activeCamera, state.activeLens);
 
     this.avatarModel.setLook(profile.character, profile.gear, state.activeCamera, state.activeLens);
     this.avatarModel.group.position.x = 0.3;
@@ -964,7 +877,6 @@ export class CharacterSheet {
     let turning = '';
     wrap.addEventListener('pointerdown', (e) => {
       const turn = (e.target as HTMLElement).closest<HTMLElement>('[data-turn]')?.dataset.turn;
-      if (this.inWorkshop) return; // el gir i el zoom els porta el taller
       wrap.setPointerCapture(e.pointerId);
       if (turn) {
         turning = turn === '1' ? 'ArrowRight' : 'ArrowLeft';
@@ -996,15 +908,7 @@ export class CharacterSheet {
     if (!this.isOpen || !this.renderer) return;
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
-    const turn = ((this.turnKeys.has('ArrowRight') ? 1 : 0) - (this.turnKeys.has('ArrowLeft') ? 1 : 0)) * dt * 2.4;
-    if (this.inWorkshop && this.workshop) {
-      this.workshop.turn(turn);
-      this.workshop.update(dt);
-      this.workshop.render();
-      this.rafId = requestAnimationFrame((t) => this.loop(t));
-      return;
-    }
-    this.yaw += turn;
+    this.yaw += ((this.turnKeys.has('ArrowRight') ? 1 : 0) - (this.turnKeys.has('ArrowLeft') ? 1 : 0)) * dt * 2.4;
     const target = this.targetFrame();
     const k = 1 - Math.exp(-dt * 7);
     for (const key of ['x', 'y', 'halfW', 'halfH'] as const) this.frame[key] += (target[key] - this.frame[key]) * k;

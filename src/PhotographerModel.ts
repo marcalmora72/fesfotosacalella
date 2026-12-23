@@ -548,7 +548,7 @@ export class PhotographerAvatar {
     }
     if (c.glasses === 'ulleres_vista') show('Glasses_Vista');
     if (c.glasses === 'ulleres_sol') show('Glasses_Sol');
-    if (gear.accessory === 'tripode_plegat' && (c.bag === 'trekking' || c.bag === 'sac')) show('Tripod');
+    if (gear.support === 'tripode_plegat' && (c.bag === 'trekking' || c.bag === 'sac')) show('Tripod');
     if (tier !== 'mobil_basic') show('Strap');
     for (const [name, node] of this.meshes) node.visible = visible.has(name);
 
