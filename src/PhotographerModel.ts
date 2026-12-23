@@ -459,9 +459,18 @@ export class PhotographerAvatar {
 
   private syncFace(): void {
     if (!this.look) return;
-    const smiling = this.posed ? this.posed.pose.smile : this.look.c.pose === 'somriure';
+    const pose = this.posed?.pose;
+    const mouth = pose ? pose.mouth : this.look.c.pose === 'somriure' ? 'somriure' : 'neutra';
+    const eyesClosed = pose?.eyesClosed ?? false;
     const suffix = BODY_SUFFIX[this.look.c.gender];
-    for (const [name, on] of [['Face_Smile', smiling], ['Face_Mouth', !smiling]] as const) {
+    const parts = [
+      ['Face_Mouth', mouth === 'neutra'],
+      ['Face_Smile', mouth === 'somriure'],
+      ['Face_Laugh', mouth === 'rialla'],
+      ['Face_Eyes', !eyesClosed],
+      ['Face_EyesClosed', eyesClosed],
+    ] as const;
+    for (const [name, on] of parts) {
       for (const part of [name, name + suffix]) {
         const node = this.meshes.get(part);
         if (node) node.visible = on;

@@ -56,7 +56,10 @@ export interface BodyPose {
   id: string;
   /** Les dues mans fan el gest (al selfie, amb el mòbil recolzat). */
   propped: boolean;
-  smile: boolean;
+  /** Boca de la posa. */
+  mouth: 'somriure' | 'rialla';
+  /** Ulls clucs de riure. */
+  eyesClosed?: boolean;
   /** Quina mà fa el gest: la de la vora del quadre o la del costat del monument. */
   gestureArm: 'fora' | 'dins';
   /** Inclinació del cap cap al centre del quadre (graus). */
@@ -87,7 +90,7 @@ export const SELFIE_POSES: readonly SelfiePose[] = [
     icon: '😊',
     label: 'Somriure',
     propped: false,
-    smile: true,
+    mouth: 'somriure',
     gestureArm: 'fora',
     headTiltDeg: 7,
     arm: () => RELAXED_ARM,
@@ -98,7 +101,7 @@ export const SELFIE_POSES: readonly SelfiePose[] = [
     icon: '👋',
     label: 'Saludar',
     propped: false,
-    smile: true,
+    mouth: 'rialla',
     gestureArm: 'fora',
     headTiltDeg: 3,
     arm: (t) => {
@@ -116,7 +119,8 @@ export const SELFIE_POSES: readonly SelfiePose[] = [
     icon: '👏',
     label: 'Aplaudir',
     propped: true,
-    smile: true,
+    mouth: 'rialla',
+    eyesClosed: true,
     gestureArm: 'fora',
     headTiltDeg: 3,
     arm: (t) => {
@@ -134,7 +138,7 @@ export const SELFIE_POSES: readonly SelfiePose[] = [
     icon: '👉',
     label: 'Assenyalar',
     propped: false,
-    smile: true,
+    mouth: 'somriure',
     gestureArm: 'dins',
     headTiltDeg: -4,
     arm: (t) => ({
@@ -152,7 +156,7 @@ export const PASSERBY_POSES: readonly BodyPose[] = [
   {
     id: 'gerra',
     propped: true,
-    smile: true,
+    mouth: 'somriure',
     gestureArm: 'fora',
     headTiltDeg: 5,
     arm: () => ({ hand: [0.2, 1.02, 0.1], elbow: [0.75, 1.2, -0.2], fingers: [-0.6, -0.35, 0.7], palm: [-0.7, 0, -0.6] }),
