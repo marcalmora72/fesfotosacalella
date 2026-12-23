@@ -58,6 +58,9 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
+import { MobilityHud } from './mobility/MobilityHud';
+import { MovementSounds } from './audio/MovementSounds';
+import { SurfaceProbe } from './world/SurfaceProbe';
 import { AudioSettingsStore } from './audio/AudioSettings';
 import { GAME_EDITION_TEXT } from './gameVersion';
 import { CitySoundscape } from './audio/CitySoundscape';
@@ -94,7 +97,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   unlockedCosmetics: [],
   badges: [],
   completedCourseExercises: [],
-  skills: { ull_fotograf: 0, arxiver: 0 },
+  skills: { ull_fotograf: 0, arxiver: 0, ciclista: 0 },
   godModeUnlocked: false,
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
   gear: { ...DEFAULT_GEAR_CUSTOMIZATION },
@@ -748,18 +751,23 @@ async function bootstrap(): Promise<void> {
       returningToStart = false;
     }
   };
-  // Desplaçament (X o menú): avisos en pujar i baixar de la bici o el patinet
-  const mobilityPicker = new MobilityPicker(player);
-  player.addMobilityListener((mode, reason) => {
-    const m = MOBILITY_MODES[mode];
-    const touch = document.body.classList.contains('is-touch');
+  // Desplaçament (B o menú): pastilla de mode, recordatori de baixar i sons propis
+  const mobilityPicker = new MobilityPicker(player, () => playerProfile);
+  const mobilityHud = new MobilityHud({
+    root: hud.root,
+    player,
+    getSkillLevel: () => skillLevel(playerProfile, 'ciclista'),
+    nearestPlace: (x, z, dist) => mapData.nearestPoi(x, z, dist),
+    isBlocked: (x, z) => loader.isBlocked(x, z),
+    onDismount: () => togglePhotoMode(),
+  });
+  const surfaceProbe = new SurfaceProbe(engine.scene);
+  const movementSounds = new MovementSounds(soundscape.listener, player, (x, z, y) =>
+    shop.isInside() ? 'asfalt' : surfaceProbe.at(x, z, y)
+  );
+  player.addMobilityListener((_mode, reason) => {
     if (reason === 'photo_dismount') hud.toast('📷 Baixes i deixes el vehicle aparcat per fer fotos', { strong: true });
     else if (reason === 'parked') hud.toast('🅿️ El vehicle ha quedat aparcat · torna-hi caminant per pujar-hi', { strong: true });
-    else if (m.isVehicle) {
-      // Pujar a la bici o al patinet: avís visible amb els controls bàsics
-      const keys = touch ? 'joystick per pedalar i girar' : 'W endavant · A/D girar · S frenar · X canviar';
-      hud.toast(`${m.icon} Puges ${m.id === 'bici' ? 'a la bici' : 'al patinet'} · ${keys}`, { strong: true });
-    } else hud.toast(`${m.icon} ${m.label}`, { strong: reason === 'remount' });
   });
   // ---------------------------------------------------------------- Botiga de la Llobet-Guri
   // Vitrines 3D i Catàleg Imprès (dossier-botiga-seu-rdr2.md). Les compres passen per
@@ -2540,6 +2548,13 @@ async function bootstrap(): Promise<void> {
     // Far de la bici i del patinet: s'encén amb els fanals
     player.setHeadlightLevel(environment.getLampLevel());
     soundscape.update(deltaSec, outdoorPos);
+    player.setRidingSkill(skillLevel(playerProfile, 'ciclista'));
+    const canHearSteps = audioSettings.settings.enabled && !paused && !startScreen.isOpen();
+    movementSounds.update(deltaSec, canHearSteps ? audioSettings.settings.categories.moviment : 0);
+    mobilityHud.update(deltaSec, {
+      quiet: !!tutorial.isActive() || shop.isInside(),
+      covered: cameraSystem.isViewfinderActive() || screens.isOpen() || startScreen.isOpen(),
+    });
     shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
@@ -2600,7 +2615,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

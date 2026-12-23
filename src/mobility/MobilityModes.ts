@@ -1,3 +1,6 @@
+/** Camp de visió vertical (graus) del passeig; el del visor depèn de l'objectiu. */
+export const BASE_WALK_FOV = 50;
+
 /**
  * Modes de desplaçament del jugador: a peu, corrent, patinet i bicicleta.
  *
@@ -41,6 +44,21 @@ export interface MobilityConfig {
   rollingResistance: number;
   /** Desacceleració suau en deixar anar W (fregament i fre lleuger), m/s². */
   coastDecel: number;
+  /**
+   * Fre suau en deixar anar W, a sobre del fregament (m/s²). Sense això, el patinet rodava
+   * 125 m i la bici 230 m sols, i als carrers estrets no hi havia manera d'aturar-se on tocava.
+   * De baixada s'apaga, perquè el pendent continuï donant velocitat.
+   */
+  easeOff: number;
+  /**
+   * Radi (m) al qual tendeix un revolt sostingut: amb el manillar girat, el vehicle afluixa
+   * fins a la velocitat a què pot traçar aquest radi amb l'adherència que té.
+   */
+  corneringRadius: number;
+  /** Desacceleració (m/s²) amb què afluixa als revolts. */
+  corneringBrake: number;
+  /** Graus que s'obre el camp de visió a velocitat màxima. */
+  fovBoost: number;
   /** Alçada extra dels peus del personatge (plataforma del patinet). */
   feetOffset: number;
   /** Alçada dels ulls respecte a terra. */
@@ -55,27 +73,31 @@ export const MOBILITY_MODES: Record<MobilityMode, MobilityConfig> = {
     speed: 4.5, sprintSpeed: 8.5, isVehicle: false,
     accel: 0, brake: 0, reverseSpeed: 0,
     minTurnRadius: 0, maxLateralAccel: 0, climbPenalty: 0, rollingResistance: 0, coastDecel: 0,
-    feetOffset: 0, eyeHeight: 1.68, thirdPersonDistance: 3.6,
+    easeOff: 0, corneringRadius: 0, corneringBrake: 0, fovBoost: 0,
+    feetOffset: 0, eyeHeight: 1.68, thirdPersonDistance: 3.0,
   },
   corrent: {
     id: 'corrent', icon: '🏃', label: 'Corrent', desc: 'Córrer sense prémer Maj',
     speed: 8.5, sprintSpeed: 10.5, isVehicle: false,
     accel: 0, brake: 0, reverseSpeed: 0,
     minTurnRadius: 0, maxLateralAccel: 0, climbPenalty: 0, rollingResistance: 0, coastDecel: 0,
-    feetOffset: 0, eyeHeight: 1.66, thirdPersonDistance: 3.8,
+    easeOff: 0, corneringRadius: 0, corneringBrake: 0, fovBoost: 0,
+    feetOffset: 0, eyeHeight: 1.66, thirdPersonDistance: 3.0,
   },
   patinet: {
     id: 'patinet', icon: '🛴', label: 'Patinet', desc: 'Impulsa\'t amb el peu · A/D per girar',
     speed: 16.5, sprintSpeed: 19.5, isVehicle: true,
-    accel: 4.2, brake: 7.5, reverseSpeed: 1.6,
-    minTurnRadius: 0.9, maxLateralAccel: 10, climbPenalty: 11, rollingResistance: 0.14, coastDecel: 0.55,
+    accel: 4.2, brake: 12, reverseSpeed: 1.6,
+    minTurnRadius: 0.9, maxLateralAccel: 14, climbPenalty: 11, rollingResistance: 0.14, coastDecel: 0.55,
+    easeOff: 3.2, corneringRadius: 4.5, corneringBrake: 10, fovBoost: 4,
     feetOffset: 0.12, eyeHeight: 1.8, thirdPersonDistance: 4.2,
   },
   bici: {
     id: 'bici', icon: '🚲', label: 'Bicicleta', desc: 'La més ràpida · A/D per girar',
     speed: 21, sprintSpeed: 25.5, isVehicle: true,
-    accel: 5.0, brake: 9.0, reverseSpeed: 1.4,
+    accel: 5.0, brake: 12, reverseSpeed: 1.4,
     minTurnRadius: 1.3, maxLateralAccel: 12, climbPenalty: 6, rollingResistance: 0.08, coastDecel: 0.35,
+    easeOff: 2.2, corneringRadius: 13, corneringBrake: 7, fovBoost: 8,
     feetOffset: 0, eyeHeight: 1.62, thirdPersonDistance: 4.6,
   },
 };
