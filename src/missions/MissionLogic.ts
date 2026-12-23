@@ -20,6 +20,8 @@ export interface ShotConditions {
 export interface MissionShot {
   id: string;
   label: string;
+  /** Text curt per a la targeta del carrer: «general 24 mm». */
+  short?: string;
   conditions: ShotConditions;
 }
 
@@ -28,8 +30,13 @@ export interface Mission {
   title: string;
   client: string;
   brief: string;
-  /** Lloc on porta el mapa. Sense cap, val qualsevol lloc del catàleg i el mapa porta al més proper que falta. */
+  /** Lloc on porta el mapa. Sense cap, val qualsevol lloc del catàleg i el mapa segueix `route`. */
   locationId?: string;
+  /**
+   * Llocs on porta el mapa, per ordre, quan la missió deixa triar-los. Són una proposta: qualsevol altre
+   * lloc del catàleg també val. Un ordre fix evita que el destí canviï mentre s'hi va.
+   */
+  route?: readonly string[];
   /** Cada foto ha de ser d'un lloc del catàleg diferent. */
   distinctPlaces?: boolean;
   shots: MissionShot[];
@@ -40,6 +47,8 @@ export interface Mission {
   minCamera: CameraTierId;
   /** Equip que cal, si el mòbil del principi no n'hi ha prou. */
   gearNote?: string;
+  /** El mateix, en poques paraules: «un teleobjectiu». */
+  gearName?: string;
 }
 
 export type MissionStatus = 'available' | 'accepted' | 'claimed';

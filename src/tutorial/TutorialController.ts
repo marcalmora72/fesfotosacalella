@@ -75,6 +75,7 @@ export class TutorialController {
   private tick: number | null = null;
   /** Resultat que s'ensenya en lloc de «Fet!». */
   private result: string | null = null;
+  private autoTried = false;
   private begun = false;
   private lastPos: { x: number; z: number } | null = null;
   private lastBearing: number | null = null;
@@ -196,6 +197,12 @@ export class TutorialController {
       this.complete();
       return;
     }
+    // Una acció automàtica es prova un sol cop; si falla, en queda el botó
+    if (!this.detour && step.action?.auto && !this.autoTried && step.action.ready(this.host)) {
+      this.autoTried = true;
+      this.runAction(step.action.run);
+      return;
+    }
     if (!this.begun && (this.progress.moved > 4 || screen)) this.begun = true;
     this.trackGoal(deltaSec, screen !== null);
     this.render();
@@ -299,6 +306,7 @@ export class TutorialController {
     this.detour = null;
     this.tick = null;
     this.result = null;
+    this.autoTried = false;
     this.begun = false;
     this.lastPos = null;
     this.lastBearing = null;

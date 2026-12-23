@@ -1,5 +1,7 @@
 import './hud.css';
 import { uiIcon } from '../icons';
+import { HudNotices, type Milestone } from './HudNotices';
+import type { NoticeKind } from './NoticeQueue';
 import type { CalellaLoader } from '../../CalellaLoader';
 import type { SeasonType, TimeOfDay, WeatherType } from '../../types';
 import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './MapData';
@@ -81,6 +83,8 @@ export interface GameHudOptions {
   getCarriletTravel?: (stopId: string) => { activated: boolean; canTravel: boolean; reason: string };
   /** Zones del món que ja s'han recuperat amb fotografies. */
   getRevealZones?: () => MapRevealZone[];
+  /** Ha sortit un bàner de fita (so subtil). */
+  onMilestone?: () => void;
   /** Viatge ràpid en Carrilet fins a la parada (el mapa es tanca abans). */
   onTravelCarrilet?: (stopId: string) => void;
 }
@@ -143,7 +147,7 @@ export class GameHud {
   private readonly mmNorth: HTMLElement;
   private readonly mmStreet: HTMLElement;
   private readonly mmScale: HTMLElement;
-  private readonly toasts: HTMLElement;
+  private readonly notices: HudNotices;
   private readonly actionsEl: HTMLElement;
   private contextKey = '';
 
@@ -192,6 +196,7 @@ export class GameHud {
       <div class="hud-actions" aria-live="polite"></div>
       <button type="button" class="hud-photo-exit glass"><span class="hud-key">F</span>Sortir del Modo Foto</button>
       <div class="hud-toasts" aria-live="polite"></div>
+      <div class="hud-banner" role="status" aria-live="polite"></div>
     `;
     document.body.appendChild(this.root);
 
@@ -204,7 +209,7 @@ export class GameHud {
     this.mmNorth = q('.hud-mm-north');
     this.mmStreet = q('.hud-mm-street');
     this.mmScale = q('.hud-mm-scale');
-    this.toasts = q('.hud-toasts');
+    this.notices = new HudNotices(q('.hud-toasts'), q('.hud-banner'), () => opts.onMilestone?.());
     this.actionsEl = q('.hud-actions');
 
     q('.hud-menu-btn').addEventListener('click', () => this.toggleMenu());
@@ -306,7 +311,18 @@ export class GameHud {
       this.stats.innerHTML = html;
       this.lastStatsHtml = html;
     }
+    this.measureStats();
   }
+
+  /** On s'acaben els indicadors: a sota hi van els avisos (ordinador) o el seguiment de la missió (mòbil). */
+  private measureStats(): void {
+    const bottom = this.stats.offsetTop + this.stats.offsetHeight;
+    if (this.stats.offsetHeight === 0 || bottom === this.statsBottom) return;
+    this.statsBottom = bottom;
+    document.documentElement.style.setProperty('--hud-stats-bottom', `${bottom}px`);
+  }
+
+  private statsBottom = 0;
 
   setObjective(obj: HudObjective | null): void {
     const changed = obj?.id !== this.objective?.id;
@@ -349,14 +365,21 @@ export class GameHud {
 
   private contextHandlers: HudContextAction[] = [];
 
-  /** Avís breu a dalt. `strong`: més gran i amb vora de color (pujar/baixar de la bici…). */
-  toast(text: string, opts: { strong?: boolean } = {}): void {
-    const el = document.createElement('div');
-    el.className = `hud-toast glass${opts.strong ? ' is-strong' : ''}`;
-    el.textContent = text;
-    this.toasts.appendChild(el);
-    while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
-    window.setTimeout(() => el.remove(), 4300);
+  /**
+   * Avís breu a dalt a la dreta. `strong`: més gran i amb vora de color (pujar/baixar de la bici…).
+   * `kind`: el progrés (punts, missió, habilitat) fa cua i no es perd; una pista pot deixar el lloc.
+   */
+  toast(text: string, opts: { strong?: boolean; kind?: NoticeKind } = {}): void {
+    this.notices.notify(text, opts.kind, opts.strong);
+  }
+
+  /** Bàner central breu, només per a fites grans (missió completada, emblema…). */
+  milestone(m: Milestone): void {
+    this.notices.milestone(m);
+  }
+
+  isMilestoneVisible(): boolean {
+    return this.notices.isBannerVisible();
   }
 
   /** Defineix la comprovació extra per dir «Hi ets» (vegeu `arrivalTest`). */

@@ -55,6 +55,21 @@ Implementat (fase 1 del bucle de joc):
 
 Pendent: provar-ho en un mòbil real i amb una partida antiga real.
 
+## Tasca 6.7 — Guia de missió, avisos i lliurament automàtic (2026-12-23)
+
+Decisions de l'usuari (23-12): un sol pas a la vegada, fotos que es lliuren soles i cap brúixola a dalt.
+
+- «Acceptar» fixa un lloc concret i torna al carrer. Les missions que deixen triar proposen una ruta (`route` a `missions.ts`), però hi val qualsevol lloc.
+- Targeta de dalt a l'esquerra amb el pas següent i la distància: `MissionGuide.ts` (lògica pura) i `MissionCard.ts`.
+- La llista del visor marca «dispara!» quan la foto que tens enquadrada compta.
+- Avisos en cua a dalt a la dreta i bàner per a missions i emblemes: `src/ui/hud/NoticeQueue.ts` i `HudNotices.ts`.
+- En arribar a l'Associació FFC (radi de 45 m), el carret es revela i es lliura sol al cap d'1,2 s, sense visor ni menús oberts. Una foto marcada com a «Guardada» no es lliura.
+- El capítol 1 del tutorial també lliura sol; el botó només queda si falla.
+
+Ordre següent: (2) pin al món, tecla de recordatori i avís de proximitat; (3) Quadern per zones, filtres i punt GPS lliure amb ruta; (4) rang i desafiaments, amb les curses de bici; (5) mobilitat i habilitats; (6) trobades pel carrer.
+
+Pendent: provar-ho en un mòbil real, amb ratolí real i amb so.
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.

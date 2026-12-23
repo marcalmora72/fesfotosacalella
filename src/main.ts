@@ -23,12 +23,14 @@ import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
 import { CARRILET_STOP_RADIUS_M, CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { MissionController } from './missions/MissionController';
+import { MissionCard, type MissionCardView } from './missions/MissionCard';
+import { missionStep, toPlace } from './missions/MissionGuide';
 import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, rollText, rollUnit } from './missions/MissionUi';
-import { ROLL_CAPACITY, type Mission } from './missions/MissionLogic';
+import { ROLL_CAPACITY, type Mission, type PhotoFacts } from './missions/MissionLogic';
 import { CourseController } from './course/CourseController';
 import { courseCardHtml, courseStepsHtml } from './course/CourseUi';
 import { PhotographerEye } from './skills/PhotographerEye';
-import { EYE_RANGE_M, skillLevel, upgradeSkill } from './skills/SkillLogic';
+import { ARCHIVIST_BONUS, EYE_RANGE_M, skillLevel, upgradeSkill } from './skills/SkillLogic';
 import { skillShopHtml } from './skills/SkillUi';
 import { ArchiveHistory } from './ArchiveHistory';
 import { PhotoEvaluator, type EvaluationResult } from './PhotoEvaluator';
@@ -111,6 +113,12 @@ const playerProfile: PlayerProfile = profileStore.profile;
 
 /** Cada quant es pot repetir l'avís de la vora del tutorial, i quan es reintenta una baixada (ms). */
 const EDGE_NOTICE_MS = 9000;
+/** Segons a la zona de l'Associació, sense visor ni menús, abans de lliurar les fotos soles. */
+const AUTO_DELIVERY_DELAY_SEC = 1.2;
+/** Un cop s'ha arribat a un lloc de missió, cal allunyar-se'n aquest factor del radi per tornar a «Ves a…». */
+const ARRIVAL_LEAVE_FACTOR = 1.35;
+/** Cada quant es refresquen la targeta de l'objectiu i la llista del visor (s). */
+const GUIDE_REFRESH_SEC = 0.2;
 const CITY_RETRY_MS = 15000;
 
 const SEASON_LABELS: Record<SeasonType, string> = {
@@ -651,6 +659,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const hud: GameHud = new GameHud({
+    onMilestone: () => soundscape.playMilestone(),
     loader,
     map: mapData,
     getPlayer: () => {
@@ -975,19 +984,25 @@ async function bootstrap(): Promise<void> {
     bindChapterList(tutorialPanel, tutorial, () => screens.closeAll());
   };
 
-  /** On porta el mapa una missió: el seu lloc o, si es pot triar, el més proper que encara no hi compta. */
+  /** On porta el mapa una missió: el seu lloc o, si es pot triar, el primer de la seva ruta que encara no hi compta. */
   const getMissionTarget = (mission: Mission): MapPoi | null => {
-    if (mission.locationId) return mapData.pois.find((p) => p.id === mission.locationId) ?? null;
+    const placeId = mission.locationId ?? null;
+    if (placeId) return mapData.pois.find((p) => p.id === placeId) ?? null;
     const used = missions.getUsedPlaces(mission);
+    const planned = mapData.pois.find((p) => p.id === mission.route?.find((id) => !used.has(id)));
+    if (planned) return planned;
     const distance = (p: MapPoi) => Math.hypot(p.x - player.position.x, p.z - player.position.z);
     const open = mapData.pois.filter((p) => p.kind === 'location' && !used.has(p.id));
     const fresh = open.filter((p) => !photographedLocationIds.has(p.id));
     return (fresh.length ? fresh : open).reduce<MapPoi | null>((a, b) => (a && distance(a) <= distance(b) ? a : b), null);
   };
 
-  const markMissionTarget = (mission: Mission): void => {
-    const target = getMissionTarget(mission);
-    if (target) markLocationOnMap(target.id);
+  /** El GPS i la targeta porten a la missió: deixa de manar qualsevol altre lloc marcat. */
+  const followMission = (): void => {
+    waypoint = null;
+    const objective = computeMissionObjective();
+    if (objective) hud.toast(`Destinació: ${objective.label}`, { kind: 'mission' });
+    syncUi();
   };
 
   /** El destí marcat ja és de la missió: deixa de tapar-ne l'objectiu. */
@@ -1005,20 +1020,86 @@ async function bootstrap(): Promise<void> {
       );
     });
 
+  /** Lloc de la missió on el jugador ja ha arribat; no es perd per moure's una mica buscant l'enquadrament. */
+  let arrivedPlaceId: string | null = null;
+  const isAtMissionPlace = (poi: MapPoi): boolean => {
+    const near = (factor: number) =>
+      isWithinArrival(player.position.x, player.position.z, poi.x, poi.z, (poi.arrivalRadiusM ?? OFFICE_INTERACTION_RADIUS_M) * factor);
+    const at = arrivedPlaceId === poi.id ? near(ARRIVAL_LEAVE_FACTOR) : near(1) && canSeeFromPlayer(poi.x, poi.z);
+    if (at) arrivedPlaceId = poi.id;
+    else if (arrivedPlaceId === poi.id) arrivedPlaceId = null;
+    return at;
+  };
+
+  /** Pas següent de la missió en curs i on porta. */
+  const getMissionStep = () => {
+    const mission = missions.getActive();
+    if (!mission) return null;
+    const place = getMissionTarget(mission);
+    const step = missionStep({
+      mission,
+      openShots: missions.getShots(mission).filter((s) => !s.delivered && !s.ready).map((s) => s.shot),
+      placeName: place ? shortName(place.name) : '',
+      atPlace: !!place && isAtMissionPlace(place),
+      hasGear: hasMissionGear(mission),
+      posesLeft: missions.store.getPosesLeft(),
+      timeOfDay: environment.getState().timeOfDay,
+      onlyKept: missions.getReadyToDeliver().length === 0,
+    });
+    const poi = step.goal === 'hq' ? mapData.pois.find((p) => p.kind === 'hq') : place;
+    return poi ? { mission, step, poi } : null;
+  };
+
   /** La missió en curs mana, tret que el jugador hagi marcat un altre lloc al mapa. */
   const computeMissionObjective = (): HudObjective | null => {
-    const mission = missions.getActive();
-    if (!mission || (waypoint && !isMissionPlaceDone(mission, waypoint.id))) return null;
-    const ready = missions.isReady(mission);
-    const poi = ready ? mapData.pois.find((p) => p.kind === 'hq') : getMissionTarget(mission);
-    if (!poi) return null;
+    const next = getMissionStep();
+    if (!next || (waypoint && !isMissionPlaceDone(next.mission, waypoint.id))) return null;
+    const toHq = next.step.goal === 'hq';
     return {
-      id: `missio_${mission.id}_${ready ? 'entrega' : 'fotos'}`,
-      label: ready ? 'Revela a l’Associació FFC' : mission.locationId ? mission.title : shortName(poi.name),
-      x: poi.x,
-      z: poi.z,
-      radiusM: ready ? OFFICE_INTERACTION_RADIUS_M : poi.arrivalRadiusM,
+      id: `missio_${next.mission.id}_${next.poi.id}`,
+      label: toHq ? 'Associació FFC' : shortName(next.poi.name),
+      x: next.poi.x,
+      z: next.poi.z,
+      radiusM: toHq ? OFFICE_INTERACTION_RADIUS_M : next.poi.arrivalRadiusM,
     };
+  };
+
+  const missionCard = new MissionCard(hud.root);
+  const distanceTo = (p: { x: number; z: number }): number => Math.hypot(p.x - player.position.x, p.z - player.position.z);
+  /** Què diu la targeta de dalt a l'esquerra. Durant el tutorial només parla el tutorial. */
+  const getMissionCardView = (): MissionCardView | null => {
+    if (tutorial.isActive() || startScreen.isOpen() || shop.isInside()) return null;
+    const next = getMissionStep();
+    if (waypoint && !(next && isMissionPlaceDone(next.mission, waypoint.id))) {
+      return { title: 'Lloc que has marcat', step: `Ves ${toPlace(shortName(waypoint.name))}`, distanceM: distanceTo(waypoint) };
+    }
+    if (next) return { title: next.mission.title, step: next.step.text, distanceM: next.step.arrived ? null : distanceTo(next.poi) };
+    const anyLeft = missions.getMissions().some((m) => missions.store.getProgress(m.id).status !== 'claimed');
+    return anyLeft ? { title: 'Sense cap missió', step: 'Tria’n una al Quadern', distanceM: null } : null;
+  };
+
+  /** Avisa un sol cop quan la missió en curs ja té totes les fotos. */
+  let readyMissionId: string | null = null;
+  const syncMissionReady = (silent = false): boolean => {
+    const mission = missions.getActive();
+    const id = mission && missions.isReady(mission) ? mission.id : null;
+    const isNew = id !== null && id !== readyMissionId;
+    readyMissionId = id;
+    if (!isNew || !mission || silent || tutorial.isActive()) return false;
+    const extra = mission.extra && !missions.isExtraMet(mission) ? ` Et falta l’extra: +${mission.extra.rewardPoints} punts.` : '';
+    hud.toast(`Associació FFC: ja tens totes les fotos de «${mission.title}». Torna quan vulguis.${extra}`, { kind: 'mission', strong: true });
+    return true;
+  };
+
+  /** Insígnies noves, vinguin d'on vinguin: cada una té el seu bàner. */
+  const knownBadges = new Set(playerProfile.badges);
+  const announceBadges = (): void => {
+    if (tutorial.isActive()) return;
+    for (const badge of playerProfile.badges) {
+      if (knownBadges.has(badge)) continue;
+      knownBadges.add(badge);
+      hud.milestone({ kicker: 'Emblema desbloquejat', title: BADGE_LABELS[badge] ?? badge });
+    }
   };
 
   const computeObjective = (pendingCount: number): HudObjective | null => {
@@ -1705,7 +1786,7 @@ async function bootstrap(): Promise<void> {
       const proof = course.getProof(id);
       const res = hq.completeCourseExercise(id, playerProfile, proof);
       if (res.ok && proof) course.markUsed(proof);
-      hud.toast(res.message);
+      hud.toast(res.message, { kind: res.ok ? 'points' : 'hint' });
       refresh();
       syncUi();
     });
@@ -1733,7 +1814,7 @@ async function bootstrap(): Promise<void> {
         <span>🏅 ${playerProfile.badges.length}</span>
       </div>
 
-      ${missionCardsHtml(missions, hasMissionGear)}
+      ${missionCardsHtml(missions, hasMissionGear, (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id))}
 
       <div style="margin-bottom:10px;padding:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
         <strong>👀 Comunitat i Mapa OpenStreetMap</strong><br/>
@@ -1780,14 +1861,18 @@ async function bootstrap(): Promise<void> {
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-accept]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const mission = missions.accept(btn.dataset.missionAccept!);
-        if (mission) markMissionTarget(mission);
         renderNotebookPanel();
+        if (!mission) return;
+        followMission();
+        syncMissionReady();
+        // Es torna al carrer: la targeta de dalt a l'esquerra ja diu què toca fer
+        if (!tutorial.isActive()) screens.closeAll();
       })
     );
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-map]').forEach((btn) =>
       btn.addEventListener('click', () => {
-        const mission = missions.getMissions().find((m) => m.id === btn.dataset.missionMap);
-        if (mission) markMissionTarget(mission);
+        followMission();
+        if (!tutorial.isActive()) screens.open('map');
       })
     );
 
@@ -1797,6 +1882,31 @@ async function bootstrap(): Promise<void> {
     });
   };
 
+
+  const archivistNote = (): string => {
+    const bonus = ARCHIVIST_BONUS[skillLevel(playerProfile, 'arxiver')];
+    return bonus > 0 ? ` · Arxiver (+${Math.round(bonus * 100)} %)` : '';
+  };
+
+  /**
+   * En trepitjar la zona de l'Associació, el carret es revela i les fotos es lliuren soles (decisió de
+   * l'usuari). Espera un moment sense visor ni menús, perquè fent fotos allà mateix es puguin descartar.
+   */
+  let deliverWaitSec = 0;
+  const updateAutoDelivery = (deltaSec: number): void => {
+    const blocked =
+      !ownPhotosLoaded || tutorial.isActive() || startScreen.isOpen() || screenFade.isActive() || screens.isOpen() ||
+      exitScreen.isOpen() || hud.isOverlayOpen() || cameraSystem.isViewfinderActive();
+    if (blocked || missions.getReadyToDeliver().length === 0 || !office.getStatus(player.position, playerProfile).isAtOffice) {
+      deliverWaitSec = 0;
+      return;
+    }
+    deliverWaitSec += deltaSec;
+    if (deliverWaitSec < AUTO_DELIVERY_DELAY_SEC) return;
+    deliverWaitSec = 0;
+    missions.store.developRoll();
+    deliverBatch('presencial', missions.getSelected());
+  };
 
   /** Entrega unes fotos ja revelades i cobra la missió, si queda completa. Cert si s'han pogut entregar. */
   const deliverBatch = (method: 'presencial' | 'email', deliveredBatch: PhotoMetadata[]): boolean => {
@@ -1823,11 +1933,23 @@ async function bootstrap(): Promise<void> {
       const outcome = missions.deliver(assignment, deliveredBatch);
       if (outcome?.completed) {
         playerProfile.tickets += outcome.points;
-        missionNotice = `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${outcome.extraMet ? ' (extra inclòs)' : ''}.`;
+        const extraNote = outcome.extraMet ? ' (extra inclòs)' : '';
+        missionNotice = `<br/>Missió completada: «${outcome.mission.title}» +${outcome.points} punts${extraNote}.`;
+        if (!tutorial.isActive()) {
+          hud.milestone({ kicker: 'Missió completada', title: outcome.mission.title, detail: `+${outcome.points} punts${extraNote}` });
+        }
         if (waypoint && isMissionPlaceDone(outcome.mission, waypoint.id)) waypoint = null;
       } else if (outcome?.acceptedShots.length) {
         const n = outcome.acceptedShots.length;
         missionNotice = `<br/>Missió «${outcome.mission.title}»: ${n === 1 ? '1 foto acceptada' : `${n} fotos acceptades`}. Encara no és completa.`;
+        if (!tutorial.isActive()) {
+          const shots = missions.getShots(outcome.mission);
+          hud.toast(`${outcome.mission.title}: ${shots.filter((s) => s.delivered).length} de ${shots.length} fotos lliurades`, { kind: 'mission' });
+        }
+      }
+      if (!tutorial.isActive()) {
+        const count = res.deliveredCount === 1 ? '1 foto lliurada' : `${res.deliveredCount} fotos lliurades`;
+        hud.toast(`${count}: +${res.totalTicketsEarned} punts${archivistNote()}`, { kind: 'points' });
       }
       for (const p of deliveredBatch) {
         communityGallery.publishOwnPhoto(p);
@@ -1978,7 +2100,7 @@ async function bootstrap(): Promise<void> {
       hqPanel.querySelectorAll<HTMLButtonElement>('[data-skill-up]').forEach((btn) =>
         btn.addEventListener('click', () => {
           const res = upgradeSkill(playerProfile, btn.dataset.skillUp as SkillId);
-          hud.toast(res.message);
+          hud.toast(res.message, { kind: res.ok ? 'skill' : 'hint' });
           renderHqPanel();
           syncUi();
         })
@@ -2149,6 +2271,26 @@ async function bootstrap(): Promise<void> {
     hud.setObjective(computeObjective(officeStatus.pendingCount));
   };
 
+  /** Dades de la foto que sortiria si es disparés ara, per marcar la llista del visor. */
+  const getFrameFacts = (): PhotoFacts => {
+    const state = cameraSystem.getState();
+    const env = environment.getState();
+    return {
+      id: '',
+      locationId: state.targetedLocation?.id ?? null,
+      locationName: state.targetedLocation?.name ?? '',
+      lens: state.activeLens,
+      timeOfDay: env.timeOfDay,
+      weather: env.weather,
+      personCategory: npcCrowd.detectPersonCategoryInView(engine.camera),
+      isEdited: false,
+    };
+  };
+  const syncMissionPanel = (): void => {
+    const mounted = cameraSystem.isViewfinderActive();
+    missionPanel.update(mounted, cameraSystem.getState().activeCamera, mounted && missions.getActive() ? getFrameFacts() : null);
+  };
+
   const syncUi = () => {
     const state = cameraSystem.getState();
     // Desa el perfil si alguna acció l'ha canviat (punts, equip, curs…).
@@ -2160,10 +2302,12 @@ async function bootstrap(): Promise<void> {
     const subjectId = state.targetedLocation?.id;
     viewfinder.setSubjectCompleted(Boolean(subjectId && photographedLocationIds.has(subjectId) && !missions.needsPhotoOf(subjectId)));
     cameraHud.update(state);
-    missionPanel.update(state.isMounted, state.activeCamera);
+    syncMissionPanel();
+    announceBadges();
     if (contactStrip) contactStrip.style.display = state.isMounted ? 'flex' : 'none';
   };
 
+  let ownPhotosLoaded = false;
   player.setOnViewModeChange(() => syncUi());
   // Quan s'han recuperat les fotos desades, reconstrueix l'estat «ja feta» i actualitza el HUD.
   void ownPhotosReady.then(() => {
@@ -2173,6 +2317,8 @@ async function bootstrap(): Promise<void> {
         revealPhotographedLocation(photo.locationId);
       }
     }
+    syncMissionReady(true);
+    ownPhotosLoaded = true;
     syncUi();
   });
   cameraSystem.setOnStateChange(() => {
@@ -2255,8 +2401,19 @@ async function bootstrap(): Promise<void> {
         ? `✓ Missió: ${missions.getActive()?.distinctPlaces ? subject : missionShot.label}`
         : `${wasAlreadyPhotographed ? 'Ja hi tenies foto' : photo.locationId ? '✓ Lloc nou' : '✓ Foto feta'}: ${subject}`;
       const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
-      viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${pending} per entregar${touchMode ? '' : ' (H)'}\n${captureState}`);
-    }
+      const count = `${pending} per entregar${touchMode ? '' : ' (H)'}`;
+      if (tutorial.isActive()) viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${count}\n${captureState}`);
+      else {
+        // Els punts i la missió van als avisos; la miniatura només confirma la foto
+        viewfinder.showCaptureThumb(photo.dataUrl, `${captureState}\n${count}`);
+        hud.toast(estimate > 0 ? `${value} en lliurar-la${archivistNote()}` : value, { kind: 'points' });
+        const active = missions.getActive();
+        if (!syncMissionReady() && missionShot && active) {
+          const shots = missions.getShots(active);
+          hud.toast(`${active.title}: ${shots.filter((s) => s.ready || s.delivered).length} de ${shots.length} fotos`, { kind: 'mission' });
+        }
+      }
+    } else syncMissionReady();
   });
 
   const toggleFocusMode = () => {
@@ -2466,6 +2623,7 @@ async function bootstrap(): Promise<void> {
 
   const cityZones = loader.getCityZones();
   let hudSyncAccum = 0;
+  let guideAccum = 0;
   const photographerEye = new PhotographerEye(
     cameraSystem,
     () => viewfinder.getRect(),
@@ -2574,6 +2732,13 @@ async function bootstrap(): Promise<void> {
     hud.update(deltaSec);
     if (!startScreen.isOpen()) tutorial.update(deltaSec);
     updateTutorialStage();
+    updateAutoDelivery(deltaSec);
+    guideAccum += deltaSec;
+    if (guideAccum > GUIDE_REFRESH_SEC) {
+      guideAccum = 0;
+      missionCard.update(getMissionCardView());
+      if (viewfinderOn) syncMissionPanel();
+    }
     hudSyncAccum += deltaSec;
     if (hudSyncAccum > 0.75) {
       hudSyncAccum = 0;
@@ -2587,7 +2752,7 @@ async function bootstrap(): Promise<void> {
         waypoint = null;
       }
       announceZone();
-      const titleOff = cameraSystem.isViewfinderActive() || shop.isInside() || !!tutorial.isActive() || hud.isMapOpen();
+      const titleOff = hud.isMilestoneVisible() || cameraSystem.isViewfinderActive() || shop.isInside() || !!tutorial.isActive() || hud.isMapOpen();
       if (titleOff) landmarkTitle.hide();
       landmarkTitle.update(player.position.x, player.position.z, titleOff);
       syncHud();

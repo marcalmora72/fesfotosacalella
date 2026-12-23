@@ -67,5 +67,5 @@ export function upgradeSkill(profile: PlayerProfile, id: SkillId): { ok: boolean
   const level = skillLevel(profile, id) + 1;
   profile.tickets -= price;
   profile.skills[id] = level;
-  return { ok: true, message: `${info.name}, nivell ${level}: ${info.effect(level)}.` };
+  return { ok: true, message: `Habilitat millorada: ${info.name}, nivell ${level} · ${info.effect(level)}` };
 }
