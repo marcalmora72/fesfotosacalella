@@ -32,6 +32,8 @@ export interface WorkshopScreenDeps {
   cameraSystem: CameraSystem;
   /** Es crida després d'equipar (punts, equip...) per refrescar el HUD. */
   onChanged?: () => void;
+  /** Acabat acabat de pagar i ja posat (id de l'opció). */
+  onUnlocked?: (optionId: string) => void;
   playGearMount?: (kind: GearMountSound) => void;
 }
 
@@ -218,6 +220,7 @@ export class WorkshopScreen {
     customization.save(profile);
     this.message = cost ? `Comprat i equipat (−${cost} punts).` : 'Equipat.';
     this.deps.playGearMount?.('lock');
+    for (const o of unpaid) this.deps.onUnlocked?.(o.id);
     this.deps.onChanged?.();
     this.render();
   }

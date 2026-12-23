@@ -63,6 +63,9 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
+import { getAutoEquip } from './rewards/AutoEquip';
+import { GearReveal, newPiece } from './rewards/GearReveal';
+import { PointsCounter } from './rewards/PointsCounter';
 import { MobilityHud } from './mobility/MobilityHud';
 import { MovementSounds } from './audio/MovementSounds';
 import { SurfaceProbe } from './world/SurfaceProbe';
@@ -486,7 +489,7 @@ async function bootstrap(): Promise<void> {
     else if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
     else if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
     else if (!screenFade.isActive()) screens.open('menu'); // porta «Desar o sortir» i «Continuar»
-  }, () => playerProfile.tickets, () => ({
+  }, () => ({
     left: `${missions.store.getPosesLeft()}/${ROLL_CAPACITY}`,
     unit: rollUnit(cameraSystem.getState().activeCamera),
   }));
@@ -550,6 +553,8 @@ async function bootstrap(): Promise<void> {
         cameraSystem,
         player,
         onChanged: () => syncUi(),
+        // El full ja l'ha posat i l'ensenya: aquí es prepara l'estrena per quan es tanqui
+        onUnlocked: (id) => announcePiece(id, true),
         openWorkshop: () => screens.open('workshop', true),
       }),
     'el Full del personatge'
@@ -561,6 +566,8 @@ async function bootstrap(): Promise<void> {
         customization: customizationManager,
         cameraSystem,
         onChanged: () => syncUi(),
+        // Pagat i posat al taller: l'estrena surt quan es tanca
+        onUnlocked: (id) => announcePiece(id, true),
         playGearMount: (kind) => soundscape.playGearMount(kind),
       }),
     'el Taller de càmeres'
@@ -728,6 +735,31 @@ async function bootstrap(): Promise<void> {
       { id: 'exit', label: 'Desar o sortir', desc: 'Desa la partida', key: '', action: () => exitScreen.open() },
     ],
   });
+  // Punts que pugen a la pastilla del carrer i a la barra dels menús: qualsevol cobrament els engega
+  const pointsCounter = new PointsCounter(profileStore.getTickets(), {
+    tick: (progress, size) => soundscape.rewards.pointTick(progress, size),
+    end: (size) => soundscape.rewards.pointsEnd(size),
+  });
+  pointsCounter.mount(hud.pointsChip);
+  pointsCounter.mount(screens.pointsEl);
+  profileStore.onTicketsChange((total, delta) => pointsCounter.update(total, delta));
+  // Equip nou: acord, avís, llum al personatge i pols de la pastilla, quan res no ho tapa
+  const gearReveal = new GearReveal({
+    hud,
+    chord: () => soundscape.rewards.newGear(),
+    showOnAvatar: (anchor) => player.playGearReveal(anchor),
+    isStageFree: () =>
+      !screens.isOpen() &&
+      !startScreen.isOpen() &&
+      !screenFade.isActive() &&
+      !cameraSystem.isViewfinderActive(),
+    isCounting: () => pointsCounter.isRolling(),
+  });
+  const announcePiece = (id: string, equip: boolean): void => {
+    const hasLens = cameraSystem.getState().activeCamera !== 'mobil_basic';
+    const piece = newPiece(id, playerProfile, hasLens, equip);
+    if (piece) gearReveal.add(piece);
+  };
 
   engine.onQualityChange((preset) => {
     if (preset === 'low-poly') {
@@ -810,6 +842,7 @@ async function bootstrap(): Promise<void> {
       }
     },
     canEnter: () => tutorial.allows('door'),
+    onNewGear: (gear) => gearReveal.add(gear),
     onProfileChanged: () => {
       onProfileChanged();
       characterSheet.current?.refresh();
@@ -1782,14 +1815,29 @@ async function bootstrap(): Promise<void> {
     });
   };
 
+  /** Peça que dona una pràctica: es posa sola si el jugador ho vol, menys els filtres, que canvien l'exposició. */
+  const announceCourseReward = (exerciseId: number, alreadyOwned: readonly string[]): void => {
+    const ex = COURSE_EXERCISES.find((e) => e.id === exerciseId);
+    if (ex?.unlockCosmetic && !alreadyOwned.includes(ex.unlockCosmetic)) {
+      announcePiece(ex.unlockCosmetic, getAutoEquip());
+      player.setCharacterCustomization(playerProfile.character);
+      cameraSystem.setGearCustomization(playerProfile.gear);
+      customizationManager.save(playerProfile);
+      characterSheet.current?.refresh();
+    }
+    if (ex?.unlockFilter && !alreadyOwned.includes(ex.unlockFilter)) announcePiece(ex.unlockFilter, false);
+  };
+
   /** Botó de cobrar la pràctica del curs: només amb les fotos que la validen. */
   const bindCourseClaim = (root: HTMLElement, refresh: () => void) => {
     const btn = root.querySelector<HTMLButtonElement>('[data-course-claim]');
     btn?.addEventListener('click', () => {
       const id = Number(btn.dataset.courseClaim);
       const proof = course.getProof(id);
+      const alreadyOwned = [...playerProfile.unlockedCosmetics];
       const res = hq.completeCourseExercise(id, playerProfile, proof);
       if (res.ok && proof) course.markUsed(proof);
+      if (res.ok) announceCourseReward(id, alreadyOwned);
       hud.toast(res.message, { kind: res.ok ? 'points' : 'hint' });
       refresh();
       syncUi();
@@ -2404,6 +2452,8 @@ async function bootstrap(): Promise<void> {
       const captureState = missionShot
         ? `✓ Missió: ${missions.getActive()?.distinctPlaces ? subject : missionShot.label}`
         : `${wasAlreadyPhotographed ? 'Ja hi tenies foto' : photo.locationId ? '✓ Lloc nou' : '✓ Foto feta'}: ${subject}`;
+      // Els punts es cobren en entregar: aquí només un so discret si la foto serveix per a alguna cosa
+      if (missionShot || (photo.locationId && !wasAlreadyPhotographed)) soundscape.rewards.photoCounts();
       const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
       const count = `${pending} per entregar${touchMode ? '' : ' (H)'}`;
       if (tutorial.isActive()) viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${count}\n${captureState}`);
@@ -2750,6 +2800,7 @@ async function bootstrap(): Promise<void> {
     streetNames.update(deltaSec, player.position);
     screens.sync();
     hud.update(deltaSec);
+    gearReveal.update();
     if (!startScreen.isOpen()) tutorial.update(deltaSec);
     updateTutorialStage();
     updateAutoDelivery(deltaSec);
@@ -2817,7 +2868,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
