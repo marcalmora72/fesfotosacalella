@@ -76,6 +76,11 @@ const AIR_DRAG = 0.0026;
 const DESCENT_BOOST = 3;
 /** Velocitat màxima de baixada respecte a la d'esprint (límit de seguretat). */
 const MAX_DOWNHILL_OVERSPEED = 1.45;
+/** Pendent de baixada a partir del qual el vehicle ja no afluixa sol en deixar anar W. */
+const EASE_OFF_SLOPE = 0.03;
+/** Durada (s) de pujar al vehicle: petit salt, i el vehicle apareix a sota. */
+const MOUNT_SEC = 0.45;
+const MOUNT_HOP_M = 0.16;
 /** Distància (m) davant i darrere del vehicle on es mesura el pendent. */
 const SLOPE_PROBE = 1.5;
 /** Pendent màxim considerat (35 %): evita salts a les vores d'edificis o del terreny. */
@@ -167,6 +172,10 @@ export class PlayerController {
   private crankAngle = 0;
   private kickPhase = 0;
   private kicking = false;
+  /** Avanç (0..1) de la transició de pujar al vehicle. */
+  private mountProgress = 1;
+  /** Cert mentre el jugador accelera (W) damunt del vehicle. */
+  private throttleOn = false;
   private thirdPersonDistance = MOBILITY_MODES.a_peu.thirdPersonDistance;
   private readonly vehicleHolder = new THREE.Group();
   /**
@@ -387,6 +396,7 @@ export class PlayerController {
     this.vehicleSpeed = wasVehicle && cfg.isVehicle ? this.vehicleSpeed : 0;
     if (cfg.isVehicle) {
       this.isCrouching = false;
+      this.mountProgress = 0;
       this.mountRig(mode as VehicleKind);
     } else if (!this.parked) {
       this.mountRig(null);
@@ -589,10 +599,11 @@ export class PlayerController {
         accel = 0; // aturat i sense prémer res: peu a terra, no rodola sol
         this.vehicleSpeed = 0;
       } else {
-        // Deixar anar W: roda per inèrcia; de baixada guanya velocitat, de pujada la perd.
+        // Deixar anar W: afluixa fins a aturar-se; de baixada guanya velocitat, de pujada la perd.
         // Ja gairebé aturat, posa el peu a terra (no s'arrossega metres i metres)
         const footDown = Math.abs(v0) < LOW_SPEED_MS ? LOW_SPEED_COAST_DECEL : 0;
-        accel = gravityAlong - (resist + cfg.coastDecel + footDown) * Math.sign(v0);
+        const easeOff = cfg.easeOff * (1 - THREE.MathUtils.clamp(-slope / EASE_OFF_SLOPE, 0, 1));
+        accel = gravityAlong - (resist + cfg.coastDecel + easeOff + footDown) * Math.sign(v0);
       }
       if (input.forward >= -0.05 || v0 > 0.2) {
         // El fregament no pot fer canviar el sentit de la marxa
@@ -613,6 +624,13 @@ export class PlayerController {
       // El manillar respon més de pressa a poc a poc (maniobrar en carrers estrets)
       const steerRate = speedAbs < LOW_SPEED_MS ? 11 : 6;
       this.vehicleSteer = THREE.MathUtils.lerp(this.vehicleSteer, input.strafe, Math.min(1, deltaSec * steerRate));
+      // Revolt sostingut: afluixa fins a la velocitat a què pot traçar el radi de revolt del
+      // vehicle. Un cop de manillar curt gairebé no frena (creix amb el quadrat del gir).
+      const cornerSpeed = Math.sqrt(cfg.maxLateralAccel * cfg.corneringRadius);
+      if (speedAbs > cornerSpeed) {
+        const ease = cfg.corneringBrake * this.vehicleSteer * this.vehicleSteer * deltaSec;
+        this.vehicleSpeed = Math.sign(this.vehicleSpeed) * Math.max(cornerSpeed, speedAbs - ease);
+      }
       const turnRadius = Math.max(cfg.minTurnRadius, (speedAbs * speedAbs) / cfg.maxLateralAccel);
       const curvature = this.vehicleSteer / turnRadius;
       // Gir = velocitat × curvatura: aturat no gira; endavant o enrere traça un arc
@@ -627,7 +645,8 @@ export class PlayerController {
 
       // Inclinació a les corbes segons l'acceleració lateral real (v² / r)
       const lateral = this.vehicleSpeed * this.vehicleSpeed * curvature;
-      const leanTarget = -THREE.MathUtils.clamp(Math.atan(lateral / EARTH_G), -0.45, 0.45);
+      const maxLean = this.mobility === 'bici' ? 0.48 : 0.32;
+      const leanTarget = -THREE.MathUtils.clamp(Math.atan(lateral / EARTH_G), -maxLean, maxLean);
       this.vehicleLean = THREE.MathUtils.lerp(this.vehicleLean, leanTarget, Math.min(1, deltaSec * 5));
 
       // La càmera, si l'hem girat amb el ratolí, torna a poc a poc darrere el vehicle.
@@ -655,6 +674,9 @@ export class PlayerController {
           this.kickPhase = 0;
         }
       }
+      this.throttleOn = input.forward > 0.05;
+      this.mountProgress = Math.min(1, this.mountProgress + deltaSec / MOUNT_SEC);
+      this.footSpeed = 0;
       this.queuedJump = false; // no se salta amb la bici
     } else {
       this.vehicleSpeed = 0;
@@ -743,7 +765,9 @@ export class PlayerController {
     const run = this.runFactor();
     const distance = THREE.MathUtils.lerp(cfg.thirdPersonDistance, RUN_CAMERA_DISTANCE, cfg.isVehicle ? 0 : run);
     this.thirdPersonDistance = THREE.MathUtils.lerp(this.thirdPersonDistance, distance, Math.min(1, deltaSec * 3));
-    const boost = this.isCameraMounted || this.reducedMotion?.matches ? 0 : RUN_FOV_BOOST * run;
+    const rideBoost = cfg.fovBoost * THREE.MathUtils.smoothstep(this.horizontalSpeed, cfg.speed * 0.45, cfg.sprintSpeed);
+    const wanted = cfg.isVehicle ? rideBoost : RUN_FOV_BOOST * run;
+    const boost = this.isCameraMounted || this.reducedMotion?.matches ? 0 : wanted;
     const rate = boost > this.fovBoost ? 3 : 12;
     this.fovBoost = THREE.MathUtils.lerp(this.fovBoost, boost, Math.min(1, deltaSec * rate));
     if (this.fovBoost < 0.02) this.fovBoost = 0;
@@ -788,6 +812,8 @@ export class PlayerController {
         crank: this.crankAngle,
         kickPhase: this.kickPhase,
         kicking: this.kicking,
+        steer: this.vehicleSteer,
+        lean: this.vehicleLean,
       });
       this.avatar.update(deltaSec);
       this.activeRig?.update(deltaSec, this.vehicleSpeed, this.vehicleSteer, this.crankAngle, false);
@@ -811,18 +837,23 @@ export class PlayerController {
     const feetY = this.position.y - this.currentEyeHeight;
     const cfg = this.mobilityConfig();
     const lift = cfg.isVehicle ? SURFACE_LIFT : 0;
-    this.avatarGroup.position.set(this.position.x, feetY + lift + cfg.feetOffset, this.position.z);
+    const mount = cfg.isVehicle ? this.mountProgress : 1;
+    const hop = MOUNT_HOP_M * Math.sin(Math.PI * mount);
+    this.avatarGroup.position.set(this.position.x, feetY + (lift + cfg.feetOffset) * mount + hop, this.position.z);
     this.avatarGroup.rotation.set(-this.runLean, this.yaw, this.vehicleLean, 'YXZ');
 
     // Vehicle: sota el jugador o aparcat on l'hem deixat (lleugerament recolzat)
     if (this.activeRig) {
       if (this.parked) {
         this.vehicleHolder.position.set(this.parked.x, this.parked.y + SURFACE_LIFT, this.parked.z);
+        this.vehicleHolder.scale.setScalar(1);
         this.vehicleHolder.rotation.set(0, this.parked.yaw, this.parked.mode === 'bici' ? 0.13 : 0.08);
         this.activeRig.update(0, 0, 0, this.crankAngle, true);
       } else {
         this.vehicleHolder.position.set(this.position.x, feetY + SURFACE_LIFT, this.position.z);
         this.vehicleHolder.rotation.set(0, this.yaw, this.vehicleLean);
+        // En pujar-hi, el vehicle creix sota els peus durant el salt
+        this.vehicleHolder.scale.setScalar(THREE.MathUtils.lerp(0.25, 1, THREE.MathUtils.smoothstep(mount, 0, 0.6)));
       }
     }
     // El model de Blender té animació d'ajupir-se; el procedural (mentre carrega) s'aixafa
