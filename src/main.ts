@@ -534,6 +534,7 @@ async function bootstrap(): Promise<void> {
         cameraSystem,
         player,
         onChanged: () => syncUi(),
+        playGearMount: (kind) => soundscape.playGearMount(kind),
       }),
     'el Full del personatge'
   );

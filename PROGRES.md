@@ -208,3 +208,15 @@ Implementat:
 - Mesura simulada a 5 Mbps, fins a la pantalla d'inici: d'11,3 a 5,5 MB i de 23 a 15 s. Triar «Jugar» de seguida afegeix uns 9 s, una sola vegada.
 
 Pendent de verificar: rendiment en un mòbil real.
+
+## Taller de la càmera: pilot (2026-12-23)
+
+Encàrrec de l'usuari. Fet el pas 1, amb una sola càmera (la rèflex Full Frame):
+
+- A Avatar > Equip fotogràfic, «Desmuntar la càmera» obre la càmera en gran i per peces: cos, objectiu, filtre, para-sol i sabata. La base i la corretja ja tenen ancoratge, però encara cap peça.
+- Tot depèn del valor `explode` (0 muntada, 1 desmuntada). Els temps i el gir de la baioneta són a `WORKSHOP_TUNING` (`src/workshop/CameraWorkshop.ts`).
+- Gir lliure, zoom i so de baioneta. Canviar d'objectiu amb el taller obert el fa entrar girant.
+- Rendiment (normes de l'usuari): només dibuixa si alguna cosa es mou, densitat de píxels màxima de 2, i en sortir s'allibera tot. En tancar l'Avatar també s'allibera el seu renderitzador.
+- `buildCameraParts` (`src/CameraModels.ts`) dona les peces; `buildCameraMesh` fa el mateix model de sempre.
+
+Pendent: ranures amb zoom, filtre i accessoris en llocs separats (ara el para-sol i el flaix no es poden portar alhora), barres comparatives i la resta de càmeres. Provar-ho en un mòbil real i escoltar-ne el so.

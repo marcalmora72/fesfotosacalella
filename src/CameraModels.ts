@@ -62,7 +62,36 @@ interface Body {
   mountY: number;
   barrelRadius: number;
   /** Sabata del flaix. */
-  shoe: [x: number, y: number, z: number];
+  shoe: Point;
+  /** Rosca del trípode (a sota) i anella de la corretja. Encara no hi ha peces que s'hi muntin. */
+  base?: Point;
+  strap?: Point;
+}
+
+type Point = [x: number, y: number, z: number];
+
+export type CameraPartId = 'body' | 'lens' | 'filter' | 'hood' | 'flash';
+export type CameraSocketId = 'lens' | 'filter' | 'hood' | 'shoe' | 'base' | 'strap';
+
+/** Càmera per peces: cada peça és un grup amb l'origen al seu punt d'ancoratge. */
+export interface CameraBuild {
+  group: THREE.Group;
+  parts: Partial<Record<CameraPartId, THREE.Group>>;
+  /** On s'ancora cada peça, hi sigui o no, en coordenades de la càmera muntada. */
+  sockets: Partial<Record<CameraSocketId, THREE.Vector3>>;
+}
+
+/** Obre una peça ancorada a `at`. Torna un grup on es pot dibuixar amb coordenades de càmera. */
+function addPart(build: CameraBuild, id: CameraPartId, [x, y, z]: Point = [0, 0, 0]): THREE.Group {
+  const part = new THREE.Group();
+  part.name = `Part_${id}`;
+  part.position.set(x, y, z);
+  const content = new THREE.Group();
+  content.position.set(-x, -y, -z);
+  part.add(content);
+  build.group.add(part);
+  build.parts[id] = part;
+  return content;
 }
 
 const kit = (group: THREE.Group) => ({
@@ -136,7 +165,7 @@ function fullFrameBody(group: THREE.Group, p: Paint): Body {
   box(0.012, 0.005, 0.004, 0.07, y - 0.012, -0.028, p.red, 0.0015);
   for (const s of [-1, 1]) tube(0.006, 0.006, y - 0.02, 0.003, p.chrome, 0.006, s * (w / 2 + 0.003));
   tube(0.05, 0.012, -0.008, -0.026, p.chrome);
-  return { mountZ: -0.038, mountY: -0.008, barrelRadius: 0.044, shoe: [0, y + 0.041, 0.002] };
+  return { mountZ: -0.038, mountY: -0.008, barrelRadius: 0.044, shoe: [0, y + 0.041, 0.002], base: [0, -y, 0], strap: [w / 2 + 0.006, y - 0.02, 0.003] };
 }
 
 /** Micro quatre terços: petita i moderna, d'arestes marcades, amb empunyadura i dos dials. */
@@ -221,11 +250,14 @@ function phone(group: THREE.Group, p: Paint): void {
 }
 
 /** Objectiu amb la llargada de la seva focal: muntura, anell d'enfocament estriat, anell de color i vidre. */
-function lens(group: THREE.Group, p: Paint, body: Body, id: LensId, gear: GearCustomization): void {
-  const { box, tube } = kit(group);
+function lens(build: CameraBuild, p: Paint, body: Body, id: LensId, gear: GearCustomization): void {
   const { mountZ, mountY: y, barrelRadius: r } = body;
   const len = LENS_LENGTH_M[id];
   const front = mountZ - len;
+  const group = addPart(build, 'lens', [0, y, mountZ]);
+  const { box, tube } = kit(group);
+  build.sockets.lens = new THREE.Vector3(0, y, mountZ);
+  build.sockets.filter = build.sockets.hood = new THREE.Vector3(0, y, front);
   tube(r, len, y, mountZ, p.black);
   // Estries de l'anell d'enfocament
   const ribs = 26;
@@ -257,7 +289,7 @@ function lens(group: THREE.Group, p: Paint, body: Body, id: LensId, gear: GearCu
 
   if (gear.opticalFilter !== 'cap') {
     const tint = { uv_protector: 0xa5f3fc, polaritzador_cpl: 0x334155, nd_densitat_neutra: 0x0c0a09, difusor_cinematografic: 0xfef3c7 }[gear.opticalFilter];
-    tube(r + 0.002, 0.008, y, front - 0.004, new THREE.MeshStandardMaterial({ color: tint ?? 0x94a3b8, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.75 }));
+    kit(addPart(build, 'filter', [0, y, front])).tube(r + 0.002, 0.008, y, front - 0.004, new THREE.MeshStandardMaterial({ color: tint ?? 0x94a3b8, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.75 }));
   }
   if (gear.accessory === 'para_sol') {
     const hood = new THREE.Mesh(
@@ -266,7 +298,27 @@ function lens(group: THREE.Group, p: Paint, body: Body, id: LensId, gear: GearCu
     );
     hood.rotation.x = Math.PI / 2;
     hood.position.set(0, y, front - 0.025);
-    group.add(hood);
+    addPart(build, 'hood', [0, y, front]).add(hood);
+  }
+}
+
+/** El que només es veu amb l'objectiu tret: caixa del mirall, contactes i baioneta. */
+function mountInterior(build: CameraBuild, p: Paint, { mountZ, mountY: y, barrelRadius: r }: Body): void {
+  const body = kit(build.parts.body!);
+  body.tube(r * 0.84, 0.0008, y, mountZ, p.black);
+  body.box(r * 1.06, r * 0.98, 0.0008, 0, y + r * 0.02, mountZ - 0.001, p.chrome, 0.0004);
+  body.box(r * 0.94, r * 0.86, 0.0008, 0, y + r * 0.02, mountZ - 0.0015, p.glass, 0.0004);
+  for (let i = -2; i <= 2; i++) body.box(0.003, 0.002, 0.0008, i * 0.0052, y - r * 0.68, mountZ - 0.001, p.accent, 0.0004);
+  body.box(0.004, 0.004, 0.0008, 0, y + r * 1.02, mountZ - 0.0004, p.red, 0.0004);
+  // Cul de l'objectiu, vist des del darrere: les tres urpes i la lent. L'origen és la muntura
+  const back = kit(build.parts.lens!);
+  back.tube(r * 0.86, 0.003, 0, 0.003, p.chrome);
+  back.tube(r * 0.7, 0.0034, 0, 0.0034, p.black);
+  back.tube(r * 0.5, 0.0038, 0, 0.0038, p.glass);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const claw = back.box(r * 0.55, 0.0035, 0.0016, Math.sin(a) * r * 0.87, Math.cos(a) * r * 0.87, 0.0024, p.chrome, 0.0006);
+    claw.rotation.z = -a;
   }
 }
 
@@ -279,8 +331,17 @@ function flash(group: THREE.Group, p: Paint, [x, y, z]: Body['shoe']): void {
 
 /** Càmera completa: cos propi de cada tipus, objectiu muntat, filtre i accessori. */
 export function buildCameraMesh(gear: GearCustomization, tier: CameraTierId, lensId: LensId): THREE.Group {
+  return buildCameraParts(gear, tier, lensId).group;
+}
+
+/**
+ * La mateixa càmera, amb accés a cada peça per poder-la muntar i desmuntar (taller).
+ * `interior` hi afegeix el que queda amagat quan l'objectiu és posat.
+ */
+export function buildCameraParts(gear: GearCustomization, tier: CameraTierId, lensId: LensId, interior = false): CameraBuild {
   const group = new THREE.Group();
   group.name = 'Equipped_Camera';
+  const build: CameraBuild = { group, parts: {}, sockets: {} };
   const metal = gear.cameraFinish === 'negre_classic' ? 0.2 : 0.55;
   const p: Paint = {
     finish: mat(FINISH_COLORS[gear.cameraFinish], 0.4, metal),
@@ -292,14 +353,18 @@ export function buildCameraMesh(gear: GearCustomization, tier: CameraTierId, len
     red: mat(0xc0281f, 0.4),
     white: mat(0xf5f1e6, 0.3),
   };
-  if (tier === 'mobil_basic') phone(group, p);
+  if (tier === 'mobil_basic') phone(addPart(build, 'body'), p);
   else {
-    const body = BODIES[tier](group, p);
-    lens(group, p, body, lensId, gear);
-    if (gear.accessory === 'flash_extern') flash(group, p, body.shoe);
+    const body = BODIES[tier](addPart(build, 'body'), p);
+    lens(build, p, body, lensId, gear);
+    build.sockets.shoe = new THREE.Vector3(...body.shoe);
+    if (interior) mountInterior(build, p, body);
+    if (body.base) build.sockets.base = new THREE.Vector3(...body.base);
+    if (body.strap) build.sockets.strap = new THREE.Vector3(...body.strap);
+    if (gear.accessory === 'flash_extern') flash(addPart(build, 'flash', body.shoe), p, body.shoe);
   }
   group.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
   });
-  return group;
+  return build;
 }
