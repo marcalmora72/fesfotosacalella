@@ -431,6 +431,11 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .cam-lcd .cam-v b { font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; }
 .cam-lcd .cam-drawer { justify-content: space-between; border-bottom-color: rgba(230, 244, 255, 0.15); }
 .cam-hud[data-skin='compacta_bridge'] .cam-modedial { width: 30px; height: 30px; border-radius: 6px; background: var(--cam-accent); color: #111; font-size: 15px; }
+.cam-poses { display: flex; align-items: center; gap: 6px; }
+.cam-pose { min-width: 62px; height: 46px; padding: 2px 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; font-size: 18px; line-height: 1; background: rgba(40, 40, 40, 0.85); border: 1.5px solid transparent; color: #fff; }
+.cam-pose small { font-size: 10px; font-weight: 600; opacity: 0.85; }
+.cam-pose.is-on { border-color: var(--cam-accent, #fb923c); color: var(--cam-accent, #fb923c); }
+.cam-keys button.is-on { border-color: var(--cam-accent, #fb923c); color: var(--cam-accent, #fb923c); }
 .cam-zoombar { display: flex; align-items: center; gap: 4px; }
 .cam-zoombar i { font-style: normal; font-weight: 700; font-size: 12px; opacity: 0.7; padding: 0 4px; }
 .cam-hud[data-skin='compacta_bridge'] .cam-lens-btn { border-radius: 3px; padding: 2px 8px; font-family: inherit; background: transparent; border-color: rgba(230, 244, 255, 0.35); }
@@ -451,6 +456,11 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .cam-meter-scale i:nth-child(4) { height: 10px; }
 .cam-meter-scale b { position: absolute; bottom: -7px; width: 0; height: 0; margin-left: -5px; border: 5px solid transparent; border-bottom-color: #b6ffc4; transition: left 0.15s ease; }
 
+/* Finestra d'ordinador estreta: les dreceres de dalt perden el text, no la tecla */
+@media (max-width: 1180px) {
+  .cam-key-l { display: none; }
+  .cam-key-i { display: inline; }
+}
 @media (max-width: 900px), (pointer: coarse) {
   .vf-frame { border-radius: 12px; }
   .vf-shot img { width: 48px; height: 34px; }
@@ -474,6 +484,8 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   .cam-lcd .cam-modedial, .cam-lcd .cam-batt, .cam-zoombar i, .cam-hud[data-skin='reflex_mirrorless'] .cam-modedial { display: none !important; }
   .cam-lens-btn { padding: 4px 8px; font-size: 12px; min-height: 32px; }
   .cam-hud[data-skin='mobil_basic'] .cam-lens-btn { width: 36px; height: 36px; font-size: 11px; }
+  .cam-pose { min-width: 52px; height: 38px; padding: 2px 5px; font-size: 15px; }
+  .cam-pose small { font-size: 9px; }
   .cam-meter { min-width: 52px; }
   .cam-meter-scale { display: none; }
   .cam-k { font-size: 9px; }

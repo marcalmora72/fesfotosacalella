@@ -15,6 +15,7 @@ import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
 import { CAMERA_CAPS, CameraSystem, lensAvailability } from './CameraSystem';
 import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
+import { SELFIE_POSES } from './selfie/SelfieMode';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
@@ -455,6 +456,9 @@ async function bootstrap(): Promise<void> {
       onOpenOptions: () => viewfinder.toggleSettings(),
       onDeliver: () => deliverPhotos(),
       onExit: () => cameraSystem.unmountCamera(),
+      onToggleSelfie: () => toggleSelfie(),
+      onSelfiePose: (pose) => cameraSystem.setSelfiePose(pose),
+      onSelfieSide: () => cameraSystem.cycleSelfieSide(),
     },
     viewfinder,
     isTouchDevice()
@@ -2122,7 +2126,7 @@ async function bootstrap(): Promise<void> {
   const syncUi = () => {
     const state = cameraSystem.getState();
     // Desa el perfil si alguna acció l'ha canviat (punts, equip, curs…).
-    if (!state.borrowedLens) profileStore.setEquipped(state.activeCamera, state.activeLens);
+    if (!state.borrowedLens && !state.selfie) profileStore.setEquipped(state.activeCamera, state.activeLens);
     onProfileChanged();
     syncHud();
 
@@ -2236,6 +2240,13 @@ async function bootstrap(): Promise<void> {
     }
     const mode = cameraSystem.toggleFocusMode();
     hud.toast(mode === 'AF' ? 'AF: enfoca el centre del visor' : 'MF: enfocament manual (rodeta, ◀ ▶ o − / +)');
+  };
+
+  /** J («jo»): gira el mòbil per sortir a la foto. */
+  const toggleSelfie = () => {
+    const wasPhone = cameraSystem.getState().activeCamera === 'mobil_basic';
+    if (!cameraSystem.toggleSelfie()) return;
+    if (!wasPhone) hud.toast('El selfie es fa amb el mòbil. En acabar, tornes a tenir la teva càmera.');
   };
 
   const triggerCapture = () => {
@@ -2391,11 +2402,20 @@ async function bootstrap(): Promise<void> {
       changeCameraValue(/Minus|Subtract|BracketLeft/.test(e.code) ? -1 : 1);
     }
     if (cameraSystem.isViewfinderActive() && /^Digit[1-9]$/.test(e.code)) {
-      const lens = LENSES[Number(e.code.slice(5)) - 1];
-      if (lens) selectLensFromViewfinder(lens);
+      const index = Number(e.code.slice(5)) - 1;
+      const lens = LENSES[index];
+      const pose = SELFIE_POSES[index];
+      if (cameraSystem.isSelfieActive()) {
+        if (pose) cameraSystem.setSelfiePose(pose.id);
+      } else if (lens) selectLensFromViewfinder(lens);
     }
     // Esc: el gestiona ScreenManager (tanca la pantalla oberta o, si no n'hi ha cap, desar i sortir).
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
+    if (e.code === 'KeyJ' && inViewfinder) toggleSelfie();
+    if (e.code === 'Space' && cameraSystem.isSelfieActive()) {
+      e.preventDefault(); // l'espai tornaria a prémer l'últim botó
+      cameraSystem.cycleSelfieSide();
+    }
     if (e.code === 'Enter' && cameraSystem.isViewfinderActive()) triggerCapture();
     if (e.code === 'KeyT' && cameraSystem.isViewfinderActive()) {
       const tagged = cameraSystem.scanWithTelephoto();
