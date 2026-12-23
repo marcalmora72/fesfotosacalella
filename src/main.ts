@@ -58,6 +58,7 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import { MobilityPicker } from './mobility/MobilityPicker';
 import { MOBILITY_MODES } from './mobility/MobilityModes';
+import { PointsCounter } from './rewards/PointsCounter';
 import { AudioSettingsStore } from './audio/AudioSettings';
 import { GAME_EDITION_TEXT } from './gameVersion';
 import { CitySoundscape } from './audio/CitySoundscape';
@@ -470,7 +471,7 @@ async function bootstrap(): Promise<void> {
     else if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
     else if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
     else if (!screenFade.isActive()) screens.open('menu'); // porta «Desar o sortir» i «Continuar»
-  }, () => playerProfile.tickets, () => ({
+  }, () => ({
     left: `${missions.store.getPosesLeft()}/${ROLL_CAPACITY}`,
     unit: rollUnit(cameraSystem.getState().activeCamera),
   }));
@@ -699,6 +700,14 @@ async function bootstrap(): Promise<void> {
       { id: 'exit', label: 'Desar o sortir', desc: 'Desa la partida', key: '', action: () => exitScreen.open() },
     ],
   });
+  // Punts que pugen a la pastilla del carrer i a la barra dels menús: qualsevol cobrament els engega
+  const pointsCounter = new PointsCounter(profileStore.getTickets(), {
+    tick: (progress, size) => soundscape.rewards.pointTick(progress, size),
+    end: (size) => soundscape.rewards.pointsEnd(size),
+  });
+  pointsCounter.mount(hud.pointsChip);
+  pointsCounter.mount(screens.pointsEl);
+  profileStore.onTicketsChange((total, delta) => pointsCounter.update(total, delta));
 
   engine.onQualityChange((preset) => {
     if (preset === 'low-poly') {
@@ -2224,6 +2233,8 @@ async function bootstrap(): Promise<void> {
       const captureState = missionShot
         ? `✓ Missió: ${missions.getActive()?.distinctPlaces ? subject : missionShot.label}`
         : `${wasAlreadyPhotographed ? 'Ja hi tenies foto' : photo.locationId ? '✓ Lloc nou' : '✓ Foto feta'}: ${subject}`;
+      // Els punts es cobren en entregar: aquí només un so discret si la foto serveix per a alguna cosa
+      if (missionShot || (photo.locationId && !wasAlreadyPhotographed)) soundscape.rewards.photoCounts();
       const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
       viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${pending} per entregar${touchMode ? '' : ' (H)'}\n${captureState}`);
     }
@@ -2579,7 +2590,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

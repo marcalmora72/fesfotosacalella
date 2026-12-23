@@ -12,6 +12,8 @@ import {
   playFootstep,
   playGull,
   playRailClack,
+  playChime,
+  playPointTick,
   playShutter,
   playThunder,
   playTrainHorn,
@@ -225,6 +227,24 @@ export class CitySoundscape {
   playShutter(shutterSec: number): void {
     if (!this.settings?.enabled || this.ctx.state !== 'running') return;
     playShutter(this.ctx, this.listener.getInput(), this.ctx.currentTime, Math.min(0.9, Math.max(0.05, shutterSec + 0.04)));
+  }
+
+  /**
+   * Sons de recompensa: respecten l'interruptor, el volum general i la baixada amb la música.
+   * Cada clic del comptador porta la posició dins la pujada (0..1) i la mida del premi (0..1).
+   */
+  readonly rewards = {
+    pointTick: (progress: number, size: number): void =>
+      this.playUi((out) => playPointTick(this.ctx, out, progress, size)),
+    pointsEnd: (size: number): void =>
+      this.playUi((out) => playChime(this.ctx, out, size > 0.3 ? [1318.5, 1760] : [1318.5], 0.07 + 0.04 * size, 0.07)),
+    /** Foto que fa avançar una missió o d'un lloc nou: una sola nota baixa de volum. */
+    photoCounts: (): void => this.playUi((out) => playChime(this.ctx, out, [1174.7], 0.05, 0)),
+  };
+
+  private playUi(play: (out: AudioNode) => void): void {
+    if (!this.settings?.enabled || this.ctx.state !== 'running') return;
+    play(this.listener.getInput());
   }
 
   /** Context d'àudio actiu (els navegadors exigeixen un gest de l'usuari). */

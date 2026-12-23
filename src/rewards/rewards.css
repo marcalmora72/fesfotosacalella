@@ -1,0 +1,27 @@
+/* Punts que pugen i equip nou (src/rewards/). */
+.pts { position: relative; font-variant-numeric: tabular-nums; transition: box-shadow 0.45s ease, border-color 0.45s ease, color 0.45s ease; }
+.pts-num { display: inline-block; }
+#ffc-hud .hud-stats .hud-chip.pts.is-rolling, .nav-res:has(.pts.is-rolling) {
+  border-color: rgba(251, 191, 36, 0.9); box-shadow: 0 0 20px rgba(251, 191, 36, 0.42); color: #fff7d6;
+}
+.nav-res { transition: box-shadow 0.45s ease, border-color 0.45s ease, color 0.45s ease; }
+.pts-gain {
+  position: absolute; z-index: 2; top: calc(100% + 5px); right: 6px; opacity: 0; pointer-events: none; white-space: nowrap;
+  padding: 2px 9px; border-radius: 999px; background: rgba(24, 16, 8, 0.86); color: #fde68a; font: 800 15px/1.35 var(--hud-font);
+}
+/* El desenfocament de les pastilles les apila per ordre: la dels punts ha de quedar a sobre */
+#ffc-hud .hud-stats .hud-chip.pts { z-index: 3; gap: 4px; }
+@media (min-width: 901px) and (pointer: fine) {
+  /* En columna, a sota hi ha el carret: el «+72» baixa pel costat i no el tapa */
+  #ffc-hud .pts-gain { top: 58%; right: calc(100% + 8px); }
+}
+.pts-gain.is-on { animation: pts-gain var(--pts-ms, 1.8s) ease-out both; }
+@keyframes pts-gain {
+  0% { opacity: 0; transform: translateY(-9px); }
+  12%, 62% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(12px); }
+}
+/* La regla general de moviment reduït del HUD deixaria el «+72» invisible: aquí es queda quiet. */
+@media (prefers-reduced-motion: reduce) {
+  .pts-gain.is-on { opacity: 1; animation: none !important; }
+}

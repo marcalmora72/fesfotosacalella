@@ -125,6 +125,11 @@ const ICON = {
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** Escriu només si canvia: es crida sovint. */
+function setText(el: HTMLElement, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
+
 function formatDistance(m: number): string {
   return m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`;
 }
@@ -137,6 +142,10 @@ export class GameHud {
   private readonly renderer: MapRenderer;
   private readonly locName: HTMLElement;
   private readonly locSub: HTMLElement;
+  /** Pastilla dels punts: el número el posa i l'anima PointsCounter (src/rewards/). */
+  readonly pointsChip: HTMLElement;
+  private readonly rollChip: HTMLElement;
+  private readonly cameraChip: HTMLElement;
   private readonly stats: HTMLElement;
   private readonly objectiveEl: HTMLElement;
   private readonly mmCanvas: HTMLCanvasElement;
@@ -174,7 +183,12 @@ export class GameHud {
         <div class="hud-loc-pin">${PIN_SVG}</div>
         <div class="hud-loc-text"><div class="hud-loc-name">Calella</div><div class="hud-loc-sub">Maresme</div></div>
       </div>
-      <div class="hud-stats"></div>
+      <div class="hud-stats">
+        <span class="hud-chip glass is-accent hud-chip-tickets" title="Punts"></span>
+        <span class="hud-chip glass hud-chip-roll" title="El que et queda abans de revelar"></span>
+        <span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats" hidden><span class="ic">📷</span><span class="txt"></span></span>
+        <span class="hud-stats-more"></span>
+      </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
       <div class="hud-minimap" role="button" aria-label="Obrir el plànol" title="Plànol de Calella">
         <div class="hud-minimap-disc"><canvas></canvas><span class="hud-mm-tag">GPS</span><span class="hud-mm-scale"></span></div>
@@ -198,7 +212,10 @@ export class GameHud {
     const q = <T extends HTMLElement>(sel: string, root: ParentNode = this.root) => root.querySelector(sel) as T;
     this.locName = q('.hud-loc-name');
     this.locSub = q('.hud-loc-sub');
-    this.stats = q('.hud-stats');
+    this.pointsChip = q('.hud-chip-tickets');
+    this.rollChip = q('.hud-chip-roll');
+    this.cameraChip = q('.hud-chip-camera');
+    this.stats = q('.hud-stats-more');
     this.objectiveEl = q('.hud-dest');
     this.mmCanvas = q('.hud-minimap canvas');
     this.mmNorth = q('.hud-mm-north');
@@ -289,11 +306,12 @@ export class GameHud {
     this.root.classList.toggle('has-stop', !!s.atStopName);
     this.locName.textContent = s.placeName;
     this.locSub.textContent = s.placeSub;
-    const ticketState = s.tickets <= 0 ? ' is-warning' : s.tickets < 10 ? ' is-low' : '';
+    this.pointsChip.classList.toggle('is-warning', s.tickets <= 0);
+    this.pointsChip.classList.toggle('is-low', s.tickets > 0 && s.tickets < 10);
+    setText(this.rollChip, s.rollLabel);
+    this.cameraChip.hidden = !s.cameraLabel;
+    setText(this.cameraChip.querySelector('.txt') as HTMLElement, s.cameraLabel ?? '');
     const chips: string[] = [
-      `<span class="hud-chip glass is-accent hud-chip-tickets${ticketState}" title="Punts">${s.tickets} punts</span>`,
-      `<span class="hud-chip glass hud-chip-roll" title="El que et queda abans de revelar">${esc(s.rollLabel)}</span>`,
-      ...(s.cameraLabel ? [`<span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats"><span class="ic">📷</span>${esc(s.cameraLabel)}</span>`] : []),
       `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${TIME_ICON[s.timeOfDay]}</span>${TIME_LABEL[s.timeOfDay]} · <span class="ic">${WEATHER_ICON[s.weather]}</span>${WEATHER_LABEL[s.weather]}</span>`,
     ];
     if (s.pendingPhotos > 0) {

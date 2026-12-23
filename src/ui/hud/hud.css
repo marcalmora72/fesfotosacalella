@@ -32,6 +32,9 @@
 .hud-stats { position: absolute; top: 72px; left: var(--hud-safe-l); display: flex; gap: 6px; flex-wrap: wrap; max-width: 40vw; }
 .hud-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .hud-chip .ic { font-size: 13px; }
+.hud-chip[hidden] { display: none; }
+/* Les pastilles que canvien (hora, parada, entregues…) compten com si pengessin de .hud-stats */
+.hud-stats-more { display: contents; }
 .hud-chip.is-accent { border-color: var(--hud-border-strong); color: #ffedd5; }
 .hud-chip.is-pulse { animation: hud-pulse 2.4s ease-in-out infinite; }
 @keyframes hud-pulse { 50% { box-shadow: 0 0 0 3px rgba(251,146,60,0.25), 0 10px 30px rgba(10,6,3,0.35); } }
