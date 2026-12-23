@@ -5,7 +5,7 @@
  * el jugador (`text`), què es deixa fer servir mentrestant (`allow`) i quan es dona per fet (`done`).
  * No hi posis mecàniques que encara no tinguin efecte (p. ex. les habilitats).
  */
-import { menuPath } from '../ui/menuTree';
+import { menuPath, pageLabel, sectionOf } from '../ui/menuTree';
 
 /** Lloc on porta la destinació (punt groc) durant un pas. */
 export interface TutorialPlace {
@@ -545,6 +545,10 @@ export function findDetour(step: TutorialStep, h: TutorialHost, k: KeyText): Det
   }
   if (step.screen && h.getScreen() !== step.screen) {
     const id = step.screen;
+    // Ja és a la secció: només cal canviar de pàgina
+    if (sectionOf(h.getScreen() ?? '')?.id === sectionOf(id)?.id) {
+      return { title: `Obre «${pageLabel(id)}»`, text: `Prem <strong>${pageLabel(id)}</strong>, a dalt.`, allow: [id], mark: nav(id) };
+    }
     return { title: `Obre «${menuPath(id)}»`, text: fromMenu(id), allow: [id], mark: `${MENU}, ${nav(id)}` };
   }
   if (step.onFoot && h.isRiding()) {
