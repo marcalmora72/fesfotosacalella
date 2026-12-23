@@ -39,7 +39,7 @@ export function showSafeCover(reason: CoverReason, detail = ''): void {
     <h1>${text.title}</h1>
     <p>${text.body}</p>
     ${text.retry ? `<button type="button">${text.retry}</button>` : ''}
-    <a href="${LITE_URL}">Jugar a la versió lite</a>
+    <a href="${LITE_URL}" class="is-primary">Jugar a la versió lite</a>
     <small></small>`;
   cover.querySelector('small')!.textContent = detail;
   cover.querySelector('button')?.addEventListener('click', () => location.reload());
