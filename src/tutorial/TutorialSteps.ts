@@ -25,6 +25,7 @@ export interface TutorialHost {
   getBearing(): number;
   isRiding(): boolean;
   isJumping(): boolean;
+  isRunning(): boolean;
   isCrouching(): boolean;
   /** Primera o tercera persona. */
   getView(): string;
@@ -157,10 +158,23 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'caminar',
         title: 'Camina',
-        text: (_h, k) => `Fes uns passos amb ${k('W A S D', 'el joystick de baix a l’esquerra')}. Per córrer, ${k('Maj', '«Córrer»')}.`,
+        text: (_h, k) => `Fes uns passos amb ${k('W A S D', 'el joystick de baix a l’esquerra')}.`,
         world: true,
         viewfinder: false,
         done: (_h, p) => p.moved > 6,
+      },
+      {
+        id: 'correr',
+        title: 'Corre',
+        text: (h, k) =>
+          h.isTouch()
+            ? 'Toca <strong>«Córrer»</strong> i mou el joystick. Torna-hi a tocar per caminar.'
+            : `Mantén premuda la tecla ${k('Shift', '')} mentre camines i correràs.`,
+        world: true,
+        viewfinder: false,
+        onFoot: true,
+        mark: '.tc-btn[data-act="run"]',
+        done: (h, p) => h.isRunning() && p.moved > 5,
       },
       {
         id: 'foto',
@@ -305,7 +319,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'parada',
         title: 'Vés a la parada del Carrilet',
-        text: (h, k) => `Condueix amb ${k('W A S D', 'el joystick')} fins al <strong>punt groc</strong> del GPS: la parada <strong>${h.getPlace('stop').label}</strong>.`,
+        text: (h, k) => `Condueix amb ${k('W A S D', 'el joystick')} fins al <strong>punt groc</strong> del GPS: la parada <strong>${h.getPlace('stop').label}</strong>. Amb ${k('Shift', '«Impuls»')} agafes impuls.`,
         allow: ['mobility', 'vehicle'],
         world: true,
         outdoors: true,
@@ -316,7 +330,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       {
         id: 'carrilet',
         title: 'Puja al Carrilet',
-        text: () => `${fromMenu('Carrilet')} Després, tria una parada i prem <strong>Viatjar</strong>.`,
+        text: () => `${fromMenu('Carrilet')} Després, tria una parada i prem <strong>Viatjar</strong>. Avui no gastes bitllet.`,
         allow: ['carrilet', 'travel', 'mobility', 'vehicle'],
         outdoors: true,
         near: 'stop',

@@ -56,6 +56,8 @@ export interface ProgressionStats {
   /** Tram en patinet sense xocar: l'actual i el millor. */
   scooterM: number;
   scooterBestM: number;
+  /** Tot el que s'ha fet en patinet o monopatí. */
+  scooterTotalM: number;
   landmarks: string[];
   /** Parades del Carrilet on s'ha estat. */
   stops: string[];
@@ -63,7 +65,7 @@ export interface ProgressionStats {
 
 export const emptyStats = (): ProgressionStats => ({
   unseen: 0, places: {}, dusk: 0, night: 0, rain: 0, thirds: 0, tele: 0, top: 0,
-  walkM: 0, bikeM: 0, scooterM: 0, scooterBestM: 0, landmarks: [], stops: [],
+  walkM: 0, bikeM: 0, scooterM: 0, scooterBestM: 0, scooterTotalM: 0, landmarks: [], stops: [],
 });
 
 /** El que se sap d'una foto lliurada. Les de l'Arxiu antic no tenen ni nota ni enquadrament. */

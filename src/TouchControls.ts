@@ -4,8 +4,8 @@ import type { PlayerController } from './PlayerController';
  * Controls tàctils per a mòbil i tauleta (en horitzontal):
  *  - Joystick virtual a baix a l'esquerra per caminar.
  *  - Arrossegar el dit per la resta de la pantalla per girar la vista.
- *  - Botó de desplaçament al costat del joystick (a peu → corrent → patinet → bici).
- *  - Botons grans a la dreta: saltar, córrer, ajupir-se, vista, Modo Foto i disparar.
+ *  - Botó de desplaçament al costat del joystick (a peu → patinet → bici).
+ *  - Botons grans a la dreta: saltar, córrer (o impuls, en vehicle), ajupir-se, vista, Modo Foto i disparar.
  */
 export interface TouchControlsCallbacks {
   onToggleCamera: () => void;
@@ -85,7 +85,8 @@ export class TouchControls {
     };
     on('jump', () => this.player.triggerJump());
     on('run', () => {
-      this.running = !this.running;
+      // Damunt d'un vehicle és l'impuls: dura mentre es manté premut, com Shift
+      this.running = this.player.getMobilityConfig().isVehicle || !this.running;
       if (this.running) this.crouching = false;
       this.syncModifiers();
     });
@@ -94,6 +95,12 @@ export class TouchControls {
       if (this.crouching) this.running = false;
       this.syncModifiers();
     });
+    const endImpulse = () => {
+      if (!this.running || !this.player.getMobilityConfig().isVehicle) return;
+      this.running = false;
+      this.syncModifiers();
+    };
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.runBtn.addEventListener(type, endImpulse);
     on('mobility', () => {
       if (callbacks.canCycleMobility?.() ?? true) this.player.cycleMobilityMode();
     });
@@ -112,6 +119,12 @@ export class TouchControls {
   private syncMobility(): void {
     const m = this.player.getMobilityConfig();
     this.mobilityBtn.innerHTML = `${m.icon}<small>${m.label}</small>`;
+    this.runBtn.innerHTML = m.isVehicle ? '⚡<small>Impuls</small>' : '🏃<small>Córrer</small>';
+    this.runBtn.setAttribute('aria-label', m.isVehicle ? 'Impuls (mantén premut)' : 'Córrer');
+    if (this.running) {
+      this.running = false;
+      this.syncModifiers();
+    }
     // A la bici i al patinet no s'ajup ni se salta
     this.crouchBtn.disabled = m.isVehicle;
     this.crouchBtn.style.opacity = m.isVehicle ? '0.4' : '';

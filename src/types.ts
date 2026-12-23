@@ -355,4 +355,6 @@ export interface PlayerProfile {
   photographerRank: number;
   /** Vehicle que es porta a cada mode. */
   vehicles: Record<VehicleFamily, VehicleSetup>;
+  /** Viatges del Carrilet que queden al bitllet. */
+  carriletTrips: number;
 }
