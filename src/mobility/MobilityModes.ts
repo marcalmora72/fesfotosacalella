@@ -59,6 +59,8 @@ export interface MobilityConfig {
   corneringBrake: number;
   /** Graus que s'obre el camp de visió a velocitat màxima. */
   fovBoost: number;
+  /** Es pot saltar damunt del vehicle (monopatí). */
+  canJump?: boolean;
   /** Alçada extra dels peus del personatge (plataforma del patinet). */
   feetOffset: number;
   /** Alçada dels ulls respecte a terra. */

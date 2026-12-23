@@ -21,6 +21,7 @@ import {
 } from './ShopData';
 // L'interior 3D i el catàleg imprès són fitxers JS a part (import() dinàmic): no calen per
 // arrencar el joc i es baixen en segon pla o, com a molt tard, durant el fos a negre d'entrar.
+import { VEHICLE_MODELS, VEHICLE_WHEELS, vehicleModelLabel, vehiclePartKey } from '../mobility/VehicleCatalog';
 import type { ShopActionResult, ShopCatalogView } from './ShopCatalogView';
 import type { ShopFocus, ShopInterior, ShopTarget } from './ShopInterior';
 
@@ -132,6 +133,7 @@ export class ShopController {
             buyEquipment: (id) => this.buyEquipment(id),
             equipEquipment: (id) => this.equipEquipment(id),
             buyOrEquipComplement: (group, id) => this.buyOrEquipComplement(group, id),
+            buyOrEquipVehiclePart: (id) => this.buyOrEquipVehiclePart(id),
             isEquipmentActive: (id) => this.isEquipmentActive(id),
             getActiveCamera: () => this.deps.cameraSystem.getState().activeCamera,
             onClose: () => this.updateHudActions(),
@@ -377,6 +379,25 @@ export class ShopController {
       cameraSystem.setGearCustomization(profile.gear);
       res.message = wasOwned ? `${opt.label} equipat.` : `${opt.label}: comprat i equipat (-${opt.costTickets} punts).`;
       this.afterPurchase(wasOwned ? '' : `🛒 ${opt.label} comprat`);
+    }
+    return res;
+  }
+
+  private buyOrEquipVehiclePart(id: string): ShopActionResult {
+    const { profile, customization } = this.deps;
+    const model = VEHICLE_MODELS.find((m) => m.id === id);
+    const wheels = VEHICLE_WHEELS.find((w) => w.id === id);
+    const part = model ?? wheels;
+    if (!part) return { ok: false, message: 'Article no trobat.' };
+    const name = model ? vehicleModelLabel(model.id) : `Rodes ${wheels!.label.toLowerCase()}`;
+    const wasOwned = profile.unlockedCosmetics.includes(vehiclePartKey(part.id));
+    const res = customization.unlockOrEquipOption(vehiclePartKey(part.id), part.cost, profile, () => {
+      if (model) profile.vehicles[model.family].model = model.id;
+      else for (const setup of Object.values(profile.vehicles)) setup.wheels = wheels!.id;
+    });
+    if (res.ok) {
+      res.message = wasOwned ? `${name}: a punt.` : `${name}: comprat i a punt (-${part.cost} punts).`;
+      this.afterPurchase(wasOwned ? '' : `🛒 ${name}: comprat`);
     }
     return res;
   }

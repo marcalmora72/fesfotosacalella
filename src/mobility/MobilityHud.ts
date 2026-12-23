@@ -29,6 +29,7 @@ const ICONS: Record<MobilityMode, string> = {
   patinet: svg('<circle cx="6" cy="19" r="2"/><circle cx="18.5" cy="19" r="2"/><path d="M8 18.5h7l1.5-1.5L14 4h-3.5"/>'),
   bici: svg('<circle cx="5.5" cy="16" r="3.7"/><circle cx="18.5" cy="16" r="3.7"/><path d="M5.5 16l4-7h5.5l3.5 7M9.5 9l3 7 2.5-7M8 6.5h3M15 9l-1-3h2.5"/>'),
 };
+const SKATE_ICON = svg('<path d="M2.5 9.5q1.5 2.5 4 2.5h11q2.5 0 4-2.5"/><circle cx="7.5" cy="15.5" r="1.8"/><circle cx="16.5" cy="15.5" r="1.8"/>');
 
 export interface MobilityHudOptions {
   root: HTMLElement;
@@ -92,13 +93,13 @@ export class MobilityHud {
   }
 
   private showPill(mode: MobilityMode): void {
-    const cfg = MOBILITY_MODES[mode];
+    const cfg = this.opts.player.getMobilityConfig(mode);
     const level = this.opts.getSkillLevel();
     const pips = Array.from({ length: SKILL_MAX_LEVEL }, (_, i) => `<i class="${i < level ? 'is-on' : ''}"></i>`).join('');
     const detail = cfg.isVehicle
       ? `<small>Ciclista Urbà <b>${level}</b>/${SKILL_MAX_LEVEL} <span class="mob-pips">${pips}</span></small>`
       : '';
-    this.pill.innerHTML = `<span class="mob-ico">${ICONS[mode]}</span><span class="mob-txt"><strong>${cfg.label}</strong>${detail}</span>`;
+    this.pill.innerHTML = `<span class="mob-ico">${mode === 'patinet' && cfg.canJump ? SKATE_ICON : ICONS[mode]}</span><span class="mob-txt"><strong>${cfg.label}</strong>${detail}</span>`;
     this.pill.classList.remove('is-on');
     void this.pill.offsetWidth; // torna a començar l'animació d'entrada
     this.pill.classList.add('is-on');

@@ -136,6 +136,7 @@ export class MovementSounds {
     if (!riding && (landed || (stepped && m.grounded && m.speed > 0.3))) {
       this.step(landed ? 1.3 : m.crouching ? 0.4 : m.running ? 1.15 : 0.8);
     }
+    if (riding && landed) this.click(); // salt amb el monopatí
     this.updateRolling(m, now);
     if (m.mode === 'bici') this.updateChain(m, deltaSec);
   }
