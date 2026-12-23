@@ -8,6 +8,9 @@ export const SKILL_PRICES = [40, 80, 130, 190, 260] as const;
 /** Ull de Fotògraf: distància (m) a què el visor ressalta els llocs, per nivell. 0 = no ressalta. */
 export const EYE_RANGE_M = [0, 50, 55, 60, 65, 70] as const;
 
+/** Pols Ferm: part del balanceig que es treu amb els teleobjectius, per nivell (0,1 = −10 %). */
+export const STEADY_HAND_REDUCTION = [0, 0.1, 0.2, 0.35, 0.45, 0.6] as const;
+
 /** Arxiver de Calella: bonificació de punts de cada foto entregada, per nivell (0,05 = +5 %). */
 export const ARCHIVIST_BONUS = [0, 0.05, 0.1, 0.15, 0.2, 0.25] as const;
 
@@ -31,6 +34,12 @@ export const SKILLS: readonly SkillInfo[] = [
     name: 'Ull de Fotògraf',
     description: 'El visor marca els llocs del catàleg que tens a l’abast, i el punt central es torna taronja quan n’hi ha un d’enfocat.',
     effect: (level) => (level === 0 ? 'No ressalta' : `Abast ${EYE_RANGE_M[level]} m`),
+  },
+  {
+    id: 'pols_ferm',
+    name: 'Pols Ferm',
+    description: 'A partir de 85 mm la imatge es mou amb la teva mà. Cada nivell ho calma, i aturar-te o ajupir-te també hi ajuda.',
+    effect: (level) => (level === 0 ? 'Balanceig sencer' : `−${Math.round(STEADY_HAND_REDUCTION[level] * 100)} % de balanceig`),
   },
   {
     id: 'arxiver',

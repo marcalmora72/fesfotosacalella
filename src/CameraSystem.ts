@@ -416,6 +416,10 @@ export class CameraSystem {
     return this.isMounted;
   }
 
+  getActiveLens(): LensId {
+    return this.activeLens;
+  }
+
   isPausedForPhoto(): boolean {
     return this.isScenePaused;
   }

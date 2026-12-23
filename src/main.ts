@@ -46,6 +46,7 @@ import { GoalPin, type PinTarget } from './ui/hud/GoalPin';
 import { CourseController } from './course/CourseController';
 import { courseCardHtml, courseStepsHtml } from './course/CourseUi';
 import { PhotographerEye } from './skills/PhotographerEye';
+import { SteadyHand, hasSway } from './skills/SteadyHand';
 import { ARCHIVIST_BONUS, EYE_RANGE_M, skillLevel, upgradeSkill } from './skills/SkillLogic';
 import { skillShopHtml } from './skills/SkillUi';
 import { ArchiveHistory } from './ArchiveHistory';
@@ -121,7 +122,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   unlockedCosmetics: [],
   badges: [],
   completedCourseExercises: [],
-  skills: { ull_fotograf: 0, arxiver: 0, ciclista: 0 },
+  skills: { ull_fotograf: 0, pols_ferm: 0, arxiver: 0, ciclista: 0 },
   godModeUnlocked: false,
   photographerRank: 0,
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
@@ -2991,6 +2992,7 @@ async function bootstrap(): Promise<void> {
     () => viewfinder.getRect(),
     () => EYE_RANGE_M[skillLevel(playerProfile, 'ull_fotograf')]
   );
+  const steadyHand = new SteadyHand(engine.camera);
 
   // ---------------------------------------------------------------- De l'espai del tutorial a tota la ciutat
   let lastEdgeNotice = 0;
@@ -3063,6 +3065,17 @@ async function bootstrap(): Promise<void> {
     worldCorrections.update(deltaSec);
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused || shop.isCatalogOpen());
+    // El balanceig va abans de tot el que mira pel visor: enfocament, marques i foto veuen el mateix quadre
+    const motion = player.getMotionState();
+    steadyHand.update(deltaSec, {
+      active: cameraSystem.isViewfinderActive() && !cameraSystem.isSelfieActive() && !screens.isOpen() && hasSway(cameraSystem.getActiveLens()),
+      paused,
+      still: prefersReducedMotion(),
+      level: skillLevel(playerProfile, 'pols_ferm'),
+      speed: motion.speed,
+      crouching: motion.crouching,
+      rect: viewfinder.getRect(),
+    });
     // Dins la botiga, la pluja, els fanals i el so ambient es calculen a la porta del carrer
     const outdoorPos = shop.getOutdoorAnchor(player.position);
     environment.update(deltaSec, outdoorPos, paused);

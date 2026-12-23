@@ -271,7 +271,7 @@ export interface CompositionReading {
 }
 
 /** Habilitats que ja tenen efecte al joc. */
-export type SkillId = 'ull_fotograf' | 'arxiver' | 'ciclista';
+export type SkillId = 'ull_fotograf' | 'pols_ferm' | 'arxiver' | 'ciclista';
 
 /** Poses del protagonista al selfie (src/selfie/SelfieMode.ts). */
 export type SelfiePoseId = 'somriure' | 'saludar' | 'aplaudir' | 'assenyalar';
