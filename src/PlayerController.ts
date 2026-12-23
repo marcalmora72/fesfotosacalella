@@ -14,6 +14,7 @@ import {
 } from './CustomizationManager';
 import { PhotographerAvatar, type AvatarMotion } from './PhotographerModel';
 import {
+  BASE_WALK_FOV,
   MOBILITY_MODES,
   nextMobilityMode,
   type MobilityConfig,
@@ -42,6 +43,19 @@ const STAND_EYE_HEIGHT = MOBILITY_MODES.a_peu.eyeHeight;
 const CROUCH_EYE_HEIGHT = 0.92;
 const WALK_SPEED = MOBILITY_MODES.a_peu.speed; // m/s
 const CROUCH_SPEED = 2.4; // m/s
+/**
+ * A peu no hi ha inèrcia: en deixar la tecla, el pas s'atura al mateix fotograma. En canvi,
+ * la sortida és progressiva (dècimes de segon), perquè un toc curt sigui un pas curt i es
+ * pugui ajustar la posició davant d'una façana.
+ */
+const STEP_START_SPEED = 1.6; // m/s
+const WALK_ACCEL = 16; // m/s² (de quiet a pas ferm en 0,18 s)
+const RUN_ACCEL = 20; // m/s²
+/** Inclinació endavant del cos en córrer a tota velocitat (rad, uns 7°). */
+const RUN_LEAN = 0.12;
+/** Càmera corrent: s'allunya una mica i obre el camp de visió. */
+const RUN_CAMERA_DISTANCE = 3.8;
+const RUN_FOV_BOOST = 4;
 const JUMP_VELOCITY = 5.4; // m/s
 const GRAVITY = 15.0; // m/s²
 const THIRD_PERSON_HEIGHT_OFFSET = 0.55;
@@ -87,6 +101,13 @@ export class PlayerController {
   public readonly avatarGroup = new THREE.Group();
   private readonly avatar = new PhotographerAvatar(this.avatarGroup);
   private horizontalSpeed = 0;
+  /** Velocitat del pas a peu (m/s), sense comptar les parets. */
+  private footSpeed = 0;
+  private runLean = 0;
+  /** Graus que s'obre el camp de visió amb la velocitat (0 quiet, caminant i al visor). */
+  private fovBoost = 0;
+  /** Qui té activat «reduir el moviment» al sistema no veu canvis de camp de visió. */
+  private readonly reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
   /** Rumb (rad, 0 = nord, sentit horari) cap on es mou el protagonista; quiet, cap on mira. */
   private headingBearing = 0;
   /** Temps (s) que el personatge manté la càmera alçada després de sortir del Modo Foto. */
@@ -265,6 +286,8 @@ export class PlayerController {
   setCameraMounted(mounted: boolean): void {
     if (mounted === this.isCameraMounted) return;
     this.isCameraMounted = mounted;
+    // El camp de visió del visor és el de l'objectiu (CameraSystem): aquí es parteix de zero
+    this.fovBoost = 0;
     if (mounted) {
       // No es pot fotografiar muntat: el vehicle queda aparcat al costat
       if (this.mobilityConfig().isVehicle) this.parkVehicle();
@@ -306,6 +329,7 @@ export class PlayerController {
     this.position.copy(target);
     this.velocity.set(0, 0, 0);
     this.vehicleSpeed = 0;
+    this.footSpeed = 0;
     // El Carrilet porta el jugador (i la bici o el patinet, si hi va muntat);
     // un vehicle aparcat lluny no es pot recuperar
     this.clearParked();
@@ -522,11 +546,6 @@ export class PlayerController {
       targetEye,
       Math.min(1, deltaSec * 12)
     );
-    this.thirdPersonDistance = THREE.MathUtils.lerp(
-      this.thirdPersonDistance,
-      cfg.thirdPersonDistance,
-      Math.min(1, deltaSec * 3)
-    );
 
     const forwardVec = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const rightVec = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
@@ -640,7 +659,7 @@ export class PlayerController {
     } else {
       this.vehicleSpeed = 0;
       this.vehicleLean = 0;
-      const speed = this.isCrouching
+      const topSpeed = this.isCrouching
         ? CROUCH_SPEED
         : input.run || this.mobility === 'corrent'
           ? this.mobility === 'corrent' && input.run
@@ -654,9 +673,24 @@ export class PlayerController {
       if (moveDir.lengthSq() > 1) {
         moveDir.normalize();
       }
-      this.moveWithCollisions(moveDir.x * speed * deltaSec, moveDir.z * speed * deltaSec);
-      this.horizontalSpeed = moveDir.length() * speed;
+      const tilt = moveDir.length();
+      const target = tilt > 0.05 ? topSpeed * tilt : 0;
+      if (target <= this.footSpeed) this.footSpeed = target;
+      else {
+        const accel = target > WALK_SPEED + 0.1 ? RUN_ACCEL : WALK_ACCEL;
+        this.footSpeed = Math.min(target, Math.max(this.footSpeed, STEP_START_SPEED) + accel * deltaSec);
+      }
+      if (target > 0) {
+        const step = (this.footSpeed * deltaSec) / tilt;
+        this.moveWithCollisions(moveDir.x * step, moveDir.z * step);
+      }
+      // Velocitat real: contra una paret el personatge no camina sense moure's
+      this.horizontalSpeed = Math.hypot(this.position.x - prevX, this.position.z - prevZ) / Math.max(deltaSec, 1e-4);
+      const lean = this.isGrounded ? RUN_LEAN * this.runFactor() * Math.max(0, input.forward) : 0;
+      this.runLean = THREE.MathUtils.lerp(this.runLean, lean, Math.min(1, deltaSec * (lean > this.runLean ? 7 : 14)));
     }
+    if (riding) this.runLean = 0;
+    this.updateSpeedCamera(deltaSec);
 
     this.escapeIfInsideBlocked(deltaSec);
     this.updateHeadingBearing(this.position.x - prevX, this.position.z - prevZ, deltaSec);
@@ -692,6 +726,36 @@ export class PlayerController {
 
     this.updateAvatarAnimation(deltaSec);
     this.syncCameraAndAvatar();
+  }
+
+  /** 0 caminant o quiet, 1 corrent a tota velocitat. */
+  private runFactor(): number {
+    if (this.mobilityConfig().isVehicle) return 0;
+    return THREE.MathUtils.smoothstep(this.horizontalSpeed, WALK_SPEED + 0.5, MOBILITY_MODES.a_peu.sprintSpeed);
+  }
+
+  /**
+   * Distància i camp de visió segons la velocitat. Entren a poc a poc i, en frenar, tornen
+   * de seguida, perquè la imatge ja sigui quieta quan s'obre el visor.
+   */
+  private updateSpeedCamera(deltaSec: number): void {
+    const cfg = this.mobilityConfig();
+    const run = this.runFactor();
+    const distance = THREE.MathUtils.lerp(cfg.thirdPersonDistance, RUN_CAMERA_DISTANCE, cfg.isVehicle ? 0 : run);
+    this.thirdPersonDistance = THREE.MathUtils.lerp(this.thirdPersonDistance, distance, Math.min(1, deltaSec * 3));
+    const boost = this.isCameraMounted || this.reducedMotion?.matches ? 0 : RUN_FOV_BOOST * run;
+    const rate = boost > this.fovBoost ? 3 : 12;
+    this.fovBoost = THREE.MathUtils.lerp(this.fovBoost, boost, Math.min(1, deltaSec * rate));
+    if (this.fovBoost < 0.02) this.fovBoost = 0;
+  }
+
+  /** Aplica el camp de visió del passeig. Amb el visor obert mana l'objectiu i no es toca. */
+  private applyWalkFov(): void {
+    if (this.isCameraMounted) return;
+    const fov = BASE_WALK_FOV + this.fovBoost;
+    if (Math.abs(this.camera.fov - fov) < 0.01) return;
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
   }
 
   /**
@@ -742,12 +806,13 @@ export class PlayerController {
   private syncCameraAndAvatar(): void {
     const euler = new THREE.Euler(this.pitch, this.yaw + this.rideLookYaw, 0, 'YXZ');
     this.camera.quaternion.setFromEuler(euler);
+    this.applyWalkFov();
 
     const feetY = this.position.y - this.currentEyeHeight;
     const cfg = this.mobilityConfig();
     const lift = cfg.isVehicle ? SURFACE_LIFT : 0;
     this.avatarGroup.position.set(this.position.x, feetY + lift + cfg.feetOffset, this.position.z);
-    this.avatarGroup.rotation.set(0, this.yaw, this.vehicleLean);
+    this.avatarGroup.rotation.set(-this.runLean, this.yaw, this.vehicleLean, 'YXZ');
 
     // Vehicle: sota el jugador o aparcat on l'hem deixat (lleugerament recolzat)
     if (this.activeRig) {
@@ -915,6 +980,9 @@ export class PlayerController {
       }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    // En canviar de finestra (Alt+Tab) el navegador no avisa que s'ha deixat la tecla i el
+    // personatge continuaria caminant sol
+    window.addEventListener('blur', () => this.keys.clear());
 
     window.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === null) return;

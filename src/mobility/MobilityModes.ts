@@ -1,3 +1,6 @@
+/** Camp de visió vertical (graus) del passeig; el del visor depèn de l'objectiu. */
+export const BASE_WALK_FOV = 50;
+
 /**
  * Modes de desplaçament del jugador: a peu, corrent, patinet i bicicleta.
  *
@@ -55,14 +58,14 @@ export const MOBILITY_MODES: Record<MobilityMode, MobilityConfig> = {
     speed: 4.5, sprintSpeed: 8.5, isVehicle: false,
     accel: 0, brake: 0, reverseSpeed: 0,
     minTurnRadius: 0, maxLateralAccel: 0, climbPenalty: 0, rollingResistance: 0, coastDecel: 0,
-    feetOffset: 0, eyeHeight: 1.68, thirdPersonDistance: 3.6,
+    feetOffset: 0, eyeHeight: 1.68, thirdPersonDistance: 3.0,
   },
   corrent: {
     id: 'corrent', icon: '🏃', label: 'Corrent', desc: 'Córrer sense prémer Maj',
     speed: 8.5, sprintSpeed: 10.5, isVehicle: false,
     accel: 0, brake: 0, reverseSpeed: 0,
     minTurnRadius: 0, maxLateralAccel: 0, climbPenalty: 0, rollingResistance: 0, coastDecel: 0,
-    feetOffset: 0, eyeHeight: 1.66, thirdPersonDistance: 3.8,
+    feetOffset: 0, eyeHeight: 1.66, thirdPersonDistance: 3.0,
   },
   patinet: {
     id: 'patinet', icon: '🛴', label: 'Patinet', desc: 'Impulsa\'t amb el peu · A/D per girar',

@@ -24,6 +24,7 @@ import type {
 } from './types';
 import { DEFAULT_GEAR_CUSTOMIZATION } from './CustomizationManager';
 import { MeshBVH } from 'three-mesh-bvh';
+import { BASE_WALK_FOV } from './mobility/MobilityModes';
 
 const LENS_FOV_DEG: Record<LensId, number> = {
   '12mm': 122.0,
@@ -36,8 +37,6 @@ const LENS_FOV_DEG: Record<LensId, number> = {
   '85mm': 23.9,
   '200mm': 10.3,
 };
-
-const DEFAULT_WALK_FOV = 50;
 
 export const SHUTTER_SPEEDS_SEC = [
   1 / 2000,
@@ -401,7 +400,7 @@ export class CameraSystem {
     this.isMounted = false;
     this.isScenePaused = false;
     this.player.setCameraMounted(false);
-    this.engine.camera.fov = DEFAULT_WALK_FOV;
+    this.engine.camera.fov = BASE_WALK_FOV;
     this.engine.camera.updateProjectionMatrix();
     this.applyExposureToRenderer();
     this.emitState();
