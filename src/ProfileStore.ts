@@ -129,6 +129,7 @@ function sanitizeProfile(raw: unknown, defaults: PlayerProfile): PlayerProfile {
     godModeUnlocked: typeof r.godModeUnlocked === 'boolean' ? r.godModeUnlocked : defaults.godModeUnlocked,
     character: readCharacter(r.character, defaults.character),
     gear: readGear(r.gear, defaults.gear),
+    photographerRank: Math.min(4, pickNonNegativeInt(r.photographerRank, defaults.photographerRank)),
     vehicles: readVehicles(r.vehicles, pickList(r.unlockedCosmetics, null, defaults.unlockedCosmetics)),
   };
 }

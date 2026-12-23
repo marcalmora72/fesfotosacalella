@@ -1,0 +1,25 @@
+/* Pestanya «Progrés» del Quadern: mateixes variables que la resta de menús (screens.css). */
+.prog-rank, .prog-card { padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-card); color: var(--ui-text); text-align: left; }
+.prog-rank > small { color: var(--ui-soft); font-size: 12px; }
+.prog-rank h3 { margin: 0 0 12px; color: var(--ui-gold); font-size: 24px; line-height: 1.15; }
+.prog-rank p, .prog-card p { margin: 8px 0; font-size: 13.5px; line-height: 1.4; }
+.prog-rank ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.prog-rank li { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ui-soft); font-size: 12px; text-align: center; line-height: 1.2; }
+.prog-rank li i { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--ui-line); border-radius: 50%; font: 800 13px var(--hud-font); }
+.prog-rank li.is-done i { border-color: #a3e635; background: #a3e635; color: #14210a; }
+.prog-rank li.is-now { color: var(--ui-text); font-weight: 700; }
+.prog-rank li.is-now i { border-color: #facc15; background: #facc15; color: #1b1511; }
+.prog-rank .prog-how, .prog-how { margin: 8px 0 0; color: var(--ui-soft); font-size: 12px; line-height: 1.45; }
+.prog-bar { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: rgba(0, 0, 0, 0.35); }
+.prog-bar i { display: block; height: 100%; border-radius: 999px; background: #facc15; }
+.prog-title { margin: 16px 0 8px; font-size: 16px; }
+.prog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.prog-card { display: flex; flex-direction: column; }
+.prog-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.prog-card header strong { font-size: 15.5px; }
+.prog-card header small { flex: none; color: var(--ui-soft); font-size: 12px; }
+.prog-card .skill-pips { margin: 0; }
+.prog-card p { flex: 1; }
+.prog-card footer { display: flex; justify-content: space-between; margin-top: 7px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.prog-card footer span { color: var(--ui-gold); font-weight: 800; }
+.prog-card.is-complete { border-color: #a3e635; }

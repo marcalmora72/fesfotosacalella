@@ -88,6 +88,17 @@ Pendent: provar-ho en un mòbil real.
 
 Pendent: provar-ho en un mòbil real.
 
+## Tasca 6.10 — Rang de Fotògraf i desafiaments (2026-12-23)
+
+- Rang de Fotògraf: Aprenent, Explorador, Reporter, Cronista i Mestre de Calella. Puja sol amb mèrits (foto inèdita +1, rang de desafiament +2, missió +3), que no es gasten. Bàner en pujar; no baixa mai.
+- Desafiaments: quatre categories de cinc rangs, amb punts fixos per rang. Les fotos compten en lliurar-les i una repetició no suma; distàncies, parades i llocs compten a l'instant. Pestanya «Progrés» al Quadern.
+- Codi a `src/progression/`: `ProgressionLogic.ts` (pura, tots els valors), `ProgressionStore.ts` (desat a `ffc_progressio_v1`) i `ProgressionUi.ts`. Una partida ja començada recompta el que consta a l'Arxiu, sense la nota ni els terços, que no s'hi desen.
+- La botiga demana el rang Explorador per a l'objectiu de 12 mm i Reporter per a la càmera de mig format. Qui ja els té els conserva.
+- PROPOSTA, no confirmada per l'usuari: quantitats, mèrits, punts (20, 30, 45, 60 i 90) i les dues peces amb rang.
+- No hi és: el blanc i negre, perquè el joc encara no té cap filtre; els encàrrecs especials per rang, que van amb les missions encadenades; les curses de bici, en una proposta a part.
+
+Pendent: provar-ho en un mòbil real i amb partides llargues.
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.

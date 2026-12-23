@@ -36,6 +36,11 @@ export interface PhotoEvaluationBreakdown {
   ticketsEarned: number;
   summaryNotes: string[];
   newlyUnlockedBadges: BadgeId[];
+  photoId: string;
+  /** Mateix enquadrament i mateixa llum que una d'arxivada. */
+  isRepeat: boolean;
+  /** L'Arxiu encara no tenia aquell lloc o espècie, o no amb aquella llum. */
+  isUnseen: boolean;
 }
 
 export type EvaluationResult = PhotoEvaluationBreakdown;
@@ -64,6 +69,8 @@ const LIVING_SUBJECT_LABELS: Record<LivingSubjectType, string> = {
 };
 
 const ORIGINAL_BONUS = 0.35;
+/** A partir d'aquesta novetat, la foto és inèdita: lloc, espècie o llum que l'Arxiu no tenia. */
+const UNSEEN_NOVELTY = 1.6;
 
 /** Què paga la 2a, la 3a i la 4a foto (o més) amb el mateix enquadrament, respecte de la primera. */
 const REPEAT_CURVE = [0.3, 0.1, 0] as const;
@@ -193,6 +200,9 @@ export class PhotoEvaluator {
       ticketsEarned: totalTickets,
       summaryNotes: notes,
       newlyUnlockedBadges,
+      photoId: photo.id,
+      isRepeat,
+      isUnseen: !isRepeat && noveltyMultiplier >= UNSEEN_NOVELTY,
     };
   }
 
@@ -232,6 +242,15 @@ export class PhotoEvaluator {
     const pays = share > 0 ? `paga el ${Math.round(share * 100)} %` : 'ja no paga';
     notes.push(`${previous + 1}a foto amb el mateix enquadrament i la mateixa llum: ${pays}`);
     return this.placeNovelty(archived[firstIdx], archived.slice(0, firstIdx)).multiplier * share;
+  }
+
+  /** Repassa l'Arxiu, de la més antiga a la més nova: quines fotos eren repetides i quines inèdites. */
+  replayArchive(records: readonly ArchiveRecord[]): { photo: ArchiveRecord; isRepeat: boolean; isUnseen: boolean }[] {
+    return records.map((photo, i) => {
+      const before = records.slice(0, i);
+      const isRepeat = before.some((a) => isSameFraming(a, photo));
+      return { photo, isRepeat, isUnseen: !isRepeat && this.placeNovelty(photo, before).multiplier >= UNSEEN_NOVELTY };
+    });
   }
 
   /** Novetat d'un enquadrament que l'Arxiu encara no té. */

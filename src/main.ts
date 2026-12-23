@@ -31,6 +31,9 @@ import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { MissionController } from './missions/MissionController';
 import { MissionCard, type MissionCardView } from './missions/MissionCard';
 import { zoneOf, type ZoneId } from './data/zones';
+import { PHOTOGRAPHER_RANKS, progressText } from './progression/ProgressionLogic';
+import { ProgressionStore } from './progression/ProgressionStore';
+import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
 import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml } from './missions/MissionUi';
 import { CAMERA_STORAGE, DELIVERY_LIMIT, deliveryText, storageFullText } from './missions/CameraStorage';
@@ -117,6 +120,7 @@ const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   completedCourseExercises: [],
   skills: { ull_fotograf: 0, arxiver: 0, ciclista: 0 },
   godModeUnlocked: false,
+  photographerRank: 0,
   character: { ...DEFAULT_CHARACTER_CUSTOMIZATION },
   gear: { ...DEFAULT_GEAR_CUSTOMIZATION },
   vehicles: structuredClone(DEFAULT_VEHICLES),
@@ -130,6 +134,8 @@ const playerProfile: PlayerProfile = profileStore.profile;
 const EDGE_NOTICE_MS = 9000;
 /** Segons a la zona de l'Associació, sense visor ni menús, abans de lliurar les fotos soles. */
 const AUTO_DELIVERY_DELAY_SEC = 1.2;
+/** Cada quant es miren i es desen els desafiaments (s). */
+const PROGRESSION_CHECK_SEC = 2;
 /** Un cop s'ha arribat a un lloc de missió, cal allunyar-se'n aquest factor del radi per tornar a «Ves a…». */
 const ARRIVAL_LEAVE_FACTOR = 1.35;
 /** Cada quant es refresquen la targeta de l'objectiu i la llista del visor (s). */
@@ -598,6 +604,9 @@ async function bootstrap(): Promise<void> {
   const naturePanel = document.createElement('aside');
   naturePanel.style.display = 'none';
   document.body.appendChild(naturePanel);
+  const progressPanel = document.createElement('aside');
+  progressPanel.style.display = 'none';
+  document.body.appendChild(progressPanel);
   const notebookPanel = document.createElement('aside');
   notebookPanel.style.display = 'none';
   document.body.appendChild(notebookPanel);
@@ -638,7 +647,7 @@ async function bootstrap(): Promise<void> {
   // Pantalles agrupades: cada pestanya és una pantalla registrada (Configuració i Quadern).
   const SCREEN_TABS = {
     settings: [['settings', '🌦️ Estacions i clima'], ['sound', '🔊 So i música']],
-    notebook: [['notebook', '📔 Encàrrecs i curs'], ['guide', '🧭 Rutes i llocs'], ['nature', '🌿 Natura'], ['tutorial', '🎓 Tutorial']],
+    notebook: [['notebook', '📔 Encàrrecs i curs'], ['progress', '🏅 Progrés'], ['guide', '🧭 Rutes i llocs'], ['nature', '🌿 Natura'], ['tutorial', '🎓 Tutorial']],
   } as const;
   const screenTabs = (group: keyof typeof SCREEN_TABS, active: string): string =>
     `<div class="office-tabs">${SCREEN_TABS[group]
@@ -670,7 +679,7 @@ async function bootstrap(): Promise<void> {
   };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  for (const [id, panel] of Object.entries({ notebook: notebookPanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, tutorial: tutorialPanel })) {
+  for (const [id, panel] of Object.entries({ notebook: notebookPanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, tutorial: tutorialPanel })) {
     panel.classList.add('ffc-panel');
     panel.dataset.panel = id;
   }
@@ -1050,6 +1059,28 @@ async function bootstrap(): Promise<void> {
       <p style="margin:0 0 12px;">Repeteix el capítol que vulguis. Fa servir la teva partida: no perds res del que tens.</p>
       ${chapterListHtml(tutorial)}`;
     bindChapterList(tutorialPanel, tutorial, () => screens.closeAll());
+  };
+
+  const progression = new ProgressionStore(
+    () => missions.getMissions().filter((m) => missions.store.getProgress(m.id).status === 'claimed').length,
+    { get: () => playerProfile.photographerRank, set: (r) => (playerProfile.photographerRank = r) }
+  );
+  const renderProgressPanel = () => {
+    progressPanel.innerHTML = screenTabs('notebook', 'progress') + progressionHtml(progression);
+  };
+  /** Paga els rangs de desafiament acabats de superar i anuncia el Rang de Fotògraf nou. */
+  const settleProgression = (): void => {
+    const { completed, points, newRank } = progression.settle();
+    if (points > 0) playerProfile.tickets += points;
+    // Un sol avís encara que se'n superin uns quants alhora: al mòbil, dos ja toquen el bàner
+    const names = completed.map((c) => `${c.challenge.title}, rang ${c.rank + 1}`);
+    if (names.length > 2) hud.toast(`${names.length} rangs de desafiament superats: +${points} punts`, { kind: 'mission', strong: true });
+    else if (names.length) hud.toast(`Desafiament superat: ${names.join(' · ')}. +${points} punts`, { kind: 'mission', strong: true });
+    if (newRank !== null) {
+      const rank = PHOTOGRAPHER_RANKS[newRank];
+      hud.milestone({ kicker: 'Nou Rang de Fotògraf', title: rank.name, detail: rank.unlocks && `Ja pots comprar: ${rank.unlocks}` });
+    }
+    if (completed.length || newRank !== null) profileStore.commit();
   };
 
   const renderNaturePanel = () => {
@@ -2004,6 +2035,28 @@ async function bootstrap(): Promise<void> {
   let deliverWaitSec = 0;
   /** N'han quedat per a la pròxima entrega: no surten soles fins que el jugador se'n va i torna. */
   let waitForNextVisit = false;
+  let progressionAccum = 0;
+  let progressionReady = false;
+  const updateProgression = (deltaSec: number): void => {
+    if (!ownPhotosLoaded || startScreen.isOpen() || shop.isInside()) return;
+    if (!progressionReady) {
+      progressionReady = true;
+      // Partides d'abans dels desafiaments: el que ja consta a l'Arxiu també compta
+      if (progression.isNew) {
+        progression.addPhotos(photoEvaluator.replayArchive(archive.getRecords()).map((r) => ({ photo: r.photo, verdict: r })));
+      }
+    }
+    const motion = player.getMotionState();
+    progression.addMotion({ x: player.position.x, z: player.position.z, mode: motion.mode, collisions: motion.collisions });
+    progressionAccum += deltaSec;
+    if (progressionAccum < PROGRESSION_CHECK_SEC) return;
+    progressionAccum = 0;
+    if (currentZoneId) progression.addVisit('landmarks', currentZoneId);
+    const stopId = carrilet.getStatus(player.position).atStop?.id;
+    if (stopId) progression.addVisit('stops', stopId);
+    progression.save();
+    if (!tutorial.isActive() && !cameraSystem.isViewfinderActive() && !screens.isOpen()) settleProgression();
+  };
   const updateAutoDelivery = (deltaSec: number): void => {
     const blocked =
       !ownPhotosLoaded || tutorial.isActive() || startScreen.isOpen() || screenFade.isActive() || screens.isOpen() ||
@@ -2070,6 +2123,24 @@ async function bootstrap(): Promise<void> {
       if (!tutorial.isActive()) {
         const count = res.deliveredCount === 1 ? '1 foto lliurada' : `${res.deliveredCount} fotos lliurades`;
         hud.toast(`${count}: +${res.totalTicketsEarned} punts${archivistNote()}`, { kind: 'points' });
+      }
+      const byId = new Map(deliveredBatch.map((p) => [p.id, p]));
+      const advanced = progression.addPhotos(
+        res.results.flatMap((r) => {
+          const photo = byId.get(r.photoId);
+          return photo ? [{ photo, verdict: { isRepeat: r.isRepeat, isUnseen: r.isUnseen, mark: r.techniqueScore } }] : [];
+        })
+      );
+      progression.save();
+      if (!tutorial.isActive()) {
+        // Només els que segueixen a mitges: els acabats ja tenen el seu avís
+        const halfway = advanced.flatMap((c) => {
+          const rank = c.ranks[progression.getDone(c.id)];
+          const value = progression.getValue(c, progression.getDone(c.id));
+          return value < rank.target ? [`${c.title} (${progressText(rank, value)})`] : [];
+        });
+        if (halfway.length) hud.toast(`${halfway.length > 1 ? 'Desafiaments' : 'Desafiament'}: ${halfway.join(', ')}`, { kind: 'mission' });
+        settleProgression();
       }
       const found = natureAlbum.register(deliveredBatch);
       if (found.fresh.length > 0) {
@@ -2307,6 +2378,7 @@ async function bootstrap(): Promise<void> {
       close: () => fieldGuide.current?.toggle(false),
       isOpen: () => fieldGuide.current?.isOpen() ?? false,
     },
+    { id: 'progress', label: 'Progrés', sub: 'Quadern · rang i desafiaments', navTab: 'notebook', ...panelScreen(progressPanel, () => renderProgressPanel()) },
     { id: 'nature', label: 'Patrimoni Natural', sub: 'Quadern · arbres i ocells', navTab: 'notebook', ...panelScreen(naturePanel, () => renderNaturePanel()) },
     { id: 'tutorial', label: 'Tutorial', sub: 'Quadern · tutorial per capítols', navTab: 'notebook', ...panelScreen(tutorialPanel, () => renderTutorialPanel()) },
     { id: 'hq', label: 'Associació FFC', sub: 'Associació FFC · entregues i encàrrecs', key: 'H', ...panelScreen(hqPanel, () => renderHqPanel()) },
@@ -2927,6 +2999,7 @@ async function bootstrap(): Promise<void> {
     if (!startScreen.isOpen()) tutorial.update(deltaSec);
     updateTutorialStage();
     updateAutoDelivery(deltaSec);
+    updateProgression(deltaSec);
     guideAccum += deltaSec;
     if (guideAccum > GUIDE_REFRESH_SEC) {
       guideAccum = 0;
@@ -2995,7 +3068,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { progression, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

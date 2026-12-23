@@ -2,6 +2,7 @@ import { APERTURE_STOPS, ISO_VALUES, SHUTTER_SPEEDS_SEC } from '../CameraSystem'
 import { CAMERA_ACCESSORIES, CAMERA_SUPPORTS, LENS_HOODS, OPTICAL_FILTERS, type CosmeticOption } from '../CustomizationManager';
 import { COURSE_EXERCISES, SHOP_CATALOG, type ShopItem } from '../FotofilmHQ';
 import { storageSpec } from '../missions/CameraStorage';
+import { PHOTOGRAPHER_RANKS, RANK_FOR_ITEM } from '../progression/ProgressionLogic';
 import type { CameraTierId, PlayerProfile } from '../types';
 
 /**
@@ -14,7 +15,9 @@ import type { CameraTierId, PlayerProfile } from '../types';
 export type ShopItemStatus =
   | { kind: 'owned' }
   | { kind: 'available' }
-  | { kind: 'missing'; missingTickets: number };
+  | { kind: 'missing'; missingTickets: number }
+  /** Cal un Rang de Fotògraf més alt per comprar-la. */
+  | { kind: 'locked'; rankName: string };
 
 export type IllustrationId = 'compacta' | 'reflex' | 'micro' | 'mig_format' | 'lens85' | 'tele200' | 'filtre' | 'accessori';
 
@@ -175,7 +178,10 @@ export function priceStatus(owned: boolean, costTickets: number, tickets: number
 }
 
 export function equipmentStatus(item: ShopItem, profile: PlayerProfile): ShopItemStatus {
-  return priceStatus(isEquipmentOwned(item, profile), item.costTickets, profile.tickets);
+  const owned = isEquipmentOwned(item, profile);
+  const rank = RANK_FOR_ITEM[item.id] ?? 0;
+  if (!owned && profile.photographerRank < rank) return { kind: 'locked', rankName: PHOTOGRAPHER_RANKS[rank].name };
+  return priceStatus(owned, item.costTickets, profile.tickets);
 }
 
 export function statusLabel(status: ShopItemStatus): string {
@@ -186,6 +192,8 @@ export function statusLabel(status: ShopItemStatus): string {
       return 'Disponible';
     case 'missing':
       return `Et falten ${status.missingTickets} punts`;
+    case 'locked':
+      return `Cal el rang ${status.rankName}`;
   }
 }
 
