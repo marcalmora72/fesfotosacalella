@@ -196,3 +196,15 @@ Decisió de l'usuari: triar «Tutorial» o «Jugar» en començar; missatges al 
 - Es fa amb la mateixa partida: repetir un capítol no dona premis propis.
 
 Pendent: provar-ho amb ratolí i mòbil reals. Provat només en navegador simulat.
+
+## Tutorial amb només l'espai necessari (2026-12-22)
+
+Implementat:
+
+- El joc arrenca amb un retall de Calella: Llobet-Guri, El Carrilet, Escola Pia i Mercat, amb dues parades del Carrilet. La resta és buida expressament, com una maqueta damunt d'una taula.
+- La ciutat sencera es baixa i apareix en triar «Jugar», en acabar el tutorial o amb «Saltar-ho tot». Un cop oberta, repetir un capítol no la torna a treure.
+- A la vora el jugador rellisca i surt un avís. El GPS, el plànol i el Carrilet només ensenyen el que hi ha dins de l'espai.
+- `blender/build_tutorial_sector.mjs` genera el retall (contorn a `OUTLINE`) i `src/world/TutorialStage.ts` el mostra. `npm run build` el refà sol si canvien les zones o els edificis singulars. Si falta, el joc arrenca com abans.
+- Mesura simulada a 5 Mbps, fins a la pantalla d'inici: d'11,3 a 5,5 MB i de 23 a 15 s. Triar «Jugar» de seguida afegeix uns 9 s, una sola vegada.
+
+Pendent de verificar: rendiment en un mòbil real.

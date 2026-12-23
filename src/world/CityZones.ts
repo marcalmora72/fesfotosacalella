@@ -96,6 +96,11 @@ export class CityZones {
   private onLoadedListeners: ((obj: THREE.Object3D) => void)[] = [];
   private loadedBytes = 0;
   private started = false;
+  /** Espai del tutorial (vegeu TutorialStage.ts): mentre hi és, substitueix la ciutat. */
+  private sector: THREE.Object3D | null = null;
+  /** Parts ja baixades que esperen fora de l'escena que es tregui l'espai del tutorial. */
+  private readonly held: THREE.Object3D[] = [];
+  private preparing: Promise<boolean> | null = null;
 
   constructor(
     private readonly gltfLoader: GLTFLoader,
@@ -140,6 +145,47 @@ export class CityZones {
       first.flatMap((zn) => [this.loadPart(zn, 'base'), this.loadPart(zn, 'detail')])
     );
     this.refreshCells(true);
+  }
+
+  /**
+   * Alternativa a `loadInitial` per al tutorial: només els fanals comuns i un retall de la ciutat
+   * (blender/build_tutorial_sector.mjs). Llança un error si el retall no es pot carregar.
+   */
+  async loadSector(url: string, bytes: number): Promise<void> {
+    const common = this.zones.filter((zn) => zn.info.rect === null);
+    const [gltf] = await Promise.all([this.gltfLoader.loadAsync(url), ...common.map((zn) => this.loadPart(zn, 'base'))]);
+    applyTextureFallback(gltf, url);
+    this.sector = gltf.scene;
+    this.sector.name = 'Calella_Espai_Tutorial';
+    this.shareMaterials(this.sector);
+    for (const cb of this.onLoadedListeners) cb(this.sector);
+    this.root.add(this.sector);
+    this.loadedBytes += bytes;
+  }
+
+  /** Baixa, sense ensenyar-les, les zones que han de substituir el retall. Fals si alguna ha fallat. */
+  prepareZones(ids: readonly string[]): Promise<boolean> {
+    this.preparing ??= (async () => {
+      const wanted = this.zones.filter((zn) => ids.includes(zn.info.id));
+      for (const zn of wanted) {
+        if (zn.base === 'error') zn.base = 'none';
+        if (zn.detail === 'error') zn.detail = 'none';
+      }
+      await Promise.all(wanted.flatMap((zn) => [this.loadPart(zn, 'base'), this.loadPart(zn, 'detail')]));
+      this.preparing = null;
+      return wanted.every((zn) => zn.base === 'loaded' && zn.detail === 'loaded');
+    })();
+    return this.preparing;
+  }
+
+  /** Canvia el retall per les zones ja preparades. Retorna el retall, ja fora de l'escena. */
+  replaceSector(): THREE.Object3D | null {
+    const old = this.sector;
+    this.sector = null;
+    old?.removeFromParent();
+    if (this.held.length > 0) this.root.add(...this.held.splice(0));
+    this.refreshCells(true);
+    return old;
   }
 
   /**
@@ -232,7 +278,8 @@ export class CityZones {
       this.shareMaterials(obj);
       for (const cb of this.onLoadedListeners) cb(obj);
       this.indexCells(obj);
-      this.root.add(obj);
+      if (this.sector && zone.info.rect) this.held.push(obj);
+      else this.root.add(obj);
       this.loadedBytes += info.bytes;
       set('loaded');
       this.refreshCells(true);
