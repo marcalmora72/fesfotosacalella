@@ -258,7 +258,7 @@ export interface CompositionReading {
 }
 
 /** Habilitats que ja tenen efecte al joc. */
-export type SkillId = 'ull_fotograf' | 'arxiver';
+export type SkillId = 'ull_fotograf' | 'arxiver' | 'ciclista';
 
 export interface PhotoMetadata {
   id: string;

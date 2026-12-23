@@ -20,11 +20,32 @@ import {
   type MobilityConfig,
   type MobilityMode,
 } from './mobility/MobilityModes';
+import { CYCLIST_ACCEL, CYCLIST_GRIP, CYCLIST_SPEED, SKILL_MAX_LEVEL } from './skills/SkillLogic';
 import { buildVehicle, BIKE_GEOMETRY, type VehicleKind, type VehicleRig } from './mobility/VehicleModels';
 
 /** Motiu d'un canvi de mode de desplaçament (per als avisos del HUD). */
 export type MobilityChangeReason = 'player' | 'photo_dismount' | 'remount' | 'parked';
 export type MobilityListener = (mode: MobilityMode, reason: MobilityChangeReason) => void;
+
+/** Com es mou el jugador ara mateix (sons, pastilla de mode i, més endavant, reptes). */
+export interface MotionState {
+  mode: MobilityMode;
+  /** Velocitat real sobre el terra (m/s). */
+  speed: number;
+  /** Velocitat respecte a la de creuer del mode (1 = creuer). */
+  speedRatio: number;
+  running: boolean;
+  crouching: boolean;
+  grounded: boolean;
+  /** Prem W damunt d'un vehicle. */
+  throttle: boolean;
+  /** Acceleració del vehicle (m/s²), suavitzada. */
+  accel: number;
+  /** Passes fetes (creix 1 a cada peu que toca a terra); segueix l'animació. */
+  steps: number;
+  /** Xocs amb el vehicle des de l'inici. */
+  collisions: number;
+}
 
 /** Distància màxima (m) per tornar a pujar automàticament al vehicle aparcat. */
 const REMOUNT_DISTANCE = 6;
@@ -176,6 +197,12 @@ export class PlayerController {
   private mountProgress = 1;
   /** Cert mentre el jugador accelera (W) damunt del vehicle. */
   private throttleOn = false;
+  private vehicleAccel = 0;
+  private vehicleCollisions = 0;
+  private touchingWall = false;
+  /** Nivell de Ciclista Urbà (0-5) i configuracions dels vehicles ja millorades. */
+  private ridingLevel = 0;
+  private readonly tunedModes = new Map<MobilityMode, MobilityConfig>();
   private thirdPersonDistance = MOBILITY_MODES.a_peu.thirdPersonDistance;
   private readonly vehicleHolder = new THREE.Group();
   /**
@@ -416,7 +443,46 @@ export class PlayerController {
   }
 
   private mobilityConfig(): MobilityConfig {
-    return MOBILITY_MODES[this.mobility];
+    return this.tunedModes.get(this.mobility) ?? MOBILITY_MODES[this.mobility];
+  }
+
+  /** Aplica el nivell de Ciclista Urbà a la bici i al patinet. A peu no canvia res. */
+  setRidingSkill(level: number): void {
+    const lv = THREE.MathUtils.clamp(Math.floor(level), 0, SKILL_MAX_LEVEL);
+    if (lv === this.ridingLevel) return;
+    this.ridingLevel = lv;
+    this.tunedModes.clear();
+    if (lv === 0) return;
+    for (const mode of Object.values(MOBILITY_MODES)) {
+      if (!mode.isVehicle) continue;
+      this.tunedModes.set(mode.id, {
+        ...mode,
+        accel: mode.accel * (1 + CYCLIST_ACCEL[lv]),
+        speed: mode.speed * (1 + CYCLIST_SPEED[lv]),
+        sprintSpeed: mode.sprintSpeed * (1 + CYCLIST_SPEED[lv]),
+        maxLateralAccel: mode.maxLateralAccel * (1 + CYCLIST_GRIP[lv]),
+      });
+    }
+  }
+
+  getRidingSkill(): number {
+    return this.ridingLevel;
+  }
+
+  getMotionState(): MotionState {
+    const cfg = this.mobilityConfig();
+    return {
+      mode: this.mobility,
+      speed: this.horizontalSpeed,
+      speedRatio: this.horizontalSpeed / cfg.speed,
+      running: !cfg.isVehicle && this.horizontalSpeed > WALK_SPEED + 0.5,
+      crouching: this.isCrouching,
+      grounded: this.isGrounded,
+      throttle: cfg.isVehicle && this.throttleOn,
+      accel: cfg.isVehicle ? this.vehicleAccel : 0,
+      steps: this.avatar.getSteps(),
+      collisions: this.vehicleCollisions,
+    };
   }
 
   private rigFor(kind: VehicleKind): VehicleRig {
@@ -640,7 +706,14 @@ export class PlayerController {
         forwardVec.x * this.vehicleSpeed * deltaSec,
         forwardVec.z * this.vehicleSpeed * deltaSec
       );
-      if (hit) this.vehicleSpeed *= 0.35; // xoc suau: perd la velocitat
+      if (hit) {
+        // Un xoc és el contacte nou amb la paret, no cada fotograma que s'hi frega
+        if (!this.touchingWall && speedAbs > 2) this.vehicleCollisions++;
+        this.vehicleSpeed *= 0.35; // xoc suau: perd la velocitat
+      }
+      this.touchingWall = hit;
+      const measured = (this.vehicleSpeed - v0) / Math.max(deltaSec, 1e-4);
+      this.vehicleAccel = THREE.MathUtils.lerp(this.vehicleAccel, measured, Math.min(1, deltaSec * 8));
       this.horizontalSpeed = Math.hypot(this.position.x - prevX, this.position.z - prevZ) / Math.max(deltaSec, 1e-4);
 
       // Inclinació a les corbes segons l'acceleració lateral real (v² / r)

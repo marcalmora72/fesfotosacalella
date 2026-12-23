@@ -230,6 +230,8 @@ export class PhotographerAvatar {
   private ridePose: RidePose | null = null;
   /** Pes de la postura de conducció (0 a peu, 1 muntat del tot). */
   private rideWeight = 0;
+  private steps = 0;
+  private lastStepHalf = -1;
   private riding = false;
   private readonly rideFrom = new Map<RideBone, THREE.Quaternion>();
   private readonly rideBones = new Map<RideBone, { bone: THREE.Object3D; rest: THREE.Quaternion }>();
@@ -284,8 +286,25 @@ export class PhotographerAvatar {
     return this.motion;
   }
 
+  /** Passes comptades des de l'inici: una cada cop que un peu toca a terra (dues per cicle). */
+  getSteps(): number {
+    return this.steps;
+  }
+
+  private countSteps(): void {
+    const cyclic = this.motion === 'walk' || this.motion === 'run' || this.motion === 'crouch_walk';
+    if (this.riding || !cyclic || !this.currentAction) {
+      this.lastStepHalf = -1;
+      return;
+    }
+    const half = Math.floor((this.currentAction.time / this.currentAction.getClip().duration) * 2) % 2;
+    if (half !== this.lastStepHalf) this.steps++;
+    this.lastStepHalf = half;
+  }
+
   update(deltaSec: number): void {
     this.mixer?.update(deltaSec);
+    this.countSteps();
     this.updateGenderWalkPose(deltaSec);
     this.updateRidePose(deltaSec);
   }
