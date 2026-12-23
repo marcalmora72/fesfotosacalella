@@ -222,3 +222,16 @@ Encàrrec de l'usuari, amb la seva maqueta com a referència. S'hi entra des d'A
 - Rendiment (normes de l'usuari): només dibuixa si alguna cosa es mou, densitat de píxels màxima de 2, i en sortir s'allibera tot, també el renderitzador de l'Avatar.
 
 Pendent: efecte real del para-sol, el flaix, el trípode i els filtres UV i difusor; estabilitat amb Pols Ferm; la compacta al taller. Provar-ho en un mòbil real i escoltar-ne el so.
+
+## Personatges segons les làmines (2026-12-23)
+
+Implementat:
+
+- Noia, noi i neutre refets a `blender/build_photographer.py` segons les làmines de front, perfil i esquena: cara, cabells, gorra, camisa oliva, pantalons de butxaques, botes i motxilla amb màrfega. Esquelet, animacions i noms de peces no canvien.
+- És l'aspecte per defecte. Una partida desada amb la roba ja triada la conserva; si no s'havia tocat, rep l'aspecte nou (`readLook` a `src/CustomizationManager.ts`).
+- Facetes marcades fetes al dibuixar (`applyFacetedFinish`), sense pes al fitxer: el model passa de 857 KB a 803 KB.
+- Dues peces de cara noves, `Face_Laugh` i `Face_EyesClosed`, encara sense connectar al joc: les farà servir el selfie.
+- Al patinet, les soles ja toquen la plataforma (abans quedaven uns 3 cm enlaire).
+- Comparació amb les làmines a `docs/captures-personatge/`.
+
+Pendent de verificar: fluïdesa en un mòbil real.
