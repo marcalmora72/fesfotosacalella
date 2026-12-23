@@ -20,6 +20,9 @@ export const BIKE_GEOMETRY = {
   crankLength: 0.17,
   /** Puny dret del manillar (coordenades del vehicle; l'esquerre és el simètric). */
   grip: { x: 0.27, y: 1.03, z: -0.41 },
+  /** Eix de la direcció (z) i gir màxim del manillar (rad). */
+  steerPivotZ: -0.53,
+  maxSteer: 0.38,
 };
 
 export const SCOOTER_GEOMETRY = {
@@ -27,6 +30,8 @@ export const SCOOTER_GEOMETRY = {
   deckHeight: 0.12,
   /** Puny dret del manillar (coordenades del vehicle). */
   grip: { x: 0.21, y: 1.0, z: -0.33 },
+  steerPivotZ: -0.4,
+  maxSteer: 0.32,
 };
 
 const PALETTE = {
@@ -185,7 +190,7 @@ class BicycleRig extends BaseRig implements VehicleRig {
     this.group.add(this.rearWheel);
 
     // Direcció: forquilla, roda davantera, manillar i cistell (gira al voltant del tub de direcció)
-    const pivot = v(0, 0, -0.53);
+    const pivot = v(0, 0, G.steerPivotZ);
     this.steering.position.copy(pivot);
     this.group.add(this.steering);
     const local = (p: THREE.Vector3) => p.clone().sub(pivot);
@@ -259,7 +264,7 @@ class BicycleRig extends BaseRig implements VehicleRig {
     this.wheelSpin -= (speed / BIKE_GEOMETRY.wheelRadius) * deltaSec;
     this.frontWheel.rotation.x = this.wheelSpin;
     this.rearWheel.rotation.x = this.wheelSpin;
-    this.steering.rotation.y = THREE.MathUtils.lerp(this.steering.rotation.y, -steer * 0.38, Math.min(1, deltaSec * 8));
+    this.steering.rotation.y = THREE.MathUtils.lerp(this.steering.rotation.y, -steer * BIKE_GEOMETRY.maxSteer, Math.min(1, deltaSec * 8));
     // Angle 0 = biela dreta amunt; gira cap endavant
     this.crank.rotation.x = -crankAngle;
     for (const p of this.pedals) p.rotation.x = crankAngle; // els pedals queden plans
@@ -299,7 +304,7 @@ class ScooterRig extends BaseRig implements VehicleRig {
     this.rearWheel.position.set(0, r, 0.4);
     this.group.add(this.rearWheel);
 
-    const pivot = v(0, 0, -0.4);
+    const pivot = v(0, 0, G.steerPivotZ);
     this.steering.position.copy(pivot);
     this.group.add(this.steering);
     const local = (p: THREE.Vector3) => p.clone().sub(pivot);
@@ -325,7 +330,7 @@ class ScooterRig extends BaseRig implements VehicleRig {
     this.wheelSpin -= (speed / SCOOTER_GEOMETRY.wheelRadius) * deltaSec;
     this.frontWheel.rotation.x = this.wheelSpin;
     this.rearWheel.rotation.x = this.wheelSpin;
-    this.steering.rotation.y = THREE.MathUtils.lerp(this.steering.rotation.y, -steer * 0.32, Math.min(1, deltaSec * 8));
+    this.steering.rotation.y = THREE.MathUtils.lerp(this.steering.rotation.y, -steer * SCOOTER_GEOMETRY.maxSteer, Math.min(1, deltaSec * 8));
   }
 }
 
