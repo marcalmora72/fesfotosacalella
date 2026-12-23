@@ -34,6 +34,7 @@ import {
 } from './selfie/SelfieMode';
 import { DEFAULT_GEAR_CUSTOMIZATION } from './CustomizationManager';
 import { MeshBVH } from 'three-mesh-bvh';
+import { BASE_WALK_FOV } from './mobility/MobilityModes';
 
 const LENS_FOV_DEG: Record<LensId, number> = {
   '12mm': 122.0,
@@ -46,8 +47,6 @@ const LENS_FOV_DEG: Record<LensId, number> = {
   '85mm': 23.9,
   '200mm': 10.3,
 };
-
-const DEFAULT_WALK_FOV = 50;
 
 export const SHUTTER_SPEEDS_SEC = [
   1 / 2000,
@@ -202,6 +201,16 @@ export interface LensAvailability {
   ok: boolean;
   /** Per què no es pot fer servir i què cal fer (buit si ok). */
   reason: string;
+}
+
+/** Passos de llum que treu un filtre (EV). */
+export function filterStops(filter: GearCustomization['opticalFilter']): number {
+  return filter === 'nd_densitat_neutra' ? -2 : filter === 'polaritzador_cpl' ? -0.35 : 0;
+}
+
+/** Focal (mm) que veuria el mateix en una full frame, segons el sensor de la càmera. */
+export function equivalentFocalMm(tier: CameraTierId, lens: LensId): number {
+  return Math.round((parseInt(lens, 10) * SENSOR_HEIGHT_M) / SENSOR_HEIGHT_BY_CAMERA[tier]);
 }
 
 export function lensAvailability(
@@ -422,7 +431,7 @@ export class CameraSystem {
     this.isMounted = false;
     this.isScenePaused = false;
     this.player.setCameraMounted(false);
-    this.engine.camera.fov = DEFAULT_WALK_FOV;
+    this.engine.camera.fov = BASE_WALK_FOV;
     this.engine.camera.updateProjectionMatrix();
     this.applyExposureToRenderer();
     this.emitState();
@@ -1097,11 +1106,7 @@ export class CameraSystem {
   }
 
   private filterStopShift(): number {
-    return this.gearCustom.opticalFilter === 'nd_densitat_neutra'
-      ? -2.0
-      : this.gearCustom.opticalFilter === 'polaritzador_cpl'
-        ? -0.35
-        : 0;
+    return filterStops(this.gearCustom.opticalFilter);
   }
 
   /**
@@ -1257,7 +1262,7 @@ const bvhInverse = new THREE.Matrix4();
 const bvhRay = new THREE.Ray();
 const bvhPoint = new THREE.Vector3();
 
-function bvhFor(mesh: THREE.Mesh): MeshBVH | null {
+export function bvhFor(mesh: THREE.Mesh): MeshBVH | null {
   if ((mesh as THREE.InstancedMesh).isInstancedMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return null;
   const g = mesh.geometry;
   const cached = bvhCache.get(g);
@@ -1279,7 +1284,7 @@ function bvhFor(mesh: THREE.Mesh): MeshBVH | null {
 }
 
 /** Primer impacte del raig (món) contra la malla amb BVH; distància en metres del món. */
-function raycastBvh(bvh: MeshBVH, mesh: THREE.Mesh, ray: THREE.Ray): number | null {
+export function raycastBvh(bvh: MeshBVH, mesh: THREE.Mesh, ray: THREE.Ray): number | null {
   bvhInverse.copy(mesh.matrixWorld).invert();
   bvhRay.copy(ray).applyMatrix4(bvhInverse);
   const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
