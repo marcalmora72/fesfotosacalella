@@ -55,6 +55,21 @@ Implementat (fase 1 del bucle de joc):
 
 Pendent: provar-ho en un mòbil real i amb una partida antiga real.
 
+## Tasca 6.7 — Guia de missió, avisos i lliurament automàtic (2026-12-23)
+
+Decisions de l'usuari (23-12): un sol pas a la vegada, fotos que es lliuren soles i cap brúixola a dalt.
+
+- «Acceptar» fixa un lloc concret i torna al carrer. Les missions que deixen triar proposen una ruta (`route` a `missions.ts`), però hi val qualsevol lloc.
+- Targeta de dalt a l'esquerra amb el pas següent i la distància: `MissionGuide.ts` (lògica pura) i `MissionCard.ts`.
+- La llista del visor marca «dispara!» quan la foto que tens enquadrada compta.
+- Avisos en cua a dalt a la dreta i bàner per a missions i emblemes: `src/ui/hud/NoticeQueue.ts` i `HudNotices.ts`.
+- En arribar a l'Associació FFC (radi de 45 m), el carret es revela i es lliura sol al cap d'1,2 s, sense visor ni menús oberts. Una foto marcada com a «Guardada» no es lliura.
+- El capítol 1 del tutorial també lliura sol; el botó només queda si falla.
+
+Ordre següent: (2) pin al món, tecla de recordatori i avís de proximitat; (3) Quadern per zones, filtres i punt GPS lliure amb ruta; (4) rang i desafiaments, amb les curses de bici; (5) mobilitat i habilitats; (6) trobades pel carrer.
+
+Pendent: provar-ho en un mòbil real, amb ratolí real i amb so.
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.
@@ -88,7 +103,7 @@ Implementat (fase 2 del bucle de joc):
 - El visor ensenya la pràctica actual quan no hi ha cap missió en curs.
 - Habilitat «Ull de Fotògraf» (`src/skills/`): 5 nivells de 40, 80, 130, 190 i 260 punts, amb abast de 50 a 70 m. Es millora a l'Associació FFC i es consulta a l'Avatar.
 
-Pendent: les pràctiques 2 (vertical), 3 (autoretrat) i 8 (retalls) tenen un exercici provisional, perquè el joc encara no té aquestes eines.
+Pendent: les pràctiques 2 (vertical) i 8 (retalls) tenen un exercici provisional, perquè el joc encara no té aquestes eines.
 
 ## Tasca 6.6 — Arxiver i quatre missions (2026-12-22)
 
@@ -223,15 +238,16 @@ Encàrrec de l'usuari, amb la seva maqueta com a referència. S'hi entra des d'A
 
 Pendent: efecte real del para-sol, el flaix, el trípode i els filtres UV i difusor; estabilitat amb Pols Ferm; la compacta al taller. Provar-ho en un mòbil real i escoltar-ne el so.
 
-## Personatges segons les làmines (2026-12-23)
+## Selfie, poses i vianants que posen (2026-12-23)
 
 Implementat:
 
-- Noia, noi i neutre refets a `blender/build_photographer.py` segons les làmines de front, perfil i esquena: cara, cabells, gorra, camisa oliva, pantalons de butxaques, botes i motxilla amb màrfega. Esquelet, animacions i noms de peces no canvien.
-- És l'aspecte per defecte. Una partida desada amb la roba ja triada la conserva; si no s'havia tocat, rep l'aspecte nou (`readLook` a `src/CustomizationManager.ts`).
-- Facetes marcades fetes al dibuixar (`applyFacetedFinish`), sense pes al fitxer: el model passa de 857 KB a 803 KB.
-- Dues peces de cara noves, `Face_Laugh` i `Face_EyesClosed`, encara sense connectar al joc: les farà servir el selfie.
-- Al patinet, les soles ja toquen la plataforma (abans quedaven uns 3 cm enlaire).
-- Comparació amb les làmines a `docs/captures-personatge/`.
+- Dins el visor, `J` (o el botó 🤳) gira el mòbil: el protagonista es posa davant, d'esquena al que miraves. Amb una altra càmera surt el mòbil, i en acabar tornen la càmera, l'objectiu i els ajustos d'abans.
+- Quatre poses (`1`-`4` o botons): somriure, saludar, aplaudir i assenyalar. `Espai` (o «Costat») passa el protagonista a l'altre costat o al centre. Per afegir-ne una, n'hi ha prou amb una entrada a `SELFIE_POSES` (`src/selfie/SelfieMode.ts`); la postura es calcula en codi, sense tocar el model.
+- El lloc del fons compta com a motiu si el cos en deixa veure prou façana; si el tapa, el visor avisa. El selfie no dona punts extra i la foto desa `selfie`.
+- La pràctica 3 del curs demana un selfie amb un lloc al fons i la cara fora del centre. La pràctica 4 (sense ningú) no accepta selfies.
+- Dos vianants per zona tenen cara i braços. Si els enfoques a menys de 10 m, s'aturen, es giren i posen; quan deixes d'enfocar-los, continuen caminant. Valors a `POSER_TUNING` (`src/NpcCrowdSystem.ts`).
 
-Pendent de verificar: fluïdesa en un mòbil real.
+Limitacions: la cara només té dues expressions (neutra i somriure) i les mans no poden tancar els dits. La resta de vianants encara són figures senzilles.
+
+Pendent de verificar: tacte i rendiment en un ordinador i un mòbil reals (cada vianant detallat afegeix unes 22 malles i 13.000 triangles).

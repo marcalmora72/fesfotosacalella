@@ -98,6 +98,10 @@ export class PostFX {
       samples: msaaSamples,
     });
     this.composer = new EffectComposer(renderer, target);
+    // Només el buffer on es dibuixa la ciutat (renderTarget2) necessita MSAA i profunditat. L'altre
+    // rep passos de pantalla completa: sense això gastaria més de quatre vegades la memòria que li cal.
+    this.composer.renderTarget1.samples = 0;
+    this.composer.renderTarget1.depthBuffer = false;
     this.composer.addPass(new RenderPass(scene, camera));
 
     // Desactivat per defecte: renderitza la profunditat un altre cop i només cal al visor.
@@ -177,6 +181,10 @@ export class PostFX {
 
   render(deltaSec: number, elapsedSec: number): void {
     this.gradePass.uniforms.time.value = elapsedSec % 100;
+    // Amb un nombre senar de passos (visor amb desenfocament) els buffers quedarien intercanviats
+    // d'un fotograma a l'altre, i la ciutat es dibuixaria al que no té MSAA.
+    this.composer.writeBuffer = this.composer.renderTarget1;
+    this.composer.readBuffer = this.composer.renderTarget2;
     this.composer.render(deltaSec);
   }
 

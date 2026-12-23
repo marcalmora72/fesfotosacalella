@@ -79,3 +79,24 @@
 #ffc-hud .hud-stats .hud-chip-tickets { order: -2; }
 #ffc-hud .hud-stats .hud-chip-roll { order: -1; font-variant-numeric: tabular-nums; }
 #ffc-hud .hud-stats .hud-chip-roll ~ .hud-chip-camera { order: 0; }
+
+/* Visor: el que compliria la foto si es disparés ara */
+.mission-shots .is-framed i { border-color: #facc15; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3); }
+.mission-shots .is-framed span { color: #fde68a; }
+.mission-shots .is-framed em { color: #facc15; }
+#ffc-mission-vf .mission-shots .is-framed em { display: inline; font-weight: 800; }
+.mission-card .mission-route { font-size: 12px; }
+
+/* Targeta de l'objectiu actiu al carrer: un sol pas i la distància */
+#ffc-hud .hud-mission { position: absolute; top: 76px; left: var(--hud-safe-l); display: none; grid-template-columns: 1fr auto; align-items: baseline; gap: 1px 12px; box-sizing: border-box; max-width: min(380px, 34vw); padding: 8px 14px 9px; border-left: 3px solid #facc15; border-radius: var(--hud-radius); }
+#ffc-hud .hud-mission.is-on { display: grid; }
+#ffc-hud .hud-mission small { grid-column: 1 / -1; color: var(--hud-muted); font-size: 11.5px; font-weight: 600; }
+#ffc-hud .hud-mission strong { font-size: 14.5px; line-height: 1.3; text-wrap: pretty; }
+#ffc-hud .hud-mission span { color: #fde047; font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#ffc-hud .hud-mission.is-new strong { animation: mission-step 0.5s ease-out; }
+@keyframes mission-step { from { opacity: 0; transform: translateX(-8px); } }
+@media (max-width: 900px), (pointer: coarse) {
+  #ffc-hud .hud-mission { top: calc(var(--hud-stats-bottom, 108px) + 6px); max-width: 36vw; padding: 5px 10px 6px; gap: 0 8px; }
+  #ffc-hud .hud-mission small { font-size: 10px; }
+  #ffc-hud .hud-mission strong, #ffc-hud .hud-mission span { font-size: 12px; }
+}
