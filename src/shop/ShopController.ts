@@ -14,6 +14,7 @@ import {
   complementStatus,
   equipmentStatus,
   getEquipmentSheet,
+  complementSlot,
   isComplementEquipped,
   statusLabel,
   type ComplementGroup,
@@ -371,7 +372,7 @@ export class ShopController {
     if (!opt) return { ok: false, message: 'Article no trobat.' };
     const wasOwned = profile.unlockedCosmetics.includes(opt.id);
     const res = customization.unlockOrEquipOption(opt.id, opt.costTickets, profile, () => {
-      (profile.gear as unknown as Record<string, string>)[group] = opt.id;
+      (profile.gear as unknown as Record<string, string>)[complementSlot(group, opt.id)] = opt.id;
     });
     if (res.ok) {
       cameraSystem.setGearCustomization(profile.gear);
