@@ -642,14 +642,20 @@
       "name": "Torre Macaya (Can Lluís Macaya)",
       "circuit": "modernisme_cultura",
       "address": "Carrer d'Anselm Clavé, 93-96",
-      "lat": 41.61333,
-      "lon": 2.66205,
+      "lat": 41.6133,
+      "lon": 2.662,
       "elevationM": 6,
       "arrivalRadiusM": 45,
       "style": "Modernisme",
       "era": "1888–1910",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Macaya",
+        "Heroi_Macaya_tanca",
+        "Heroi_Macaya_cotxe0",
+        "Heroi_Macaya_cotxe1"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
