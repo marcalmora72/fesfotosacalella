@@ -1082,7 +1082,7 @@ export class CameraSystem {
       return (
         !!poi &&
         Math.hypot(poi.position.x - p.x, poi.position.z - p.z) <= maxDistM &&
-        this.isPoiVisible(poi.position)
+        this.isPoiVisible(poi.position, loc)
       );
     });
   }
@@ -1262,9 +1262,10 @@ export class CameraSystem {
     const hits = this.raycaster.intersectObjects(poiGroup.children, false);
     const hit = hits[0]?.object;
     const hitId = hit?.userData?.locationId as string | undefined;
-    if (!hit || !hitId || !this.isPoiVisible(hit.position)) return null;
+    const loc = this.locations.find((l) => l.id === hitId);
+    if (!hit || !loc || !this.isPoiVisible(hit.position, loc)) return null;
     if (this.isHiddenByBody(hit.position, this.bodyInFrame())) return null;
-    return this.locations.find((l) => l.id === hitId) ?? null;
+    return loc;
   }
 
   /**
@@ -1289,7 +1290,7 @@ export class CameraSystem {
     candidates.sort((a, b) => a.distSq - b.distSq);
     const body = this.bodyInFrame();
     for (const c of candidates) {
-      if (this.isPoiVisible(c.poi.position) && !this.isHiddenByBody(c.poi.position, body)) return c.loc;
+      if (this.isPoiVisible(c.poi.position, c.loc) && !this.isHiddenByBody(c.poi.position, body)) return c.loc;
     }
     return null;
   }
@@ -1297,9 +1298,9 @@ export class CameraSystem {
   /**
    * Cert si el punt del lloc és dins del camp de visió horitzontal de la càmera i la línia
    * de visió (en planta, sobre la màscara de col·lisions) no topa amb cap altre edifici abans
-   * d'arribar al del mateix lloc. Sense nivell carregat, només comprova el quadre.
+   * d'arribar al del mateix lloc (vegeu també `ownFootprints`). Sense nivell carregat, només comprova el quadre.
    */
-  private isPoiVisible(poiPos: THREE.Vector3): boolean {
+  private isPoiVisible(poiPos: THREE.Vector3, loc: CalellaLocation): boolean {
     const cam = this.engine.camera;
     // Dins del quadre en horitzontal i davant de la càmera (l'alçada no compta: el marcador
     // flota uns metres sobre el terreny)
@@ -1313,7 +1314,9 @@ export class CameraSystem {
 
     const loader = this.loader;
     if (!loader?.getLevelData()) return true;
-    return hasLineOfSight(cam.position.x, cam.position.z, poiPos.x, poiPos.z, (x, z) => loader.isBlocked(x, z));
+    return hasLineOfSight(cam.position.x, cam.position.z, poiPos.x, poiPos.z, (x, z) =>
+      loader.isBlocked(x, z, loc.ownFootprints)
+    );
   }
 
   private emitState(): void {

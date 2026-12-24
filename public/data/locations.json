@@ -939,6 +939,10 @@
       "era": "Segle XIX",
       "difficulty": 5,
       "isHeroAsset": true,
+      "ownFootprints": [
+        "Torreta0",
+        "Torreta1"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
