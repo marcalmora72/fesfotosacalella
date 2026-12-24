@@ -15,8 +15,9 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Museu-Arxiu Municipal (Can Liro), amb el pati | `museu_arxiu.py` |
 | Far de Calella | `far.py` |
 | Les Torretes, les dues ruïnes tal com són avui | `torretes.py` |
+| Teatre de l'Orfeó Calellenc, amb la sala i la caixa d'escena | `orfeo.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
-| Teatre de l'Orfeó, Caseta de treure barques, Can Salvador de la Plaça, Torre Macaya, Els Filipinos, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
+| Caseta de treure barques, Can Salvador de la Plaça, Torre Macaya, Els Filipinos, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
 
@@ -38,6 +39,8 @@ python3 escola_pia.py
 python3 museu_arxiu.py
 # 4c. Les Torretes (alçades relatives al terreny del joc)
 python3 torretes.py
+# 4d. Teatre de l'Orfeó (substitueix el d'herois2.py)
+python3 orfeo.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json

@@ -435,6 +435,9 @@
       "era": "Segles XIX–XX",
       "difficulty": 2,
       "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Orfeo"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
