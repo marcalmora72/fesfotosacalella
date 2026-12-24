@@ -208,7 +208,8 @@ export interface CalellaLocation {
   isHeroAsset: boolean;
   /**
    * Plantes de calella_heroes.json que són el lloc mateix. Cal quan el punt queda a l'aire lliure
-   * entre dues construccions (Les Torretes): així la seva pròpia torre no compta com a obstacle.
+   * entre dues construccions (Les Torretes) o a la vorera de davant (Orfeó): així el mateix edifici
+   * no compta com a obstacle.
    */
   ownFootprints?: string[];
   isHQ: boolean;

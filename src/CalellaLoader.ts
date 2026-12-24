@@ -241,9 +241,15 @@ export class CalellaLoader implements WorldQuery {
       child.receiveShadow = true;
       // El vidre dels fanals de façana s'encén al capvespre i de nit, com els del carrer
       const mat = child.material;
-      if (mat instanceof THREE.MeshStandardMaterial && /CanLiro_fanal$/.test(mat.name)) {
+      if (mat instanceof THREE.MeshStandardMaterial && /(CanLiro|Orfeo)_fanal$/.test(mat.name)) {
         mat.emissive.set(0xfdba74);
         registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.2 });
+      }
+      // Els projectors de l'Orfeó banyen la façana: llum pròpia molt suau, sense afegir cap focus a l'escena
+      if (mat instanceof THREE.MeshStandardMaterial && /Orfeo_(salmo|crema|gris|motllura|pedra|socol|retol|finestral|tram)/.test(mat.name)) {
+        mat.emissive.copy(mat.color).multiply(new THREE.Color(0xffd6a0));
+        mat.emissiveMap = mat.map;
+        registerNightEmissive(mat, { day: 0, dusk: 0.12, night: 0.3 });
       }
     });
     applyLowPolyStyle(gltf.scene);
