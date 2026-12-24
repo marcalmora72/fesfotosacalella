@@ -3,11 +3,15 @@ import type { CalellaLoader } from '../CalellaLoader';
 
 /**
  * Elements de memòria històrica que el nivell no té: l'accés al refugi antiaeri del Parc Dalmau amb el seu
- * plafó, i el fragment de làpida del Pati de l'Ós.
+ * plafó, el fragment de làpida del Pati de l'Ós i el monòlit del bombardeig del barri de Pequin.
  *
  * Posicions: el túnel i el plafó són a OpenStreetMap (way 1268341731 i node 11771052070); la làpida surt de
  * la fitxa 08035-283 de la Diputació de Barcelona. L'aspecte és PROVISIONAL: les fitxes només diuen que el
  * refugi té la boca al marge, parets de blocs de pedra i volta de maó pla. Cal una foto real per ajustar-lo.
+ *
+ * El monòlit de Pequin sí que té foto (dues de l'usuari, només com a referència visual): dues planxes d'acer fosc amb peus
+ * oberts i un full grana a cada cara. El lloc és el node 11771192769 i el plafó «Espais de Memòria» d'OpenStreetMap,
+ * dut a la vorera de mar del carrer de la Riera, on és a la foto. PROVISIONAL: les mides (±0,2 m) i el text petit.
  */
 
 type GeoPoint = readonly [number, number];
@@ -17,6 +21,10 @@ const SHELTER_MOUTH: GeoPoint = [41.617213, 2.6594047];
 const SHELTER_INNER: GeoPoint = [41.6174816, 2.6598222];
 const SHELTER_BOARD: GeoPoint = [41.6171728, 2.6594286];
 const SLAB: GeoPoint = [41.61721, 2.65884];
+/** Monòlit de Pequin; ha de coincidir amb `monolit_barri_pequin` a locations.json. */
+const STELE: GeoPoint = [41.613281, 2.656197];
+/** Direcció del carrer de la Riera cap a l'església (metres locals, OSM): les dues cares hi miren de cara. */
+const STELE_STREET = { x: 0.954, z: -0.3 };
 
 const TUNING = {
   /** El mur queda una mica enrere del punt del catàleg: des del darrere, el turó tapa el lloc. */
@@ -30,6 +38,10 @@ const TUNING = {
   tunnelDepthM: 2.4,
   moundLengthM: 7.5,
   moundHeightM: 2.9,
+  steleWidthM: 0.62,
+  steleHeightM: 2.3,
+  steleGapM: 0.17,
+  steleFootM: 0.2,
 };
 
 /** Eixos locals d'un element: origen al terra, +z cap a qui el mira. */
@@ -97,6 +109,7 @@ export class MemorySites {
     scene.add(this.group);
     this.addShelter();
     this.addSlab();
+    this.addStele();
   }
 
   /** Marc local amb l'origen a `at` i el davant girat cap a (dirX, dirZ). */
@@ -288,5 +301,81 @@ export class MemorySites {
     const slabMaterial = new THREE.MeshStandardMaterial({ name: 'Memoria_Lapida', map: inscription, roughness: 0.9 });
     this.add(f.group, 'Memoria_Lapida_Fragment', new THREE.ShapeGeometry(slab).translate(0, 0, 0.02), slabMaterial);
     this.loader.addSolidFootprint([f.toWorld(-3.5, 0), f.toWorld(3.5, 0), f.toWorld(3.5, -0.8), f.toWorld(-3.5, -0.8)]);
+  }
+
+  /** Monòlit del bombardeig del barri de Pequin: dues planxes d'acer separades, amb el plafó dels Espais de Memòria. */
+  private addStele(): void {
+    const { steleWidthM: w, steleHeightM: h, steleGapM: gap, steleFootM: foot } = TUNING;
+    const steel = new THREE.MeshStandardMaterial({ name: 'Memoria_Acer', color: 0x6e453a, roughness: 0.8 });
+    const at = this.loader.latLonToGround(STELE[0], STELE[1], 0);
+    const f = this.frame(new THREE.Vector3(at.x, at.y, at.z), -STELE_STREET.x, -STELE_STREET.z);
+    const plateH = h - foot;
+    for (const side of [-1, 1]) {
+      const plate = this.add(f.group, 'Memoria_Pequin_Planxa', new THREE.BoxGeometry(w, plateH, 0.035), steel);
+      plate.position.set(0, foot + plateH / 2, side * (gap / 2));
+      // Peus: xapes que s'obren cap enfora des de la vora de la planxa
+      for (const x of [-w / 2 + 0.02, w / 2 - 0.02]) {
+        const shape = new THREE.Shape([[0, foot + 0.22], [side * 0.05, foot + 0.05], [side * 0.13, -0.1], [side * 0.03, -0.1], [0, foot]].map(([a, b]) => new THREE.Vector2(a, b)));
+        const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: false }).rotateY(-Math.PI / 2);
+        this.add(f.group, 'Memoria_Pequin_Peu', geometry, steel).position.set(x + 0.0175, 0, side * (gap / 2));
+      }
+      const face = this.add(f.group, 'Memoria_Pequin_Plafo', new THREE.PlaneGeometry(w - 0.04, 1.42), this.stelePanel(side === 1));
+      face.position.set(0, h - 0.73, side * (gap / 2 + 0.021));
+      if (side === -1) face.rotation.y = Math.PI;
+    }
+    this.add(f.group, 'Memoria_Pequin_Anima', new THREE.BoxGeometry(w - 0.12, plateH - 0.1, gap - 0.02), steel).position.set(0, foot + plateH / 2, 0);
+    const hw = w / 2;
+    this.loader.addSolidFootprint([f.toWorld(-hw, 0.2), f.toWorld(hw, 0.2), f.toWorld(hw, -0.2), f.toWorld(-hw, -0.2)]);
+  }
+
+  /** Full grana del monòlit. El text és un resum propi dels fets de la fitxa, no la transcripció del plafó real. */
+  private stelePanel(front: boolean): THREE.MeshStandardMaterial {
+    const W = 580;
+    const H = 1420;
+    const map = canvasTexture(W, H, (ctx) => {
+      ctx.fillStyle = '#6b2738';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#c4293c';
+      ctx.fillRect(0, 0, W, 92);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 34px Arial, sans-serif';
+      ctx.fillText('memorial', 40, 42);
+      ctx.fillText('democràtic', 40, 76);
+      ctx.fillRect(40, 140, 92, 92);
+      ctx.font = '700 52px Arial, sans-serif';
+      ctx.fillText('Espais', 158, 180);
+      ctx.fillText('de Memòria', 158, 232);
+      ctx.fillStyle = '#6b2738';
+      for (const y of [156, 180, 204]) ctx.fillRect(58, y, 56, 12);
+      ctx.fillRect(58, 156, 12, 60);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 33px Arial, sans-serif';
+      (front ? ['Bombardeig del 24 de', 'novembre de 1938 a Calella'] : ['Bombardeigs contra', 'la població civil']).forEach((l, i) => ctx.fillText(l, 40, 320 + i * 40));
+      ctx.font = '25px Arial, sans-serif';
+      const text = front
+        ? ['Les bombes van caure sobre el barri', 'de Pequin, el barri dels pescadors.', 'Hi van morir tres persones i n’hi va', 'haver diverses de ferides.', '', 'Unes quaranta cases van quedar', 'malmeses.']
+        : ['Durant la Guerra Civil, la vila va', 'obrir refugis per protegir la gent', 'dels atacs des de l’aire.', '', 'El refugi del Parc es va fer', 'l’any 1937.'];
+      text.forEach((l, i) => ctx.fillText(l, 40, 430 + i * 35));
+      // Dues vistes de carrer esquemàtiques, en sèpia: el plafó real hi porta fotografies antigues
+      for (const [x, y] of front ? [[40, 800], [300, 800]] : [[40, 740], [300, 980]]) {
+        const pw = 240;
+        const ph = 200;
+        ctx.fillStyle = '#d8c7a4';
+        ctx.fillRect(x, y, pw, ph);
+        ctx.fillStyle = '#6d5a40';
+        ctx.beginPath();
+        ctx.moveTo(x, y + 20); ctx.lineTo(x + 95, y + 88); ctx.lineTo(x + 95, y + 122); ctx.lineTo(x, y + 180);
+        ctx.fill();
+        ctx.fillStyle = '#8b7452';
+        ctx.beginPath();
+        ctx.moveTo(x + pw, y + 40); ctx.lineTo(x + 140, y + 92); ctx.lineTo(x + 140, y + 122); ctx.lineTo(x + pw, y + 172);
+        ctx.fill();
+        ctx.fillRect(x + 104, y + 60, 16, 60);
+        ctx.fillStyle = '#ffffff';
+      }
+      ctx.font = '700 26px Arial, sans-serif';
+      ctx.fillText('Ajuntament de Calella', 40, H - 60);
+    });
+    return new THREE.MeshStandardMaterial({ name: 'Memoria_Pequin_Full', map, roughness: 0.6 });
   }
 }
