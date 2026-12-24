@@ -1243,6 +1243,7 @@ if "Far" not in HERO_NAMES:
 HERO_FOOTPRINTS.append(Point(fx - 4, fy + 3).buffer(9))
 
 # Les Torretes (dues torres de telegrafia òptica)
+UNSOLID_FOOTPRINTS = []  # reserven espai (cap arbre a sobre) però no bloquegen el pas
 for k, (ox, oy, hh) in enumerate(((-18, 6, 13.0), (22, -4, 10.0))):
     tx_, ty_ = TORR_XY[0] + ox, TORR_XY[1] + oy
     tg = ground(tx_, ty_)
@@ -1250,6 +1251,8 @@ for k, (ox, oy, hh) in enumerate(((-18, 6, 13.0), (22, -4, 10.0))):
         box("Pedra_Esglesia", tx_, ty_, tg - 1.5, 6.5, 6.5, hh + 1.5, rot=0.2 * k)
         box("Pedra_Esglesia", tx_ + 1.4, ty_, tg + hh, 3.6, 6.5, 1.2, rot=0.2 * k)  # merlet trencat
     HERO_FOOTPRINTS.append(Point(tx_, ty_).buffer(4.6))
+    if f"Torreta{k}" in HERO_NAMES:  # la torre de debò és uns metres més enllà i ja porta la seva planta
+        UNSOLID_FOOTPRINTS.append(HERO_FOOTPRINTS[-1])
 
 # Campanar de l'Església de Santa Maria
 if church is not None:
@@ -1800,7 +1803,8 @@ for poly, _, _tags in buildings:
         continue
     draw_poly(poly.buffer(-0.1))
 for p in HERO_FOOTPRINTS:
-    draw_poly(p)
+    if not any(p is q for q in UNSOLID_FOOTPRINTS):
+        draw_poly(p)
 for p in PARKED_SOLIDS:  # cotxes aparcats
     draw_poly(p)
 for p in LANDSCAPE.solids:  # murs i tanques d'OSM (amb obertures a portes i camins)

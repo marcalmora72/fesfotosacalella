@@ -206,6 +206,11 @@ export interface CalellaLocation {
   era: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
   isHeroAsset: boolean;
+  /**
+   * Plantes de calella_heroes.json que són el lloc mateix. Cal quan el punt queda a l'aire lliure
+   * entre dues construccions (Les Torretes): així la seva pròpia torre no compta com a obstacle.
+   */
+  ownFootprints?: string[];
   isHQ: boolean;
   exhibitionType: ExhibitionType;
   recommendedLenses: LensId[];

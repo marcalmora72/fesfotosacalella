@@ -89,7 +89,7 @@ export class CalellaLoader implements WorldQuery {
   private terrainHeights: Int16Array | null = null;
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
-  private heroCollision: { hide: PolyBox; solid: PolyBox }[] = [];
+  private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
   /** Plantes afegides pel joc (no surten a la màscara del nivell). */
   private readonly addedSolids: PolyBox[] = [];
   private cityMesh: THREE.Group | null = null;
@@ -209,7 +209,7 @@ export class CalellaLoader implements WorldQuery {
           // Col·lisions: dins la zona amagada mana la planta real de l'edifici singular, no el bloc del cadastre
           this.heroCollision = data.footprints
             .filter((f) => f.solid && f.solid.length >= 3)
-            .map((f) => ({ hide: polyBox(f.polygon), solid: polyBox(f.solid!) }));
+            .map((f) => ({ name: f.name, hide: polyBox(f.polygon), solid: polyBox(f.solid!) }));
         }
       } catch (err) {
         console.warn('calella_heroes.json no disponible; els edificis genèrics es mantenen.', err);
@@ -415,8 +415,11 @@ export class CalellaLoader implements WorldQuery {
     this.addedSolids.push(polyBox(polygon));
   }
 
-  /** Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara d'1 m, vegeu calella_level.json). */
-  isBlocked(x: number, z: number): boolean {
+  /**
+   * Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara d'1 m, vegeu calella_level.json).
+   * Els edificis singulars de `ignoreHeroes` no compten.
+   */
+  isBlocked(x: number, z: number, ignoreHeroes?: readonly string[]): boolean {
     const c = this.levelData?.collision;
     const bits = this.collisionBits;
     if (!c || !bits) return false;
@@ -425,7 +428,7 @@ export class CalellaLoader implements WorldQuery {
     if (col < 0 || row < 0 || col >= c.nx || row >= c.nz) return true;
     for (const solid of this.addedSolids) if (inPolyBox(solid, x, z)) return true;
     for (const h of this.heroCollision) {
-      if (inPolyBox(h.hide, x, z)) return inPolyBox(h.solid, x, z);
+      if (inPolyBox(h.hide, x, z)) return !ignoreHeroes?.includes(h.name) && inPolyBox(h.solid, x, z);
     }
     const idx = row * c.nx + col;
     return ((bits[idx >> 3] >> (idx & 7)) & 1) === 1;
