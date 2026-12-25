@@ -9,6 +9,7 @@ import { WorldCorrections } from './world/WorldCorrections';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { ParkWall } from './world/ParkWall';
+import { ParkedCars } from './world/ParkedCars';
 import { WorldColorProgress } from './world/WorldColorProgress';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
@@ -227,7 +228,10 @@ async function bootstrap(): Promise<void> {
   let cityLampSources: THREE.Vector3[] = [];
   // S'arrenca només amb l'espai del tutorial; la ciutat sencera es demana en acabar-lo o amb «Jugar»
   let sectorInfo = await TutorialStage.fetchInfo(import.meta.env.BASE_URL + 'models/tutorial/');
+  const parkedCars = new ParkedCars((group) => colorProgress.registerRoot(group));
   const onCityPart = (part: THREE.Object3D): void => {
+    // Abans que res: canvia les caixes dels cotxes aparcats pels models
+    parkedCars.absorb(part);
     cityLampSources.push(...registerCityMaterials(part));
     colorProgress.registerRoot(part);
   };
@@ -2957,6 +2961,8 @@ async function bootstrap(): Promise<void> {
   });
 
   const cityZones = loader.getCityZones();
+  // Dins del grup de la ciutat: l'enfocament del visor hi troba els cotxes com qualsevol paret
+  cityZones?.root.add(parkedCars.group);
   let hudSyncAccum = 0;
   let guideAccum = 0;
   let pinTarget: PinTarget | null = null;
@@ -3004,7 +3010,10 @@ async function bootstrap(): Promise<void> {
     tutorialStage = null;
     stage.dispose();
     const sector = zones.replaceSector();
-    if (sector) colorProgress.unregisterRoot(sector);
+    if (sector) {
+      parkedCars.forget(sector);
+      colorProgress.unregisterRoot(sector);
+    }
     player.setMoveLimit(null);
     cameraSystem.setLocations(catalog.locations);
     mapData.setArea(null);
@@ -3036,6 +3045,7 @@ async function bootstrap(): Promise<void> {
     colorProgress.update(deltaSec);
     // Zones i LOD dels edificis: segons on mira la càmera (i el zoom del visor)
     cityZones?.update(deltaSec, engine.camera);
+    if (cityZones) parkedCars.update(deltaSec, engine.camera, cityZones.root, (x, z) => loader.getGroundHeight(x, z));
     worldCorrections.update(deltaSec);
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused || shop.isCatalogOpen());
@@ -3160,7 +3170,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
