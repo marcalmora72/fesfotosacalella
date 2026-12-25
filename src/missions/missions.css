@@ -12,30 +12,52 @@
 .mission-card .mission-next { margin-bottom: 0; color: var(--ui-gold); }
 .mission-card.is-claimed { opacity: 0.72; }
 
-.mission-card .mission-gear { color: #fdba74; }
-.mission-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(280px, 34%), 1fr)); gap: 12px; margin-bottom: 12px; }
-.mission-list .mission-card { display: flex; flex-direction: column; margin-bottom: 0; text-align: left; }
-.mission-list .mission-card footer { margin-top: auto; }
-.mission-zone h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 14px 0 8px; font-size: 16px; }
-.mission-zone h3 b { color: var(--ui-gold); font-size: 13px; }
-.mission-zone h3 small { margin-left: auto; color: var(--ui-soft); font-size: 12px; font-weight: 600; }
-.mission-card .mission-hint { padding: 7px 10px; border-radius: 9px; background: rgba(251, 191, 36, 0.1); color: var(--ui-text); }
-.mission-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 4px 16px; margin-bottom: 8px; }
-.mission-index h3 { margin: 4px 0 8px; font-size: 16px; }
-.mission-index h3 b { color: var(--ui-gold); }
-.mission-index p { margin: 0; color: var(--ui-soft); font-size: 13px; }
-.mission-index ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.mission-index button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; text-align: left; }
-.mission-index i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--ui-soft); border-radius: 5px; font: 800 12px var(--hud-font); }
-.mission-index .is-done i { border-color: #a3e635; background: #a3e635; color: #14210a; }
-.mission-index button span { flex: 1; min-width: 0; }
-.mission-index button strong { display: block; font-size: 13.5px; }
-.mission-index button small { color: var(--ui-soft); font-size: 11.5px; }
-.mission-index button > b { flex: none; color: var(--ui-gold); font-size: 11.5px; }
-.mission-index .is-done > b { color: #bef264; }
-.mission-card { scroll-margin-top: 12px; }
-.mission-card:focus { outline: 2px solid var(--ui-gold); outline-offset: 2px; }
-.mission-note { display: block; margin: 0 0 8px; color: var(--ui-soft); font-size: 12px; }
+
+/* Pàgina «Encàrrecs»: en curs (groc), per fer, tancat (apagat, amb cadenat) i fet (verd) */
+.mission-total { margin-bottom: 14px; font-size: 14px; color: var(--ui-soft); }
+.mission-total strong { color: var(--ui-text); font-size: 17px; }
+.mission-total .prog-bar { margin-top: 7px; }
+.mission-total .prog-bar i { background: #a3e635; }
+.mission-now { margin-bottom: 16px; }
+.mission-now h3, .mission-group > summary { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+.mission-now h3 { color: #facc15; }
+.mission-group { margin-bottom: 14px; }
+.mission-group > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 11px; background: var(--ui-card); cursor: pointer; list-style: none; }
+.mission-group > summary b { padding: 1px 10px; border-radius: 999px; background: rgba(10, 13, 18, 0.55); color: var(--ui-gold); font-size: 14px; }
+.mission-group h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 14px 0 7px; color: var(--ui-text); font-size: 14px; }
+.mission-group h4 small { color: var(--ui-soft); font-size: 12px; font-weight: 600; }
+/* Fletxa que diu si és obert */
+:is(.mission-group, .mission-row) > summary::-webkit-details-marker { display: none; }
+:is(.mission-group, .mission-row) > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 4px 4px auto; border: solid var(--ui-soft); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.18s ease; }
+:is(.mission-group, .mission-row)[open] > summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
+:is(.mission-group, .mission-row) > summary:hover { background: rgba(251, 146, 60, 0.16); }
+:is(.mission-group, .mission-row) > summary:focus-visible { outline: 2px solid var(--ui-gold); outline-offset: 2px; }
+
+.mission-row { --state: var(--ui-soft); margin-bottom: 7px; border: 1px solid var(--ui-line); border-radius: 13px; background: var(--ui-card); color: var(--ui-text); overflow: hidden; }
+.mission-row.is-active { --state: #facc15; border-color: #facc15; }
+.mission-row.is-done { --state: #a3e635; border-color: rgba(163, 230, 53, 0.5); }
+.mission-row > summary { display: flex; align-items: center; gap: 12px; min-height: 54px; box-sizing: border-box; padding: 7px 13px; cursor: pointer; list-style: none; }
+.mission-row > summary > i { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 34px; height: 34px; border: 2px solid var(--state); border-radius: 50%; color: var(--state); }
+.mission-row > summary .ic { width: 18px; height: 18px; }
+.mission-row:is(.is-active, .is-done) > summary > i { background: var(--state); color: #14210a; }
+.mission-row > summary span { flex: 1; min-width: 0; }
+.mission-row > summary strong { display: block; font-size: 14.5px; }
+.mission-row > summary small { display: block; margin-top: 1px; color: var(--ui-soft); font-size: 12.5px; line-height: 1.35; }
+.mission-row > summary > b { flex: none; color: var(--state); font-size: 12.5px; }
+.mission-row > summary::after { margin-left: 0; }
+.mission-row.is-locked { background: none; border-style: dashed; }
+.mission-row.is-locked > summary :is(strong, small, b), .mission-row.is-locked > summary > i { opacity: 0.72; }
+.mission-body { padding: 2px 14px 13px 59px; font-size: 13.5px; line-height: 1.45; }
+.mission-body p { margin: 8px 0; }
+.mission-body :is(.mission-from, .mission-route) { color: var(--ui-soft); font-size: 12.5px; }
+.mission-body .mission-hint { padding: 7px 10px; border-radius: 9px; background: rgba(251, 191, 36, 0.1); }
+.mission-body .mission-gear { color: #fdba74; }
+.mission-body footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.mission-body footer > span { color: var(--ui-gold); font-size: 14.5px; font-weight: 800; }
+.mission-body footer small { color: var(--ui-soft); font-weight: 600; }
+.mission-body .mission-btn { min-height: 40px; padding: 0 18px; font-weight: 800; }
+.mission-body .mission-btn.is-primary { background: var(--ui-primary) !important; border-color: var(--ui-accent) !important; }
+.mission-note { margin: 8px 0; color: var(--ui-soft); font-size: 12.5px; line-height: 1.45; }
 
 .mission-shots { margin: 8px 0; padding: 0; list-style: none; }
 .mission-shots li { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; font-size: 13px; line-height: 1.3; }
@@ -93,17 +115,12 @@ body:has(#ffc-viewfinder.is-settings) #ffc-mission-vf { display: none; }
   .roll-photo-actions button { min-height: 36px; }
 }
 
-/* HUD del carrer: just sota els punts, abans de la càmera */
-#ffc-hud .hud-stats .hud-chip-tickets { order: -2; }
-#ffc-hud .hud-stats .hud-chip-roll { order: -1; font-variant-numeric: tabular-nums; }
-#ffc-hud .hud-stats .hud-chip-roll ~ .hud-chip-camera { order: 0; }
 
 /* Visor: el que compliria la foto si es disparés ara */
 .mission-shots .is-framed i { border-color: #facc15; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3); }
 .mission-shots .is-framed span { color: #fde68a; }
 .mission-shots .is-framed em { color: #facc15; }
 #ffc-mission-vf .mission-shots .is-framed em { display: inline; font-weight: 800; }
-.mission-card .mission-route { font-size: 12px; }
 
 /* Targeta de l'objectiu actiu al carrer: un sol pas i la distància */
 #ffc-hud .hud-mission { position: absolute; top: 76px; left: var(--hud-safe-l); display: none; grid-template-columns: 1fr auto; align-items: baseline; gap: 1px 12px; box-sizing: border-box; max-width: min(380px, 34vw); padding: 8px 14px 9px; border-left: 3px solid #facc15; border-radius: var(--hud-radius); color: inherit; font: inherit; text-align: left; cursor: pointer; transform-origin: top left; transition: transform 0.2s ease, box-shadow 0.2s ease; }
@@ -113,13 +130,30 @@ body:has(#ffc-viewfinder.is-settings) #ffc-mission-vf { display: none; }
 #ffc-hud .hud-mission small { color: var(--hud-muted); font-size: 11.5px; font-weight: 600; }
 #ffc-hud .hud-mission strong { font-size: 14.5px; line-height: 1.3; text-wrap: pretty; }
 #ffc-hud .hud-mission span { color: #fde047; font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Recordatori (R): el text de l'encàrrec i les fotos que falten */
+#ffc-hud .hud-mission .hud-mission-more { display: none; }
+#ffc-hud .hud-mission.has-more { transform: none; width: min(380px, 40vw); }
+#ffc-hud .hud-mission.has-more .hud-mission-more { display: grid; grid-column: 1 / -1; gap: 5px; margin-top: 7px; padding-top: 8px; border-top: 1px solid var(--hud-border); }
+#ffc-hud .hud-mission-more :is(b, em, span) { color: inherit; font-size: 13px; font-weight: 500; line-height: 1.4; white-space: normal; font-style: normal; }
+#ffc-hud .hud-mission-more b { font-weight: 800; }
+#ffc-hud .hud-mission-more em { color: var(--hud-gold); }
+#ffc-hud .hud-mission-more span { display: flex; align-items: flex-start; gap: 8px; }
+#ffc-hud .hud-mission-more span i { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px; margin-top: 1px; border: 1.5px solid #facc15; border-radius: 5px; font: 800 11px var(--hud-font); }
+#ffc-hud .hud-mission-more .is-done { color: #bef264; }
+#ffc-hud .hud-mission-more .is-done i { border-color: #a3e635; background: #a3e635; color: #14210a; }
 #ffc-hud .hud-mission.is-new strong { animation: mission-step 0.5s ease-out; }
 @keyframes mission-step { from { opacity: 0; transform: translateX(-8px); } }
 @media (max-width: 900px), (pointer: coarse) {
   #ffc-hud .hud-mission { top: calc(var(--hud-stats-bottom, 76px) + 6px); max-width: 36vw; padding: 5px 10px 6px; gap: 0 8px; }
   #ffc-hud .hud-mission .hud-key { display: none; }
   #ffc-hud .hud-mission small { grid-column: 1 / -1; font-size: 10px; }
-  #ffc-hud .hud-mission strong, #ffc-hud .hud-mission span { font-size: 12px; }
+  #ffc-hud .hud-mission > strong, #ffc-hud .hud-mission > span { font-size: 12px; }
+  /* Mentre es llegeix, ocupa el lloc del marcador: així el text no queda sota el joystick. */
+  #ffc-hud .hud-mission.has-more { top: 52px; width: 50vw; max-width: 50vw; }
+  #ffc-hud:has(.hud-mission.has-more) .hud-stats { opacity: 0; visibility: hidden; }
+  #ffc-hud .hud-mission.has-more .hud-mission-more { gap: 2px; margin-top: 4px; padding-top: 5px; }
+  #ffc-hud .hud-mission-more :is(b, em, span) { font-size: 11.5px; line-height: 1.3; }
+  .mission-body { padding-left: 14px; }
 }
 
 /* Medalles dels encàrrecs */
@@ -127,8 +161,6 @@ body:has(#ffc-viewfinder.is-settings) #ffc-mission-vf { display: none; }
 .medal-dot.is-bronze { background: #cd7f45 !important; }
 .medal-dot.is-plata { background: #cbd5e1 !important; }
 .medal-dot.is-or { background: #facc15 !important; }
-.mission-card .mission-medal b { margin-right: 4px; color: var(--ui-text); }
-.mission-card.is-locked > :not(header):not(.mission-gear) { opacity: 0.6; }
 
 /* El punt groc és el mateix del GPS i del plànol: lliga la distància amb la destinació */
-#ffc-hud .hud-mission span:not(:empty)::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #facc15; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35); }
+#ffc-hud .hud-mission > span:not(:empty)::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #facc15; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35); }

@@ -1,3 +1,4 @@
+import { EMBLEM_PHOTOS } from './progression/Badges';
 import type {
   BadgeId,
   CalellaLocation,
@@ -361,9 +362,7 @@ export class PhotoEvaluator {
       }
     };
 
-    if (nextDeliveredCount >= 50) grant('emblema_bronze');
-    if (nextDeliveredCount >= 100) grant('emblema_plata');
-    if (nextDeliveredCount >= 200) grant('emblema_or');
+    for (const [badge, photos] of Object.entries(EMBLEM_PHOTOS)) if (nextDeliveredCount >= photos) grant(badge as BadgeId);
 
     if (noveltyMultiplier >= 1.8) grant('ull_unic');
     if (!photo.isEdited && nextDeliveredCount >= 10) grant('purista');

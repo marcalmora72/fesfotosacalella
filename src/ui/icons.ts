@@ -27,6 +27,12 @@ export const UI_ICONS = {
   jump: svg('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),
   boost: svg('<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'),
   selfie: svg('<rect x="6" y="2.5" width="12" height="19" rx="2.2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.5 17c.6-2.2 1.9-3 3.5-3s2.9.8 3.5 3"/>'),
+  points: svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>'),
+  photos: svg('<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M3.5 17l4-4.5 3.5 4 2-2 3.5 3.5"/>'),
+  distance: svg('<circle cx="6" cy="18.5" r="2.3"/><path d="M8.3 18.5H16a3.2 3.2 0 0 0 0-6.4H9.5"/><path d="M17.5 9.5s-3.7-3-3.7-5a3.7 3.7 0 0 1 7.4 0c0 2-3.7 5-3.7 5z"/>'),
+  medal: svg('<circle cx="12" cy="15" r="5.8"/><path d="M8.6 10.2L5 3h5l2 4.5L14 3h5l-3.6 7.2"/><path d="M12 12.6v4.8"/>'),
+  lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
+  check: svg('<path d="M4.5 12.5l5 5L19.5 7"/>'),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
 } as const;
 
