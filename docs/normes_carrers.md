@@ -23,9 +23,18 @@ Els costats són `mar`, `muntanya`, `llevant` (cap a Pineda) i `garbí` (cap a S
 2. `npm run build:level`, `python blender/build_street_props.py`, `node blender/build_nature_catalog.mjs` i `npm run build`.
 3. `python blender/check_street_rules.py` (compta el que hi ha de debò a cada carrer i falla si alguna norma no es compleix) i `python blender/check_street_collisions.py`.
 
+## Barris repassats
+
+`barris` marca les zones ja repassades amb el plànol «Zones d'estacionament de Calella» de Gestvia (gener de 2025, a la carpeta del PC: `google maps/gestvia_planol_calella_aparcaments.pdf`). A dins, un carrer sense norma **no té cap cotxe**.
+
+- **Nucli antic**, de Colom a les Ànimes i de Sant Jaume a Anselm Clavé. El plànol hi marca zona blava a Colom, Barcelona, Sant Isidre (de la Riera a mar), les Ànimes i Sant Antoni (a partir de Sant Pere).
+- El plànol pinta el carrer sencer i no diu la vorera: surt de Street View (febrer de 2025), que només s'ha mirat.
+- Diferències volgudes: el plànol també marca zona blava al lateral de Sant Jaume, però l'usuari no hi vol cotxes.
+- Pendents: aparcaments tancats El Roser, Bartrina i Minerva, i la resta de barris (la zona verda inclosa).
+
 ## Carrers amb cotxes aparcats (25-12-2026)
 
-Fora dels carrers de la llista, l'aparcament és **simulat**. Surt de `python blender/check_street_rules.py --tots`.
+Fora de la llista i dels barris repassats, l'aparcament és **simulat**. Surt de `python blender/check_street_rules.py --tots`.
 
 | Carrer | Cotxes i costat |
 | :--- | :--- |
@@ -38,14 +47,14 @@ Fora dels carrers de la llista, l'aparcament és **simulat**. Surt de `python bl
 | Carrer Cervantes | 26 a llevant |
 | Carrer Costa i Fornaguera | 30 a garbí |
 | Carrer d'Andorra | 6 a mar |
-| Carrer d'Anselm Clavé | 3 a mar, 44 a muntanya |
+| Carrer d'Anselm Clavé | 3 a mar, 12 a muntanya |
 | Carrer d'Enric Teixidor | 4 a mar |
 | Carrer d'Osona | 8 a garbí |
 | Carrer d'Àngel Guimerà | 26 a llevant |
 | Carrer de Barcelona | 11 a muntanya |
 | Carrer de Can Teixidor | 6 a mar |
 | Carrer de Claudi Salom i Morera | 5 a mar, 4 a muntanya |
-| Carrer de Colom | 15 a llevant |
+| Carrer de Colom | 12 a garbí, 10 a llevant |
 | Carrer de F. Saula Pujals | 2 a muntanya |
 | Carrer de Jaume Salvador | 5 a muntanya |
 | Carrer de Joan Corominas | 9 a llevant |
@@ -53,21 +62,20 @@ Fora dels carrers de la llista, l'aparcament és **simulat**. Surt de `python bl
 | Carrer De L'Església | 12 a mar |
 | Carrer de la Diputació | 56 a muntanya |
 | Carrer de la Tramuntana | 2 a mar |
-| Carrer de les Animes | 8 a llevant |
+| Carrer de les Animes | 12 a garbí, 21 a llevant |
 | Carrer de Llobet i Guri | 2 a garbí, 2 a llevant |
 | Carrer de los Santos de Maimona | 7 a llevant |
 | Carrer de Maria Cardona | 8 a garbí |
 | Carrer de Maria Cristina | 4 a muntanya |
 | Carrer de Melcior Folgado Sanchis | 8 a mar |
-| Carrer de Miquel Cuni | 1 a llevant |
 | Carrer de Montecarlo | 7 a garbí, 2 a llevant |
 | Carrer de Moragues | 30 a muntanya |
 | Carrer de Mossèn Cinto Verdaguer | 8 a garbí |
-| Carrer de Narcís Monturiol | 45 a muntanya |
+| Carrer de Narcís Monturiol | 44 a muntanya |
 | Carrer de Ramon Llull | 4 a muntanya |
 | Carrer de Sant Antoni | 16 a mar, 6 a muntanya |
 | Carrer de Sant Elm | 3 a mar |
-| Carrer de Sant Isidre | 20 a garbí |
+| Carrer de Sant Isidre | 14 a llevant |
 | Carrer de Sant Joan | 3 a llevant |
 | Carrer de Sant Quirze | 8 a llevant, 9 a mar, 2 a muntanya |
 | Carrer de Santa Júlia | 1 a llevant |
@@ -91,4 +99,3 @@ Fora dels carrers de la llista, l'aparcament és **simulat**. Surt de `python bl
 | Passatge de Jaume Salvador | 12 a muntanya |
 | Passeig de la Diputació | 3 a mar, 2 a muntanya |
 | Passeig de les Roques | 35 a mar |
-| Plaça de Bernat II | 3 a mar |

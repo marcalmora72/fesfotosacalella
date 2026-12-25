@@ -11,7 +11,17 @@
     { "carrer": "Carrer de l'Església", "arbres": "cap", "origen": "usuari, 25-12-2026 (les oliveres de la plaça es queden)" },
     { "carrer": "Carrer de la Diputació", "cotxes": "muntanya", "origen": "usuari, 25-12-2026; coincideix amb Street View (febrer 2025)" },
     { "carrer": "Passeig de les Roques", "cotxes": "mar", "arbres": "totes dues", "especie": "platan_passeig", "separacio_m": 10, "origen": "usuari, 25-12-2026; costat i espècie, Street View (febrer 2025)" },
-    { "carrer": "Carrer de Sant Joan", "fanals": "façana", "origen": "usuari, 25-12-2026" }
+    { "carrer": "Carrer de Sant Joan", "fanals": "façana", "origen": "usuari, 25-12-2026" },
+    { "carrer": "Carrer de Colom", "entre": ["Carrer de Sant Jaume", "Carrer de la Riera"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de Colom", "entre": ["Carrer de la Riera", "Carrer de Jovara"], "cotxes": "garbí", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de Barcelona", "cotxes": "muntanya", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de Sant Isidre", "entre": ["Carrer de la Riera", "Carrer de Jovara"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de les Ànimes", "entre": ["Carrer de Sant Jaume", "Carrer de Bruguera"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de les Ànimes", "entre": ["Carrer de Bruguera", "Carrer de Jovara"], "cotxes": "garbí", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de les Ànimes", "entre": ["Carrer de Jovara", "Carrer d'Anselm Clavé"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" }
+  ],
+  "barris": [
+    { "barri": "Nucli antic", "cotxes": "cap", "origen": "plànol de Gestvia (gener 2025): cotxes només als carrers de la llista que hi tenen zona blava", "limit": [[41.61138, 2.65443], [41.61389, 2.65443], [41.61403, 2.65527], [41.61429, 2.65677], [41.61461, 2.65719], [41.61461, 2.65761], [41.61569, 2.65977], [41.61633, 2.66049], [41.61714, 2.66193], [41.61758, 2.66236], [41.61413, 2.66447], [41.61364, 2.66455], [41.61280, 2.66193], [41.61138, 2.65713]] }
   ],
   "sense_cotxes_a_prop": [
     { "lloc": "Parades del Carrilet al voral", "punts": [[41.617147, 2.661276], [41.615957, 2.659795]], "radi_m": 8, "origen": "usuari, 17-12-2026" }

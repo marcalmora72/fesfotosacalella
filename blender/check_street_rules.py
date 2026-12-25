@@ -40,7 +40,7 @@ for w in root.findall("way"):
     ways[w.get("id")] = (tags, [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes])
 rules = StreetRules(ways, ll2xy)
 
-cars = [(x, -z) for x, z, _, car in json.loads((EXPORT / "zona_blava_places.json").read_text(encoding="utf-8")) if car]
+cars = [(x, -z, kerb) for x, z, _, car, kerb in json.loads((EXPORT / "zona_blava_places.json").read_text(encoding="utf-8")) if car]
 trees = [(x, -z, kind) for x, z, kind in json.loads((EXPORT / "arbres.json").read_text(encoding="utf-8"))]
 spots = json.loads((ROOT / "public" / "data" / "street_lamps.json").read_text(encoding="utf-8"))["spots"]
 poles = [(s["x"], -s["z"]) for s in spots if s["k"] == "p"]
@@ -50,21 +50,17 @@ axes = [(wid, LineString(p)) for wid, (t, p) in ways.items() if t.get("highway")
 tree_of_axes = shapely.STRtree([a[1] for a in axes])
 
 
-def side_of(line, x, y):
-    """Vorera on cau un punt: mar o muntanya; si el carrer baixa cap al mar, llevant o garbí."""
-    d = line.project(Point(x, y))
-    p = line.interpolate(d)
-    vx, vy = x - p.x, y - p.y
-    n = math.hypot(vx, vy) or 1
-    return max(SIDES, key=lambda s: (vx * SIDES[s][0] + vy * SIDES[s][1]) / n)
+def side_of(kerb):
+    """Vorera on s'arrima un cotxe: mar o muntanya; si el carrer baixa cap al mar, llevant o garbí."""
+    return max(SIDES, key=lambda s: kerb[0] * SIDES[s][0] + kerb[1] * SIDES[s][1])
 
 
 by_street: dict[str, dict] = {}
-for x, y in cars:
+for x, y, kerb in cars:
     wid, line = axes[tree_of_axes.nearest(Point(x, y))]
     name = ways[wid][0].get("name") or "(carrer sense nom)"
     s = by_street.setdefault(street_key(name), {"nom": name, "voreres": {}, "cotxes": []})
-    side = side_of(line, x, y)
+    side = side_of(kerb)
     s["voreres"][side] = s["voreres"].get(side, 0) + 1
     s["cotxes"].append((wid, x, y, side))
 
@@ -92,8 +88,14 @@ for rule in rules.rules:
     if rule.get("fanals") == "façana" and n_poles:
         errors.append(f"{n_poles} fanals de peu")
     bad += bool(errors)
-    print(f"  {'ERROR' if errors else 'bé   '} {rule['carrer']}: {len(here)} cotxes, {n_trees} arbres, {n_poles} fanals de peu"
+    stretch = f" ({rule['entre'][0]} – {rule['entre'][1]})" if "entre" in rule else ""
+    print(f"  {'ERROR' if errors else 'bé   '} {rule['carrer']}{stretch}: {len(here)} cotxes, {n_trees} arbres, {n_poles} fanals de peu"
           + (" — " + "; ".join(errors) if errors else ""))
+for name, zone in rules.districts:
+    here = [(wid, x, y) for s in by_street.values() for wid, x, y, _ in s["cotxes"] if shapely.contains_xy(zone, x, y)]
+    stray = {ways[w][0].get("name", w) for w, x, y in here if rules.value("cotxes", w, x, y) == "cap"}
+    bad += bool(stray)
+    print(f"  {'ERROR' if stray else 'bé   '} {name}: {len(here)} cotxes" + (f" — fora de la llista: {', '.join(sorted(stray))}" if stray else ", tots en carrers de la llista"))
 if "--tots" in sys.argv:
     print("\nCotxes aparcats per carrer i vorera:")
     for s in sorted(by_street.values(), key=lambda s: s["nom"]):

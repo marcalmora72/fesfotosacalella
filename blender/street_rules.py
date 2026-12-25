@@ -3,7 +3,8 @@ street_rules.py — Les normes dels carrers: on hi ha cotxes, arbres, fanals i v
 
 Llegeix blender/data/normes_carrers.json, l'única llista de normes de l'usuari, i la resol sobre els
 carrers d'OpenStreetMap. El que hi diu mana sobre tot el que el generador posa al carrer; els carrers
-que no hi surten segueixen el repartiment simulat de street_furniture.py.
+que no hi surten segueixen el repartiment simulat de street_furniture.py, tret dels «barris» ja repassats:
+allà un carrer sense norma no té cotxes.
 
 Els noms es comparen sense accents ni articles: OSM escriu «Carrer de Sant Jaume» i «Carrer Sant
 Jaume» segons el tram, i una norma ha de valer per a tots dos.
@@ -19,7 +20,7 @@ from pathlib import Path
 
 import shapely
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import substring, unary_union
+from shapely.ops import linemerge, substring, unary_union
 
 RULES_JSON = Path(__file__).resolve().parent / "data" / "normes_carrers.json"
 
@@ -84,6 +85,12 @@ class StreetRules:
             for w in ids:
                 self.by_way.setdefault(w, []).append(rule)
         self.no_cars = [(ll2xy(la, lo), z["radi_m"]) for z in data["sense_cotxes_a_prop"] for la, lo in z["punts"]]
+        # Barris on els carrers que no surten a la llista tampoc tenen cotxes
+        self.districts = []
+        for z in data.get("barris", []):
+            if z["cotxes"] != "cap":
+                raise ValueError(f"normes_carrers.json, «{z['barri']}»: en un barri, cotxes només pot ser «cap»")
+            self.districts.append((z["barri"], Polygon([ll2xy(la, lo) for la, lo in z["limit"]])))
 
     @staticmethod
     def _check(raw):
@@ -100,8 +107,8 @@ class StreetRules:
             return None
         a, b = (unary_union([self.lines[w] for w in names.get(street_key(n), [])]) for n in raw["entre"])
         zones = []
-        for w in ids:
-            ln = self.lines[w]
+        # OSM talla els carrers en trossos: s'ajunten perquè el tram pugui anar d'un tros a l'altre
+        for ln in _parts(linemerge([self.lines[w] for w in ids]) if len(ids) > 1 else self.lines[ids[0]]):
             ia, ib = ln.intersection(a), ln.intersection(b)
             if ia.is_empty or ib.is_empty:
                 continue
@@ -116,6 +123,8 @@ class StreetRules:
         for rule in self.by_way.get(wid, ()):
             if key in rule and (rule["zone"] is None or shapely.contains_xy(rule["zone"], x, y)):
                 return rule[key]
+        if key == "cotxes" and any(shapely.contains_xy(zone, x, y) for _, zone in self.districts):
+            return "cap"
         return None
 
     def with_key(self, key: str, value: str | None = None):

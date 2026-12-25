@@ -1472,7 +1472,8 @@ _sl_path.write_text(json.dumps(_sl, ensure_ascii=False, separators=(",", ":")), 
 print(f"   fanals: {len(FURN.lamps)} ({sum(1 for l in FURN.lamps if l['k'] == 'w')} de façana, OSM apartats de la calçada: {_moved}); "
       f"zona blava: {len(FURN.bays)} places, {sum(1 for b in FURN.bays if b['car'])} cotxes")
 (EXPORT_DIR / "zona_blava_places.json").write_text(json.dumps(
-    [[round(b["x"], 1), round(-b["y"], 1), round(b["ang"], 2), b["car"]] for b in FURN.bays]), encoding="utf-8")  # depuració (x, z Three)
+    [[round(b["x"], 1), round(-b["y"], 1), round(b["ang"], 2), b["car"], [round(v, 2) for v in b["n"]]] for b in FURN.bays]),
+    encoding="utf-8")  # per a check_street_rules.py: x, z (Three), angle, cotxe i cap on és la vorera (est, nord)
 
 # Arbres segons les normes dels carrers: es treuen dels que no en volen i es planten les fileres que falten
 TREELESS = RULES.street_space(RULES.with_key("arbres", "cap"), _bld_u)

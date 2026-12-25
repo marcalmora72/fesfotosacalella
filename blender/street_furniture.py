@@ -21,6 +21,7 @@ import math
 import random
 
 import shapely
+from shapely.affinity import translate
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
@@ -62,6 +63,7 @@ SQUARE_LAMP_SPACING = 10.0
 SCHOOL_WALL_H, SCHOOL_WALL_T = 2.3, 0.35
 WALL_MIN_HEIGHT_ABOVE_GROUND = 5.3  # un fanal de façana (bombeta a 4,7 m) necessita paret fins a aquí
 BAY_W, BAY_L = 2.2, 5.0
+MIN_PASS = 2.8           # pas lliure al costat d'una plaça arrimada a la façana
 CAR_COLORS = ["Cotxe_Blanc", "Cotxe_Blanc", "Cotxe_Gris", "Cotxe_Gris", "Cotxe_Vermell", "Cotxe_Blau", "Cotxe_Negre", "Cotxe_Groc"]
 
 
@@ -329,6 +331,16 @@ class StreetFurniture:
             return side_sign(rule, nx, ny) > 0
         return usual and self.wall_distance(cx, cy, nx, ny, 14.0) < 14.0
 
+    def _bay_offset(self, wid, px, py, nx, ny, off):
+        """Si la llista mana en una vorera on la façana és massa a prop de l'eix d'OSM, la plaça s'hi arrima
+        fins on hi cap, sempre que a l'altra banda quedi pas."""
+        rule = self.rules.value("cotxes", wid, px, py)
+        if rule in (None, "cap") or side_sign(rule, nx, ny) <= 0:
+            return off
+        near = min(self.wall_distance(px + ny * e, py - nx * e, nx, ny, 8.0) for e in (-BAY_L / 2, 0, BAY_L / 2))
+        fit = min(off, near - BAY_W / 2 - 0.35)
+        return fit if self.wall_distance(px, py, -nx, -ny, 8.0) + fit - BAY_W / 2 >= MIN_PASS else off
+
     def _bay_run(self, a, ux, uy, L, nx, ny, half, wid, usual):
         off = half - BAY_W / 2 - 0.15
         start, end = 4.0, L - 4.0
@@ -336,7 +348,8 @@ class StreetFurniture:
         run = []
         for k in range(n):
             t = start + (k + 0.5) * BAY_L
-            cx, cy = a[0] + ux * t + nx * off, a[1] + uy * t + ny * off
+            o = self._bay_offset(wid, a[0] + ux * t, a[1] + uy * t, nx, ny, off)
+            cx, cy = a[0] + ux * t + nx * o, a[1] + uy * t + ny * o
             ang = math.atan2(uy, ux)
             rect = Polygon([(cx + ux * dx + nx * dy, cy + uy * dx + ny * dy) for dx, dy in
                             ((-BAY_L / 2, -BAY_W / 2), (BAY_L / 2, -BAY_W / 2), (BAY_L / 2, BAY_W / 2), (-BAY_L / 2, BAY_W / 2))])
@@ -349,13 +362,13 @@ class StreetFurniture:
                         break
             ok = ok and self._bay_allowed(wid, cx, cy, nx, ny, usual)
             if ok:
-                run.append((cx, cy, ang, rect, (nx, ny)))
-        for idx, (cx, cy, ang, rect, nrm) in enumerate(run):
+                run.append((cx, cy, ang, rect, (nx, ny), o < off))
+        for idx, (cx, cy, ang, rect, nrm, tight) in enumerate(run):
             # Cada plaça decideix el seu cotxe a partir d'on és: canviar un carrer no mou els dels altres
             rng = random.Random(f"cotxe {cx:.0f} {cy:.0f}")
             car = rng.choice(CAR_COLORS) if rng.random() < CAR_SHARE else None
             meter = idx % 12 == 5
-            self.bays.append({"x": cx, "y": cy, "ang": ang, "rect": rect, "n": nrm, "car": car, "meter": meter, "half": half})
+            self.bays.append({"x": cx, "y": cy, "ang": ang, "rect": rect, "n": nrm, "car": car, "meter": meter, "half": half, "tight": tight})
 
 
 def build_parking_geometry(bays, add_face, box, ground, paint_mat="Pintura_Blava"):
@@ -387,7 +400,10 @@ def build_parking_geometry(bays, add_face, box, ground, paint_mat="Pintura_Blava
             box(b["car"], cx_, cy_, g + 1.38, 1.9, 1.42, 0.07, rot=ang)                               # sostre
             for fx in (-1.3, 1.3):  # rodes (dues caixes travesseres)
                 box("Metall_Fosc", b["x"] + ca * fx, b["y"] + sa * fx, g, 0.64, 1.78, 0.42, rot=ang)
-            solids.append(b["rect"].buffer(-0.35))
+            solid = b["rect"].buffer(-0.35)
+            if b.get("tight"):  # entre el cotxe i la façana no s'hi passa: que no hi quedi cap racó aïllat
+                solid = unary_union([solid, translate(b["rect"], nx * 1.0, ny * 1.0)]).convex_hull
+            solids.append(solid)
         if b["meter"]:
             mx, my = b["x"] + nx * (BAY_W / 2 + 0.75), b["y"] + ny * (BAY_W / 2 + 0.75)
             g = ground(mx, my)
