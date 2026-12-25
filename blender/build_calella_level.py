@@ -62,6 +62,7 @@ from street_furniture import (  # noqa: E402
 import facade_atlas  # noqa: E402
 import lidar_roofs  # noqa: E402
 import passeig_arbrat  # noqa: E402
+import estacio  # noqa: E402
 import passeig_puigvert  # noqa: E402
 import tree_species  # noqa: E402
 from street_rules import StreetRules  # noqa: E402
@@ -350,6 +351,7 @@ for d in np.arange(0, corr_a.length, 6.0):
     rail_center.append(((pa.x + pb.x) / 2, (pa.y + pb.y) / 2))
 rail_center = LineString(rail_center).simplify(0.8)
 rail_center = LineString([c for c in rail_center.coords if T_MINX + 50 < c[0] < T_MAXX - 30])
+rail_main = estacio.main_track(rail_center)  # per on passa el tren: a l'estació, la via 1 real
 
 # Platja Gran: línia de mar (la més allunyada de la via); Garbí: vora de terra desplaçada cap al mar
 beach_rels = rel_lines(lambda t: t.get("natural") == "beach")
@@ -501,6 +503,7 @@ for l in LOCS:
         loc_err.append((l["id"], l["elevationM"], round(float(H[j, i]), 1), W_REAL[j, i] > 0.5))
 print("   alçades (catàleg → terreny, real?):", [(a, b, c, "R" if d else "P") for a, b, c, d in loc_err])
 
+H = estacio.anivella(H, GX, GY, D, rail_main)
 NY, NX = H.shape
 
 
@@ -544,6 +547,7 @@ road_lines_for_lots = []
 # Sant Joan entre Sant Jaume i l'avinguda del Parc, cartografiada a part, es dibuixava com un segon
 # carrer paral·lel que puja al costat del mercat.
 SKIP_ROAD_WAYS = {"679916951", "1268343798"}
+SKIP_ROAD_WAYS |= {"1160049676"}  # camí de dins l'estació: l'andana la fa src/world/TrainStation.ts
 # Normes de l'usuari per carrer: cotxes, arbres, fanals i voreres (blender/data/normes_carrers.json)
 RULES = StreetRules({k: v for k, v in WAYS.items() if k not in SKIP_ROAD_WAYS}, ll2xy)
 SIDEWALK_WAYS = RULES.ways_with("voreres")  # la calçada i les voreres es dibuixen quan ja hi ha els edificis
@@ -679,10 +683,8 @@ def ribbon(mat, line: LineString, half_w: float, z_off: float, height: float = 0
         prev = cur
 
 
-# Una sola via, per on passa el tren (la línia real ho és a tot el passeig), i una segona a l'estació
-_siding = rail_center.offset_curve(passeig_puigvert.SIDING_M)
-_siding = LineString([c for c in oriented(_siding).coords if passeig_puigvert.STATION_X < c[0] < 1500])
-TRACKS = [rail_center, _siding]
+# Una sola via, per on passa el tren (la línia real ho és a tot el passeig), i tres a l'estació
+TRACKS = [rail_main, *estacio.side_tracks()]
 for track in TRACKS:
     for rail_off in (-0.72, 0.72):
         rl = track.offset_curve(rail_off)
@@ -857,6 +859,13 @@ if cat_parts:
     print(f"   Catastro: {len(cat_buildings)} volums; OSM/geojson substituïts: {len(buildings) - len(kept)}")
     print(f"   LiDAR ICGC: {lidar_hits} volums amb alçària i coberta reals")
     buildings = cat_buildings + kept
+
+# L'edifici de l'estació el fa src/world/TrainStation.ts; el Catastro hi té volums solts a sobre de les andanes
+_station = estacio.clear_zone()
+for _b in buildings:
+    if _b[0].intersection(_station).area > 0.3 * _b[0].area:
+        print(f"   estació: fora el volum {_b[2].get('catastro', _b[2].get('name', '?'))} x={_b[0].centroid.x:.0f} y={_b[0].centroid.y:.0f} {_b[0].area:.0f} m²")
+buildings = [b for b in buildings if b[0].intersection(_station).area <= 0.3 * b[0].area]
 
 # Zones on no es poden posar edificis procedurals
 keep_clear = [Point(LOC_XY[l["id"]]).buffer(26 if l.get("isHQ") else 12) for l in LOCS]
@@ -1871,7 +1880,7 @@ meta = {
     "terrain": {"url": "calella_terrain.bin", "format": "int16le_cm", "x0": T_MINX, "z0": -T_MAXY, "cell": T_CELL, "nx": int(NX), "nz": int(NY),
                 "triangulation": "diagonal from (i,r) to (i+1,r+1) in Blender south-up rows; see CalellaLoader.getGroundHeight"},
     "collision": {"url": "calella_collision.bin", "format": "bits_lsb_first", "x0": T_MINX, "z0": -T_MAXY, "cell": COLL_CELL, "nx": cw, "nz": ch},
-    "railPath": [[round(x, 2), round(ground(x, y) + 0.45, 2), round(-y, 2)] for x, y in shapely.segmentize(rail_center, 25.0).coords],
+    "railPath": [[round(x, 2), round(ground(x, y) + 0.45, 2), round(-y, 2)] for x, y in shapely.segmentize(rail_main, 25.0).coords],
     "coastline": [[round(x, 1), round(-y, 1)] for x, y in COAST.coords if T_MINX <= x <= T_MAXX],
     "stats": {"buildings": len(buildings), "trees": len(TREES), "triangles": tri_total, "lodTriangles": lod_tris},
     # Zones (fitxers GLB) i cel·les LOD: blender/split_level_zones.mjs escriu zones/zones.json

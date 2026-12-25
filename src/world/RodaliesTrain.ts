@@ -17,6 +17,8 @@ export const CAR_PITCH_M = 25.33;
 const HALF = BODY_M / 2;
 /** Distància del centre del cotxe a cada bogi. */
 export const BOGIE_M = 8.6;
+/** De l'eix de la via a la vora de l'andana (com a blender/estacio.py). */
+export const PLATFORM_EDGE_M = 1.68;
 export const TRAIN_CARS = 6;
 export const TRAIN_LENGTH_M = TRAIN_CARS * CAR_PITCH_M;
 

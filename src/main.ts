@@ -2,6 +2,7 @@ import { StreetLamps } from './world/StreetLamps';
 import { PasseigGarden } from './world/PasseigGarden';
 import { SardanaMonument } from './world/SardanaMonument';
 import { PasseigRailings } from './world/PasseigRailings';
+import { TrainStation } from './world/TrainStation';
 import { StreetProps } from './world/StreetProps';
 import { NatureSystem } from './nature/NatureSystem';
 import { NatureAlbum } from './nature/NatureAlbum';
@@ -339,6 +340,15 @@ async function bootstrap(): Promise<void> {
         .then(() => colorProgress.registerRoot(railings.group))
         .catch((err) => console.warn('No s\'ha pogut crear la balustrada del Passeig:', err))
     : Promise.resolve();
+  // Estació de l'R1: andanes, marquesines i edifici
+  const station = new TrainStation(loader);
+  engine.scene.add(station.group);
+  if (loader.getLevelData()) {
+    station
+      .load()
+      .then(() => colorProgress.registerRoot(station.group))
+      .catch((err) => console.warn("No s'ha pogut crear l'estació:", err));
+  }
   railingsReady
     .then(() => streetLamps.load(cityLampSources, railings.bulbs))
     .then(() => environment.attachStreetLamps(streetLamps))
