@@ -12,6 +12,7 @@ import { MunicipalPool } from './world/MunicipalPool';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { ParkWall } from './world/ParkWall';
+import { Underpasses } from './world/Underpasses';
 import { ParkedCars } from './world/ParkedCars';
 import { WorldColorProgress } from './world/WorldColorProgress';
 import { registerCityMaterials } from './style/LowPolyStyle';
@@ -36,7 +37,7 @@ import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
 import { CARRILET_STOP_RADIUS_M, CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
 import { MissionController } from './missions/MissionController';
-import { MissionCard, type MissionCardView } from './missions/MissionCard';
+import { MissionCard, type MissionCardDetail, type MissionCardView } from './missions/MissionCard';
 import { zoneOf, type ZoneId } from './data/zones';
 import { PHOTOGRAPHER_RANKS, progressText } from './progression/ProgressionLogic';
 import { medalTitle } from './progression/Medal';
@@ -46,9 +47,11 @@ import { EncounterDirector } from './encounters/EncounterDirector';
 import { EncounterStore } from './encounters/EncounterStore';
 import type { Encounter } from './encounters/Encounters';
 import { ProgressionStore } from './progression/ProgressionStore';
+import { badgeInfo } from './progression/Badges';
+import { countMedals, medalsHtml, missionMedalWhy } from './progression/MedalsPage';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
-import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, missionCardsHtml, missionIndexHtml, splitMissions } from './missions/MissionUi';
+import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, bindMissionFolds, missionListHtml, splitMissions } from './missions/MissionUi';
 import { CAMERA_STORAGE, DELIVERY_LIMIT, deliveryText, storageFullText } from './missions/CameraStorage';
 import { type Mission, type PhotoFacts } from './missions/MissionLogic';
 import { PLACE_NOTICE_COOLDOWN_MS, placeNotice } from './missions/PlaceNotice';
@@ -70,7 +73,6 @@ import {
   FotofilmHQ,
   SHOP_CATALOG,
   SOCIAL_LEAGUE_THEMES,
-  BADGE_LABELS,
 } from './FotofilmHQ';
 import { FotofilmOffice, OFFICE_INTERACTION_RADIUS_M } from './FotofilmOffice';
 import { hasLineOfSight, isWithinArrival } from './world/ArrivalZones';
@@ -160,6 +162,8 @@ const ARRIVAL_LEAVE_FACTOR = 1.35;
 const GUIDE_REFRESH_SEC = 0.2;
 /** Durada del recordatori de l'objectiu (tecla R o tocar la targeta). */
 const REMINDER_MS = 3000;
+/** El text de l'encàrrec que surt amb R s'ha de poder llegir amb calma. */
+const REMINDER_TEXT_MS = 9000;
 const CITY_RETRY_MS = 15000;
 
 const SEASON_LABELS: Record<SeasonType, string> = {
@@ -295,6 +299,9 @@ async function bootstrap(): Promise<void> {
   }
   // Mur del Parc Dalmau al carrer de Sant Jaume
   if (loader.getLevelData()) colorProgress.registerRoot(new ParkWall(engine.scene, loader).group);
+  // Passos soterrats de la via: el jugador es mou pel seu món de dos nivells
+  const underpasses = loader.getLevelData() ? new Underpasses(engine.scene, loader) : null;
+  if (underpasses) colorProgress.registerRoot(underpasses.group);
 
   setPreloadProgress(84, 'Col·locant el fotògraf i la càmera…');
   const spawnPos = loader.getSpawnPosition();
@@ -320,7 +327,7 @@ async function bootstrap(): Promise<void> {
       : null;
 
   if (loader.getLevelData()) {
-    player.setWorldQuery(loader);
+    player.setWorldQuery(underpasses?.world ?? loader);
     player.teleportTo(spawnPos, loader.getSpawnFacing(spawnPos) ?? loader.getOpenHeading(spawnPos.x, spawnPos.z));
   }
 
@@ -692,6 +699,9 @@ async function bootstrap(): Promise<void> {
   const naturePanel = document.createElement('aside');
   naturePanel.style.display = 'none';
   document.body.appendChild(naturePanel);
+  const medalsPanel = document.createElement('aside');
+  medalsPanel.style.display = 'none';
+  document.body.appendChild(medalsPanel);
   const progressPanel = document.createElement('aside');
   progressPanel.style.display = 'none';
   document.body.appendChild(progressPanel);
@@ -734,6 +744,7 @@ async function bootstrap(): Promise<void> {
     loader,
     getEnvironment: () => environment.getState(),
     getTrain: () => environment.getR1Train(),
+    getTrainSpeed: () => environment.getR1Speed(),
   });
   const audioSettings = new AudioSettingsStore();
   document.addEventListener('click', (e) => {
@@ -758,7 +769,7 @@ async function bootstrap(): Promise<void> {
   };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  for (const [id, panel] of Object.entries({ notebook: notebookPanel, course: coursePanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, tutorial: tutorialPanel })) {
+  for (const [id, panel] of Object.entries({ notebook: notebookPanel, course: coursePanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, medals: medalsPanel, tutorial: tutorialPanel })) {
     panel.classList.add('ffc-panel');
     panel.dataset.panel = id;
   }
@@ -815,6 +826,7 @@ async function bootstrap(): Promise<void> {
       syncUi();
     },
     onMapZoom: () => tutorial.notify('zoom'),
+    onOpenMedals: () => screens.open('medals'),
     getCarriletTravel: (stopId) => {
       const check = checkCarriletTrip(stopId);
       return { activated: carrilet.isActivated(stopId), canTravel: check.ok, reason: check.message };
@@ -848,7 +860,7 @@ async function bootstrap(): Promise<void> {
     tick: (progress, size) => soundscape.rewards.pointTick(progress, size),
     end: (size) => soundscape.rewards.pointsEnd(size),
   });
-  pointsCounter.mount(hud.pointsChip);
+  pointsCounter.mount(hud.scoreBoard.pointsEl, '');
   pointsCounter.mount(screens.pointsEl);
   profileStore.onTicketsChange((total, delta) => pointsCounter.update(total, delta));
   // Equip nou: acord, avís, llum al personatge i pols de la pastilla, quan res no ho tapa
@@ -954,7 +966,7 @@ async function bootstrap(): Promise<void> {
     profile: playerProfile,
     groundAt: streetGroundAt,
     restoreWorld: () => {
-      player.setWorldQuery(loader.getLevelData() ? loader : null);
+      player.setWorldQuery(underpasses?.world ?? null);
       if (lowPolyWorld) {
         const world = lowPolyWorld;
         player.setGroundSampler((x, z) => world.heightAt(x, z));
@@ -1151,6 +1163,7 @@ async function bootstrap(): Promise<void> {
     progressPanel.innerHTML = progressionHtml(progression, races, raceRun?.race.id ?? null);
   };
   const races = new RaceStore();
+  const medalSources = () => ({ profile: playerProfile, missions, races });
   let raceRun: RaceRun | null = null;
   /** Cursa acabada i fotografiada: s'anuncia i es paga en sortir del visor. */
   let raceDone: RaceRun | null = null;
@@ -1325,9 +1338,14 @@ async function bootstrap(): Promise<void> {
   };
 
   let reminderUntil = 0;
+  let reminderTextUntil = 0;
   const remindGoal = (): void => {
     if (tutorial.isActive() || startScreen.isOpen() || shop.isInside() || cameraSystem.isViewfinderActive()) return;
-    reminderUntil = performance.now() + REMINDER_MS;
+    const now = performance.now();
+    // Un segon toc amaga el text
+    const isOpen = now < reminderTextUntil;
+    reminderUntil = isOpen ? 0 : now + REMINDER_MS;
+    reminderTextUntil = isOpen ? 0 : now + REMINDER_TEXT_MS;
   };
   const missionCard = new MissionCard(hud.root, remindGoal);
   const goalPin = new GoalPin(hud.root);
@@ -1348,6 +1366,23 @@ async function bootstrap(): Promise<void> {
     if (chapter) return { title: 'Missió principal, al Quadern', step: chapter.title, distanceM: null };
     const anyLeft = missions.getMissions().some((m) => !missions.isDone(m.id) && !missions.getLock(m));
     return anyLeft ? { title: 'Sense cap missió', step: 'Tria’n una al Quadern', distanceM: null } : null;
+  };
+
+  /** Text de l'encàrrec i què hi falta, per al recordatori. Sense cap en curs, parla del capítol que toca. */
+  const getMissionDetail = (): MissionCardDetail | null => {
+    if (raceRun) return null;
+    const active = missions.getActive();
+    const mission = active ?? missions.getNextChapter();
+    if (!mission) return null;
+    const shots = missions.getShots(mission).map((s) => ({ label: s.placeName ?? s.shot.label, done: s.delivered || s.ready }));
+    const left = shots.filter((s) => !s.done).length;
+    if (mission.extra) shots.push({ label: mission.extra.label, done: missions.isExtraMet(mission) });
+    const note = !active
+      ? `Encara no l’has acceptat: ${touchMode ? 'és al Quadern, dins del menú' : 'obre el Quadern (Q)'}.`
+      : left === 0
+        ? 'Ja tens totes les fotos: porta-les a l’Associació FFC.'
+        : `${left === 1 ? 'Et falta 1 foto' : `Et falten ${left} fotos`} · +${mission.rewardPoints} punts`;
+    return { title: active && !waypoint ? '' : mission.title, brief: mission.brief, shots, note };
   };
 
   /** On clava el senyal groc: el mateix lloc que diu la targeta, fins que s'hi arriba. */
@@ -1383,7 +1418,8 @@ async function bootstrap(): Promise<void> {
     for (const badge of playerProfile.badges) {
       if (knownBadges.has(badge)) continue;
       knownBadges.add(badge);
-      hud.milestone({ kicker: 'Emblema desbloquejat', title: BADGE_LABELS[badge] ?? badge });
+      const info = badgeInfo(badge);
+      if (info) hud.milestone({ kicker: 'Medalla nova', title: info.name, detail: `Per ${info.why}` });
     }
   };
 
@@ -2086,7 +2122,13 @@ async function bootstrap(): Promise<void> {
   };
 
   const renderNotebookPanel = () => {
-    notebookPanel.innerHTML = missionIndexHtml(missions) + missionCardsHtml(missions, hasMissionGear, (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id), zonePlaces);
+    notebookPanel.innerHTML = missionListHtml(missions, {
+      hasGear: hasMissionGear,
+      placeName: (id) => shortName(catalog.locations.find((l) => l.id === id)?.name ?? id),
+      zonePlaces,
+      medalWhy: (mission) => missionMedalWhy(missions, mission),
+    });
+    bindMissionFolds(notebookPanel);
 
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-accept]').forEach((btn) =>
       btn.addEventListener('click', () => {
@@ -2097,13 +2139,6 @@ async function bootstrap(): Promise<void> {
         syncMissionReady();
         // Es torna al carrer: la targeta de dalt a l'esquerra ja diu què toca fer
         if (!tutorial.isActive()) screens.closeAll();
-      })
-    );
-    notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-go]').forEach((btn) =>
-      btn.addEventListener('click', () => {
-        const card = notebookPanel.querySelector<HTMLElement>(`[data-mission-card="${btn.dataset.missionGo}"]`);
-        card?.scrollIntoView({ block: 'start' });
-        card?.focus({ preventScroll: true });
       })
     );
     notebookPanel.querySelectorAll<HTMLButtonElement>('[data-mission-map]').forEach((btn) =>
@@ -2202,7 +2237,7 @@ async function bootstrap(): Promise<void> {
         const pointsNote = outcome.points > 0 ? `+${outcome.points} punts${outcome.extraMet && mission.chapter ? ' (extra inclòs)' : ''}` : '';
         // En repetir un encàrrec, la medalla que surt és la que es té: no baixa mai
         const isSameMedal = !!previousMedal && medal === previousMedal;
-        const medalNote = medal ? (isSameMedal ? `Es manté la ${medalTitle(medal)}` : medalTitle(medal)) : '';
+        const medalNote = medal ? (isSameMedal ? `Es manté la ${medalTitle(medal)}` : `${medalTitle(medal)}, ${missionMedalWhy(missions, mission)}`) : '';
         const detail = [medalNote, pointsNote].filter(Boolean).join(' · ');
         const nextChapter = mission.chapter ? missions.getNextChapter() : null;
         missionNotice += `<br/>Missió completada: «${mission.title}». ${detail}.`;
@@ -2326,7 +2361,7 @@ async function bootstrap(): Promise<void> {
         '<aside class="office-summary"><h3>RESUM I OPERACIONS</h3>',
         '<div class="office-summary-card"><strong>📥 PER ENTREGAR</strong><b>' + officeStatus.pendingCount + (officeStatus.pendingCount === 1 ? ' foto' : ' fotos') + '</b><small>Revela-les, tria les bones i entrega-les.</small></div>',
         '<div class="office-summary-card"><strong>📸 PROGRÉS FOTOGRÀFIC</strong><b>' + playerProfile.deliveredPhotosCount + ' fotos entregades</b><small>' + playerProfile.badges.length + ' insígnies · ' + ownedEquipment + '/' + SHOP_CATALOG.length + ' equip</small>' +
-          (playerProfile.badges.length ? '<small>' + playerProfile.badges.map((b) => BADGE_LABELS[b] ?? b).join(' · ') + '</small>' : '') + '</div>',
+          (playerProfile.badges.length ? '<small>' + playerProfile.badges.flatMap((b) => badgeInfo(b)?.name ?? []).join(' · ') + '</small>' : '') + '</div>',
         '</aside></div>',
       ].join('');
 
@@ -2444,6 +2479,7 @@ async function bootstrap(): Promise<void> {
     { id: 'notebook', ...panelScreen(notebookPanel, () => renderNotebookPanel()) },
     { id: 'course', ...panelScreen(coursePanel, () => renderCoursePanel()) },
     { id: 'progress', ...panelScreen(progressPanel, () => renderProgressPanel()) },
+    { id: 'medals', ...panelScreen(medalsPanel, () => (medalsPanel.innerHTML = medalsHtml(medalSources()))) },
     { id: 'nature', ...panelScreen(naturePanel, () => renderNaturePanel()) },
     avatarScreen('character', 'aparenca'),
     avatarScreen('gear', 'equip'),
@@ -2527,7 +2563,11 @@ async function bootstrap(): Promise<void> {
       timeOfDay: env.timeOfDay,
       weather: env.weather,
       season: env.season,
-      tickets: playerProfile.tickets,
+      score: {
+        photos: playerProfile.deliveredPhotosCount + officeStatus.pendingCount,
+        meters: totalDistanceM(),
+        medals: countMedals(medalSources()),
+      },
       rollLabel: CAMERA_STORAGE[state.activeCamera].kind === 'phone' ? '' : missions.getCounterText(state.activeCamera),
       deliveryLabel: deliveryText(officeStatus.pendingCount),
       pendingPhotos: officeStatus.pendingCount,
@@ -3127,7 +3167,8 @@ async function bootstrap(): Promise<void> {
       if (viewfinderOn) syncMissionPanel();
     }
     const reminding = performance.now() < reminderUntil;
-    missionCard.setReminding(reminding);
+    const isTextOpen = performance.now() < reminderTextUntil;
+    missionCard.setReminding(reminding || isTextOpen, isTextOpen ? getMissionDetail() : null);
     goalPin.update(engine.camera, viewfinderOn ? null : pinTarget, reminding);
     hudSyncAccum += deltaSec;
     if (hudSyncAccum > 0.75) {
@@ -3187,7 +3228,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

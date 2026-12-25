@@ -28,16 +28,6 @@
 .hud-loc-name { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
 .hud-loc-sub { font-size: 11px; color: var(--hud-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 
-/* Indicadors discrets: hora, clima, punts... */
-.hud-stats { position: absolute; top: 72px; left: var(--hud-safe-l); display: flex; gap: 6px; flex-wrap: wrap; max-width: 40vw; }
-.hud-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.hud-chip .ic { font-size: 13px; }
-.hud-chip[hidden] { display: none; }
-/* Les pastilles que canvien (hora, parada, entregues…) compten com si pengessin de .hud-stats */
-.hud-stats-more { display: contents; }
-.hud-chip.is-accent { border-color: var(--hud-border-strong); color: #ffedd5; }
-.hud-chip.is-pulse { animation: hud-pulse 2.4s ease-in-out infinite; }
-@keyframes hud-pulse { 50% { box-shadow: 0 0 0 3px rgba(251,146,60,0.25), 0 10px 30px rgba(3,7,12,0.35); } }
 
 /* Brúixola i objectiu */
 
@@ -138,8 +128,6 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
   .hud-loc-pin svg { width: 14px; height: 14px; }
   .hud-loc-name { font-size: 12.5px; }
   .hud-loc-sub { font-size: 9.5px; }
-  .hud-stats { top: 52px; gap: 4px; }
-  .hud-chip { padding: 3px 8px; font-size: 11px; }
   .hud-minimap { left: auto; right: var(--hud-safe-r); top: 8px; bottom: auto; width: 118px; height: 118px; }
   .hud-mm-north { width: 18px; height: 18px; margin: -9px 0 0 -9px; font-size: 9px; }
   .hud-mm-street { font-size: 9.5px; padding: 2px 8px; max-width: 150px; bottom: -10px; }
@@ -412,13 +400,8 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
    costat, i barra d'accions amb icones a baix a la dreta. */
 
 @media (min-width: 901px) and (pointer: fine) {
-  /* Punts i càmera a dalt a la dreta; el menú passa a la barra d'accions */
+  /* El menú passa a la barra d'accions; a dalt a la dreta hi ha el marcador (scoreboard.css) */
   .hud-menu-btn { display: none; }
-  .hud-stats { top: 14px; left: auto; right: var(--hud-safe-r); flex-direction: column; align-items: flex-end; max-width: 30vw; gap: 8px; }
-  .hud-stats .hud-chip { font-size: 13px; padding: 7px 14px; }
-  .hud-stats .hud-chip-tickets, .hud-stats .hud-chip-camera { font-size: 15px; padding: 9px 16px; }
-  .hud-stats .hud-chip-tickets { order: -2; }
-  .hud-stats .hud-chip-camera { order: -1; }
 
   /* Minimapa dins un mòbil apaisat */
   .hud-minimap { width: 270px; height: 160px; bottom: 22px; }
@@ -452,20 +435,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
   border-color: var(--hud-border);
   box-shadow: 0 6px 18px rgba(3, 7, 12, 0.32);
 }
-
-#ffc-hud .hud-stats {
-  gap: 8px;
-}
-
-#ffc-hud .hud-stats .hud-chip {
-  border-radius: 9px;
-  color: var(--hud-text);
-}
-
-#ffc-hud .hud-stats .hud-chip-tickets {
-  color: var(--hud-gold);
-}
-#ffc-hud .hud-chip svg.ic { width: 16px; height: 16px; }
 
 #ffc-hud .hud-minimap {
   bottom: 22px;
@@ -553,22 +522,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 /* ---------- Fase 2: HUD dinàmic ---------- */
 /* Els estats només donen feedback; no obren finestres ni tapen el centre del joc. */
-
-#ffc-hud .hud-chip.is-warning {
-  border-color: var(--hud-accent);
-}
-
-#ffc-hud .hud-chip.is-low {
-  border-color: var(--hud-accent);
-}
-
-#ffc-hud .hud-chip-pending {
-  border-color: var(--hud-accent);
-}
-
-#ffc-hud .hud-chip-stop {
-  border-color: var(--hud-accent);
-}
 
 #ffc-hud.has-actions .hud-actions {
   animation: hud-actions-in 0.22s ease-out;

@@ -5,8 +5,9 @@ acosta, el HUD en mostra el nom 3 segons (src/ui/hud/LandmarkTitle.ts).
 Fonts:
   * Arbres singulars: Catàleg d'Arbres d'Interès Local de Calella (2018) → tree_species.SINGULARS.
   * Edificis singulars: noms dels hero assets de public/models/calella_heroes.json (HEROES, a mà).
-  * Aparcaments, instal·lacions esportives, estació i passos soterrats: blender/data/calella_osm.osm
+  * Aparcaments, instal·lacions esportives, estació: blender/data/calella_osm.osm
     (© OpenStreetMap contributors, ODbL).
+  * Passos soterrats: src/data/underpasses.json (els mateixos que es construeixen al joc).
   * Parades del Carrilet: el joc les llegeix directament de src/data/carriletStops.generated.ts.
 
 Ús:  python blender/build_landmarks.py
@@ -37,7 +38,7 @@ HEROES = {
     "Ajuntament_Vell": "Ajuntament Vell", "Heroi_CanSalvador": "Can Salvador de la Plaça", "Mercat": "Mercat Municipal",
     "Fabrica": "Fàbrica Llobet-Guri", "Heroi_Biblioteca": "Antiga Biblioteca Costa i Fornaguera",
     "Heroi_Policia": "Policia Local", "Heroi_Caseta": "Caseta de treure barques", "Heroi_Macaya": "Torre Macaya",
-    "Heroi_Filipinos": "Els Filipinos", "Heroi_SantAgusti": "Convent de Sant Agustí",
+    "Heroi_Filipinos": "Els Filipinos", "Heroi_CasaTurisme": "Casa del Turisme (oficina de turisme)", "Heroi_SantAgusti": "Convent de Sant Agustí",
     "Heroi_Orfeo": "Teatre de l'Orfeó Calellenc", "Heroi_CanSaleta": "Hostal Vell (Can Saleta)",
     "Heroi_SantElm": "Capella de Sant Elm", "Heroi_CanBartrina": "Can Bartrina",
     "Heroi_CanLiro": "Museu-Arxiu Municipal (Can Liro)", "Heroi_Cementiri": "Cementiri Vell",
@@ -79,21 +80,8 @@ def area_and_center(pts: list[tuple[float, float]]) -> tuple[float, float, float
 
 
 places: list[dict] = []
-rail_segs: list[tuple[tuple[float, float], tuple[float, float]]] = []
 ways = {w.get("id"): w for w in root.iter("way")}
-for w in ways.values():
-    if tags(w).get("railway") == "rail":
-        rp = [xy(*q) for q in ring(w)]
-        rail_segs += list(zip(rp, rp[1:]))
 
-
-def seg_dist(p, a, b) -> float:
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    L = dx * dx + dy * dy or 1e-9
-    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L))
-    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
-
-underpasses: list[tuple[float, float, str]] = []
 for w in ways.values():
     t = tags(w)
     pts = ring(w)
@@ -112,32 +100,15 @@ for w in ways.values():
             continue
         name = t.get("name") or SPORT_NAMES.get(t.get("sport", ""), "Instal·lació esportiva")
         places.append({"id": f"osm:{w.get('id')}", "name": name, "kind": "esport", "lat": round(lat, 7), "lon": round(lon, 7), "radius": round(r + 8, 1)})
-    elif t.get("tunnel") == "yes" and t.get("highway") and t.get("layer", "0").startswith("-"):
-        p = [xy(*q) for q in pts]
-        # Només els que passen per sota de la via del tren
-        near = min((seg_dist(q, a, b) for q in p for a, b in rail_segs), default=1e9)
-        if near > 12:
-            continue
-        lat = sum(q[0] for q in pts) / len(pts)
-        lon = sum(q[1] for q in pts) / len(pts)
-        underpasses.append((lat, lon, t.get("name", "")))
 
-# Peces del mateix pas soterrat (rampa, escala, túnel) → un sol lloc
-merged: list[list[tuple[float, float, str]]] = []
-for u in underpasses:
-    ux, uy = xy(u[0], u[1])
-    for g in merged:
-        gx, gy = xy(g[0][0], g[0][1])
-        if math.hypot(ux - gx, uy - gy) < 40:
-            g.append(u)
-            break
-    else:
-        merged.append([u])
-for i, g in enumerate(merged):
-    lat = sum(u[0] for u in g) / len(g)
-    lon = sum(u[1] for u in g) / len(g)
-    named = next((u[2] for u in g if u[2]), "")
-    places.append({"id": f"soterrat{i}", "name": f"Pas soterrat · {named}" if named else "Pas soterrat sota la via", "kind": "soterrat", "lat": round(lat, 7), "lon": round(lon, 7), "radius": 14})
+# Passos soterrats de la via: els mateixos que construeix src/world/Underpasses.ts
+with open(os.path.join(ROOT, "src", "data", "underpasses.json"), encoding="utf-8") as fh:
+    for site in json.load(fh)["sites"]:
+        t = next(p for p in site["pieces"] if p["kind"] == "tunnel")
+        x, z = (t["a"][0] + t["b"][0]) / 2, (t["a"][1] + t["b"][1]) / 2
+        lat = ORIGIN_LAT - z / M_PER_DEG
+        lon = 2.65833 + x / (M_PER_DEG * COS0)
+        places.append({"id": f"soterrat_{site['id']}", "name": f"Pas soterrat · {site['name']}", "kind": "soterrat", "lat": round(lat, 7), "lon": round(lon, 7), "radius": 16})
 
 for n in root.iter("node"):
     t = tags(n)

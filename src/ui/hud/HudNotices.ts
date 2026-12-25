@@ -12,6 +12,8 @@ export interface Milestone {
 const KIND_ICON: Record<NoticeKind, string> = { hint: '', points: 'photo', mission: 'notebook', skill: 'view' };
 const LEAVE_MS = 220;
 const BANNER_MS = 3400;
+/** Un detall llarg (per què s'ha guanyat una medalla) necessita més estona per llegir-se. */
+const BANNER_MS_PER_CHAR = 55;
 const BANNER_GAP_MS = 350;
 /** Deixa acabar abans el comptador de punts (com a màxim 1,5 s) i els seus clics. */
 const BANNER_DELAY_MS = 1500;
@@ -96,6 +98,6 @@ export class HudNotices {
     window.setTimeout(() => {
       this.banner.classList.remove('is-on');
       window.setTimeout(() => this.nextBanner(), BANNER_GAP_MS);
-    }, BANNER_MS);
+    }, Math.max(BANNER_MS, 1500 + (m.detail?.length ?? 0) * BANNER_MS_PER_CHAR));
   }
 }

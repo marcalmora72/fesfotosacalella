@@ -1,5 +1,6 @@
 import './hud.css';
 import { uiIcon } from '../icons';
+import { ScoreBoard, scoreBoardHtml, type ScoreValues } from './ScoreBoard';
 import { HudNotices, type Milestone } from './HudNotices';
 import type { NoticeKind } from './NoticeQueue';
 import { RouteGuide } from '../../nav/RouteGuide';
@@ -65,7 +66,7 @@ export interface HudStatus {
   timeOfDay: TimeOfDay;
   weather: WeatherType;
   season: SeasonType;
-  tickets: number;
+  score: ScoreValues;
   /** Disparos que queden, p. ex. «61/64 disparos». Buit amb el mòbil: només hi ha el límit d'entrega. */
   rollLabel: string;
   /** Fotos per lliurar i màxim per entrega. */
@@ -98,6 +99,8 @@ export interface GameHudOptions {
   getEncounters?: () => readonly MapPoi[];
   /** Ja hi ha una foto feta d'aquest lloc? */
   isPhotographed?: (placeId: string) => boolean;
+  /** Toc a la cel·la de medalles del marcador. */
+  onOpenMedals: () => void;
   /** Ha sortit un bàner de fita (so subtil). */
   onMilestone?: () => void;
   /** Viatge ràpid en Carrilet fins a la parada (el mapa es tanca abans). */
@@ -168,8 +171,8 @@ export class GameHud {
   private readonly renderer: MapRenderer;
   private readonly locName: HTMLElement;
   private readonly locSub: HTMLElement;
-  /** Pastilla dels punts: el número el posa i l'anima PointsCounter (src/rewards/). */
-  readonly pointsChip: HTMLElement;
+  readonly scoreBoard: ScoreBoard;
+  private readonly statsPanel: HTMLElement;
   private readonly rollChip: HTMLElement;
   private readonly cameraChip: HTMLElement;
   private readonly stats: HTMLElement;
@@ -213,11 +216,13 @@ export class GameHud {
         <div class="hud-loc-pin">${PIN_SVG}</div>
         <div class="hud-loc-text"><div class="hud-loc-name">Calella</div><div class="hud-loc-sub">Maresme</div></div>
       </div>
-      <div class="hud-stats">
-        <span class="hud-chip glass is-accent hud-chip-tickets" title="Punts"></span>
-        <span class="hud-chip glass hud-chip-roll" title="Disparos que et queden a la càmera"></span>
-        <span class="hud-chip glass hud-chip-camera" title="Càmera i objectiu equipats" hidden>${uiIcon('photo')}<span class="txt"></span></span>
-        <span class="hud-stats-more"></span>
+      <div class="hud-stats glass">
+        ${scoreBoardHtml}
+        <div class="hud-gear">
+          <span class="hud-chip hud-chip-camera" title="Càmera i objectiu equipats" hidden>${uiIcon('photo')}<span class="txt"></span></span>
+          <span class="hud-chip hud-chip-roll" title="Disparos que et queden a la càmera"></span>
+          <span class="hud-stats-more"></span>
+        </div>
       </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
       <div class="hud-minimap" role="button" aria-label="Obrir el plànol" title="Plànol de Calella">
@@ -243,7 +248,8 @@ export class GameHud {
     const q = <T extends HTMLElement>(sel: string, root: ParentNode = this.root) => root.querySelector(sel) as T;
     this.locName = q('.hud-loc-name');
     this.locSub = q('.hud-loc-sub');
-    this.pointsChip = q('.hud-chip-tickets');
+    this.statsPanel = q('.hud-stats');
+    this.scoreBoard = new ScoreBoard(this.statsPanel, () => opts.onOpenMedals());
     this.rollChip = q('.hud-chip-roll');
     this.cameraChip = q('.hud-chip-camera');
     this.stats = q('.hud-stats-more');
@@ -346,20 +352,19 @@ export class GameHud {
     this.root.classList.toggle('has-stop', !!s.atStopName);
     this.locName.textContent = s.placeName;
     this.locSub.textContent = s.placeSub;
-    this.pointsChip.classList.toggle('is-warning', s.tickets <= 0);
-    this.pointsChip.classList.toggle('is-low', s.tickets > 0 && s.tickets < 10);
+    this.scoreBoard.set(s.score);
     setText(this.rollChip, s.rollLabel);
     this.rollChip.hidden = !s.rollLabel;
     this.cameraChip.hidden = !s.cameraLabel;
     if (!this.cameraSwapTimer) this.paintCamera();
     const chips: string[] = [
-      `<span class="hud-chip glass" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${s.weather === 'assolellat' ? TIME_ICON[s.timeOfDay] : WEATHER_ICON[s.weather]}</span>${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]}</span>`,
+      `<span class="hud-chip" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${s.weather === 'assolellat' ? TIME_ICON[s.timeOfDay] : WEATHER_ICON[s.weather]}</span>${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]}</span>`,
     ];
     if (s.pendingPhotos > 0) {
-      chips.push(`<span class="hud-chip glass is-pulse hud-chip-pending" title="L’Associació FFC accepta, de moment, 24 fotos cada vegada">${uiIcon('hq')}${s.deliveryLabel}</span>`);
+      chips.push(`<span class="hud-chip hud-chip-pending" title="L’Associació FFC accepta, de moment, 24 fotos cada vegada">${uiIcon('hq')}${s.deliveryLabel}</span>`);
     }
-    if (s.groupCount > 0) chips.push(`<span class="hud-chip glass">${uiIcon('group')}${s.groupCount}</span>`);
-    if (s.atStopName) chips.push(`<span class="hud-chip glass is-accent hud-chip-stop">${uiIcon('carrilet')}Parada · ${esc(s.atStopName)}</span>`);
+    if (s.groupCount > 0) chips.push(`<span class="hud-chip">${uiIcon('group')}${s.groupCount}</span>`);
+    if (s.atStopName) chips.push(`<span class="hud-chip hud-chip-stop">${uiIcon('carrilet')}Parada · ${esc(s.atStopName)}</span>`);
     const html = chips.join('');
     if (html !== this.lastStatsHtml) {
       this.stats.innerHTML = html;
@@ -390,8 +395,8 @@ export class GameHud {
 
   /** On s'acaben els indicadors: a sota hi van els avisos (ordinador) o el seguiment de la missió (mòbil). */
   private measureStats(): void {
-    const bottom = this.stats.offsetTop + this.stats.offsetHeight;
-    if (this.stats.offsetHeight === 0 || bottom === this.statsBottom) return;
+    const bottom = this.statsPanel.offsetTop + this.statsPanel.offsetHeight;
+    if (this.statsPanel.offsetHeight === 0 || bottom === this.statsBottom) return;
     this.statsBottom = bottom;
     document.documentElement.style.setProperty('--hud-stats-bottom', `${bottom}px`);
   }

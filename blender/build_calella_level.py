@@ -396,12 +396,13 @@ beach_poly = Polygon(
 BEACH = beach_poly.difference(CORRIDOR.buffer(1.0)).intersection(LAND)
 # Passos per creuar la via (dades OSM, no inventats): carrers i camins que tallen una via
 # railway=rail. Inclou el pas a nivell (railway=level_crossing), els passos de vianants
-# (railway=crossing) i els passos soterrats (tunnel=yes). Al joc es creuen a nivell: s'obre la
-# col·lisió del corredor, s'interrompen les tanques i es pavimenta la franja sobre el balast.
+# (railway=crossing): s'obre la col·lisió del corredor, s'interrompen les tanques i es pavimenta la
+# franja sobre el balast. Els passos soterrats (tunnel=yes) no hi són: la via hi queda tancada i es
+# creuen per sota (src/world/Underpasses.ts, que es construeix en carregar el joc).
 _RAIL_LINES = unary_union([LineString(pts) for t, pts in WAYS.values() if t.get("railway") == "rail" and len(pts) > 1])
 RAIL_CROSSINGS = []  # (franja Polygon, descripció)
 for _wid, (_t, _pts) in WAYS.items():
-    if len(_pts) < 2 or not _t.get("highway") or _t.get("bridge") or _t.get("access") in ("private", "no"):
+    if len(_pts) < 2 or not _t.get("highway") or _t.get("bridge") or _t.get("tunnel") or _t.get("access") in ("private", "no"):
         continue
     _ln = LineString(_pts)
     if not _ln.intersects(_RAIL_LINES):
