@@ -760,11 +760,14 @@ export class CalellaLoader implements WorldQuery {
       // graf de l'escena perquè el teleobjectiu i el visor els detecten amb el raig.
       markerMat.visible = false;
 
-      const mesh = new THREE.Mesh(markerGeo, markerMat);
-      const pos = this.latLonToLocal(loc.lat, loc.lon, loc.elevationM + 14);
-      mesh.position.set(pos.x, pos.y, pos.z);
-      mesh.userData = { locationId: loc.id, locationName: loc.name };
-      this.poiMarkersGroup.add(mesh);
+      // El primer és el del lloc; els altres (`photoPoints`) només serveixen per reconèixer-lo a les fotos
+      for (const point of [loc, ...(loc.photoPoints ?? [])]) {
+        const mesh = new THREE.Mesh(markerGeo, markerMat);
+        const pos = this.latLonToLocal(point.lat, point.lon, loc.elevationM + 14);
+        mesh.position.set(pos.x, pos.y, pos.z);
+        mesh.userData = { locationId: loc.id, locationName: loc.name };
+        this.poiMarkersGroup.add(mesh);
+      }
     }
   }
 

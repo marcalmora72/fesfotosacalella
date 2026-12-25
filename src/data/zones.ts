@@ -16,6 +16,7 @@ const PLACES: Record<ZoneId, readonly string[]> = {
   ],
   passeig_litoral: [
     'passeig_manuel_puigvert', 'platja_gran_caseta_barques', 'torre_macaya', 'els_filipinos', 'cal_menuts', 'casa_sant_josep_16', 'can_dalmau',
+    'cementiri_vell',
   ],
   fabrica_eixample: [
     'fabrica_llobet_guri', 'mercat_municipal', 'biblioteca_costa_fornaguera', 'escola_bressol_el_carrilet', 'teatre_orfeo_calellenc',

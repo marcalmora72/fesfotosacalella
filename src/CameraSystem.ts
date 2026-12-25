@@ -1032,7 +1032,7 @@ export class CameraSystem {
 
   /** Posició d'un lloc del catàleg dins del quadre (±1 = vora), o null si queda al darrere. */
   getPlaceInFrame(locationId: string): { x: number; y: number } | null {
-    const poi = this.findPoi(locationId);
+    const poi = this.findPoiInView(locationId);
     if (!poi) return null;
     // El marcador flota a 14 m: es baixa a l'alçada de la façana.
     const facade = poi.position.clone();
@@ -1078,7 +1078,7 @@ export class CameraSystem {
   findVisiblePlaces(maxDistM: number): CalellaLocation[] {
     const p = this.player.position;
     return this.locations.filter((loc) => {
-      const poi = this.findPoi(loc.id);
+      const poi = this.findPoiInView(loc.id);
       return (
         !!poi &&
         Math.hypot(poi.position.x - p.x, poi.position.z - p.z) <= maxDistM &&
@@ -1091,6 +1091,16 @@ export class CameraSystem {
     return this.engine.scene
       .getObjectByName('Calella_POI_Markers')
       ?.children.find((c) => c.userData?.locationId === locationId);
+  }
+
+  /** En un lloc amb més d'un punt (`photoPoints`), el més proper dels que es veuen; si no se'n veu cap, el principal. */
+  private findPoiInView(locationId: string): THREE.Object3D | undefined {
+    const main = this.findPoi(locationId);
+    const loc = this.locations.find((l) => l.id === locationId);
+    if (!main || !loc?.photoPoints) return main;
+    const eye = this.engine.camera.position;
+    const seen = main.parent!.children.filter((c) => c.userData?.locationId === locationId && this.isPoiVisible(c.position, loc));
+    return seen.sort((a, b) => a.position.distanceToSquared(eye) - b.position.distanceToSquared(eye))[0] ?? main;
   }
 
   /**
@@ -1280,12 +1290,13 @@ export class CameraSystem {
     const p = this.player.position;
     const candidates: { loc: CalellaLocation; poi: THREE.Object3D; distSq: number }[] = [];
     for (const loc of this.locations) {
-      const poi = poiGroup?.children.find((c) => c.userData?.locationId === loc.id);
-      if (!poi) continue;
-      const dx = poi.position.x - p.x;
-      const dz = poi.position.z - p.z;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < SUBJECT_MAX_DIST_M * SUBJECT_MAX_DIST_M) candidates.push({ loc, poi, distSq });
+      for (const poi of poiGroup?.children ?? []) {
+        if (poi.userData?.locationId !== loc.id) continue;
+        const dx = poi.position.x - p.x;
+        const dz = poi.position.z - p.z;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < SUBJECT_MAX_DIST_M * SUBJECT_MAX_DIST_M) candidates.push({ loc, poi, distSq });
+      }
     }
     candidates.sort((a, b) => a.distSq - b.distSq);
     const body = this.bodyInFrame();

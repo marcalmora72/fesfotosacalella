@@ -212,6 +212,8 @@ export interface CalellaLocation {
    * no compta com a obstacle.
    */
   ownFootprints?: string[];
+  /** Altres punts del mateix lloc que també compten a la foto, si és massa gran per a un de sol. */
+  photoPoints?: { lat: number; lon: number }[];
   isHQ: boolean;
   exhibitionType: ExhibitionType;
   recommendedLenses: LensId[];

@@ -235,6 +235,22 @@ export const MISSIONS: readonly Mission[] = [
     rewardPoints: 80,
     minCamera: 'mobil_basic',
   },
+  // Demanada per l'usuari el 25-12-2026; les fotos, l'extra i el premi, proposta de Claude
+  {
+    id: 'cementiri_arxiu',
+    title: 'El Cementiri Vell per a l’Arxiu',
+    client: 'Museu-Arxiu',
+    brief: 'Davant del mar, darrere d’un portal del 1899, hi ha el Cementiri Vell. El Museu-Arxiu en vol una vista general i un detall.',
+    hint: 'Per a la general, posa’t davant del portal, amb un xiprer a cada banda. Pots entrar-hi per fer el detall. Al capvespre guanyes l’extra.',
+    locationId: 'cementiri_vell',
+    shots: [
+      { id: 'general', label: 'El portal o el recinte amb 24 mm', short: 'general 24 mm', conditions: { locationId: 'cementiri_vell', lenses: ['24mm'] } },
+      { id: 'detall', label: 'Detall amb 50 mm: la creu, la capella o els nínxols', short: 'detall 50 mm', conditions: { locationId: 'cementiri_vell', lenses: ['50mm'] } },
+    ],
+    extra: { label: 'Extra: una al capvespre', conditions: { timeOfDay: ['capvespre'] }, rewardPoints: 30 },
+    rewardPoints: 80,
+    minCamera: 'mobil_basic',
+  },
   // Encàrrecs especials: s'obren amb el Rang de Fotògraf. Proposta de Claude.
   {
     id: 'calella_de_nit',
