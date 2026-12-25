@@ -6,6 +6,7 @@ import { getSpecies, isBird } from './nature/species';
 import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
 import { MemorySites } from './world/MemorySites';
+import { ParkWall } from './world/ParkWall';
 import { WorldColorProgress } from './world/WorldColorProgress';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
@@ -272,6 +273,8 @@ async function bootstrap(): Promise<void> {
   colorProgress.registerRoot(worldCorrections.group);
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
+  // Mur del Parc Dalmau al carrer de Sant Jaume
+  if (loader.getLevelData()) colorProgress.registerRoot(new ParkWall(engine.scene, loader).group);
 
   setPreloadProgress(84, 'Col·locant el fotògraf i la càmera…');
   const spawnPos = loader.getSpawnPosition();
