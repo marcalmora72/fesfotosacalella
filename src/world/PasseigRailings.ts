@@ -9,8 +9,10 @@ import { registerNightEmissive } from '../style/LowPolyStyle';
  * verda al cantó del passeig.
  *
  * El traçat (public/data/passeig_railings.json) el genera blender/passeig_puigvert.py, que també en
- * treu les col·lisions. Les mides surten de les fotos de la fitxa 96403 dels Mapes de Patrimoni
- * Cultural de la Diputació de Barcelona: són estimades, no amidades.
+ * treu les col·lisions. Les tanques de la resta del terme, del túnel del Capaspre a Pineda, són a
+ * public/data/rail_fences.json (blender/tanques_via.py), i la col·lisió s'hi posa en carregar.
+ * Les mides surten de les fotos de la fitxa 96403 dels Mapes de Patrimoni Cultural de la Diputació
+ * de Barcelona: són estimades, no amidades.
  *
  * Rendiment: tot va per trams (el que queda fora de camp no es dibuixa); el que es repeteix és
  * InstancedMesh i, de lluny, es canvia per una versió senzilla.
@@ -23,6 +25,13 @@ interface RailingsFile {
   balustrade: Node[][];
   street: Line[];
   passeig: Line[];
+}
+
+/** Tanques fora del passeig, amb les franges de via que tanquen (blender/tanques_via.py). */
+interface RailFencesFile {
+  street: Line[];
+  passeig: Line[];
+  solids: Line[];
 }
 
 const TUNING = {
@@ -68,13 +77,19 @@ export class PasseigRailings {
     registerNightEmissive(this.glass, { dusk: 1.6, night: 2.6 });
   }
 
-  async load(url = import.meta.env.BASE_URL + 'data/passeig_railings.json'): Promise<void> {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = (await res.json()) as RailingsFile;
+  async load(): Promise<void> {
+    const [data, rest] = await Promise.all([
+      fetchData<RailingsFile>('passeig_railings.json'),
+      // Sense aquest fitxer el passeig ha de sortir igualment
+      fetchData<RailFencesFile>('rail_fences.json').catch((err) => {
+        console.warn('No s\'han pogut carregar les tanques de la via fora del passeig:', err);
+        return { street: [], passeig: [], solids: [] } as RailFencesFile;
+      }),
+    ]);
     this.buildBalustrade(data.balustrade);
-    for (const line of data.street) this.buildStreetFence(line);
-    for (const line of data.passeig) for (const part of split(line, TUNING.plainChunkM)) this.buildMeshFence(part);
+    for (const line of [...data.street, ...rest.street]) this.buildStreetFence(line);
+    for (const line of [...data.passeig, ...rest.passeig]) for (const part of split(line, TUNING.plainChunkM)) this.buildMeshFence(part);
+    for (const solid of rest.solids) this.loader.addSolidFootprint(solid);
   }
 
   private ground(x: number, z: number): number {
@@ -281,6 +296,12 @@ export class PasseigRailings {
     geometry.computeVertexNormals();
     return geometry;
   }
+}
+
+async function fetchData<T>(file: string): Promise<T> {
+  const res = await fetch(`${import.meta.env.BASE_URL}data/${file}`);
+  if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+  return (await res.json()) as T;
 }
 
 /** Línia amb distàncies: punt i orientació a qualsevol lloc del recorregut. */

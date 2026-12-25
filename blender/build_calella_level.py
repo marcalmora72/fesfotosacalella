@@ -41,6 +41,7 @@ import random
 import struct
 import sys
 import xml.etree.ElementTree as ET
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -63,6 +64,7 @@ import lidar_roofs  # noqa: E402
 import passeig_arbrat  # noqa: E402
 import passeig_puigvert  # noqa: E402
 import tree_species  # noqa: E402
+from street_rules import StreetRules  # noqa: E402
 from osm_landscape import OsmLandscape, PALETTE_EXTRA  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -124,6 +126,7 @@ PALETTE = {  # colors i rugositat de docs/guia_estil_blender_claude.md (secció 
     "Cami_Terra": ((0.761, 0.635, 0.478), 1.0, False, 0),  # #C2A27A
     "Sorra": ((0.949, 0.851, 0.651), 1.0, False, 0),  # #F2D9A6
     "Terra_Urbana": ((0.761, 0.741, 0.702), 0.95, False, 0),  # #C2BDB3 voreres i terra urbà gris clar
+    "Vorera": ((0.69, 0.68, 0.655), 0.9, False, 0),  # #B0ADA7 panot gris de les voreres (street_rules.py)
     "Vorada": ((0.851, 0.831, 0.788), 0.85, False, 0),  # #D9D4C9 pedra de la vorada
     "Gespa": ((0.431, 0.561, 0.306), 1.0, False, 0),  # #6E8F4E
     "Herba_Seca": ((0.659, 0.643, 0.396), 1.0, False, 0),  # #A8A465
@@ -542,6 +545,10 @@ road_lines_for_lots = []
 # Sant Joan entre Sant Jaume i l'avinguda del Parc, cartografiada a part, es dibuixava com un segon
 # carrer paral·lel que puja al costat del mercat.
 SKIP_ROAD_WAYS = {"679916951", "1268343798"}
+# Normes de l'usuari per carrer: cotxes, arbres, fanals i voreres (blender/data/normes_carrers.json)
+RULES = StreetRules({k: v for k, v in WAYS.items() if k not in SKIP_ROAD_WAYS}, ll2xy)
+SIDEWALK_WAYS = RULES.ways_with("voreres")  # la calçada i les voreres es dibuixen quan ja hi ha els edificis
+SIDEWALK_ROADS = []  # l'amplada d'OSM d'aquests carrers: reserva l'espai, però no es dibuixa
 for wid, (tags, pts) in WAYS.items():
     hw = tags.get("highway")
     if hw not in ROAD_W or len(pts) < 2 or wid in SKIP_ROAD_WAYS:
@@ -557,7 +564,9 @@ for wid, (tags, pts) in WAYS.items():
     in_town = GREEN.distance(geom.centroid) > 5 and D[int((geom.centroid.y - T_MINY) / T_CELL), int((geom.centroid.x - T_MINX) / T_CELL)] < 900
     if hw in ASPHALT or hw in ("living_street", "pedestrian"):
         lot_block_geoms.append(geom)
-    if hw in ASPHALT:
+    if wid in SIDEWALK_WAYS:
+        SIDEWALK_ROADS.append(geom)
+    elif hw in ASPHALT:
         road_geoms["Asfalt"].append(geom)
     elif hw in PAVED or (hw == "path" and in_town):
         road_geoms["Paviment"].append(geom)
@@ -578,7 +587,7 @@ _garden_ground = GARDEN.zone.difference(unary_union(road_geoms["Asfalt"]))
 for _k in ("Paviment", "Cami_Terra"):
     road_geoms[_k] = [g for g in (g.difference(GARDEN.zone) for g in road_geoms[_k]) if not g.is_empty]
 
-ROADS_UNION = unary_union(road_geoms["Asfalt"] + road_geoms["Paviment"])
+ROADS_UNION = unary_union(road_geoms["Asfalt"] + road_geoms["Paviment"] + SIDEWALK_ROADS)
 OFFSET = {"Asfalt": 0.10, "Paviment": 0.14, "Cami_Terra": 0.07}
 
 
@@ -633,7 +642,7 @@ _asph_all = unary_union(road_geoms["Asfalt"])
 if road_geoms["Paviment"]:
     _asph_all = _asph_all.difference(unary_union(road_geoms["Paviment"]).buffer(0.05))
 _asph_all = _asph_all.simplify(0.3)
-drape_polygon("Vorada", _asph_all.buffer(0.35, join_style=2).difference(_asph_all).simplify(0.1), 0.16)
+_kerb_all = _asph_all.buffer(0.35, join_style=2).difference(_asph_all).simplify(0.1)  # es dibuixa amb les voreres
 
 # ---------------------------------------------------------------------------
 # Via del tren R1: balast, rails i portal de túnel
@@ -1349,6 +1358,7 @@ TREES = [t for t in TREES if not GARDEN.zone.contains(Point(t[0], t[1]))] + GARD
 # Arbres singulars del Catàleg d'Arbres d'Interès Local de Calella (2018), a l'alçada real.
 # Inclou les 3 oliveres de la plaça de l'Església (AIL09): a OSM la plaça no té arbres.
 _singular_block = unary_union([b[0].buffer(1.5) for b in buildings] + [h.buffer(2.0) for h in HERO_FOOTPRINTS] + [CORRIDOR])
+_first_singular = len(TREES)  # del catàleg: les normes dels carrers no els treuen
 _n_sing = 0
 for _code, _name, _kind, _lat, _lon, _h, _count in tree_species.SINGULARS:
     _x0, _y0 = ll2xy(_lat, _lon)
@@ -1395,6 +1405,28 @@ if _hero_json.exists():
 _asph = unary_union(road_geoms["Asfalt"])
 if road_geoms["Paviment"]:
     _asph = _asph.difference(unary_union(road_geoms["Paviment"]).buffer(0.05))
+# Carrers amb vorera a banda i banda: calçada entre voreres aixecades, mesurades de façana a façana
+LANE_Z, SIDEWALK_Z = 0.08, 0.17
+_walls = [b[0] for b in buildings] + HERO_JSON_POLYS
+_other_roads = unary_union([_asph] + road_geoms["Paviment"])
+_lanes, _walks = RULES.sidewalks(_walls)
+_lane_u = unary_union(list(_lanes.values())).buffer(0.05).buffer(-0.05) if _lanes else Polygon()
+for _w, _lane in _lanes.items():
+    _mat = "Asfalt" if WAYS[_w][0]["highway"] in ASPHALT else "Paviment"
+    drape_polygon(_mat, _lane.difference(_other_roads).simplify(0.05), LANE_Z, max_seg=3.0)
+_walks = _walks.difference(unary_union([_lane_u, _other_roads.buffer(0.35, join_style=2)])).buffer(-0.05).buffer(0.05)
+_kerb = _walks.intersection(unary_union([_lane_u, _other_roads]).buffer(0.5)).difference(unary_union(_walls))
+drape_polygon("Vorera", _walks.difference(_kerb).simplify(0.03), SIDEWALK_Z, max_seg=3.0, min_area=0.1)
+drape_polygon("Vorada", _kerb.simplify(0.03), SIDEWALK_Z, max_seg=3.0, min_area=0.02)
+for _p in getattr(_kerb, "geoms", [_kerb]):  # cara vertical de la vorada
+    for _ring in [_p.exterior, *_p.interiors] if not _p.is_empty else []:
+        _c = list(shapely.segmentize(_ring.simplify(0.03), 3.0).coords)
+        for _a, _b in zip(_c[:-1], _c[1:]):
+            _za, _zb = ground(*_a), ground(*_b)
+            add_face("Vorada", [(*_a, _za), (*_b, _zb), (*_b, _zb + SIDEWALK_Z), (*_a, _za + SIDEWALK_Z)])
+drape_polygon("Vorada", _kerb_all.difference(unary_union([_lane_u, _walks])), 0.16)
+_asph = unary_union([_asph] + [l for w, l in _lanes.items() if WAYS[w][0]["highway"] in ASPHALT])
+print(f"   voreres a banda i banda: {len(_lanes)} trams, {_walks.area:.0f} m2")
 # Façanes on es pot penjar un fanal: només els edificis dibuixats que el joc no amaga sota un hero asset
 HERO_HIDE_POLYS = []
 if _hero_json.exists():
@@ -1405,13 +1437,14 @@ _hide_u = unary_union(HERO_HIDE_POLYS) if HERO_HIDE_POLYS else Polygon()
 MOUNT_WALLS = [(p, top) for p, top in BUILDINGS_DRAWN if _hide_u.is_empty or p.intersection(_hide_u).area < 1.0]
 FURN = StreetFurniture(
     {k: v for k, v in WAYS.items() if k not in SKIP_ROAD_WAYS}, osm, ll2xy, ROAD_W, [_asph], road_geoms["Paviment"],
-    [b[0] for b in buildings] + HERO_FOOTPRINTS + HERO_JSON_POLYS, CORRIDOR, LAND, ground,
+    [b[0] for b in buildings] + HERO_FOOTPRINTS + HERO_JSON_POLYS, CORRIDOR, LAND, ground, RULES,
     mount_walls=MOUNT_WALLS, bounds=(T_MINX, T_MINY, T_MAXX, T_MAXY),
 )
 # Aparcaments tancats del mercat: places en bateria, murets amb accessos i fanals a la mitjana
 _bld_u = unary_union([b[0] for b in buildings])
 LOTS = [ParkingLot(FURN, lp, nm, _bld_u).plan(random.Random(int(wid) % 9973)) for wid, nm, lp in LOT_POLYS]
 FURN.no_lamp_zones = unary_union([l.poly.buffer(0.5) for l in LOTS]) if LOTS else Polygon()
+FURN.no_pole_zones = RULES.street_space(RULES.with_key("fanals", "façana"), _bld_u).difference(FURN.no_lamp_zones)
 FURN.place_parking()
 PARKED_SOLIDS = build_parking_geometry(FURN.bays + [b for l in LOTS for b in l.bays], add_face, box, ground)
 PARKED_SOLIDS += build_wall_geometry([w for l in LOTS for w in l.walls], ribbon, LOT_WALL_H, LOT_WALL_T, mat="Vorada", cap_mat="Facana_Blanc")
@@ -1442,8 +1475,18 @@ print(f"   fanals: {len(FURN.lamps)} ({sum(1 for l in FURN.lamps if l['k'] == 'w
 (EXPORT_DIR / "zona_blava_places.json").write_text(json.dumps(
     [[round(b["x"], 1), round(-b["y"], 1), round(b["ang"], 2), b["car"]] for b in FURN.bays]), encoding="utf-8")  # depuració (x, z Three)
 
+# Arbres segons les normes dels carrers: es treuen dels que no en volen i es planten les fileres que falten
+TREELESS = RULES.street_space(RULES.with_key("arbres", "cap"), _bld_u)
+_n_before = len(TREES)
+TREES = [t for k, t in enumerate(TREES) if k >= _first_singular or not shapely.contains_xy(TREELESS, t[0], t[1])]
+_rows = RULES.tree_rows(
+    ROAD_W, WAYS, unary_union([_asph, _bld_u, CORRIDOR] + road_geoms["Paviment"]),
+    lambda x, y: FURN.in_map(x, y) and not FURN.too_close(x, y, 2.0) and all((t[0] - x) ** 2 + (t[1] - y) ** 2 > 20 for t in TREES))
+print(f"   normes dels carrers: {_n_before - len(TREES)} arbres trets, {len(_rows)} plantats")
+TREES += [(x, y, sp, random.Random(f"arbre {x:.0f} {y:.0f}").uniform(0.88, 1.05)) for x, y, sp in _rows]
+
 # Pins i arbres als parcs, boscos i turons
-OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + PARKED_SOLIDS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70), LANDSCAPE.no_tree_zone(), PASSEIG_STRIP] + [Point(t[0], t[1]).buffer(4.0) for t in TREES])
+OCCUPIED = unary_union([b[0] for b in buildings] + HERO_FOOTPRINTS + PARKED_SOLIDS + [ROADS_UNION, CORRIDOR, Point(FAR_XY).buffer(45), Point(TORR_XY).buffer(70), LANDSCAPE.no_tree_zone(), PASSEIG_STRIP, TREELESS] + [Point(t[0], t[1]).buffer(4.0) for t in TREES])
 
 
 def scatter(poly, n, kind):
@@ -1481,20 +1524,23 @@ def icosphere_template():
 ICO_V, ICO_F = icosphere_template()
 
 
-def blob(mat, cx, cy, cz, sx, sy, sz, jitter=0.18):
-    vs = [(cx + p[0] * sx * (1 + rng.uniform(-jitter, jitter)), cy + p[1] * sy * (1 + rng.uniform(-jitter, jitter)), cz + p[2] * sz * (1 + rng.uniform(-jitter, jitter))) for p in ICO_V]
+def blob(mat, cx, cy, cz, sx, sy, sz, jitter=0.18, r=rng):
+    vs = [(cx + p[0] * sx * (1 + r.uniform(-jitter, jitter)), cy + p[1] * sy * (1 + r.uniform(-jitter, jitter)), cz + p[2] * sz * (1 + r.uniform(-jitter, jitter))) for p in ICO_V]
     for a, b, c in ICO_F:
         add_face(mat, [vs[a], vs[b], vs[c]])
 
 
 PRIMS["blob"] = blob
 TREE_COUNT = {}
+(EXPORT_DIR / "arbres.json").write_text(json.dumps([[round(t[0], 1), round(-t[1], 1), t[2]] for t in TREES]), encoding="utf-8")  # per a check_street_rules.py
 for x, y, kind, s in TREES:
     g = ground(x, y)
     if kind == "mix":
         kind = "pi" if rng.random() < 0.6 else "platan"
     TREE_COUNT[kind] = TREE_COUNT.get(kind, 0) + 1
-    tree_species.draw_tree(kind, x, y, g, s, PRIMS, rng)
+    # Cada arbre té la seva llavor: treure'n un no canvia la forma dels altres ni de les roques
+    _tree_rng = random.Random(f"arbre {x:.1f} {y:.1f}")
+    tree_species.draw_tree(kind, x, y, g, s, {**PRIMS, "blob": partial(blob, r=_tree_rng)}, _tree_rng)
 print(f"   arbres per espècie: {dict(sorted(TREE_COUNT.items(), key=lambda kv: -kv[1]))}")
 
 # Equipaments d'OSM: aparcaments, patis, pistes, parcs infantils, murs i tanques, escales,

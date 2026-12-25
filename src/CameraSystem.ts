@@ -1383,7 +1383,7 @@ export function raycastBvh(bvh: MeshBVH, mesh: THREE.Mesh, ray: THREE.Ray): numb
 }
 
 /** Capes de terra de les zones (les substitueix el relleu del nivell, molt més barat). */
-const GROUND_LAYER_RE = /Asfalt|Terra|Herba|Gespa|Vorada|Cami|Pista|Sorra|Platja|Llamborda|Paviment|Sauló_Passeig|Ground|Beach/i;
+const GROUND_LAYER_RE = /Asfalt|Terra|Herba|Gespa|Vorada|Vorera|Cami|Pista|Sorra|Platja|Llamborda|Paviment|Sauló_Passeig|Ground|Beach/i;
 function isGroundLayer(m: THREE.Mesh): boolean {
   const mat = Array.isArray(m.material) ? m.material[0] : m.material;
   return GROUND_LAYER_RE.test(mat?.name ?? '') || GROUND_LAYER_RE.test(m.name);
