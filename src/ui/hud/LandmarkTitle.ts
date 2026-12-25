@@ -24,7 +24,7 @@ interface Landmark {
   radius: number;
 }
 
-type LandmarkKind = 'arbre' | 'edifici' | 'aparcament' | 'esport' | 'estacio' | 'soterrat' | 'carrilet';
+type LandmarkKind = 'arbre' | 'edifici' | 'aparcament' | 'esport' | 'estacio' | 'soterrat' | 'carrilet' | 'monument';
 
 const TAGS: Record<LandmarkKind, string> = {
   arbre: 'Arbre d’interès local',
@@ -34,6 +34,7 @@ const TAGS: Record<LandmarkKind, string> = {
   estacio: 'Estació de tren',
   soterrat: 'Pas sota la via',
   carrilet: 'Parada del Carrilet',
+  monument: 'Monument',
 };
 
 const SHOW_MS = 3000;

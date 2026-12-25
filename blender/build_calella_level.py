@@ -60,6 +60,7 @@ from street_furniture import (  # noqa: E402
 )
 import facade_atlas  # noqa: E402
 import lidar_roofs  # noqa: E402
+import passeig_arbrat  # noqa: E402
 import passeig_puigvert  # noqa: E402
 import tree_species  # noqa: E402
 from osm_landscape import OsmLandscape, PALETTE_EXTRA  # noqa: E402
@@ -568,6 +569,13 @@ for _wid, _nm, _lp in LOT_POLYS:
 # Places i zones de vianants (areas)
 for _, p in way_polys(lambda t: t.get("place") == "square" or t.get("highway") == "pedestrian" and t.get("area") == "yes"):
     road_geoms["Paviment"].append(p)
+
+# Passeig Manuel Puigvert: el terra és de sauló, no pavimentat (blender/passeig_arbrat.py)
+GARDEN = passeig_arbrat.PasseigGarden(FENCES.passeig, FENCES.gates, LANDSCAPE.equipment_union())
+GARDEN.write(ROOT / "public" / "data" / "passeig_garden.json")
+_garden_ground = GARDEN.zone.difference(unary_union(road_geoms["Asfalt"]))
+for _k in ("Paviment", "Cami_Terra"):
+    road_geoms[_k] = [g for g in (g.difference(GARDEN.zone) for g in road_geoms[_k]) if not g.is_empty]
 
 ROADS_UNION = unary_union(road_geoms["Asfalt"] + road_geoms["Paviment"])
 OFFSET = {"Asfalt": 0.10, "Paviment": 0.14, "Cami_Terra": 0.07}
@@ -1318,10 +1326,14 @@ print("[8/9] Passeig, arbres, roques i mar…")
 bal = corr_land_edge.offset_curve(-1.2 if corr_land_edge.offset_curve(-1.2).distance(COAST) > corr_land_edge.distance(COAST) else 1.2)
 bal = oriented(bal if bal.geom_type == "LineString" else max(bal.geoms, key=lambda g: g.length))
 bal = LineString([c for c in bal.coords if -260 < c[0] < 1000])
-drape_polygon("Paviment", bal.buffer(16.0, cap_style="flat").difference(CORRIDOR.buffer(0.3)).difference(FENCES.solid), 0.16)
+_bal_paving = bal.buffer(16.0, cap_style="flat").difference(CORRIDOR.buffer(0.3)).difference(FENCES.solid)
+drape_polygon("Paviment", _bal_paving.difference(GARDEN.zone), 0.16)
 
 # Franja del passeig entre la via i la sorra (sauló sota els plàtans; els camins d'OSM hi van a sobre)
-drape_polygon("Sauló", PASSEIG_STRIP.difference(LANDSCAPE.equipment_union()).difference(ROADS_UNION), 0.05)
+drape_polygon("Sauló", PASSEIG_STRIP.difference(LANDSCAPE.equipment_union()).difference(ROADS_UNION).difference(GARDEN.zone), 0.05)
+_garden_sand = PASSEIG_STRIP.union(_bal_paving).intersection(_garden_ground).difference(LANDSCAPE.equipment_union())
+drape_polygon_grid("Sauló_Passeig", _garden_sand.difference(GARDEN.bed), 0.10, cell=8.0)
+drape_polygon_grid("Gespa", GARDEN.bed, 0.14, cell=8.0)
 
 # Primitives per a osm_landscape.py
 PRIMS.update(drape_polygon=drape_polygon, ribbon=ribbon, box=box, cylinder=cylinder, cone=cone,
@@ -1331,6 +1343,8 @@ PRIMS.update(drape_polygon=drape_polygon, ribbon=ribbon, box=box, cylinder=cylin
 # Abans hi havia una filera procedural de plàtans al costat de terra de la via: a OSM els plàtans
 # són al passeig, entre la via i la sorra (4 fileres).
 TREES = LANDSCAPE.osm_trees(PASSEIG_STRIP.buffer(3))  # (x, y, kind, scale)
+# Al tram traçat del passeig, les quatre fileres substitueixen els arbres d'OSM
+TREES = [t for t in TREES if not GARDEN.zone.contains(Point(t[0], t[1]))] + GARDEN.trees(rng)
 # Arbres singulars del Catàleg d'Arbres d'Interès Local de Calella (2018), a l'alçada real.
 # Inclou les 3 oliveres de la plaça de l'Església (AIL09): a OSM la plaça no té arbres.
 _singular_block = unary_union([b[0].buffer(1.5) for b in buildings] + [h.buffer(2.0) for h in HERO_FOOTPRINTS] + [CORRIDOR])
@@ -1359,7 +1373,9 @@ for _code, _name, _kind, _lat, _lon, _h, _count in tree_species.SINGULARS:
         TREES.append((_cand.x, _cand.y, _kind, _sc * rng.uniform(0.92, 1.0)))
         _n_sing += 1
 print(f"   arbres singulars del catàleg AIL: {_n_sing}")
-for lx2, ly2 in FENCES.lamps:
+# Al tram traçat no hi ha fanals a tocar de la malla: són a les fileres (posicions d'OSM)
+FENCE_LAMPS = [p for p in FENCES.lamps if not GARDEN.zone.buffer(1.0).contains(Point(p))]
+for lx2, ly2 in FENCE_LAMPS:
     g = ground(lx2, ly2)
     cylinder("Metall_Fosc", lx2, ly2, g, g + 3.8, 0.09, 0.07, sides=6, top_mat=False)
     box("Llum_Calida", lx2, ly2, g + 3.8, 0.42, 0.42, 0.55)
@@ -1408,7 +1424,9 @@ _school_lines = school_wall_lines(_school_ways, ROADS_UNION, _bld_u)
 PARKED_SOLIDS += build_wall_geometry(_school_lines, ribbon, SCHOOL_WALL_H, SCHOOL_WALL_T, mat="Facana_Crema", cap_mat="Vorada")
 print(f"   murs d'escola: {len(_school_lines)} trams, {sum(l.length for l in _school_lines):.0f} m")
 # Fanals que ja hi ha al Passeig: els de la vora de la via i els de la balustrada
-_lamp_existing = FENCES.lamps + [p[:2] for run in passeig_puigvert.BALUSTRADE for p in run if p[2] == "L"]
+_lamp_existing = FENCE_LAMPS + [p[:2] for run in passeig_puigvert.BALUSTRADE for p in run if p[2] == "L"]
+_taken: list = []
+FURN.osm_lamps = [(_i, GARDEN.snap(_x, _y, _taken)) for _i, (_x, _y) in FURN.osm_lamps]
 _moved = FURN.place_lamps(_lamp_existing)
 _lot_lamps = lot_lamps_to_furniture(FURN, LOTS)
 _sq_lamps = FURN.place_square_lamps(osm_square_polygons(WAYS))
