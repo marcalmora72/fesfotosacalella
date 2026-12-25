@@ -571,17 +571,23 @@
     },
     {
       "id": "piscina_municipal_dory_strobl",
-      "name": "Piscina Municipal Dory Strobl",
+      "name": "Piscina Municipal Dorly Strobl",
       "circuit": "modernisme_cultura",
       "address": "Rierany Valldenguli, s/n",
-      "lat": 41.609731,
-      "lon": 2.647823,
-      "elevationM": 15,
+      "lat": 41.609635,
+      "lon": 2.648105,
+      "elevationM": 8,
       "arrivalRadiusM": 55,
       "style": "Equipament esportiu modern",
       "era": "Segle XX",
       "difficulty": 2,
       "isHeroAsset": true,
+      "photoPoints": [
+        {
+          "lat": 41.609492,
+          "lon": 2.647898
+        }
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -602,7 +608,7 @@
         "foto_esportiva",
         "reflex_vidre"
       ],
-      "photoTips": "Enquadra el pavelló llarg des del Rierany Valldenguli i aprofita el mosaic ambre, les vidrieres i la franja blava.",
+      "photoTips": "És al costat de la via del tren. Des de la cantonada del Rierany Valldenguli hi caben la paret de rajola d'ambre, la coberta blava que baixa i la vidriera de mar.",
       "sources": [
         "https://www.calella.cat/ciutat/guia-del-municipi/equipaments/piscina-municipal-dorly-strobl.html"
       ]
@@ -1480,41 +1486,6 @@
       },
       "sources": [
         "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-283"
-      ]
-    },
-    {
-      "id": "piscines_municipals_calella",
-      "name": "Piscines Municipals de Calella",
-      "circuit": "litoral_natura",
-      "address": "Carrer del Puig de Popa",
-      "lat": 41.612,
-      "lon": 2.6436,
-      "elevationM": 12,
-      "arrivalRadiusM": 45,
-      "style": "Equipament esportiu municipal",
-      "era": "Contemporani",
-      "difficulty": 1,
-      "isHeroAsset": false,
-      "isHQ": false,
-      "exhibitionType": null,
-      "recommendedLenses": [
-        "12mm",
-        "24mm",
-        "50mm"
-      ],
-      "recommendedLight": [
-        "dia",
-        "capvespre"
-      ],
-      "recommendedWeather": [
-        "assolellat",
-        "nuvol"
-      ],
-      "specialEvents": [],
-      "photoTips": "Enquadra el volum de la piscina i la relació amb el Puig de Popa.",
-      "sources": [
-        "Ajuntament de Calella / entorn del carrer del Puig de Popa",
-        "OpenStreetMap: Carrer del Puig de Popa"
       ]
     },
     {

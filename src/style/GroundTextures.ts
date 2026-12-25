@@ -89,6 +89,46 @@ export function getCobbleTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** Metres que cobreix la textura de panot: 5 × 5 peces de 20 cm. */
+export const PANOT_TILE_M = 1;
+const PANOT_PX = 256;
+const PANOT_PIECES = 5;
+
+let panotTexture: THREE.CanvasTexture | null = null;
+
+/** Panot gris de les voreres: peces de 20 × 20 cm partides en nou quadres (sRGB, es repeteix). */
+export function getPanotTexture(): THREE.CanvasTexture {
+  if (panotTexture) return panotTexture;
+  const canvas = document.createElement('canvas');
+  canvas.width = PANOT_PX;
+  canvas.height = PANOT_PX;
+  const g = canvas.getContext('2d')!;
+  const rnd = mulberry32(1906);
+  const piece = PANOT_PX / PANOT_PIECES;
+  for (let r = 0; r < PANOT_PIECES; r++) {
+    for (let c = 0; c < PANOT_PIECES; c++) {
+      const tone = Math.round(255 * (0.9 + rnd() * 0.08));
+      g.fillStyle = `rgb(${tone}, ${tone}, ${tone})`;
+      g.fillRect(c * piece, r * piece, piece, piece);
+      g.fillStyle = 'rgba(60, 58, 54, 0.16)';
+      for (let k = 1; k < 3; k++) {
+        g.fillRect(c * piece + (k * piece) / 3 - 0.75, r * piece, 1.5, piece);
+        g.fillRect(c * piece, r * piece + (k * piece) / 3 - 0.75, piece, 1.5);
+      }
+      g.fillStyle = 'rgba(60, 58, 54, 0.42)';
+      g.fillRect(c * piece, r * piece, 2, piece);
+      g.fillRect(c * piece, r * piece, piece, 2);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  panotTexture = tex;
+  return tex;
+}
+
 /** Posa coordenades de textura del món (x, z en metres / `tileM`) a una malla de terra. */
 export function applyWorldUv(mesh: THREE.Mesh, tileM = COBBLE_TILE_M): void {
   const geom = mesh.geometry as THREE.BufferGeometry;
