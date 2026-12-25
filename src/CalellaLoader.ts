@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { applyWorldUv, getCobbleTexture, getPanotTexture, PANOT_TILE_M } from './style/GroundTextures';
 import { buildChurchStreetSections, carveChurchStreet, CHURCH_STREET_MATERIAL } from './style/ChurchStreetPaving';
+import { carveGround, growArea } from './style/GroundCarving';
+import { closedTracks, openAreas } from './world/UnderpassPlan';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
@@ -31,9 +33,21 @@ export interface CalellaLevelData {
 
 /** Consulta del món per al jugador: alçada del terra i obstacles (edificis, mar). */
 export interface WorldQuery {
-  getGroundHeight(x: number, z: number): number;
-  isBlocked(x: number, z: number): boolean;
+  /** `y` és l'alçada del terra on és el jugador: als passos soterrats decideix a quin pis es pregunta. */
+  getGroundHeight(x: number, z: number, y?: number): number;
+  isBlocked(x: number, z: number, y?: number): boolean;
+  /** Alçada del sostre que el jugador té a sobre, si n'hi ha. */
+  getCeiling?(x: number, z: number, y: number): number | null;
+  /** Cert si la càmera no pot ser en aquest punt; null si aquí val la regla general. */
+  isCameraBlocked?(x: number, y: number, z: number): boolean | null;
 }
+/** Capes de terra del nivell que s'obren on hi ha un pou d'un pas soterrat. */
+const GROUND_LAYERS =
+  /^Calella_(Asfalt|Paviment|Vorada|Terra_Urbana|Sauló|Sauló_Passeig|Cami_Terra|Balast|Rail|Sorra|Gespa|Herba_Seca|Pintura_Blava|Pintura_Blanca|Roca|Formigo)$/;
+const STREET_FURNITURE = /^Calella_(Metall_Fosc|Vidre_Fosc|Llum_Calida)$/;
+const STREET_FURNITURE_REACH_M = 1;
+/** Fins on arriben (m) les boques de formigó que el nivell dibuixa al voltant de cada pas. */
+const UNDERPASS_PORTAL_REACH_M = 4;
 /** Mitja amplada (m) de la franja de la via que la màscara de col·lisions tanca. */
 const RAILWAY_HALF_WIDTH_M = 3.6;
 const DEG_TO_RAD = Math.PI / 180;
@@ -326,6 +340,7 @@ export class CalellaLoader implements WorldQuery {
   private styleCityMaterials(city: THREE.Object3D): void {
     const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Paviment_Esglesia|Sauló_Passeig|Cami_Terra|Balast|Terra_Urbana|Pintura_Blava|Vorada|Vorera)$/;
     const seen = this.styledCityMaterials;
+    this.openUnderpasses(city);
     this.paveChurchStreet(city);
     city.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
@@ -365,6 +380,31 @@ export class CalellaLoader implements WorldQuery {
       }
     });
     applyLowPolyStyle(city);
+  }
+
+  /**
+   * Obre el terra on hi ha les escales i rampes dels passos soterrats (src/world/Underpasses.ts) i treu el
+   * que el nivell hi dibuixa per creuar la via a peu pla: la franja pavimentada i les boques de formigó.
+   */
+  private openUnderpasses(city: THREE.Object3D): void {
+    const wells = openAreas();
+    const tracks = closedTracks();
+    const portals = tracks.map((t) => growArea(t, UNDERPASS_PORTAL_REACH_M));
+    const aroundWells = wells.map((w) => growArea(w, STREET_FURNITURE_REACH_M));
+    const layers: THREE.Mesh[] = [];
+    const furniture: THREE.Mesh[] = [];
+    city.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const name = (child.material as THREE.Material).name;
+      if (GROUND_LAYERS.test(name)) layers.push(child);
+      else if (STREET_FURNITURE.test(name)) furniture.push(child);
+    });
+    // Els fanals del nivell que quedarien plantats al mig d'una escala
+    for (const mesh of furniture) carveGround(mesh, aroundWells);
+    for (const mesh of layers) {
+      const name = (mesh.material as THREE.Material).name;
+      carveGround(mesh, name === 'Calella_Formigo' ? [...wells, ...portals] : name === 'Calella_Paviment' ? [...wells, ...tracks] : wells);
+    }
   }
 
   /** Dona al carrer de l'Església el seu paviment real (rajola clara amb greca granat). */
@@ -458,7 +498,7 @@ export class CalellaLoader implements WorldQuery {
    * Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara d'1 m, vegeu calella_level.json).
    * Els edificis singulars de `ignoreHeroes` no compten.
    */
-  isBlocked(x: number, z: number, ignoreHeroes?: readonly string[]): boolean {
+  isBlocked(x: number, z: number, _y?: number, ignoreHeroes?: readonly string[]): boolean {
     const c = this.levelData?.collision;
     const bits = this.collisionBits;
     if (!c || !bits) return false;

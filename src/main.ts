@@ -12,6 +12,7 @@ import { MunicipalPool } from './world/MunicipalPool';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { ParkWall } from './world/ParkWall';
+import { Underpasses } from './world/Underpasses';
 import { ParkedCars } from './world/ParkedCars';
 import { WorldColorProgress } from './world/WorldColorProgress';
 import { registerCityMaterials } from './style/LowPolyStyle';
@@ -295,6 +296,9 @@ async function bootstrap(): Promise<void> {
   }
   // Mur del Parc Dalmau al carrer de Sant Jaume
   if (loader.getLevelData()) colorProgress.registerRoot(new ParkWall(engine.scene, loader).group);
+  // Passos soterrats de la via: el jugador es mou pel seu món de dos nivells
+  const underpasses = loader.getLevelData() ? new Underpasses(engine.scene, loader) : null;
+  if (underpasses) colorProgress.registerRoot(underpasses.group);
 
   setPreloadProgress(84, 'Col·locant el fotògraf i la càmera…');
   const spawnPos = loader.getSpawnPosition();
@@ -320,7 +324,7 @@ async function bootstrap(): Promise<void> {
       : null;
 
   if (loader.getLevelData()) {
-    player.setWorldQuery(loader);
+    player.setWorldQuery(underpasses?.world ?? loader);
     player.teleportTo(spawnPos, loader.getSpawnFacing(spawnPos) ?? loader.getOpenHeading(spawnPos.x, spawnPos.z));
   }
 
@@ -955,7 +959,7 @@ async function bootstrap(): Promise<void> {
     profile: playerProfile,
     groundAt: streetGroundAt,
     restoreWorld: () => {
-      player.setWorldQuery(loader.getLevelData() ? loader : null);
+      player.setWorldQuery(underpasses?.world ?? null);
       if (lowPolyWorld) {
         const world = lowPolyWorld;
         player.setGroundSampler((x, z) => world.heightAt(x, z));
@@ -3188,7 +3192,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
