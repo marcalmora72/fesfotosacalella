@@ -335,3 +335,10 @@ Implementat:
 Limitacions: la cara només té dues expressions (neutra i somriure) i les mans no poden tancar els dits. La resta de vianants encara són figures senzilles.
 
 Pendent de verificar: tacte i rendiment en un ordinador i un mòbil reals (cada vianant detallat afegeix unes 22 malles i 13.000 triangles).
+
+## Rotondes de Sant Jaume (2026-12-25)
+
+- Afegides la rotonda del càmping El Far i la de la riera de Capaspre, el tram de N-II que les uneix i els carrers que hi arriben. Codi a `src/world/Roundabouts.ts`; dades a `public/data/roundabouts.json`, generades amb `blender/build_roundabouts.py` (l'últim pas de `npm run build:level`).
+- Fonts: traçat d'OpenStreetMap; mides i dibuix dels illots mesurats a l'ortofoto 2025 de l'ICGC (± 0,5 m).
+- Provisional: alçada de les plantes i del cercle central dels illots, i la posició dels pins del càmping. No hi ha cap foto a peu de carrer.
+- Pendent: la rotonda del carrer del Garbí, i les dues piscines petites del càmping, que encara surten com a edificis.

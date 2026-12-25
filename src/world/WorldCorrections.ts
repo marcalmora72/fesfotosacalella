@@ -3,17 +3,8 @@ import type { CalellaLoader } from '../CalellaLoader';
 
 type GeoPoint = readonly [number, number];
 
-const PUIG_DE_POPA: GeoPoint[] = [
-  [41.61272, 2.64625],
-  [41.61259, 2.64596],
-  [41.61205, 2.64360],
-];
-
-const VALLDENGULI: GeoPoint[] = [
-  [41.61193, 2.64815],
-  [41.61144, 2.64697],
-  [41.61105, 2.64595],
-];
+/** Direcció de la N-II davant de la benzinera (rad). */
+const GAS_STATION_YAW = 0.45;
 
 const CAPASPRE_LANE: GeoPoint[] = [
   [41.613327, 2.653666],
@@ -150,8 +141,7 @@ export class WorldCorrections {
   }
 
   private addRoadPatches(): void {
-    this.addRoad('PuigDePopa', PUIG_DE_POPA, 6.5);
-    this.addRoad('RieraDeValldenguli', VALLDENGULI, 6.2);
+    // Puig de Popa i Riera de Valldenguli: ara els dibuixa Roundabouts.ts amb el traçat d'OSM, arran de terra
     // Carril addicional de la riera de Capaspre: és una correcció estreta perquè no tapi
     // el traçat existent mentre la nova malla viària no s'hagi reexportat.
     this.addRoad('RieraDeCapaspre_Carril2', CAPASPRE_LANE, 3.05);
@@ -431,7 +421,12 @@ export class WorldCorrections {
   }
 
   private addGasStation(): void {
-    const p = this.local([41.61272, 2.651694], 0.06);
+    // Marquesina real a la vorera de mar de la N-II (node d'OSM i ortofoto de l'ICGC), girada com la carretera
+    const p = new THREE.Vector3();
+    const station = new THREE.Group();
+    station.position.copy(this.local([41.612634, 2.652145], 0.06));
+    station.rotation.y = GAS_STATION_YAW;
+    this.group.add(station);
     const forecourt = new THREE.Mesh(new THREE.BoxGeometry(21, 0.12, 16), ROAD_MATERIAL);
     forecourt.name = 'WorldCorrection_Benzinera_Repsol_Forecourt';
     forecourt.position.copy(p);
@@ -446,9 +441,9 @@ export class WorldCorrections {
       const col = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.1, 0.35), columnMat);
       col.position.set(p.x + x, p.y + 2.1, p.z - 2.8);
       col.name = 'WorldCorrection_Benzinera_Repsol_Column';
-      this.group.add(col);
+      station.add(col);
     }
-    this.group.add(forecourt, shop, canopy);
+    station.add(forecourt, shop, canopy);
   }
 
   private addMemorial(): void {
