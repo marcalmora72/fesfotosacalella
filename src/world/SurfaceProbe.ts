@@ -8,7 +8,7 @@ export type SurfaceKind = 'llambordes' | 'asfalt' | 'sorra' | 'terra' | 'gespa';
 const SURFACE_RULES: readonly [RegExp, SurfaceKind][] = [
   [/_Paviment/, 'llambordes'],
   [/_Sorra/, 'sorra'],
-  [/_(Asfalt|Vorada|Formigo|Pista|Pati|Terra_Urbana)/, 'asfalt'],
+  [/_(Asfalt|Vorada|Vorera|Formigo|Pista|Pati|Terra_Urbana)/, 'asfalt'],
   [/_(Cami_Terra|Saul|Cautxu|Balast|Roca)/, 'terra'],
   [/_(Gespa|Herba)/, 'gespa'],
 ];
