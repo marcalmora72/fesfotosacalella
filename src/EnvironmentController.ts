@@ -5,6 +5,8 @@ import type { PlayerProfile, SeasonType, TimeOfDay, WeatherType } from './types'
 import type { GradeSettings } from './style/PostFX';
 import type { SkyPalette } from './style/StylizedSky';
 import type { CoastFrame } from './style/LowPolyWorld';
+import { BOGIE_M, CAR_PITCH_M, RodaliesTrain, TRAIN_CARS, TRAIN_LENGTH_M } from './world/RodaliesTrain';
+import { trainAt } from './world/TrainTimetable';
 import { setNightEmissiveBlend, setWetness, registerNightEmissive } from './style/LowPolyStyle';
 import type { StreetLamps } from './world/StreetLamps';
 
@@ -165,14 +167,8 @@ const RAIN_AREA = 70;
 const LAMP_LIGHT_POOL = 8;
 /** Fanals amb llum real en mode lleuger (sempre els més propers al jugador). */
 const LAMP_LIGHT_POOL_LOW = 4;
-const TRAIN_CYCLE_PERIOD_SEC = 48;
-const TRAIN_VISIBLE_WINDOW_SEC = 14;
-/** R1 sobre la via real (`railPath`): velocitat de pas per Calella (m/s), espera entre trens i cotxes. */
-const R1_SPEED_MS = 22;
-const R1_GAP_SEC = 90;
-const R1_CAR_LENGTH_M = 22;
-const R1_CAR_SPACING_M = 23.5;
-const R1_CARS = 4;
+/** Centre de les andanes (x, z): el punt on s'atura el tren. */
+const R1_STATION: [number, number] = [668, -106.8];
 /** Distància (m) al Passeig per comptar que «passa el tren» (bonus de foto). */
 const R1_PASSEIG_RADIUS_M = 260;
 
@@ -262,16 +258,18 @@ export class EnvironmentController {
   private lighthouseCone: THREE.Mesh | null = null;
   private pmrem: THREE.PMREMGenerator | null = null;
   private lighthouseConeMat: THREE.MeshBasicMaterial | null = null;
-  private r1TrainGroup: THREE.Group | null = null;
-  private r1StartPos = new THREE.Vector3(-1200, 1.4, -62);
-  private r1EndPos = new THREE.Vector3(1200, 1.4, -62);
-  private trainTimerSec = 12;
-  /** Via real (x, y, z) i longitud acumulada de cada vèrtex; null = recorregut recte antic. */
+  private r1Train: RodaliesTrain | null = null;
+  private trainClockSec = 0;
+  /** Distància del centre de l'estació a l'inici de la via (m). */
+  private stationAlongM = 0;
+  /** Via real (x, y, z) i longitud acumulada de cada vèrtex; sense nivell no hi ha tren. */
   private railPts: THREE.Vector3[] | null = null;
   private railCum: number[] = [];
-  private railCars: THREE.Group[] = [];
   private passeigAnchor = new THREE.Vector3();
   private isTrainPassing = false;
+  private trainSpeedMs = 0;
+  private readonly railFront = new THREE.Vector3();
+  private readonly railBack = new THREE.Vector3();
   private cloudPhase = 0;
   private currentCloudCoverage = 0;
   private coastAligned = false;
@@ -963,120 +961,76 @@ export class EnvironmentController {
   private buildR1Train(): void {
     const passeigPos = this.loader.latLonToLocal(41.61319, 2.66256, 1.4);
     this.passeigAnchor.set(passeigPos.x, passeigPos.y, passeigPos.z);
-    this.r1StartPos.set(passeigPos.x - 900, passeigPos.y, passeigPos.z - 22);
-    this.r1EndPos.set(passeigPos.x + 900, passeigPos.y, passeigPos.z - 22);
 
-    const trainGroup = new THREE.Group();
-    trainGroup.name = 'Rodalies_R1_Train';
-
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
-    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
-
-    // Via real del nivell (OSM): el tren la segueix cotxe a cotxe
+    // Via real del nivell (OSM): sense nivell no hi ha via i, per tant, tampoc tren
     const rail = this.loader.getLevelData()?.railPath;
-    if (rail && rail.length >= 2) {
-      this.railPts = rail.map(([x, y, z]) => new THREE.Vector3(x, y, z));
-      this.railCum = [0];
-      for (let i = 1; i < this.railPts.length; i++) {
-        this.railCum.push(this.railCum[i - 1] + this.railPts[i].distanceTo(this.railPts[i - 1]));
+    if (!rail || rail.length < 2) return;
+    this.railPts = rail.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    this.railCum = [0];
+    let nearest = Infinity;
+    this.railPts.forEach((p, i) => {
+      if (i > 0) this.railCum.push(this.railCum[i - 1] + p.distanceTo(this.railPts![i - 1]));
+      const d = Math.hypot(p.x - R1_STATION[0], p.z - R1_STATION[1]);
+      if (d < nearest) {
+        nearest = d;
+        this.stationAlongM = this.railCum[i];
       }
-    }
+    });
 
-    for (let i = 0; i < R1_CARS; i++) {
-      const carGroup = new THREE.Group();
-      const car = new THREE.Mesh(new THREE.BoxGeometry(R1_CAR_LENGTH_M, 3.6, 2.9), bodyMat);
-      car.position.set(0, 1.8, 0);
-      car.castShadow = true;
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(R1_CAR_LENGTH_M + 0.1, 0.65, 2.96), stripeMat);
-      stripe.position.set(0, 1.5, 0);
-      carGroup.add(car, stripe);
-      // Recorregut recte antic: cotxes en fila al llarg de l'eix X del grup
-      if (!this.railPts) carGroup.position.set(i * R1_CAR_SPACING_M, 0, 0);
-      trainGroup.add(carGroup);
-      this.railCars.push(carGroup);
-    }
-
-    trainGroup.visible = false;
-    this.engine.scene.add(trainGroup);
-    this.r1TrainGroup = trainGroup;
+    this.r1Train = new RodaliesTrain();
+    this.r1Train.group.visible = false;
+    this.engine.scene.add(this.r1Train.group);
   }
 
-  /** Punt i direcció de la via a la distància `s` (m) des de l'inici. */
-  private railSample(s: number, outPos: THREE.Vector3, outDir: THREE.Vector3): void {
+  /** Punt de la via a la distància `s` (m) des de l'inici; més enllà dels extrems segueix recta i plana. */
+  private railPoint(s: number, out: THREE.Vector3): THREE.Vector3 {
     const pts = this.railPts!;
     const cum = this.railCum;
-    const total = cum[cum.length - 1];
-    const d = THREE.MathUtils.clamp(s, 0, total);
     let i = 1;
-    while (i < cum.length - 1 && cum[i] < d) i++;
-    const a = pts[i - 1];
-    const b = pts[i];
-    const seg = cum[i] - cum[i - 1] || 1;
-    outPos.lerpVectors(a, b, (d - cum[i - 1]) / seg);
-    outDir.subVectors(b, a).setY(0).normalize();
+    while (i < cum.length - 1 && cum[i] < s) i++;
+    const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+    out.lerpVectors(pts[i - 1], pts[i], t);
+    if (t < 0) out.y = pts[0].y;
+    else if (t > 1) out.y = pts[pts.length - 1].y;
+    return out;
   }
 
-  /** Comboi de l'R1 (per lligar-hi el so posicional). */
+  /** Comboi de l'R1 (per lligar-hi el so posicional): el cotxe del mig, perquè el grup no es mou. */
   getR1Train(): THREE.Object3D | null {
-    // Sobre la via real el grup no es mou: el so va enganxat al cotxe del mig
-    if (this.railPts && this.railCars.length) return this.railCars[Math.floor(this.railCars.length / 2)];
-    return this.r1TrainGroup;
+    return this.r1Train?.cars[TRAIN_CARS / 2] ?? null;
   }
 
+  /** Velocitat del tren (m/s); 0 si és aturat a l'andana o no n'hi ha cap. */
+  getR1Speed(): number {
+    return this.trainSpeedMs;
+  }
+
+  /** Col·loca cada cotxe sobre els seus dos bogis, de manera que segueix les corbes i el pendent. */
   private updateR1Train(deltaSec: number): void {
-    if (!this.r1TrainGroup) return;
-
-    if (this.railPts) {
-      this.updateR1OnRail(deltaSec);
-      return;
-    }
-
-    this.trainTimerSec = (this.trainTimerSec + deltaSec) % TRAIN_CYCLE_PERIOD_SEC;
-    const active = this.trainTimerSec <= TRAIN_VISIBLE_WINDOW_SEC;
-    this.isTrainPassing = active;
-    this.r1TrainGroup.visible = active;
-    if (active) {
-      const t = this.trainTimerSec / TRAIN_VISIBLE_WINDOW_SEC;
-      this.r1TrainGroup.position.lerpVectors(this.r1StartPos, this.r1EndPos, t);
-    }
-  }
-
-  /**
-   * Tren sobre la via real: recorre tota la `railPath` a velocitat de rodalies, alternant el
-   * sentit a cada pas, i cada cotxe s'orienta segons la via (corbes incloses).
-   */
-  private updateR1OnRail(deltaSec: number): void {
-    const group = this.r1TrainGroup!;
+    if (!this.r1Train) return;
+    this.trainClockSec += deltaSec;
     const total = this.railCum[this.railCum.length - 1];
-    const trainLen = (R1_CARS - 1) * R1_CAR_SPACING_M + R1_CAR_LENGTH_M;
-    const travelSec = (total + trainLen) / R1_SPEED_MS;
-    const period = travelSec + R1_GAP_SEC;
-    this.trainTimerSec = (this.trainTimerSec + deltaSec) % (period * 2);
-    const forward = this.trainTimerSec < period;
-    const tIn = forward ? this.trainTimerSec : this.trainTimerSec - period;
-    const active = tIn <= travelSec;
-    group.visible = active;
-    if (!active) {
+    const now = trainAt(this.trainClockSec, total, this.stationAlongM, TRAIN_LENGTH_M);
+    this.r1Train.group.visible = !!now;
+    this.trainSpeedMs = now?.speedMs ?? 0;
+    if (!now) {
       this.isTrainPassing = false;
       return;
     }
-    // Cap del tren: entra per un extrem i surt per l'altre
-    const headDist = tIn * R1_SPEED_MS;
-    const pos = new THREE.Vector3();
-    const dir = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    this.railCars.forEach((carGroup, i) => {
-      const along = headDist - R1_CAR_LENGTH_M / 2 - i * R1_CAR_SPACING_M;
-      const s = forward ? along : total - along;
-      this.railSample(s, pos, dir);
-      carGroup.position.copy(pos);
-      carGroup.rotation.set(0, Math.atan2(-dir.z, dir.x), 0);
-      carGroup.visible = along > -R1_CAR_LENGTH_M / 2 && along < total + R1_CAR_LENGTH_M / 2;
-      center.add(pos);
+    const front = this.railFront;
+    const back = this.railBack;
+    const at = (along: number, out: THREE.Vector3) => this.railPoint(now.forward ? along : total - along, out);
+    this.r1Train.cars.forEach((car, i) => {
+      const along = now.headM - (i + 0.5) * CAR_PITCH_M;
+      // Fora de la via: encara és dins del túnel o ja ha sortit del mapa
+      car.visible = along > -CAR_PITCH_M / 2 && along < total + CAR_PITCH_M / 2;
+      at(along + BOGIE_M, front);
+      at(along - BOGIE_M, back);
+      car.position.lerpVectors(back, front, 0.5);
+      const run = Math.hypot(front.x - back.x, front.z - back.z);
+      car.rotation.set(0, Math.atan2(back.z - front.z, front.x - back.x), Math.atan2(front.y - back.y, run));
     });
-    center.divideScalar(this.railCars.length);
-    // El so posicional i el bonus de foto llegeixen la posició del grup: hi posem el centre
-    group.position.set(0, 0, 0);
+    const center = at(now.headM - TRAIN_LENGTH_M / 2, front);
     this.isTrainPassing =
       Math.hypot(center.x - this.passeigAnchor.x, center.z - this.passeigAnchor.z) < R1_PASSEIG_RADIUS_M;
   }

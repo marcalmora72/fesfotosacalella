@@ -76,6 +76,8 @@ export interface CitySoundscapeOptions {
   getEnvironment: () => EnvironmentState;
   /** Comboi de l'R1 (o null si encara no s'ha creat). */
   getTrain: () => THREE.Object3D | null;
+  /** Velocitat del tren en m/s (0 si és aturat). */
+  getTrainSpeed: () => number;
 }
 
 export class CitySoundscape {
@@ -339,7 +341,9 @@ export class CitySoundscape {
     }
     // Se sent mentre el tren és a la vista (sobre la via real recorre tot Calella, no només el Passeig)
     const passing = !!train && (env.isTrainPassing || (train.visible && (train.parent?.visible ?? false)));
-    this.trainRumble.gain.setTargetAtTime(passing ? 1 : 0, now, passing ? 0.6 : 1.2);
+    // Aturat a l'andana només es queda el ronc dels motors, sense el cop de les juntes
+    const trainSpeed = Math.min(1, this.opts.getTrainSpeed() / 22);
+    this.trainRumble.gain.setTargetAtTime(passing ? 0.12 + 0.88 * trainSpeed : 0, now, passing ? 0.6 : 1.2);
     this.trainAudio.setVolume(cat.ciutat * 1.1);
     if (passing && train) {
       if (!this.trainWasPassing) this.trainHornDone = false;
@@ -349,9 +353,9 @@ export class CitySoundscape {
         playTrainHorn(this.ctx, this.trainRumble, now + 0.05);
         this.trainHornDone = true;
       }
-      if (this.elapsed > this.nextClackSec) {
+      if (trainSpeed > 0.08 && this.elapsed > this.nextClackSec) {
         playRailClack(this.ctx, this.trainRumble, now + 0.02);
-        this.nextClackSec = this.elapsed + 0.32 + Math.random() * 0.12;
+        this.nextClackSec = this.elapsed + (0.32 + Math.random() * 0.12) / trainSpeed;
       }
     }
     this.trainWasPassing = passing;

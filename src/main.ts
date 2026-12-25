@@ -734,6 +734,7 @@ async function bootstrap(): Promise<void> {
     loader,
     getEnvironment: () => environment.getState(),
     getTrain: () => environment.getR1Train(),
+    getTrainSpeed: () => environment.getR1Speed(),
   });
   const audioSettings = new AudioSettingsStore();
   document.addEventListener('click', (e) => {
