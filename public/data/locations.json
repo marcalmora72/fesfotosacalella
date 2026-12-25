@@ -1419,15 +1419,25 @@
       "id": "mirador_lluis_companys",
       "name": "Mirador Lluís Companys",
       "circuit": "memoria_democratica",
-      "address": "Mirador Lluís Companys, s/n (accés per escales des del Passeig de les Roques)",
-      "lat": 41.60924,
-      "lon": 2.6473,
+      "address": "Mirador Lluís Companys, s/n (a tocar de la N-II; s'hi puja per les escales de darrere la piscina municipal)",
+      "lat": 41.609243,
+      "lon": 2.647356,
       "elevationM": 16,
       "arrivalRadiusM": 30,
       "style": "Monòlit (1990) i faristol del Memorial Democràtic",
       "era": "1990",
       "difficulty": 3,
       "isHeroAsset": false,
+      "photoPoints": [
+        {
+          "lat": 41.609235,
+          "lon": 2.647516
+        },
+        {
+          "lat": 41.609119,
+          "lon": 2.647348
+        }
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -1443,7 +1453,7 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Monòlit dedicat al president Companys a l'inici de la Platja de Garbí, amb un faristol sobre les defenses de costa durant la Guerra Civil. Al capvespre el mar fa de fons.",
+      "photoTips": "Monòlit dedicat al president Companys a l'inici de la Platja de Garbí, amb un faristol sobre les defenses de costa durant la Guerra Civil. Des de la barana es veuen la via i tota la platja, i al capvespre el mar fa de fons.",
       "sources": [
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
         "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-179"
