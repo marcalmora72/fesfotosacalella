@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { applyWorldUv, getCobbleTexture } from './style/GroundTextures';
+import { buildChurchStreetSections, carveChurchStreet, CHURCH_STREET_MATERIAL } from './style/ChurchStreetPaving';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
@@ -321,8 +322,9 @@ export class CalellaLoader implements WorldQuery {
    * ombres només als volums (les superfícies planes no projecten ombra).
    */
   private styleCityMaterials(city: THREE.Object3D): void {
-    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Cami_Terra|Balast|Terra_Urbana|Pintura_Blava|Vorada)$/;
+    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Paviment_Esglesia|Cami_Terra|Balast|Terra_Urbana|Pintura_Blava|Vorada)$/;
     const seen = this.styledCityMaterials;
+    this.paveChurchStreet(city);
     city.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
       const mat = child.material as THREE.MeshStandardMaterial;
@@ -344,6 +346,8 @@ export class CalellaLoader implements WorldQuery {
         mat.emissiveMap.anisotropy = 8;
       } else if (mat.name === 'Calella_Llum_Calida') {
         registerNightEmissive(mat, { day: 0.3, dusk: 2.0, night: 2.5 });
+      } else if (mat.name === CHURCH_STREET_MATERIAL) {
+        registerWetSurface(mat);
       } else if (/Calella_(Asfalt|Paviment)$/.test(mat.name)) {
         if (mat.name === 'Calella_Paviment') {
           mat.map = getCobbleTexture();
@@ -355,6 +359,20 @@ export class CalellaLoader implements WorldQuery {
       }
     });
     applyLowPolyStyle(city);
+  }
+
+  /** Dona al carrer de l'Església el seu paviment real (rajola clara amb greca granat). */
+  private paveChurchStreet(city: THREE.Object3D): void {
+    const paved: THREE.Mesh[] = [];
+    city.traverse((child) => {
+      if (child instanceof THREE.Mesh && (child.material as THREE.Material).name === 'Calella_Paviment') paved.push(child);
+    });
+    if (paved.length === 0) return;
+    const sections = buildChurchStreetSections((lat, lon) => this.latLonToLocal(lat, lon));
+    for (const mesh of paved) {
+      const street = carveChurchStreet(mesh, sections);
+      if (street) mesh.parent?.add(street);
+    }
   }
 
   /**
