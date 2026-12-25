@@ -3036,7 +3036,6 @@ async function bootstrap(): Promise<void> {
     colorProgress.update(deltaSec);
     // Zones i LOD dels edificis: segons on mira la càmera (i el zoom del visor)
     cityZones?.update(deltaSec, engine.camera);
-    worldCorrections.update(deltaSec);
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused || shop.isCatalogOpen());
     // El balanceig va abans de tot el que mira pel visor: enfocament, marques i foto veuen el mateix quadre
