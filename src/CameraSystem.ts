@@ -1119,8 +1119,7 @@ export class CameraSystem {
       const y = this.toFrame(ndc).y;
       if (ndc.z <= 1 && Math.abs(y) <= 1) horizonY = Number(y.toFixed(3));
     }
-    const p = this.player.position;
-    const eyeHeightM = cam.position.y - (this.loader?.getGroundHeight(p.x, p.z) ?? 0);
+    const eyeHeightM = cam.position.y - this.player.getGroundY();
     const r = { ...this.viewfinderRect };
     const body = this.bodyInFrame();
     const cells: number[] = [];
@@ -1329,7 +1328,7 @@ export class CameraSystem {
     const loader = this.loader;
     if (!loader?.getLevelData()) return true;
     return hasLineOfSight(cam.position.x, cam.position.z, poiPos.x, poiPos.z, (x, z) =>
-      loader.isBlocked(x, z, loc.ownFootprints) && !loader.isOnRailway(x, z),
+      loader.isBlocked(x, z, undefined, loc.ownFootprints) && !loader.isOnRailway(x, z),
       0.5, LOW_OBSTACLE_M
     );
   }

@@ -1,0 +1,126 @@
+{
+  "note": "Passos per sota de la via per arribar a la platja. Coordenades locals (x, z) en metres; z creix cap a mar. La posició dels túnels, les escales i les rampes surt d'OSM i es contrasta amb vista aèria i Street View; les amplades, la fondària i els acabats són estimats, i els de dins, provisionals.",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "sites": [
+    {
+      "id": "garbi",
+      "name": "Passeig de les Roques · Garbí",
+      "osm": [105880732, 958593197],
+      "clearM": 2.3,
+      "slabM": 0.45,
+      "curbM": 0.15,
+      "rail": "tubes",
+      "colors": { "wall": "0xe6d8bd", "rail": "0xb9bec0" },
+      "pieces": [
+        { "kind": "stairs", "a": [-827.9, 471.98], "b": [-822.97, 469.33], "w": 3.0, "from": 0, "to": 1 },
+        { "kind": "flat", "a": [-822.97, 469.33], "b": [-819.45, 467.43], "w": 3.0, "from": 1, "to": 1 },
+        { "kind": "ramp", "a": [-789.51, 451.32], "b": [-819.45, 467.43], "w": 3.0, "from": 0, "to": 1 },
+        { "kind": "tunnel", "a": [-820.5, 469.7], "b": [-809.9, 489.4], "w": 3, "from": 1, "to": 1 },
+        { "kind": "flat", "a": [-806.64, 489.12], "b": [-811.93, 491.97], "w": 2.6, "from": 1, "to": 1 },
+        { "kind": "stairs", "a": [-806.01, 496.62], "b": [-808.67, 491.69], "w": 6, "from": 0, "to": 1 },
+        { "kind": "ramp", "a": [-769.66, 469.22], "b": [-806.64, 489.12], "w": 2.6, "from": 0, "to": 1 }
+      ]
+    },
+    {
+      "id": "roques",
+      "name": "Passeig de les Roques · Montserrat",
+      "osm": [958593199],
+      "clearM": 2.3,
+      "slabM": 0.45,
+      "curbM": 0.15,
+      "rail": "tubes",
+      "colors": { "wall": "0xe6d8bd", "rail": "0xb9bec0" },
+      "pieces": [
+        { "kind": "stairs", "a": [-510.14, 346.04], "b": [-504.76, 344.5], "w": 3.0, "from": 0, "to": 1 },
+        { "kind": "flat", "a": [-504.76, 344.5], "b": [-500.92, 343.4], "w": 3.0, "from": 1, "to": 1 },
+        { "kind": "ramp", "a": [-475.92, 336.23], "b": [-500.92, 343.4], "w": 3.0, "from": 0, "to": 1 },
+        { "kind": "tunnel", "a": [-502.43, 345.39], "b": [-496.8, 365.0], "w": 3, "from": 1, "to": 1 },
+        { "kind": "flat", "a": [-492.6, 365.15], "b": [-500.29, 367.35], "w": 2.6, "from": 1, "to": 1 },
+        { "kind": "stairs", "a": [-494.54, 372.88], "b": [-496.08, 367.5], "w": 7, "from": 0, "to": 1 },
+        { "kind": "ramp", "a": [-459.91, 355.77], "b": [-492.6, 365.15], "w": 2.6, "from": 0, "to": 1 },
+        { "kind": "ramp", "a": [-532.97, 376.73], "b": [-500.29, 367.35], "w": 2.6, "from": 0, "to": 1 }
+      ]
+    },
+    {
+      "id": "bartrina",
+      "name": "Carrer de Francesc Bartrina",
+      "osm": [1160047960],
+      "clearM": 2.3,
+      "slabM": 0.45,
+      "curbM": 0.15,
+      "rail": "bars",
+      "colors": { "wall": "0xd8d2c4", "rail": "0x6b4f3a" },
+      "track": [[1.72, 183.16], [4.78, 182.15], [7.15, 188.74], [4.17, 189.72]],
+      "pieces": [
+        { "kind": "stairs", "a": [-1.04, 174.04], "b": [0.8, 178.9], "w": 2.0, "from": 0, "to": 1 },
+        { "kind": "tunnel", "a": [0.8, 178.9], "b": [5.34, 190.87], "w": 2, "from": 1, "to": 1 },
+        { "kind": "stairs", "a": [7.18, 195.73], "b": [5.34, 190.87], "w": 2.0, "from": 0, "to": 1 }
+      ]
+    },
+    {
+      "id": "creus",
+      "name": "Carrer de les Creus",
+      "osm": [958593186],
+      "clearM": 2.3,
+      "slabM": 0.45,
+      "curbM": 0.15,
+      "rail": "bars",
+      "colors": { "wall": "0xd8d2c4", "rail": "0x8f979b" },
+      "track": [[170.6, 113.91], [173.69, 112.5], [176.77, 118.79], [173.94, 120.08]],
+      "pieces": [
+        { "kind": "stairs", "a": [166.54, 102.84], "b": [169.1, 107.6], "w": 2.2, "from": 0, "to": 1 },
+        { "kind": "tunnel", "a": [169.1, 107.6], "b": [175.73, 119.93], "w": 2.2, "from": 1, "to": 1 },
+        { "kind": "stairs", "a": [178.34, 124.77], "b": [175.73, 119.93], "w": 2.2, "from": 0, "to": 1 }
+      ]
+    },
+    {
+      "id": "clave",
+      "name": "Carrer d’Anselm Clavé · Guimerà",
+      "osm": [243381381],
+      "clearM": 2.3,
+      "slabM": 0.45,
+      "curbM": 0.15,
+      "rail": "bars",
+      "colors": { "wall": "0xe6d8bd", "rail": "0x8f979b" },
+      "pieces": [
+        { "kind": "stairs", "a": [980.9, -243.02], "b": [986.06, -245.19], "w": 2.2, "from": 0, "to": 1 },
+        { "kind": "flat", "a": [986.06, -245.19], "b": [988.09, -246.04], "w": 2.2, "from": 1, "to": 1 },
+        { "kind": "tunnel", "a": [987.5, -244.6], "b": [991.73, -234.55], "w": 2.2, "from": 1, "to": 1 },
+        { "kind": "stairs", "a": [993.67, -229.94], "b": [991.73, -234.55], "w": 2.0, "from": 0, "to": 1 }
+      ]
+    },
+    {
+      "id": "frares",
+      "name": "Avinguda del Rierany dels Frares",
+      "osm": [218631326, 1282597893, 1282597895],
+      "clearM": 2.8,
+      "slabM": 0.5,
+      "curbM": 0.15,
+      "rail": "tubes",
+      "colors": { "wall": "0xe9e6dd", "rail": "0xc4c8ca" },
+      "approaches": [
+        {
+          "line": [
+            [1026.59, -301.72],
+            [1013.5, -319],
+            [1004.5, -333.5]
+          ],
+          "w": 8.4
+        },
+        {
+          "line": [
+            [1077.21, -203.78],
+            [1079.6, -196],
+            [1078.6, -192.5]
+          ],
+          "w": 8.4
+        }
+      ],
+      "pieces": [
+        { "kind": "ramp", "a": [1026.5, -301.9], "b": [1047.32, -261.61], "w": 8.4, "from": 0, "to": 1, "road": true },
+        { "kind": "tunnel", "a": [1047.32, -261.61], "b": [1053.59, -249.49], "w": 8.4, "from": 1, "to": 1, "road": true },
+        { "kind": "ramp", "a": [1077.3, -203.6], "b": [1053.59, -249.49], "w": 8.4, "from": 0, "to": 1, "road": true }
+      ]
+    }
+  ]
+}
