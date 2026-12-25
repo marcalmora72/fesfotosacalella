@@ -1,5 +1,6 @@
 import { StreetLamps } from './world/StreetLamps';
 import { PasseigGarden } from './world/PasseigGarden';
+import { SardanaMonument } from './world/SardanaMonument';
 import { PasseigRailings } from './world/PasseigRailings';
 import { StreetProps } from './world/StreetProps';
 import { NatureSystem } from './nature/NatureSystem';
@@ -281,6 +282,11 @@ async function bootstrap(): Promise<void> {
   }
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
+  if (loader.getLevelData()) {
+    const sardana = new SardanaMonument(loader);
+    engine.scene.add(sardana.group);
+    colorProgress.registerRoot(sardana.group);
+  }
   // Mur del Parc Dalmau al carrer de Sant Jaume
   if (loader.getLevelData()) colorProgress.registerRoot(new ParkWall(engine.scene, loader).group);
 

@@ -210,5 +210,6 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 - Xarxa viària, parcs i topònims: `© OpenStreetMap contributors (ODbL)`.
 - Geometria i alçades d'edificis: `Dirección General del Catastro (INSPIRE)`.
 - Model d'elevacions i ortofoto base: `Institut Cartogràfic i Geològic de Catalunya — ICGC (CC BY 4.0)` / `IGN-CNIG`.
+- Monument a la Sardana: fitxa 08035-153 dels Mapes de Patrimoni Cultural de la Diputació de Barcelona (cap foto copiada) i ortofoto de 2010 de l'ICGC.
 - Traçat de la balustrada, dels plàtans i dels bancs del Passeig: ortofoto de 10 cm de 2010, `ICGC (CC BY 4.0)`. Descripció: fitxa 96403 dels Mapes de Patrimoni Cultural de la Diputació de Barcelona (cap foto copiada).
 - Relleu del nivell: `MDT02 © CNIG / IGN i Comunitats Autònomes (CC BY 4.0)` i `ALOS World 3D 30 m © JAXA`.

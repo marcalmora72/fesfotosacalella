@@ -35,6 +35,9 @@ from street_furniture import LOT_NAMES
 PARK_WALL_JSON = Path(__file__).resolve().parent.parent / "src" / "data" / "park_wall.json"
 
 # Colors nous (sRGB, rugositat, textura de façana, metall) — s'afegeixen a PALETTE
+# Tanques d'OSM que ja porta el model propi: la jardinera del monument a la Sardana (src/world/SardanaMonument.ts)
+OWN_MODEL_FENCES = {"1152780448"}
+
 PALETTE_EXTRA = {
     "Sauló_Passeig": ((0.80, 0.68, 0.48), 1.0, False, 0),  # terra daurat i compactat del Passeig Manuel Puigvert
     "Sauló": ((0.847, 0.792, 0.678), 1.0, False, 0),  # #D8CAAD terra del passeig sota els plàtans
@@ -423,6 +426,8 @@ class OsmLandscape:
                 continue
             if real_wall.contains(LineString(pts)):
                 continue  # el mur real del Parc Dalmau (src/world/ParkWall.ts)
+            if str(wid) in OWN_MODEL_FENCES:
+                continue
             if tags.get("amenity") == "school":
                 continue  # mur perimetral d'escola: street_furniture.school_wall_lines el tira enrere de la calçada
             line = LineString(pts)

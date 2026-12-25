@@ -176,7 +176,7 @@ export class PasseigGarden {
   }
 }
 
-function paint(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
+export function paint(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
   const color = new THREE.Color(hex);
   const count = geometry.getAttribute('position').count;
   const data = new Float32Array(count * 3);
@@ -261,7 +261,7 @@ function edgeDistance(ring: Line, x: number, z: number): number {
   return Math.min(...ring.map((p, i) => toSegment(ring[(i || ring.length) - 1], p, x, z).gap));
 }
 
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let s = seed;
   return () => {
     s = (s * 16807) % 2147483647;
