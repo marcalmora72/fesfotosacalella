@@ -30,13 +30,8 @@ ORIGIN_LAT, ORIGIN_LON, EARTH_R = 41.61375, 2.65833, 6_378_137.0  # com a build_
 PORTAL_X = -929.0  # boca del túnel del Capaspre
 TERME_X = 1045.0  # fins al pont del rierany dels Frares, al límit amb Pineda de Mar
 SOLID_STEP_M = 40.0
-
-# Passos SOTERRATS reals que encara es creuen a nivell: (x del centre de la via, amplada en m, què és).
-# Quan el joc tingui el túnel de cadascun, se n'ha de treure la línia i tornar a executar el script.
-OPENINGS = [
-    (-815.0, 4.0, "pas soterrat de Garbí"),
-    (-503.0, 4.0, "pas soterrat del carrer de Montserrat"),
-]
+# Els passos soterrats no hi obren cap forat: la via hi queda tancada i es passa per sota
+# (src/world/Underpasses.ts).
 NOT_WALKABLE = ("private", "no")
 ON_FOOT = ("footway", "path", "steps", "cycleway", "pedestrian")
 
@@ -65,7 +60,7 @@ def corridor_of(outline: list[LineString]) -> Polygon:
 def crossings_of(ways: dict, centre: LineString, corridor: Polygon) -> list[Polygon]:
     out = []
     for tags, pts in ways.values():
-        if len(pts) < 2 or "highway" not in tags or tags.get("bridge") or tags.get("access") in NOT_WALKABLE:
+        if len(pts) < 2 or "highway" not in tags or tags.get("bridge") or tags.get("tunnel") or tags.get("access") in NOT_WALKABLE:
             continue
         line = LineString(pts)
         if not line.intersects(centre):
@@ -74,13 +69,6 @@ def crossings_of(ways: dict, centre: LineString, corridor: Polygon) -> list[Poly
         strip = line.intersection(corridor.buffer(4.0)).buffer(half, cap_style="flat").intersection(corridor.buffer(3.0))
         if not strip.is_empty:
             out.append(strip)
-    for x, width, _ in OPENINGS:
-        d = next(d for d in range(int(centre.length)) if centre.interpolate(d).x >= x)
-        a, b = centre.interpolate(d - 2), centre.interpolate(d + 2)
-        ux, uy = (b.x - a.x) / 4, (b.y - a.y) / 4
-        p = centre.interpolate(d)
-        across = LineString([(p.x - uy * 12, p.y + ux * 12), (p.x + uy * 12, p.y - ux * 12)])
-        out.append(across.buffer(width / 2, cap_style="flat"))
     return out
 
 
