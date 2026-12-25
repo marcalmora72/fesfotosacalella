@@ -40,7 +40,7 @@ for w in root.findall("way"):
     ways[w.get("id")] = (tags, [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes])
 rules = StreetRules(ways, ll2xy)
 
-cars = [(x, -z, kerb) for x, z, _, car, kerb in json.loads((EXPORT / "zona_blava_places.json").read_text(encoding="utf-8")) if car]
+cars = [(x, -z, kerb, zone) for x, z, _, car, kerb, zone in json.loads((EXPORT / "zona_blava_places.json").read_text(encoding="utf-8")) if car]
 trees = [(x, -z, kind) for x, z, kind in json.loads((EXPORT / "arbres.json").read_text(encoding="utf-8"))]
 spots = json.loads((ROOT / "public" / "data" / "street_lamps.json").read_text(encoding="utf-8"))["spots"]
 poles = [(s["x"], -s["z"]) for s in spots if s["k"] == "p"]
@@ -56,13 +56,13 @@ def side_of(kerb):
 
 
 by_street: dict[str, dict] = {}
-for x, y, kerb in cars:
+for x, y, kerb, zone in cars:
     wid, line = axes[tree_of_axes.nearest(Point(x, y))]
     name = ways[wid][0].get("name") or "(carrer sense nom)"
     s = by_street.setdefault(street_key(name), {"nom": name, "voreres": {}, "cotxes": []})
     side = side_of(kerb)
     s["voreres"][side] = s["voreres"].get(side, 0) + 1
-    s["cotxes"].append((wid, x, y, side))
+    s["cotxes"].append((wid, x, y, side, zone))
 
 bad = 0
 print("Carrers amb norma:")
@@ -81,6 +81,9 @@ for rule in rules.rules:
             errors.append(f"{len(wrong)} cotxes a la vorera que no toca")
         if not here:
             errors.append("no hi ha cap cotxe")
+        paint = rule.get("zona", "blava")
+        if any(c[4] != paint for c in here):
+            errors.append(f"places que no són de zona {paint}")
     if rule.get("arbres") == "cap" and n_trees:
         errors.append(f"{n_trees} arbres")
     if rule.get("arbres") == "totes dues" and not n_trees:
@@ -92,7 +95,7 @@ for rule in rules.rules:
     print(f"  {'ERROR' if errors else 'bé   '} {rule['carrer']}{stretch}: {len(here)} cotxes, {n_trees} arbres, {n_poles} fanals de peu"
           + (" — " + "; ".join(errors) if errors else ""))
 for name, zone in rules.districts:
-    here = [(wid, x, y) for s in by_street.values() for wid, x, y, _ in s["cotxes"] if shapely.contains_xy(zone, x, y)]
+    here = [(wid, x, y) for s in by_street.values() for wid, x, y, *_ in s["cotxes"] if shapely.contains_xy(zone, x, y)]
     stray = {ways[w][0].get("name", w) for w, x, y in here if rules.value("cotxes", w, x, y) == "cap"}
     bad += bool(stray)
     print(f"  {'ERROR' if stray else 'bé   '} {name}: {len(here)} cotxes" + (f" — fora de la llista: {', '.join(sorted(stray))}" if stray else ", tots en carrers de la llista"))

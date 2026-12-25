@@ -31,6 +31,7 @@ VALUES = {
     "arbres": {"cap", "totes dues"},
     "fanals": {"façana"},
     "voreres": {"totes dues"},
+    "zona": {"blava", "verda"},   # color de les línies de les places; si no es diu, blava
 }
 KEYS = {"carrer", "vies", "entre", "especie", "separacio_m", "origen", *VALUES}
 

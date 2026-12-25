@@ -13,6 +13,7 @@ El resultat és sempre el mateix: cada plaça i cada arbre depenen només de la 
 | `fanals` | `façana` | Cap fanal de peu: tots penjats de la paret |
 | `voreres` | `totes dues` | Vorera elevada a banda i banda, de façana a façana |
 | `vies`, `entre` | tram d'OSM, o dos carrers | La norma només val per a aquell tram |
+| `zona` | `blava`, `verda` | Color de les línies de les places; si no es diu, blava |
 | `origen` | text | Qui ho va demanar, quan i amb quina font |
 
 Els costats són `mar`, `muntanya`, `llevant` (cap a Pineda) i `garbí` (cap a Sant Pol). Un nom de carrer, un camp o un valor que no existeix atura el generador. «Carrer de Sant Jaume» i «Carrer Sant Jaume» són el mateix carrer: OSM els escriu de totes dues maneres i abans la norma es perdia en un dels trams.
@@ -30,7 +31,11 @@ Els costats són `mar`, `muntanya`, `llevant` (cap a Pineda) i `garbí` (cap a S
 - **Nucli antic**, de Colom a les Ànimes i de Sant Jaume a Anselm Clavé. El plànol hi marca zona blava a Colom, Barcelona, Sant Isidre (de la Riera a mar), les Ànimes i Sant Antoni (a partir de Sant Pere).
 - El plànol pinta el carrer sencer i no diu la vorera: surt de Street View (febrer de 2025), que només s'ha mirat.
 - Diferències volgudes: el plànol també marca zona blava al lateral de Sant Jaume, però l'usuari no hi vol cotxes.
-- Pendents: aparcaments tancats El Roser, Bartrina i Minerva, i la resta de barris (la zona verda inclosa).
+- **De les Ànimes al rierany dels Frares**, de Sant Jaume a Anselm Clavé, amb zona blava i zona verda. A mig carrer el costat canvia sovint, i per això cada carrer té diverses normes. L'Església, Amadeu i Anselm Clavé hi surten sense places.
+- Diferències volgudes: el plànol també marca places a Bruguera i Jovara, però l'usuari no hi vol cotxes.
+- Per confirmar: Jaume Salvador, de Verdaguer a Balmes. El plànol hi marca zona blava, però a Street View no s'hi veu cap cotxe ni cap línia, i s'ha deixat buit. A Maria Cristina les línies que es veuen són blaves i el plànol la fa verda; s'ha seguit el plànol.
+- Si la vorada d'una plaça es menja part de la calçada (plaça entre Cervantes i Verdaguer), les places s'arrimen a la vorada.
+- Pendents: aparcaments tancats El Roser, Bartrina i Minerva, i la resta de barris (hotels, amb zones d'estiu; Doctor Vivas i nord).
 
 ## Carrers amb cotxes aparcats (25-12-2026)
 
@@ -39,50 +44,41 @@ Fora de la llista i dels barris repassats, l'aparcament és **simulat**. Surt de
 | Carrer | Cotxes i costat |
 | :--- | :--- |
 | (carrer sense nom) | 4 a llevant |
+| Avinguda Rierany dels Frares | 11 a garbí, 19 a llevant |
 | Avinguda de la Riera de Capaspre | 2 a llevant |
 | Avinguda del Parc | 7 a muntanya |
-| Avinguda del Rierany dels Frares | 19 a garbí, 5 a llevant |
 | Carrer Amadeu | 4 a llevant |
-| Carrer Balmes | 41 a garbí |
-| Carrer Cervantes | 26 a llevant |
-| Carrer Costa i Fornaguera | 30 a garbí |
+| Carrer Balmes | 30 a garbí, 14 a llevant |
+| Carrer Cervantes | 24 a garbí, 18 a llevant |
+| Carrer Costa i Fornaguera | 10 a garbí, 24 a llevant |
+| Carrer Joan Fuster | 5 a llevant |
+| Carrer Sagnier | 7 a garbí |
+| Carrer Valeri Saleta | 4 a mar, 9 a muntanya |
 | Carrer d'Andorra | 6 a mar |
-| Carrer d'Anselm Clavé | 3 a mar, 12 a muntanya |
+| Carrer d'Anselm Clavè | 3 a mar |
 | Carrer d'Enric Teixidor | 4 a mar |
 | Carrer d'Osona | 8 a garbí |
-| Carrer d'Àngel Guimerà | 26 a llevant |
+| Carrer d'Àngel Guimerà | 26 a garbí, 9 a llevant |
 | Carrer de Barcelona | 11 a muntanya |
-| Carrer de Can Teixidor | 6 a mar |
-| Carrer de Claudi Salom i Morera | 5 a mar, 4 a muntanya |
 | Carrer de Colom | 12 a garbí, 10 a llevant |
-| Carrer de F. Saula Pujals | 2 a muntanya |
-| Carrer de Jaume Salvador | 5 a muntanya |
-| Carrer de Joan Corominas | 9 a llevant |
-| Carrer de l'Anoia | 7 a garbí, 15 a muntanya |
-| Carrer De L'Església | 12 a mar |
-| Carrer de la Diputació | 56 a muntanya |
-| Carrer de la Tramuntana | 2 a mar |
-| Carrer de les Animes | 12 a garbí, 21 a llevant |
-| Carrer de Llobet i Guri | 2 a garbí, 2 a llevant |
-| Carrer de los Santos de Maimona | 7 a llevant |
 | Carrer de Maria Cardona | 8 a garbí |
-| Carrer de Maria Cristina | 4 a muntanya |
-| Carrer de Melcior Folgado Sanchis | 8 a mar |
+| Carrer de Maria Cristina | 7 a mar |
 | Carrer de Montecarlo | 7 a garbí, 2 a llevant |
-| Carrer de Moragues | 30 a muntanya |
-| Carrer de Mossèn Cinto Verdaguer | 8 a garbí |
-| Carrer de Narcís Monturiol | 44 a muntanya |
-| Carrer de Ramon Llull | 4 a muntanya |
-| Carrer de Sant Antoni | 16 a mar, 6 a muntanya |
-| Carrer de Sant Elm | 3 a mar |
+| Carrer de Moragues | 28 a mar, 5 a muntanya |
+| Carrer de Mossèn Cinto Verdaguer | 4 a garbí, 7 a llevant |
+| Carrer de Narcís Monturiol | 32 a mar, 13 a muntanya |
+| Carrer de Sant Antoni | 30 a mar, 21 a muntanya |
 | Carrer de Sant Isidre | 14 a llevant |
 | Carrer de Sant Joan | 3 a llevant |
 | Carrer de Sant Quirze | 8 a llevant, 9 a mar, 2 a muntanya |
 | Carrer de Santa Júlia | 1 a llevant |
 | Carrer de Timbor de Fenollet | 3 a llevant, 2 a muntanya |
-| Carrer de Veracruz | 6 a garbí |
+| Carrer de l'Anoia | 7 a garbí, 15 a muntanya |
+| Carrer de la Diputació | 56 a muntanya |
+| Carrer de la Indústria | 24 a garbí, 17 a llevant |
+| Carrer de la Tramuntana | 2 a mar |
+| Carrer de les Animes | 12 a garbí, 21 a llevant |
 | Carrer del Bages | 2 a muntanya |
-| Carrer del Bisbe Plàcid Crous | 8 a mar, 7 a muntanya |
 | Carrer del Doctor Vivas | 8 a mar |
 | Carrer del Garbí | 10 a mar, 12 a muntanya |
 | Carrer del Mar | 6 a llevant |
@@ -91,11 +87,19 @@ Fora de la llista i dels barris repassats, l'aparcament és **simulat**. Surt de
 | Carrer del Torrent dels Frares | 1 a muntanya |
 | Carrer del Turisme | 13 a muntanya |
 | Carrer del Vaticà | 14 a muntanya |
-| Carrer dels Hortalans | 2 a muntanya |
-| Carrer Indústria | 5 a garbí, 11 a llevant |
-| Carrer Joan Fuster | 5 a llevant |
-| Carrer Valeri Saleta | 4 a mar, 9 a muntanya |
 | Carretera d'Hortsavinya | 2 a garbí, 3 a llevant, 2 a mar |
-| Passatge de Jaume Salvador | 12 a muntanya |
 | Passeig de la Diputació | 3 a mar, 2 a muntanya |
 | Passeig de les Roques | 35 a mar |
+| carrer de Can Teixidor | 6 a mar |
+| carrer de Claudi Salom i Morera | 5 a mar, 4 a muntanya |
+| carrer de F. Saula Pujals | 2 a muntanya |
+| carrer de Joan Corominas | 9 a llevant |
+| carrer de Llobet i Guri | 2 a garbí, 2 a llevant |
+| carrer de Melcior Folgado Sanchis | 8 a mar |
+| carrer de Ramon Llull | 4 a muntanya |
+| carrer de Sant Elm | 3 a mar |
+| carrer de Veracruz | 6 a garbí |
+| carrer de los Santos de Maimona | 7 a llevant |
+| carrer del Bisbe Plàcid Crous | 8 a mar, 7 a muntanya |
+| carrer dels Hortalans | 2 a muntanya |
+| passatge de Jaume Salvador | 5 a mar |
