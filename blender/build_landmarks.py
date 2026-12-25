@@ -144,6 +144,9 @@ for n in root.iter("node"):
     if t.get("railway") == "station":
         places.append({"id": f"osm:{n.get('id')}", "name": "Estació de Calella · Rodalies R1", "kind": "estacio", "lat": float(n.get("lat")), "lon": float(n.get("lon")), "radius": 40})
 
+# Mateix punt que SARDANA_MONUMENT a src/world/SardanaMonument.ts
+places.append({"id": "monument_sardana", "name": "Monument a la Sardana", "kind": "monument", "lat": 41.6130749, "lon": 2.6626196, "radius": 14})
+
 trees = [
     {"id": c, "name": n, "lat": la, "lon": lo}
     for c, n, _k, la, lo, _h, _cnt in tree_species.SINGULARS
