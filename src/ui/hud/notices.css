@@ -1,4 +1,4 @@
-/* Avisos: a dalt a la dreta, sota els punts i el comptador de fotos (--hud-stats-bottom el mesura GameHud). */
+/* Avisos: a dalt a la dreta, sota el marcador (--hud-stats-bottom el mesura GameHud). */
 #ffc-hud .hud-toasts { position: absolute; top: calc(var(--hud-stats-bottom, 180px) + 10px); right: var(--hud-safe-r); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: min(320px, 40vw); }
 #ffc-hud .hud-toast {
   display: flex; align-items: center; gap: 9px; box-sizing: border-box; max-width: 100%; padding: 8px 13px; border-radius: 12px; background: var(--hud-bg-strong);
@@ -38,7 +38,8 @@ body.ui-open #ffc-hud .hud-banner { top: auto; bottom: 22px; background: linear-
   /* Al mòbil el disparador és a la dreta: els avisos van sota la llista de la missió */
   body.viewfinder-on #ffc-hud .hud-toasts { top: calc(var(--mission-vf-bottom, 94px) + 8px); right: auto; left: var(--hud-safe-l, 14px); align-items: flex-start; width: min(205px, 24vw); }
   body.ui-open #ffc-hud .hud-toasts { right: var(--hud-safe-r); bottom: 10px; }
-  #ffc-hud .hud-banner { top: max(24%, 116px); padding: 8px 28px 10px; min-width: 240px; }
+  /* Sota la targeta de la missió i entre el joystick i els botons */
+  #ffc-hud .hud-banner { top: 52%; max-width: 48vw; padding: 8px 28px 10px; min-width: 240px; }
   #ffc-hud .hud-banner small { font-size: 11px; }
   #ffc-hud .hud-banner span { font-size: 12px; }
 }

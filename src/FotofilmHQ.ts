@@ -9,23 +9,6 @@ import type { BadgeId,
 } from './types';
 import { PHOTOGRAPHER_RANKS, RANK_FOR_ITEM } from './progression/ProgressionLogic';
 
-/** Noms de les insígnies, tal com surten al resum de l'Oficina. */
-export const BADGE_LABELS: Partial<Record<BadgeId, string>> = {
-  emblema_bronze: 'Emblema de Bronze',
-  emblema_plata: 'Emblema de Plata',
-  emblema_or: "Emblema d'Or",
-  mestre_fotograf: 'Mestre Fotògraf',
-  ull_unic: 'Ull Únic',
-  purista: 'Purista',
-  mes_votat: 'Més Votat',
-  cronista_nucli_antic: 'Cronista del Nucli Antic',
-  especialista_modernisme: 'Especialista en Modernisme',
-  vigilant_litoral_far: 'Vigilant del Litoral i del Far',
-  cacador_r1: 'Caçador de l’R1',
-  diploma_enquadrament: 'Diploma d’Enquadrament',
-};
-
-
 export interface ShopItem {
   id: string;
   kind: 'camera' | 'lens';

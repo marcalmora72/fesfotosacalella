@@ -44,6 +44,7 @@ export const MENU_SECTIONS: readonly MenuSection[] = [
       { id: 'notebook', label: 'Encàrrecs' },
       { id: 'course', label: 'Curs d’enquadrament' },
       { id: 'progress', label: 'Progrés' },
+      { id: 'medals', label: 'Medalles' },
       { id: 'nature', label: 'Natura' },
     ],
   },

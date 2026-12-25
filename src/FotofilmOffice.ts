@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from './CalellaLoader';
-import type { CalellaLocation, PhotoMetadata, PlayerProfile } from './types';
+import { badgeInfo } from './progression/Badges';
+import type { BadgeId, CalellaLocation, PhotoMetadata, PlayerProfile } from './types';
 import type { PhotoEvaluator, EvaluationResult } from './PhotoEvaluator';
 import type { NpcCrowdSystem } from './NpcCrowdSystem';
 import type { ExhibitionsManager } from './ExhibitionsManager';
@@ -24,7 +25,7 @@ export interface DeliveryBatchResult {
   message: string;
   deliveredCount: number;
   totalTicketsEarned: number;
-  newlyUnlockedBadges: string[];
+  newlyUnlockedBadges: BadgeId[];
   results: EvaluationResult[];
 }
 
@@ -159,7 +160,7 @@ export class FotofilmOffice {
     for (const p of batch) this.removePendingPhoto(p.id);
 
     let totalTicketsEarned = 0;
-    const newlyUnlockedBadges: string[] = [];
+    const newlyUnlockedBadges: BadgeId[] = [];
     const results: EvaluationResult[] = [];
 
     for (const photo of batch) {
@@ -183,7 +184,7 @@ export class FotofilmOffice {
     const methodLabel = method === 'email' ? 'per Email' : 'al taulell de l’Associació FFC';
     const badgeNotice =
       newlyUnlockedBadges.length > 0
-        ? ` 🏅 Nou emblema: ${newlyUnlockedBadges.join(', ')}!`
+        ? ` 🏅 Medalla nova: ${newlyUnlockedBadges.flatMap((b) => badgeInfo(b)?.name ?? []).join(', ')}!`
         : '';
 
     return {

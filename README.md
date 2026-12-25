@@ -178,7 +178,8 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | `T` (Modo Foto) | Marcar monument a distància amb teleobjectiu (`85 mm` / `200 mm`) |
 | `H` | **Associació FFC** (entregar fotos; des del Modo Foto desmunta la càmera i obre el taulell, Email amb 1 emblema, certàmens, galeria i accés al catàleg si ets a la seu) |
 | `K` (al carrer) · `A` (amb una pantalla oberta) | **Avatar** (aparença i equip fotogràfic). Al carrer, `A` és caminar cap a l'esquerra |
-| `Q` | **Quadern**, amb dues pestanyes: «Encàrrecs i curs» i «Rutes i llocs» |
+| `Q` | **Quadern**: encàrrecs (en curs, et falten i fets), curs, progrés, medalles i natura |
+| `R` | Text de l’encàrrec actiu i què et falta per fer (`R` una altra vegada el tanca) |
 | Creuar la porta del rètol «Associació» | Entrar a la sala de l'**Associació FFC**, a la Llobet-Guri. Per sortir, tornar a trepitjar el llindar. Cap tecla |
 | `L` (dins l'Associació) | **Catàleg d'articles**, obert a la peça que mires: fletxes per triar, `Tab` canvia de secció, `Enter` compra o equipa, `L` o `Esc` tanca |
 | `U` | **Configuració · So i música** |
