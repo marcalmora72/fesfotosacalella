@@ -1,4 +1,5 @@
 import { StreetLamps } from './world/StreetLamps';
+import { PasseigRailings } from './world/PasseigRailings';
 import { StreetProps } from './world/StreetProps';
 import { NatureSystem } from './nature/NatureSystem';
 import { NatureAlbum } from './nature/NatureAlbum';
@@ -307,8 +308,17 @@ async function bootstrap(): Promise<void> {
   // Fanals al llarg dels carrers reals (OSM); s'encenen amb la transició cap a la nit
   const streetLamps = new StreetLamps(loader);
   engine.scene.add(streetLamps.group);
-  streetLamps
-    .load(cityLampSources)
+  // Balustrada antiga del Passeig i tanques de la via; els fanals de la balustrada també fan llum
+  const railings = new PasseigRailings(loader);
+  engine.scene.add(railings.group);
+  const railingsReady = loader.getLevelData()
+    ? railings
+        .load()
+        .then(() => colorProgress.registerRoot(railings.group))
+        .catch((err) => console.warn('No s\'ha pogut crear la balustrada del Passeig:', err))
+    : Promise.resolve();
+  railingsReady
+    .then(() => streetLamps.load(cityLampSources, railings.bulbs))
     .then(() => environment.attachStreetLamps(streetLamps))
     .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
   // Bancs, papereres, jardineres, bicis aparcades i pilones (OSM, fase 3)
@@ -3141,7 +3151,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

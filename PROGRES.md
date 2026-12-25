@@ -335,3 +335,10 @@ Implementat:
 Limitacions: la cara només té dues expressions (neutra i somriure) i les mans no poden tancar els dits. La resta de vianants encara són figures senzilles.
 
 Pendent de verificar: tacte i rendiment en un ordinador i un mòbil reals (cada vianant detallat afegeix unes 22 malles i 13.000 triangles).
+
+## Passeig Manuel Puigvert: balustrada i tanques de la via (2026-12-25)
+
+- La balustrada antiga és al seu lloc, el cantó de mar: 27 fanals, 17 gerros, sis sortides i la rotonda del carrer de Sant Joan.
+- La via té les dues tanques reals (barana verda sobre muret i malla verda) i una sola via fins a l'estació.
+- Provisional: mides de la balustrada (tretes de fotos), el gerro número 18, i les tanques i vies del tram de l'estació.
+- Pendent: paviment, bancs, fanals de la vora de la via i parterres del passeig.
