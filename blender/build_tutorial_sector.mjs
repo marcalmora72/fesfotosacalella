@@ -44,7 +44,7 @@ const OUTLINE = [
  * La resta (arbres, cotxes, bancs…) hi va sencera o no hi va.
  */
 const CLIPPED =
-  /^Calella_(Facana_\w+|Terrat\w*|Teula\w*|Mur_\w+|Asfalt|Paviment|Cami_Terra|Balast|Terra_Urbana|Sorra|Gespa|Gespa_Artificial|Herba_Seca|Roca|Cautxu|Pati_Escola|Pintura_\w+|Pista_\w+|Vorada)$/;
+  /^Calella_(Facana_\w+|Terrat\w*|Teula\w*|Mur_\w+|Asfalt|Paviment|Cami_Terra|Balast|Terra_Urbana|Sorra|Gespa|Gespa_Artificial|Herba_Seca|Roca|Cautxu|Pati_Escola|Pintura_\w+|Pista_\w+|Vorada|Vorera)$/;
 /** Vèrtexs a menys d'aquesta distància (m) són del mateix objecte. */
 const WELD_M = 0.04;
 

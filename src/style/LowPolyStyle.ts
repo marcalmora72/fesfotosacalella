@@ -136,7 +136,7 @@ export function inheritAmbientResponse(source: THREE.Material, clone: THREE.Mate
 
 // ---------- Materials de calella_base.glb ----------
 
-const WET_CITY_MATERIALS = /Asfalt|Paviment|Terra_Urbana|Balast|Vorada/;
+const WET_CITY_MATERIALS = /Asfalt|Paviment|Terra_Urbana|Balast|Vorada|Vorera/;
 const LIGHT_CITY_MATERIALS = /Llum_Calida/;
 
 /**

@@ -25,7 +25,7 @@ const PLACES: Record<ZoneId, readonly string[]> = {
   ],
   far_torretes: [
     'far_de_calella', 'les_torretes', 'platja_les_roques', 'mirador_lluis_companys', 'escorxador_municipal', 'piscina_municipal_dory_strobl',
-    'piscines_municipals_calella', 'benzineria_cred_calella', 'mas_salvador_capaspre',
+    'benzineria_cred_calella', 'mas_salvador_capaspre',
   ],
 };
 
