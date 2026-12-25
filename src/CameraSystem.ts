@@ -313,6 +313,8 @@ export interface GroupCaptureContext {
 
 /** Distància màxima (m) perquè un lloc compti com a motiu sense apuntar-lo exactament. */
 const SUBJECT_MAX_DIST_M = 120;
+/** Gruix màxim (m) d'un obstacle baix a la màscara de col·lisions: un cotxe de costat, una tanca, una balustrada. */
+const LOW_OBSTACLE_M = 2.5;
 /** Metres entre el marcador d'un lloc (terreny + 14 m) i el mig d'una façana corrent (uns 6 m). */
 const MARKER_ABOVE_FACADE_M = 8;
 /** Per sota d'aquesta alçada (m), un objecte es considera terra a la mesura de composició. */
@@ -1309,7 +1311,8 @@ export class CameraSystem {
   /**
    * Cert si el punt del lloc és dins del camp de visió horitzontal de la càmera i la línia
    * de visió (en planta, sobre la màscara de col·lisions) no topa amb cap altre edifici abans
-   * d'arribar al del mateix lloc (vegeu també `ownFootprints`). La via del tren no tapa la vista. Sense nivell carregat, només comprova el quadre.
+   * d'arribar al del mateix lloc (vegeu també `ownFootprints`). La via del tren, els cotxes
+   * aparcats i les tanques no tapen la vista. Sense nivell carregat, només comprova el quadre.
    */
   private isPoiVisible(poiPos: THREE.Vector3, loc: CalellaLocation): boolean {
     const cam = this.engine.camera;
@@ -1326,7 +1329,8 @@ export class CameraSystem {
     const loader = this.loader;
     if (!loader?.getLevelData()) return true;
     return hasLineOfSight(cam.position.x, cam.position.z, poiPos.x, poiPos.z, (x, z) =>
-      loader.isBlocked(x, z, loc.ownFootprints) && !loader.isOnRailway(x, z)
+      loader.isBlocked(x, z, loc.ownFootprints) && !loader.isOnRailway(x, z),
+      0.5, LOW_OBSTACLE_M
     );
   }
 

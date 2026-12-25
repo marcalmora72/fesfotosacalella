@@ -8,7 +8,8 @@ Fonts (vegeu README.md):
   * alçades sobre el terra: LiDAR 1 m de l'ICGC 2021-2023 (nínxols 3,3-4,0 m, front de mar 2,5 m, capella fins a 8-9 m);
   * eix, xiprers i cobertes: ortofoto de l'ICGC;
   * portal, entrada de mar i murs: fotos de l'usuari (només com a referència visual; cap textura conté píxels de fotos).
-PROVISIONAL: capella (només se'n veu la façana de lluny i el lateral), tombes, seients i jardí, i el mur del fons del corredor
+  * capella del Sant Crist (1899): fitxa 08035-234 dels Mapes de Patrimoni Cultural i les seves fotos (només com a referència).
+PROVISIONAL: laterals i darrere de la capella, el seu interior (no es veu), tombes, seients i jardí, i el mur del fons del corredor
 de mar. Les làpides són genèriques i sense noms.
 
 El terreny del joc fa pendent i el de veritat és pla: tot es dibuixa amb el terra a z = 0 i al final s'hi suma el relleu.
@@ -67,6 +68,12 @@ def tex_cypress():
     return im
 
 
+def tex_straw():       # fulles seques que pengen
+    im = K.noise_img(128, 128, (142, 118, 86), 8, 5); d = ImageDraw.Draw(im, "RGBA")
+    for _ in range(300): x, y = K.rnd.integers(0, 128), K.rnd.integers(0, 128); d.line([x, y, x + int(K.rnd.integers(-3, 4)), y + 26], fill=(192, 168, 128, 110) if K.rnd.random() < .5 else (78, 60, 42, 120), width=2)
+    return im
+
+
 def font(s): return ImageFont.truetype(next(p for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "C:/Windows/Fonts/timesbd.ttf") if os.path.exists(p)), s)
 
 
@@ -94,7 +101,7 @@ def tex_date():
 MATS = {
     "blanc": (K.noise_img(256, 256, WHITE, 3, 5), 5.0), "blanc_relleu": ((246, 244, 238), 0), "pedra": (K.noise_img(256, 256, STONE, 6, 7), 2.0), "ninxols": (tex_niches(), 1.0), "formigo": ((176, 168, 154), 0), "teulada": (K.tex_tile(), 3.0),
     "facana_motllura": ((236, 233, 226), 0),                              # el nom que fa servir K.gable per al ràfec
-    "arc": (tex_arch(), None), "data": (tex_date(), None), "retol": (tex_sign(), None), "horari": (tex_hours(), None), "xiprer": (tex_cypress(), 1.0), "tronc": ((104, 86, 68), 0), "palma": ((86, 112, 58), 0), "bardissa": ((74, 102, 54), 0),
+    "arc": (tex_arch(), None), "data": (tex_date(), None), "retol": (tex_sign(), None), "horari": (tex_hours(), None), "xiprer": (tex_cypress(), 1.0), "tronc": ((104, 86, 68), 0), "palma": ((86, 112, 58), 0), "palla": (tex_straw(), 1.0), "terracota": ((178, 92, 58), 0), "pedra_vermella": (K.noise_img(256, 256, (164, 132, 112), 7, 7), 1.6), "porta_vella": ((84, 48, 40), 0), "bardissa": ((74, 102, 54), 0),
     "cami": (K.noise_img(256, 256, (196, 180, 152), 5, 8), 4.0), "llosa": ((214, 208, 194), 0), "ferro": ((40, 42, 46), 0), "vidre_porta": ((52, 44, 40), 0), "fanal": ((238, 232, 214), 0), "marbre": ((222, 220, 214), 0), "sot": ((112, 88, 66), 0),
 }
 
@@ -204,21 +211,101 @@ def sea_gate():
 
 # ------------------------------------------------------------------ capella, jardí i eix
 def chapel():
-    P0, P1, Q1, Q0 = CHAPEL; ea, ri = 5.9, 7.9; K.gable(P0, P1, Q0, Q1, ea, ri, .25, "teulada", "blanc")
-    long = (Wall(P0, P1), Wall(Q1, Q0))
-    for w in long: w.wall(R(0, w.L, B, ea), "blanc", [(unary_union([R(u - .35, u + .35, 3.2, 4.4), Point(u, 4.4).buffer(.35, quad_segs=5)]), .2, "vidre_porta") for u in (3.4, 7.4)] if w is long[0] else [])
-    f, r = Wall(Q0, P0), Wall(P1, Q1); c = f.L / 2; door = unary_union([R(c - .85, c + .85, B, 2.1), Point(c, 2.1).buffer(.85, quad_segs=7)])
-    g = lambda w: Polygon([(0, B), (w.L, B), (w.L, ea), (w.L / 2, ri - .06), (0, ea)]); f.wall(g(f), "blanc", [(door, .4, "vidre_porta"), (Point(c, 5.3).buffer(.42, quad_segs=6), .25, "vidre_porta")]); r.face(g(r), "blanc")
-    f.bar(c - 1.1, c - .85, B, 2.1, .1, "pedra"); f.bar(c + .85, c + 1.1, B, 2.1, .1, "pedra")
-    for i, x in enumerate(np.linspace(0, math.pi, 9)[:-1]): K.slanted(f, c + .98 * math.cos(x + math.pi / 8), 2.1 + .98 * math.sin(x + math.pi / 8), c + .98 * math.cos(x), 2.1 + .98 * math.sin(x), .24, .1, "pedra")
-    o = lambda u, d: V(*f.p(u, 0, d)[:2])                                                        # espadanya d'un sol ull
-    for s in (-1, 1): prism([o(c + s * .4 - .14, -.5), o(c + s * .4 - .14, .05), o(c + s * .4 + .14, .05), o(c + s * .4 + .14, -.5)], 7.3, 9.2, "blanc")
-    prism([o(c - .62, -.58), o(c - .62, .12), o(c + .62, .12), o(c + .62, -.58)], 9.2, 9.36, "blanc_relleu"); prism([o(c - .36, -.5), o(c - .36, .04), o(c + .36, .04), o(c + .36, -.5)], 9.36, 9.6, "teulada")
-    tube(o(c, -.22), [(.2, 8.35), (.12, 8.6), (.04, 8.72)], "ferro", 8); beam(f.p(c, 9.6, -.22), f.p(c, 10.3, -.22), .05, .05, "ferro"); beam(f.p(c - .2, 10.08, -.22), f.p(c + .2, 10.08, -.22), .05, .05, "ferro")
-    for ring, h in ((SACRISTY, 5.0), (HOUSE, 3.6)):
-        q = [V(*p) for p in orient(Polygon(ring)).exterior.coords[:-1]]
-        for a, b in zip(q, q[1:] + q[:1]): side(a, b, h, False)
-        cap(Polygon(ring).buffer(.2, join_style=2), h)
+    """Capella del Sant Crist: façana amb pilastres, rosetó, campanar de pedra d'un ull i porxo de volta obert per tres costats."""
+    P0, P1, Q1, Q0 = CHAPEL; ea, ri = 6.8, 8.85; K.gable(P0, P1, Q0, Q1, ea, ri, .25, "teulada")
+    f, r, s0 = Wall(Q0, P0), Wall(P1, Q1), Wall(P0, P1); L = f.L; c = L / 2; T = .35
+    s0.wall(R(0, s0.L, B, ea), "blanc", [(unary_union([R(u - .35, u + .35, 3.6, 4.9), Point(u, 4.9).buffer(.35, quad_segs=5)]), .2, "vidre_porta") for u in (3.4, 7.4)]); w = Wall(Q1, Q0); w.face(R(0, w.L, B, ea), "blanc")
+    r.face(Polygon([(0, B), (r.L, B), (r.L, ea), (r.L / 2, ri - .06), (0, ea)]), "blanc")
+    top = [(L, 7.1), (L - .72, 7.1), (c + .62, 8.6), (c + .62, 9.1), (c - .62, 9.1), (c - .62, 8.6), (.72, 7.1), (0, 7.1)]; shape = Polygon([(0, B), (L, B), *top])
+    door, stone = K.seg_arch(c - .95, c + .95, B, 3.1, .34), K.seg_arch(c - 1.2, c + 1.2, B, 3.38, .38); rose = Point(c, 6.2).buffer(.48, quad_segs=7); ring = Point(c, 6.2).buffer(.7, quad_segs=7)
+    f.wall(shape, "blanc", [(door, .5, "vidre_porta"), (rose, .3, "vidre_porta")]); f.wall(stone.difference(door).buffer(0), "pedra", d=.04); f.face(ring, "blanc_relleu", [rose], d=.07)
+    for g, d in ((ring, .07), (rose, .07)):
+        q = np.array(orient(g).exterior.coords); q = q if g is ring else q[::-1]
+        for x, y in zip(q, q[1:]): quad("blanc_relleu", f.p(*x, d), f.p(*x), f.p(*y), f.p(*y, d))
+    back = Wall(f.p(L, 0, -T)[:2], f.p(0, 0, -T)[:2]); back.face(Polygon([(L - u, z) for u, z in [(0, ea - .4), (L, ea - .4), *top]]), "blanc")
+    for x, y in zip([(L, B), *top], [*top, (0, B)]): quad("blanc_relleu", f.p(*x), f.p(*x, -T), f.p(*y, -T), f.p(*y))
+    for lo, hi, e in ((0, .42, (-.12, .72)), (L - .42, L, (L - .72, L + .12))):                    # pilastres, cornisa i boles de terra cuita
+        f.bar(lo, hi, B, 6.8, .08, "blanc_relleu"); f.bar(*e, 6.8, 6.93, .1, "blanc_relleu", d0=-T); f.bar(*e, 6.93, 7.12, .2, "blanc_relleu", d0=-T - .05)
+        o = V(*f.p((lo + hi) / 2, 0, -.12)[:2]); tube(o, [(.17, 7.12), (.17, 7.2), (.08, 7.24), (.08, 7.32)] + [(max(.01, .19 * math.sin(x)), 7.48 - .19 * math.cos(x)) for x in np.linspace(.4, math.pi, 7)], "terracota", 10)
+    for (u0, z0), (u1, z1) in (((.72, 7.12), (c - .62, 8.62)), ((c + .62, 8.62), (L - .72, 7.12))): K.slanted(f, u0, z0, u1, z1, .2, .2, "blanc_relleu"); K.slanted(f, u0, z0 - .2, u1, z1 - .2, .14, .1, "blanc_relleu")
+    f.bar(c - .62, c + .62, 8.78, 8.92, .1, "blanc_relleu"); f.bar(c - .7, c + .7, 8.92, 9.12, .18, "blanc_relleu", d0=-T - .05)
+    belfry(f, c); porch(f, c)
+    for s, h in ((-1, 7.0), (1, 6.3)): cypress(V(*f.p(c + s * 2.45, 0, .85)[:2]), h, .56, .15)     # els dos xiprers de la façana
+    for ring, h in ((SACRISTY, 4.1), (HOUSE, 3.6)):
+        q = [V(*p) for p in orient(Polygon(ring)).exterior.coords[:-1]]; west = ring is SACRISTY
+        for a, b in zip(q, q[1:] + q[:1]):
+            if west and np.allclose(a, SACRISTY[3]) and np.allclose(b, SACRISTY[0]): sacristy_front(Wall(a, b), h)
+            else: side(a, b, h, False)
+        cap(Polygon(ring).buffer(-.05 if west else .2, join_style=2), h)
+
+
+def belfry(f, c):
+    """Campanar de paret, de pedra vermellosa, amb la campana i la creu de ferro."""
+    H, W, D, z0, sp = .32, .56, .22, 9.1, 10.12; cd = -.17; g = Wall(f.p(c - W, 0, cd + D)[:2], f.p(c + W, 0, cd + D)[:2]); k = Wall(f.p(c + W, 0, cd - D)[:2], f.p(c - W, 0, cd - D)[:2])
+    hole = unary_union([R(W - H, W + H, z0 - .01, sp), Point(W, sp).buffer(H, quad_segs=6)]); body = Polygon([(0, z0), (2 * W, z0), (2 * W, 10.62), (W, 10.95), (0, 10.62)])
+    g.wall(body, "pedra_vermella", [(hole.intersection(body), 2 * D, None)]); k.face(body, "pedra_vermella", [hole])
+    for u in (0, 2 * W): q = [g.p(u, z0), g.p(u, z0, -2 * D), g.p(u, 10.62, -2 * D), g.p(u, 10.62)]; quad("pedra_vermella", *(q[::-1] if u == 0 else q))
+    for s in (-1, 1):                                                                            # dues lloses inclinades
+        a, b = W + s * (W + .16), W; za, zb = 10.6, 11.08; quad_ = lambda *p: quad("pedra_vermella", *(p if s < 0 else p[::-1])); d0, d1 = -2 * D - .1, .1
+        quad_(g.p(a, za, d1), g.p(b, zb, d1), g.p(b, zb, d0), g.p(a, za, d0)); quad_(g.p(a, za - .14, d0), g.p(b, zb - .14, d0), g.p(b, zb - .14, d1), g.p(a, za - .14, d1))
+        quad_(g.p(a, za - .14, d1), g.p(b, zb - .14, d1), g.p(b, zb, d1), g.p(a, za, d1)); quad_(g.p(a, za, d0), g.p(b, zb, d0), g.p(b, zb - .14, d0), g.p(a, za - .14, d0)); quad_(g.p(a, za - .14, d0), g.p(a, za - .14, d1), g.p(a, za, d1), g.p(a, za, d0))
+    o = V(*g.p(W, 0, -D)[:2]); tube(o, [(.21, 9.52), (.17, 9.6), (.12, 9.82), (.09, 9.95), (.01, 10.0)], "ferro", 10); beam(g.p(W - H, 10.05, -D), g.p(W + H, 10.05, -D), .09, .11, "ferro")
+    beam(g.p(W, 11.02, -D), g.p(W, 12.0, -D), .05, .05, "ferro"); beam(g.p(W - .27, 11.72, -D), g.p(W + .27, 11.72, -D), .05, .05, "ferro")
+
+
+def porch(f, c):
+    """Porxo: arcs carpanells sobre columnes cilíndriques i volta blanca, obert per davant i pels costats."""
+    W, D, SP, T, cu = 1.75, 2.1, 2.62, .36, 1.5; basket = lambda h, rise, n=16: [(h * math.cos(x), SP + rise * math.sin(x) ** .85) for x in np.linspace(0, math.pi, n + 1)]
+    ext = [(W * k, 3.28 + .68 * (1 - k * k)) for k in np.linspace(1, -1, 13)]; inn = basket(1.27, .82); m = lambda pts: [(c + u, z) for u, z in pts]
+    shape = Polygon(m([(W, SP), *ext, (-W, SP), *inn[::-1]])).buffer(0); f.face(shape, "blanc", d=D); back = Wall(f.p(c + W, 0, D - T)[:2], f.p(c - W, 0, D - T)[:2]); back.face(Polygon([(W - u + c, z) for u, z in shape.exterior.coords]), "blanc")
+    for k0, k1, d in ((1.0, 1.1, .05), (1.1, 1.2, .1)):                                             # arquivolta de dos graons
+        lo, hi = ([(u * k, SP + (z - SP) * (1 + (k - 1) * 1.5)) for u, z in inn] for k in (k0, k1))
+        for i in range(len(inn) - 1):
+            a, b, p, q = (*m([lo[i], lo[i + 1]]), *m([hi[i], hi[i + 1]])); quad("blanc_relleu", f.p(*a, D + d), f.p(*p, D + d), f.p(*q, D + d), f.p(*b, D + d)); quad("blanc_relleu", f.p(*p, D + d), f.p(*p, D), f.p(*q, D), f.p(*q, D + d)); quad("blanc_relleu", f.p(*b, D + d), f.p(*b, D), f.p(*a, D), f.p(*a, D + d))
+    for a, b in zip(m(inn), m(inn)[1:]): quad("blanc", f.p(*b, D), f.p(*b, D - T), f.p(*a, D - T), f.p(*a, D))
+    for a, b in zip(m(ext), m(ext)[1:]): quad("blanc_relleu", f.p(*a, D), f.p(*a), f.p(*b), f.p(*b, D))  # volta per fora
+    vol = [(1.4 * k, 3.2 + .55 * (1 - k * k)) for k in np.linspace(1, -1, 11)]
+    for a, b in zip(m(vol), m(vol)[1:]): quad("blanc", f.p(*b, D - T), f.p(*b), f.p(*a), f.p(*a, D - T))     # i per dins
+    for s in (-1, 1):
+        o = Wall(f.p(c - W, 0, 0)[:2], f.p(c - W, 0, D)[:2]) if s < 0 else Wall(f.p(c + W, 0, D)[:2], f.p(c + W, 0, 0)[:2]); i = Wall(V(*o.p(o.L, 0, -T)[:2]), V(*o.p(0, 0, -T)[:2]))
+        gap = lambda: Polygon([(x + ((D - .45) / 2 if s < 0 else D - (D - .45) / 2), z) for x, z in basket((D - .45) / 2 - .02, .45, 12)])
+        o.wall(R(0, D, SP, 3.28), "blanc", [(gap(), T, None)]); i.face(R(0, D, SP, 3.28), "blanc", [Polygon([(D - x, z) for x, z in gap().exterior.coords])])
+        p = V(*f.p(c + s * cu, 0, D - .25)[:2]); q = [f.p(c + s * cu + x, 0, D - .25 + y)[:2] for x, y in ((-.24, -.24), (.24, -.24), (.24, .24), (-.24, .24))]
+        prism(q, B, .55, "blanc_relleu"); tube(p, [(.22, .55), (.2, .63), (.185, .7), (.17, 2.36), (.21, 2.42), (.19, 2.47)], "blanc_relleu", 14); prism(q, 2.47, SP + .01, "blanc_relleu")
+        t = V(*f.p(c + s * 1.36, 0, .55)[:2]); tube(t, [(.17, B), (.17, .1), (.24, .5), (.2, .52), (.01, .5)], "marbre", 10); [tube(t + V(x, y), [(.05, .45), (.06, .7 + h * .5), (.05, .5 + h), (.01, .56 + h)], "bardissa", 6) for x, y, h in ((.07, 0, 1.2), (-.06, .06, .9), (0, -.08, .6))]  # cactus en testos
+    beam(f.p(c, 3.9, D - .3), f.p(c, 4.35, D - .1), .04, .04, "ferro"); tube(V(*f.p(c, 0, D - .05)[:2]), [(.02, 4.62), (.16, 4.5), (.14, 4.44), (.01, 4.42)], "fanal", 8)
+
+
+def sacristy_front(w, h):
+    """Cos annex, a l'esquerra de la façana: porta d'arc de mig punt, finestra amb reixa i ampit amb un coronament corbat."""
+    x = w.L - 2.55; g = [(x + s * k, h + .32 + .75 * (1 - k / 1.0) ** 1.7) for s, ks in ((1, (1.0, .7, .45, .2)), (-1, (0, .2, .45, .7, 1.0))) for k in ks]
+    door = unary_union([R(x - .48, x + .48, B, 1.95), Point(x, 1.95).buffer(.48, quad_segs=6)]); win = R(w.L - 1.72, w.L - .8, 1.15, 2.05)
+    shape = Polygon([(0, B), (w.L, B), (w.L, h + .32), *g, (0, h + .32)]); w.wall(shape, "blanc", [(door, .18, "porta_vella"), (win, .2, "vidre_porta")])
+    k = Wall(w.p(w.L, 0, -.22)[:2], w.p(0, 0, -.22)[:2]); k.face(Polygon([(w.L - u, z) for u, z in [(0, h - .1), (w.L, h - .1), (w.L, h + .32), *g, (0, h + .32)]]), "blanc")
+    top = [(w.L, h + .32), *g, (0, h + .32)]
+    for a, b in zip(top, top[1:]): quad("blanc_relleu", w.p(*a), w.p(*a, -.22), w.p(*b, -.22), w.p(*b))
+    w.bar(0, w.L, h - .5, h - .36, .08, "blanc_relleu"); w.bar(0, w.L, h - .36, h - .2, .16, "blanc_relleu"); q = [(x + .6 * math.cos(t), 1.95 + .6 * math.sin(t)) for t in np.linspace(0, math.pi, 11)]
+    for a, b in zip(q, q[1:]): beam(w.p(*a, .02), w.p(*b, .02), .07, .1, "blanc_relleu")
+    for u in np.linspace(win.bounds[0], win.bounds[2], 7): beam(w.p(u, 1.1, .1), w.p(u, 2.1, .1), .022, .022, "ferro")
+    for z in (1.1, 1.6, 2.1): beam(w.p(win.bounds[0] - .03, z, .1), w.p(win.bounds[2] + .03, z, .1), .03, .03, "ferro")
+
+
+def washingtonia(p, top):
+    """Palmera alta amb la faldilla de fulles seques."""
+    tube(p, [(.36, B), (.27, .5), (.22, top * .6), (.24, top)], "tronc", 8); j = lambda i, r: r * (1 + .16 * math.sin(i * 2.7 + p[0])); prof = [(.62, top - 2.7), (.95, top - 1.9), (.8, top - .7), (.3, top + .1)]; n = 10
+    g = lambda k, i: (p[0] + j(i % n, prof[k][0]) * math.cos(2 * math.pi * i / n), p[1] + j(i % n, prof[k][0]) * math.sin(2 * math.pi * i / n), prof[k][1] - (.3 * math.sin(i % n * 1.9) if k == 0 else 0))
+    for k in range(3):
+        for i in range(n): quad("palla", g(k, i), g(k, i + 1), g(k + 1, i + 1), g(k + 1, i), uv=[(i / 5, prof[k][1] / 2), ((i + 1) / 5, prof[k][1] / 2), ((i + 1) / 5, prof[k + 1][1] / 2), (i / 5, prof[k + 1][1] / 2)])
+    for i in range(n): quad("palla", g(0, i + 1), g(0, i), (*p, top - 2.2), (*p, top - 2.2))
+    fronds(p, top, 1.55, 20)
+
+
+def topiary(p, r, z0, z1):
+    """Arbre retallat en forma de tambor."""
+    tube(p, [(.24, B), (.17, .6), (.2, z0 + .2)], "tronc", 8); prof = [(.05, z0), (r * .82, z0), (r, z0 + .3), (r, z1 - .4), (r * .86, z1 - .08), (r * .4, z1 + .05), (.01, z1 + .06)]; n = 18
+    g = lambda k, i: (p[0] + prof[k][0] * (1 + .03 * math.sin(i % n * 2.3 + k)) * math.cos(2 * math.pi * i / n), p[1] + prof[k][0] * (1 + .03 * math.sin(i % n * 2.3 + k)) * math.sin(2 * math.pi * i / n), prof[k][1]); t = np.cumsum([0] + [math.dist(x, y) for x, y in zip(prof, prof[1:])]) / 1.5
+    for k in range(len(prof) - 1):
+        for i in range(n): quad("xiprer", g(k, i), g(k, i + 1), g(k + 1, i + 1), g(k + 1, i), uv=[(i / 2, t[k]), ((i + 1) / 2, t[k]), ((i + 1) / 2, t[k + 1]), (i / 2, t[k + 1])])
 
 
 def cypress(p, h, r, z0=.5):
@@ -229,11 +316,14 @@ def cypress(p, h, r, z0=.5):
 
 
 def palm(p, top=4.6):
-    tube(p, [(.42, B), (.3, .5), (.27, top)], "tronc", 8)
-    for k in range(24):
-        t = k * 2.399; lift = 1.0 - 1.5 * k / 24; d = V(math.cos(t), math.sin(t)); s = K.right(d); prev = None
+    tube(p, [(.42, B), (.3, .5), (.27, top)], "tronc", 8); fronds(p, top)
+
+
+def fronds(p, top, l=2.6, n=24):
+    for k in range(n):
+        t = k * 2.399; lift = 1.0 - 1.5 * k / n; d = V(math.cos(t), math.sin(t)); s = K.right(d); prev = None
         for i in range(5):
-            f = i / 4; c = p + d * 2.6 * f; h = top + 2.2 * lift * f - 2.4 * f * f; q = .34 * math.sin(math.pi * min(1, f * .85 + .12)); cur = ((*(c - s * q), h - .12), (*c, h), (*(c + s * q), h - .12))
+            f = i / 4; c = p + d * l * f; h = top + (2.2 * lift * f - 2.4 * f * f) * l / 2.6; q = .34 * math.sin(math.pi * min(1, f * .85 + .12)); cur = ((*(c - s * q), h - .12), (*c, h), (*(c + s * q), h - .12))
             if prev:
                 for x in (0, 1): quad("palma", prev[x], prev[x + 1], cur[x + 1], cur[x]); quad("palma", cur[x], cur[x + 1], prev[x + 1], prev[x])
             prev = cur
@@ -256,6 +346,8 @@ def garden(free):
     for u, v in ((43, -4), (44, -9), (47, 4.5), (36, -12), (40, 5)):
         if clear(at(u, v), 1): cypress(at(u, v), 7.8, 1.0, .6)
     palm(P_((429.4, 99.4))[0])
+    for i, p in enumerate(P_((422.1, 121.2), (425.2, 122.3), (428.2, 123.3), (431.3, 124.0), (434.5, 124.6))): washingtonia(p, 7.6 + .5 * math.sin(i * 2.3))  # filera de palmeres i arbre retallat, situats amb l'ortofoto
+    topiary(P_((446.2, 117.0))[0], 2.2, 1.25, 3.25)
     for u in (10, 14.5, 19, 23.5, 28, 32.5):                             # tombes de terra, provisionals
         for v in (-8.5, -13.5, 7.5):
             c = at(u + .6 * math.sin(u + v), v)
