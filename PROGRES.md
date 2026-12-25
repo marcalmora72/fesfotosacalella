@@ -280,6 +280,13 @@ Pendent: mecànica real de les habilitats i encàrrecs rebuts al mòbil.
 - Els filtres i accessoris que no es tenen només surten a la Botiga.
 - El model de l'avatar es gira amb ← i →.
 
+## Rotondes de Sant Jaume (2026-12-25)
+
+- Afegides la rotonda del càmping El Far i la de la riera de Capaspre, el tram de N-II que les uneix i els carrers que hi arriben. Codi a `src/world/Roundabouts.ts`; dades a `public/data/roundabouts.json`, generades amb `blender/build_roundabouts.py` (l'últim pas de `npm run build:level`).
+- Fonts: traçat d'OpenStreetMap; mides i dibuix dels illots mesurats a l'ortofoto 2025 de l'ICGC (± 0,5 m).
+- Provisional: alçada de les plantes i del cercle central dels illots, i la posició dels pins del càmping. No hi ha cap foto a peu de carrer.
+- Pendent: la rotonda del carrer del Garbí, i les dues piscines petites del càmping, que encara surten com a edificis.
+
 ## Tutorial per capítols i pantalla d'inici (22-12-2026)
 
 Decisió de l'usuari: triar «Tutorial» o «Jugar» en començar; missatges al mig de la pantalla, un per un; no s'avança sense fer el pas o saltar-lo.
@@ -336,9 +343,12 @@ Limitacions: la cara només té dues expressions (neutra i somriure) i les mans 
 
 Pendent de verificar: tacte i rendiment en un ordinador i un mòbil reals (cada vianant detallat afegeix unes 22 malles i 13.000 triangles).
 
-## Rotondes de Sant Jaume (2026-12-25)
+## Paviment del carrer de l'Església (2026-12-25)
 
-- Afegides la rotonda del càmping El Far i la de la riera de Capaspre, el tram de N-II que les uneix i els carrers que hi arriben. Codi a `src/world/Roundabouts.ts`; dades a `public/data/roundabouts.json`, generades amb `blender/build_roundabouts.py` (l'últim pas de `npm run build:level`).
-- Fonts: traçat d'OpenStreetMap; mides i dibuix dels illots mesurats a l'ortofoto 2025 de l'ICGC (± 0,5 m).
-- Provisional: alçada de les plantes i del cercle central dels illots, i la posició dels pins del càmping. No hi ha cap foto a peu de carrer.
-- Pendent: la rotonda del carrer del Garbí, i les dues piscines petites del càmping, que encara surten com a edificis.
+Implementat:
+
+- El tram de vianants, de la plaça de l'Ajuntament al carrer de Cervantes, té el terra real: rajola clara de 40 × 40 cm ratllada en cinc tires, amb la greca granat de 4,80 m d'ample. Mesures preses de Google Street View (2016 i 2017); cap foto copiada.
+- `src/style/ChurchStreetPaving.ts` retalla la franja en carregar cada zona. No cal refer el nivell a Blender.
+- A la cruïlla amb Sant Joan la greca s'interromp, com a la realitat, i hi continuen les llambordes genèriques.
+
+Pendent: provar-ho en un mòbil real. No hi ha registres ni embornals.
