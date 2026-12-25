@@ -33,6 +33,8 @@ export interface WorldQuery {
   getGroundHeight(x: number, z: number): number;
   isBlocked(x: number, z: number): boolean;
 }
+/** Mitja amplada (m) de la franja de la via que la màscara de col·lisions tanca. */
+const RAILWAY_HALF_WIDTH_M = 3.6;
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 
@@ -241,7 +243,7 @@ export class CalellaLoader implements WorldQuery {
       child.receiveShadow = true;
       // El vidre dels fanals de façana s'encén al capvespre i de nit, com els del carrer
       const mat = child.material;
-      if (mat instanceof THREE.MeshStandardMaterial && /(CanLiro|Orfeo)_fanal$/.test(mat.name)) {
+      if (mat instanceof THREE.MeshStandardMaterial && /(CanLiro|Orfeo|Macaya)_fanal$/.test(mat.name)) {
         mat.emissive.set(0xfdba74);
         registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.2 });
       }
@@ -438,6 +440,22 @@ export class CalellaLoader implements WorldQuery {
     }
     const idx = row * c.nx + col;
     return ((bits[idx >> 3] >> (idx & 7)) & 1) === 1;
+  }
+
+  /**
+   * Cert si (x, z) és a la via del tren. La màscara de col·lisions la tanca perquè no s'hi camini,
+   * però no tapa res: des del passeig es veuen les cases de l'altra banda.
+   */
+  isOnRailway(x: number, z: number): boolean {
+    const path = this.levelData?.railPath ?? [];
+    for (let i = 1; i < path.length; i++) {
+      const [ax, , az] = path[i - 1];
+      const dx = path[i][0] - ax;
+      const dz = path[i][2] - az;
+      const t = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.hypot(ax + dx * t - x, az + dz * t - z) < RAILWAY_HALF_WIDTH_M) return true;
+    }
+    return false;
   }
 
   /**

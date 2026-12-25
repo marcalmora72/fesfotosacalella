@@ -1298,7 +1298,7 @@ export class CameraSystem {
   /**
    * Cert si el punt del lloc és dins del camp de visió horitzontal de la càmera i la línia
    * de visió (en planta, sobre la màscara de col·lisions) no topa amb cap altre edifici abans
-   * d'arribar al del mateix lloc (vegeu també `ownFootprints`). Sense nivell carregat, només comprova el quadre.
+   * d'arribar al del mateix lloc (vegeu també `ownFootprints`). La via del tren no tapa la vista. Sense nivell carregat, només comprova el quadre.
    */
   private isPoiVisible(poiPos: THREE.Vector3, loc: CalellaLocation): boolean {
     const cam = this.engine.camera;
@@ -1315,7 +1315,7 @@ export class CameraSystem {
     const loader = this.loader;
     if (!loader?.getLevelData()) return true;
     return hasLineOfSight(cam.position.x, cam.position.z, poiPos.x, poiPos.z, (x, z) =>
-      loader.isBlocked(x, z, loc.ownFootprints)
+      loader.isBlocked(x, z, loc.ownFootprints) && !loader.isOnRailway(x, z)
     );
   }
 
