@@ -1,0 +1,26 @@
+{
+  "_nota": "Mur del Parc Dalmau al carrer de Sant Jaume (N-II). Traçat: OpenStreetMap ways 170268692 i 1268341093 i porta node 11780206299 (© OpenStreetMap contributors, ODbL). Pilars situats a ull a partir de vistes de carrer (±1 m). El tram oest va fins a 2 m més cap al carrer que el real perquè no talli l'accés de vehicles d'OSM. pillars: metres des de 'from'; tall: pilars alts de les entrades.",
+  "runs": [
+    {
+      "id": "oest",
+      "from": [41.6156267, 2.6586126],
+      "to": [41.6156601, 2.6587471],
+      "pillars": [0, 6.5, 11.8],
+      "tall": [11.8]
+    },
+    {
+      "id": "centre",
+      "from": [41.6157248, 2.6588163],
+      "to": [41.6160218, 2.6595365],
+      "pillars": [0, 4.3, 9.5, 15.0, 20.2, 25.4, 30.6, 35.8, 41.0, 46.0, 51.3, 54.4, 58.7, 63.9, 68.4],
+      "tall": [0, 68.4]
+    },
+    {
+      "id": "est",
+      "from": [41.6160409, 2.6595828],
+      "to": [41.6160761, 2.6596681],
+      "pillars": [0, 3.9, 8.1],
+      "tall": [0]
+    }
+  ]
+}

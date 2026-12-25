@@ -21,7 +21,9 @@ paisatge i les parets sòlides que han d'entrar a la màscara de col·lisions.
 """
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
@@ -29,6 +31,8 @@ from shapely.ops import linemerge, unary_union
 
 import tree_species
 from street_furniture import LOT_NAMES
+
+PARK_WALL_JSON = Path(__file__).resolve().parent.parent / "src" / "data" / "park_wall.json"
 
 # Colors nous (sRGB, rugositat, textura de façana, metall) — s'afegeixen a PALETTE
 PALETTE_EXTRA = {
@@ -379,6 +383,29 @@ class OsmLandscape:
     # ------------------------------------------------------------------
     # Murs, tanques i portes
     # ------------------------------------------------------------------
+    def park_wall_runs(self):
+        """Trams del mur del Parc Dalmau al carrer de Sant Jaume (src/data/park_wall.json)."""
+        data = json.loads(PARK_WALL_JSON.read_text(encoding="utf-8"))
+        return [LineString([self.ll2xy(*r["from"]), self.ll2xy(*r["to"])]) for r in data["runs"]]
+
+    def park_wall_zone(self):
+        """Franja del mur real: aquí el generador no hi posa ni tanques ni portes provisionals."""
+        runs = self.park_wall_runs()
+        return LineString([c for r in runs for c in r.coords]).buffer(5.0)
+
+    def park_wall_pavement(self, roads):
+        """Vorera entre la calçada i el mur del Parc Dalmau: al carrer real hi arriba."""
+        parts = []
+        runs = self.park_wall_runs()
+        gate = LineString([runs[1].coords[-1], runs[2].coords[0]])  # la porta de vianants també
+        for r in [*runs, gate]:
+            (x0, y0), (x1, y1) = r.coords
+            nx_, ny_ = (y1 - y0) / r.length * 9.0, -(x1 - x0) / r.length * 9.0  # cap al carrer
+            parts.append(Polygon([(x0, y0), (x1, y1), (x1 + nx_, y1 + ny_), (x0 + nx_, y0 + ny_)]))
+        strip = unary_union(parts).difference(roads)
+        # només el que queda entre el mur i la calçada, no els retalls de l'altra banda
+        return unary_union([g for g in _polys(strip) if any(g.distance(r) < 0.1 for r in runs)])
+
     def barriers(self, keep_open=None):
         """Murs i tanques d'OSM. Obre pas on hi ha una porta o un camí que el travessa."""
         p = self.p
@@ -388,10 +415,13 @@ class OsmLandscape:
                 gates.append(Point(self.node_xy[nid]))
         gap = unary_union([g.buffer(GAP_HALF) for g in gates]) if gates else Polygon()
         n_wall = n_fence = 0
+        real_wall = self.park_wall_zone()
         for wid, (tags, pts) in self.ways.items():
             kind = tags.get("barrier")
             if kind not in ("wall", "fence", "retaining_wall") or len(pts) < 2:
                 continue
+            if real_wall.contains(LineString(pts)):
+                continue  # el mur real del Parc Dalmau (src/world/ParkWall.ts)
             if tags.get("amenity") == "school":
                 continue  # mur perimetral d'escola: street_furniture.school_wall_lines el tira enrere de la calçada
             line = LineString(pts)
@@ -492,7 +522,7 @@ class OsmLandscape:
 
         * Carrer de Sant Joan: el carrer acaba contra un mur; s'hi puja per unes escales (OSM
           way 1092807230) fins a una porta de ferro (node 11771069269).
-        * Portalada (node 11780206299 amb la tanca 1268341093).
+        * Portalada (node 11780206299 amb la tanca 1268341093), si no la fa el mur real.
         * La resta de camins que entren al parc: pilars i trams curts de mur a banda i banda.
         """
         if park is None or park.is_empty:
@@ -500,6 +530,8 @@ class OsmLandscape:
         p = self.p
         edge = park.exterior if isinstance(park, Polygon) else max(_polys(park), key=lambda q: q.area).exterior
         opened = []
+        # Al carrer de Sant Jaume el mur i les dues entrades són els reals (src/world/ParkWall.ts)
+        real_wall = self.park_wall_zone()
 
         def wall_dir(pt: Point):
             d = edge.project(pt)
@@ -530,7 +562,7 @@ class OsmLandscape:
             self.stats["dalmau_porta_sant_joan"] = 1
         # 2) Portalada
         port = self.node_xy.get("11780206299")
-        if port:
+        if port and not real_wall.contains(Point(port)):
             pp = Point(port)
             ang = wall_dir(pp)
             wall_wings(pp, 2.0, 4.0, 2.4)
@@ -546,7 +578,7 @@ class OsmLandscape:
                 continue
             x = LineString(pts).intersection(edge)
             for q in ([x] if x.geom_type == "Point" else [g for g in getattr(x, "geoms", []) if g.geom_type == "Point"]):
-                if done.buffer(6).contains(q):
+                if done.buffer(6).contains(q) or real_wall.contains(q):
                     continue
                 half = 2.4 if hw in ("footway", "path", "steps", "cycleway") else 3.6
                 ang = wall_dir(q)
