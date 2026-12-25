@@ -403,6 +403,14 @@
    "lat": 41.6147084,
    "lon": 2.6665744,
    "radius": 40
+  },
+  {
+   "id": "monument_sardana",
+   "name": "Monument a la Sardana",
+   "kind": "monument",
+   "lat": 41.6130749,
+   "lon": 2.6626196,
+   "radius": 14
   }
  ]
 }

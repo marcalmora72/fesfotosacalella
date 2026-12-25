@@ -10,7 +10,7 @@ Fonts (© OpenStreetMap contributors, ODbL; blender/data/calella_osm.osm):
     A OSM gairebé no hi són cartografiades (8), per això es dedueixen del traçat.
 
 Orientació: cada element mira cap al carrer més proper (bancs d'esquena a la façana).
-Ús:  python blender/build_street_props.py
+Ús:  python blender/build_street_props.py  (després de build_calella_level.py)
 """
 
 from __future__ import annotations
@@ -19,6 +19,10 @@ import json
 import math
 import os
 import xml.etree.ElementTree as ET
+
+from shapely.geometry import LineString, Point, Polygon
+
+from passeig_arbrat import snap_to_rows
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OSM = os.path.join(ROOT, "blender", "data", "calella_osm.osm")
@@ -87,6 +91,14 @@ def face_street(x: float, y: float) -> float:
     return math.atan2(fx, -fy)
 
 
+# Passeig Manuel Puigvert: els bancs ja surten de passeig_garden.json i les papereres van a les fileres
+_garden = json.load(open(os.path.join(ROOT, "public", "data", "passeig_garden.json"), encoding="utf-8"))
+_spots_file = json.load(open(os.path.join(ROOT, "public", "data", "street_lamps.json"), encoding="utf-8"))
+GARDEN_ZONE = Polygon([(x, -z) for x, z in _garden["zone"]])
+_strips = [(LineString([(x, -z) for x, z in line]), [(p[0], -p[1]) for p in r["trees"] + r["benches"]])
+           for r in _garden["rows"] for line in r["strips"]]
+_taken = [(s["x"], -s["z"]) for s in _spots_file["spots"]]
+
 props: list[dict] = []
 KIND = {("amenity", "bench"): "bench", ("amenity", "waste_basket"): "bin", ("barrier", "planter"): "planter",
         ("barrier", "bollard"): "bollard", ("amenity", "bicycle_parking"): "bikes", ("amenity", "bicycle_rental"): "bikes"}
@@ -96,6 +108,12 @@ for nid, t in node_tags.items():
         continue
     lat, lon = nodes[nid]
     x, y = xy(lat, lon)
+    if GARDEN_ZONE.contains(Point(x, y)):
+        if kind == "bench":
+            continue
+        if kind == "bin":
+            x, y = snap_to_rows([s[0] for s in _strips], [s[1] for s in _strips], None, x, y, _taken)
+            lat, lon = to_ll(x, y)
     props.append({"k": kind, "lat": round(lat, 7), "lon": round(lon, 7), "yaw": round(face_street(x, y), 3), "src": "osm"})
 
 # Pilones a la boca dels carrers de vianants

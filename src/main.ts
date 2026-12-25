@@ -1,4 +1,6 @@
 import { StreetLamps } from './world/StreetLamps';
+import { PasseigGarden } from './world/PasseigGarden';
+import { SardanaMonument } from './world/SardanaMonument';
 import { PasseigRailings } from './world/PasseigRailings';
 import { StreetProps } from './world/StreetProps';
 import { NatureSystem } from './nature/NatureSystem';
@@ -284,6 +286,11 @@ async function bootstrap(): Promise<void> {
   }
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
+  if (loader.getLevelData()) {
+    const sardana = new SardanaMonument(loader);
+    engine.scene.add(sardana.group);
+    colorProgress.registerRoot(sardana.group);
+  }
   // Mur del Parc Dalmau al carrer de Sant Jaume
   if (loader.getLevelData()) colorProgress.registerRoot(new ParkWall(engine.scene, loader).group);
 
@@ -334,6 +341,15 @@ async function bootstrap(): Promise<void> {
     .then(() => streetLamps.load(cityLampSources, railings.bulbs))
     .then(() => environment.attachStreetLamps(streetLamps))
     .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
+  // Escocells, gelosies, bancs i parterre del Passeig (el sauló i els arbres són al nivell)
+  const passeigGarden = new PasseigGarden(loader);
+  engine.scene.add(passeigGarden.group);
+  if (loader.getLevelData()) {
+    passeigGarden
+      .load()
+      .then(() => colorProgress.registerRoot(passeigGarden.group))
+      .catch((err) => console.warn('No s\'ha pogut crear el jardí del Passeig:', err));
+  }
   // Bancs, papereres, jardineres, bicis aparcades i pilones (OSM, fase 3)
   const streetProps = new StreetProps(loader);
   engine.scene.add(streetProps.group);
@@ -3046,7 +3062,6 @@ async function bootstrap(): Promise<void> {
     // Zones i LOD dels edificis: segons on mira la càmera (i el zoom del visor)
     cityZones?.update(deltaSec, engine.camera);
     if (cityZones) parkedCars.update(deltaSec, engine.camera, cityZones.root, (x, z) => loader.getGroundHeight(x, z));
-    worldCorrections.update(deltaSec);
     const paused = cameraSystem.isPausedForPhoto();
     player.update(deltaSec, paused || shop.isCatalogOpen());
     // El balanceig va abans de tot el que mira pel visor: enfocament, marques i foto veuen el mateix quadre

@@ -17,7 +17,7 @@ import { registerNightEmissive } from '../style/LowPolyStyle';
  */
 
 type Node = [x: number, z: number, kind: 'L' | 'V' | ''];
-type Line = [x: number, z: number][];
+export type Line = [x: number, z: number][];
 
 interface RailingsFile {
   balustrade: Node[][];
@@ -284,7 +284,7 @@ export class PasseigRailings {
 }
 
 /** Línia amb distàncies: punt i orientació a qualsevol lloc del recorregut. */
-class Path {
+export class Path {
   readonly at: number[] = [0];
   readonly length: number;
 
@@ -335,11 +335,11 @@ function split(line: Line, chunkM: number): Line[] {
   return out;
 }
 
-function at(x: number, y: number, z: number, yaw: number): THREE.Matrix4 {
+export function at(x: number, y: number, z: number, yaw: number): THREE.Matrix4 {
   return new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
 }
 
-function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+export function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const ready = list.map((g) => {
     const out = g.index ? g.toNonIndexed() : g;
     out.deleteAttribute('uv');
@@ -350,7 +350,7 @@ function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return merged;
 }
 
-function block(w: number, h: number, d: number, y0: number): THREE.BufferGeometry {
+export function block(w: number, h: number, d: number, y0: number): THREE.BufferGeometry {
   return new THREE.BoxGeometry(w, h, d).translate(0, y0 + h / 2, 0);
 }
 
