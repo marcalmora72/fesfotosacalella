@@ -335,3 +335,13 @@ Implementat:
 Limitacions: la cara només té dues expressions (neutra i somriure) i les mans no poden tancar els dits. La resta de vianants encara són figures senzilles.
 
 Pendent de verificar: tacte i rendiment en un ordinador i un mòbil reals (cada vianant detallat afegeix unes 22 malles i 13.000 triangles).
+
+## Paviment del carrer de l'Església (2026-12-25)
+
+Implementat:
+
+- El tram de vianants, de la plaça de l'Ajuntament al carrer de Cervantes, té el terra real: rajola clara de 40 × 40 cm ratllada en cinc tires, amb la greca granat de 4,80 m d'ample. Mesures preses de Google Street View (2016 i 2017); cap foto copiada.
+- `src/style/ChurchStreetPaving.ts` retalla la franja en carregar cada zona. No cal refer el nivell a Blender.
+- A la cruïlla amb Sant Joan la greca s'interromp, com a la realitat, i hi continuen les llambordes genèriques.
+
+Pendent: provar-ho en un mòbil real. No hi ha registres ni embornals.
