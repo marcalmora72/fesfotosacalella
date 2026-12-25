@@ -570,11 +570,11 @@ ROADS_UNION = unary_union(road_geoms["Asfalt"] + road_geoms["Paviment"])
 OFFSET = {"Asfalt": 0.10, "Paviment": 0.14, "Cami_Terra": 0.07}
 
 
-def drape_polygon(mat, geom, offset, max_seg=7.0):
+def drape_polygon(mat, geom, offset, max_seg=7.0, min_area=0.5):
     geom = geom.intersection(LAND.buffer(-0.5)) if mat != "Escuma" else geom
     polys = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
     for p in polys:
-        if not isinstance(p, Polygon) or p.area < 0.5:
+        if not isinstance(p, Polygon) or p.area < min_area:
             continue
         p = shapely.segmentize(p, max_seg)
         tris = shapely.constrained_delaunay_triangles(p)
@@ -586,7 +586,7 @@ def drape_polygon(mat, geom, offset, max_seg=7.0):
             add_face(mat, [(x, y, ground(x, y) + offset) for x, y in c])
 
 
-def drape_polygon_grid(mat, geom, offset, cell=4.0):
+def drape_polygon_grid(mat, geom, offset, cell=4.0, min_area=0.5):
     """Com drape_polygon, però trossejat en una graella: les superfícies amples (aparcaments) segueixen
     el relleu i el terreny (gespa) no hi traspua pel mig dels triangles grans."""
     minx, miny, maxx, maxy = geom.bounds
@@ -596,7 +596,7 @@ def drape_polygon_grid(mat, geom, offset, cell=4.0):
         while y < maxy:
             piece = geom.intersection(Polygon([(x, y), (x + cell, y), (x + cell, y + cell), (x, y + cell)]))
             if not piece.is_empty:
-                drape_polygon(mat, piece, offset, max_seg=cell)
+                drape_polygon(mat, piece, offset, max_seg=cell, min_area=min_area)
             y += cell
         x += cell
 
@@ -1513,6 +1513,7 @@ LANDSCAPE.pitches()
 LANDSCAPE.playgrounds()
 _dalmau_open = LANDSCAPE.parc_dalmau_entrances(PARC_DALMAU)
 LANDSCAPE.barriers(keep_open=_dalmau_open)
+drape_polygon_grid("Paviment", LANDSCAPE.park_wall_pavement(ROADS_UNION.buffer(-0.15)), OFFSET["Paviment"] + 0.01, cell=3.0, min_area=0.01)
 LANDSCAPE.steps(ROAD_W)
 LANDSCAPE.underpass_portals(RAIL_CROSSINGS)
 print(f"   equipaments OSM: {LANDSCAPE.stats}")
