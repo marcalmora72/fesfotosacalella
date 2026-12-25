@@ -1051,6 +1051,78 @@
       "photoTips": "Fes servir la Caseta de 1918 per practicar la recerca de l'horitzó i composició minimalista."
     },
     {
+      "id": "cementiri_vell",
+      "name": "Cementiri Vell",
+      "circuit": "litoral_natura",
+      "address": "Passeig del Cementiri, s/n",
+      "lat": 41.615031,
+      "lon": 2.668262,
+      "elevationM": 2,
+      "arrivalRadiusM": 45,
+      "style": "Arquitectura funerària",
+      "era": "1899",
+      "difficulty": 2,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Cementiri",
+        "Heroi_Cementiri_1",
+        "Heroi_Cementiri_2",
+        "Heroi_Cementiri_3",
+        "Heroi_Cementiri_4",
+        "Heroi_Cementiri_5",
+        "Heroi_Cementiri_6",
+        "Heroi_Cementiri_7",
+        "Heroi_Cementiri_8",
+        "Heroi_Cementiri_9",
+        "Heroi_Cementiri_10",
+        "Heroi_Cementiri_11",
+        "Heroi_Cementiri_12",
+        "Heroi_Cementiri_13",
+        "Heroi_Cementiri_14",
+        "Heroi_Cementiri_15",
+        "Heroi_Cementiri_16",
+        "Heroi_Cementiri_recinte"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.615358,
+          "lon": 2.669322
+        },
+        {
+          "lat": 41.615136,
+          "lon": 2.669739
+        }
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Amb 24 mm, centra el portal i deixa que els dos xiprers el tanquin pels costats. A dins, l’eix de xiprers porta la mirada fins a la capella.",
+      "history": {
+        "missionId": "cementiri_arxiu",
+        "facts": [
+          "Es va construir el 1899 davant del mar. Durant el segle XIX els cementiris es van anar traslladant dels voltants de les esglésies als afores dels pobles, per salubritat.",
+          "L'any 1899 és gravat a la clau de l'arc del portal, coronat per una creu de pedra.",
+          "A dins, un carrer en forma de creu porta fins a la capella del Sant Crist, també de 1899."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-138 (Cementiri Vell) i fitxa de la Capella del Sant Crist (node 97607)",
+        "Catastro INSPIRE, 2573801DG7027S"
+      ]
+    },
+    {
       "id": "platja_les_roques",
       "name": "Platja de les Roques (Roca Grossa i la Vinyeta)",
       "circuit": "litoral_natura",
