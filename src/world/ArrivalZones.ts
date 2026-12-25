@@ -38,6 +38,9 @@ export function isWithinArrival(px: number, pz: number, x: number, z: number, ra
  * màscara de col·lisions. El punt sol caure dins l'edifici: un cop el raig entra en zona
  * bloquejada ha de continuar-hi fins al punt (és el mateix edifici). Si torna a sortir a zona
  * lliure, el primer bloc que ha tocat era un altre edifici que el tapa.
+ *
+ * Amb `lowObstacleM`, un tram bloquejat més curt que això no tapa res: és un cotxe aparcat, una
+ * tanca o una balustrada, que la màscara tanca com un edifici encara que s'hi vegi per sobre.
  */
 export function hasLineOfSight(
   px: number,
@@ -45,17 +48,19 @@ export function hasLineOfSight(
   x: number,
   z: number,
   isBlocked: (x: number, z: number) => boolean,
-  stepM = 0.5
+  stepM = 0.5,
+  lowObstacleM = 0
 ): boolean {
   const dx = x - px;
   const dz = z - pz;
   const dist = Math.hypot(dx, dz);
   if (dist < 1) return true;
-  let enteredBlock = false;
+  let blockedM = 0;
   for (let d = stepM; d < dist; d += stepM) {
     const blocked = isBlocked(px + (dx / dist) * d, pz + (dz / dist) * d);
-    if (blocked) enteredBlock = true;
-    else if (enteredBlock) return false;
+    if (blocked) blockedM += stepM;
+    else if (blockedM > lowObstacleM) return false;
+    else blockedM = 0;
   }
   return true;
 }
