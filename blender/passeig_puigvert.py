@@ -47,13 +47,13 @@ BALUSTRADE_SOLID_M = 0.7
 class RailFences:
     """Línies de les dues tanques, passos oberts i franja de la via que no es pot trepitjar."""
 
-    def __init__(self, rail_center: LineString, corridor: Polygon, crossings: list[Polygon]):
+    def __init__(self, rail_center: LineString, corridor: Polygon, crossings: list[Polygon], x_min=X_MIN, x_max=X_MAX):
         self.street, self.passeig = [], []
         lamps = []
         d = 0.0
         while d <= rail_center.length:
             p, nx, ny = _frame(rail_center, d)
-            if X_MIN < p.x < X_MAX:
+            if x_min < p.x < x_max:
                 # A l'estació el recinte és més ample que una via: la tanca en segueix la vora
                 land = max(STREET_FENCE_M, _reach(corridor, p, -nx, -ny))
                 sea = max(PASSEIG_FENCE_M, _reach(corridor, p, nx, ny))
@@ -86,15 +86,17 @@ class RailFences:
                 self.lamps.append((p.x, p.y))
             d += LAMP_STEP_M
 
+    def runs(self, line: LineString) -> list:
+        """Trams de tanca entre passos, en metres del joc (x, z)."""
+        return [[[round(x, 2), round(-y, 2)] for x, y in g.coords] for g in _lines(line.difference(self.gates)) if g.length > 1.0]
+
     def write(self, path) -> None:
-        cut = lambda line: [[[round(x, 2), round(-y, 2)] for x, y in g.coords]
-                            for g in _lines(line.difference(self.gates)) if g.length > 1.0]
         path.write_text(json.dumps({
             "note": "Generat per blender/passeig_puigvert.py, en metres del joc (x, z)",
             "attribution": "Traçat de la balustrada: ortofoto 10 cm 2010 © ICGC (CC BY 4.0). Via i passos: © OpenStreetMap contributors (ODbL)",
             "balustrade": [[[x, round(-y, 2), k] for x, y, k in run] for run in BALUSTRADE],
-            "street": cut(self.street),
-            "passeig": cut(self.passeig),
+            "street": self.runs(self.street),
+            "passeig": self.runs(self.passeig),
         }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { applyWorldUv, getCobbleTexture } from './style/GroundTextures';
+import { applyWorldUv, getCobbleTexture, getPanotTexture, PANOT_TILE_M } from './style/GroundTextures';
 import { buildChurchStreetSections, carveChurchStreet, CHURCH_STREET_MATERIAL } from './style/ChurchStreetPaving';
-import { removeTreesInStreets } from './world/StreetTrees';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
@@ -325,10 +324,9 @@ export class CalellaLoader implements WorldQuery {
    * ombres només als volums (les superfícies planes no projecten ombra).
    */
   private styleCityMaterials(city: THREE.Object3D): void {
-    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Paviment_Esglesia|Sauló_Passeig|Cami_Terra|Balast|Terra_Urbana|Pintura_Blava|Vorada)$/;
+    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Paviment_Esglesia|Sauló_Passeig|Cami_Terra|Balast|Terra_Urbana|Pintura_Blava|Vorada|Vorera)$/;
     const seen = this.styledCityMaterials;
     this.paveChurchStreet(city);
-    removeTreesInStreets(city, (lat, lon) => this.latLonToLocal(lat, lon));
     city.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
       const mat = child.material as THREE.MeshStandardMaterial;
@@ -336,6 +334,7 @@ export class CalellaLoader implements WorldQuery {
       child.receiveShadow = !/Calella_(Mar|Escuma)$/.test(mat.name);
       // Llambordes (fase 3): coordenades de textura del món a cada malla de paviment
       if (mat.name === 'Calella_Paviment') applyWorldUv(child);
+      if (mat.name === 'Calella_Vorera') applyWorldUv(child, PANOT_TILE_M);
       if (seen.has(mat) || !mat.isMeshStandardMaterial) return;
       seen.add(mat);
       // Façanes més càlides i saturades (fase 3, referència d'estil): el color del material
@@ -352,11 +351,14 @@ export class CalellaLoader implements WorldQuery {
         registerNightEmissive(mat, { day: 0.3, dusk: 2.0, night: 2.5 });
       } else if (mat.name === CHURCH_STREET_MATERIAL) {
         registerWetSurface(mat);
-      } else if (/Calella_(Asfalt|Paviment)$/.test(mat.name)) {
+      } else if (/Calella_(Asfalt|Paviment|Vorera)$/.test(mat.name)) {
         if (mat.name === 'Calella_Paviment') {
           mat.map = getCobbleTexture();
           // Pedra una mica més càlida que el gris del paviment llis d'abans
           mat.color.setHex(0xe0c8a4);
+          mat.needsUpdate = true;
+        } else if (mat.name === 'Calella_Vorera') {
+          mat.map = getPanotTexture();
           mat.needsUpdate = true;
         }
         registerWetSurface(mat);
