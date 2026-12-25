@@ -1,0 +1,19 @@
+{
+  "_que_es": "Única llista de normes de cotxes, arbres, fanals i voreres per carrer. La llegeix blender/street_rules.py i mana sobre tot el que el generador posa al carrer. Explicació: docs/normes_carrers.md.",
+  "carrers": [
+    { "carrer": "Carrer de Sant Jaume", "cotxes": "cap", "origen": "usuari, 17-12-2026 (N-II)" },
+    { "carrer": "Avinguda del Parc", "vies": ["131301008"], "cotxes": "muntanya", "origen": "usuari, 17-12-2026 (vorera del parc)" },
+    { "carrer": "Carrer de Sant Antoni", "entre": ["Carrer Sant Pere", "Carrer de les Ànimes"], "cotxes": "muntanya", "origen": "usuari, 17-12-2026" },
+    { "carrer": "Carrer del Roser", "cotxes": "cap", "origen": "usuari, 25-12-2026" },
+    { "carrer": "Carrer de Bruguera", "cotxes": "cap", "arbres": "cap", "voreres": "totes dues", "origen": "usuari, 25-12-2026" },
+    { "carrer": "Carrer de Jovara", "cotxes": "cap", "arbres": "cap", "voreres": "totes dues", "origen": "usuari, 25-12-2026" },
+    { "carrer": "Carrer Amadeu", "arbres": "cap", "origen": "usuari, 25-12-2026" },
+    { "carrer": "Carrer de l'Església", "arbres": "cap", "origen": "usuari, 25-12-2026 (les oliveres de la plaça es queden)" },
+    { "carrer": "Carrer de la Diputació", "cotxes": "muntanya", "origen": "usuari, 25-12-2026; coincideix amb Street View (febrer 2025)" },
+    { "carrer": "Passeig de les Roques", "cotxes": "mar", "arbres": "totes dues", "especie": "platan_passeig", "separacio_m": 10, "origen": "usuari, 25-12-2026; costat i espècie, Street View (febrer 2025)" },
+    { "carrer": "Carrer de Sant Joan", "fanals": "façana", "origen": "usuari, 25-12-2026" }
+  ],
+  "sense_cotxes_a_prop": [
+    { "lloc": "Parades del Carrilet al voral", "punts": [[41.617147, 2.661276], [41.615957, 2.659795]], "radi_m": 8, "origen": "usuari, 17-12-2026" }
+  ]
+}
