@@ -8,6 +8,7 @@ import { NatureAlbum } from './nature/NatureAlbum';
 import { getSpecies, isBird } from './nature/species';
 import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
+import { MunicipalPool } from './world/MunicipalPool';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { ParkWall } from './world/ParkWall';
@@ -276,9 +277,10 @@ async function bootstrap(): Promise<void> {
   }
 
   setPreloadProgress(78, 'Afegint carrers, piscina i mobiliari urbà…');
-  // Correccions urbanes modulars: piscina, bungalous, benzineres, carrers i arbrat.
+  // Correccions urbanes modulars: bungalous, benzineres, carrers i arbrat.
   const worldCorrections = new WorldCorrections(engine.scene, loader);
   colorProgress.registerRoot(worldCorrections.group);
+  if (loader.getLevelData()) colorProgress.registerRoot(new MunicipalPool(engine.scene, loader).group);
   // Rotondes de la N-II al carrer de Sant Jaume i el tram de carretera que les uneix
   if (loader.getLevelData()) {
     const roundabouts = new Roundabouts(engine.scene, loader);
