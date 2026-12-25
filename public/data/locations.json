@@ -677,17 +677,29 @@
       "name": "Els Filipinos",
       "circuit": "modernisme_cultura",
       "address": "Carrer d'Anselm Clavé, 86 / Jovara, 166",
-      "lat": 41.61351,
-      "lon": 2.661025,
+      "lat": 41.613498,
+      "lon": 2.661002,
       "elevationM": 7,
       "arrivalRadiusM": 40,
       "style": "Modernisme",
-      "era": "Segle XX",
+      "era": "A partir de 1902",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Filipinos",
+        "Heroi_FilipinosPavello",
+        "Heroi_Filipinos_cotxe"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.61309,
+          "lon": 2.661275
+        }
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
+        "24mm",
         "50mm"
       ],
       "recommendedLight": [
@@ -698,7 +710,18 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Ideal per a l'exercici de textures i obertures ornamentals."
+      "photoTips": "La casa és al carrer de Jovara i el pavelló verd, al d’Anselm Clavé: compten tots dos. Al pavelló, amb 24 mm hi cap tota la façana; amb 50 mm, acosta’t a les rosetes.",
+      "history": {
+        "facts": [
+          "Casa modernista de Francesc de Paula Sellés i Vilaró, construïda a partir del 1902 per a Joan Soler Cendra, comerciant de sedes i altres teixits que vivia a Manila.",
+          "El nom ve del servei de la família: hi estiuejaven amb personal filipí.",
+          "A l’altra banda del jardí, el pavelló de mar té un capcer sinuós, esgrafiats vegetals i rosetes de rajola."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-34",
+        "Catastro INSPIRE, 1870204DG7017S"
+      ]
     },
     {
       "id": "cal_menuts",

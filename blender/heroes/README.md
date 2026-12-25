@@ -18,8 +18,9 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Teatre de l'Orfeó Calellenc, amb la sala i la caixa d'escena | `orfeo.py` |
 | Torre Macaya, amb la tanca del pati, i la casa vermella del costat | `torre_macaya.py` |
 | Cementiri Vell: portal, murs, nínxols, capella i entrada de mar | `cementiri.py` |
+| Els Filipinos: casa del c. Jovara i pavelló de mar del c. Anselm Clavé | `filipinos.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
-| Caseta de treure barques, Can Salvador de la Plaça, Els Filipinos, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
+| Caseta de treure barques, Can Salvador de la Plaça, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
 
@@ -47,6 +48,8 @@ python3 orfeo.py
 python3 torre_macaya.py
 # 4f. Cementiri Vell (segueix el relleu del joc)
 python3 cementiri.py
+# 4g. Els Filipinos (substitueix el d'herois2.py)
+python3 filipinos.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
