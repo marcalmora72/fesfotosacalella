@@ -29,7 +29,9 @@ interface StreetLampsFile {
   spots?: { k: 'p' | 'w'; x: number; y: number; z: number; yaw: number; b: [number, number, number]; osm: boolean }[];
 }
 
-type LampKind = 'pole' | 'wall';
+/** 'glow': fanal que ja dibuixa un altre mòdul (balustrada del Passeig); aquí només en fa la llum. */
+type LampKind = 'pole' | 'wall' | 'glow';
+type DrawnKind = Exclude<LampKind, 'glow'>;
 
 interface LampSpot {
   kind: LampKind;
@@ -101,14 +103,21 @@ export class StreetLamps {
     this.group.name = 'Calella_Street_Lamps_OSM';
   }
 
-  /** Carrega les dades i crea els fanals. `existing` són fanals que ja hi ha (p. ex. els del GLB del Passeig). */
-  async load(existing: THREE.Vector3[] = [], url = import.meta.env.BASE_URL + 'data/street_lamps.json'): Promise<void> {
+  /** Carrega les dades i crea els fanals. `glows` són fanals dibuixats a part que també han de fer llum; `existing` són fanals que ja hi ha (p. ex. els del GLB del Passeig). */
+  async load(
+    existing: THREE.Vector3[] = [],
+    glows: readonly { bulb: THREE.Vector3; groundY: number }[] = [],
+    url = import.meta.env.BASE_URL + 'data/street_lamps.json'
+  ): Promise<void> {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = (await res.json()) as StreetLampsFile;
     // Preferim els fanals precalculats (coneixen l'amplada real de cada calçada i mai queden enmig
     // de la carretera); la col·locació en temps d'execució queda com a alternativa.
     const spots = data.spots && data.spots.length > 0 ? this.fromPlanned(data.spots, existing) : this.placeLamps(data, existing);
+    for (const { bulb, groundY } of glows) {
+      spots.push({ kind: 'glow', base: new THREE.Vector3(bulb.x, groundY, bulb.z), yaw: 0, bulb, osm: false });
+    }
     for (const s of spots) {
       this.positions.push(s.base);
       this.bulbPositions.push(s.bulb);
@@ -333,7 +342,7 @@ export class StreetLamps {
       sectorIndex++;
 
       const sector = new THREE.Group();
-      for (const kind of ['pole', 'wall'] as LampKind[]) {
+      for (const kind of ['pole', 'wall'] as DrawnKind[]) {
         const items = list.filter((s) => s.kind === kind);
         if (items.length === 0) continue;
         const iron = new THREE.InstancedMesh(geos[kind].iron, ironMat, items.length);
@@ -391,7 +400,7 @@ export class StreetLamps {
   }
 
   /** Geometries de ferro i vidre dels dos models (origen a terra, +Z = cap al carrer). */
-  private static lampGeometries(): Record<LampKind, { iron: THREE.BufferGeometry; glass: THREE.BufferGeometry }> {
+  private static lampGeometries(): Record<DrawnKind, { iron: THREE.BufferGeometry; glass: THREE.BufferGeometry }> {
     const at = (g: THREE.BufferGeometry, x: number, y: number, z: number) => {
       g.translate(x, y, z);
       return g;
