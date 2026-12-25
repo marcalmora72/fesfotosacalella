@@ -95,6 +95,8 @@ export class CalellaLoader implements WorldQuery {
   private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
   /** Plantes afegides pel joc (no surten a la màscara del nivell). */
   private readonly addedSolids: PolyBox[] = [];
+  /** Plantes d'edificis falsos: la màscara del nivell hi diu que hi ha paret i no n'hi ha. */
+  private readonly clearedAreas: PolyBox[] = [];
   private cityMesh: THREE.Group | null = null;
   private heroGroup: THREE.Group | null = null;
   /** Ciutat carregada per zones (null si el nivell és d'un sol fitxer). */
@@ -436,6 +438,13 @@ export class CalellaLoader implements WorldQuery {
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
   }
 
+  /** Treu de la vista i de les col·lisions un volum del nivell que a la realitat no hi és. */
+  removeFalseBuilding(polygon: [number, number][]): void {
+    this.heroHidePolygons.push(polygon);
+    this.clearedAreas.push(polyBox(polygon));
+    if (this.cityMesh) this.hideCityBuildingsInside([polygon], this.cityMesh);
+  }
+
   /** Fa sòlida una planta (x, z) que el joc ha construït a sobre del nivell. */
   addSolidFootprint(polygon: [number, number][]): void {
     this.addedSolids.push(polyBox(polygon));
@@ -456,6 +465,7 @@ export class CalellaLoader implements WorldQuery {
     for (const h of this.heroCollision) {
       if (inPolyBox(h.hide, x, z)) return !ignoreHeroes?.includes(h.name) && inPolyBox(h.solid, x, z);
     }
+    for (const area of this.clearedAreas) if (inPolyBox(area, x, z)) return false;
     const idx = row * c.nx + col;
     return ((bits[idx >> 3] >> (idx & 7)) & 1) === 1;
   }

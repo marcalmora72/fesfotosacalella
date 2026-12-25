@@ -6,6 +6,7 @@ import { NatureAlbum } from './nature/NatureAlbum';
 import { getSpecies, isBird } from './nature/species';
 import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
+import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { ParkWall } from './world/ParkWall';
 import { WorldColorProgress } from './world/WorldColorProgress';
@@ -272,6 +273,11 @@ async function bootstrap(): Promise<void> {
   // Correccions urbanes modulars: piscina, bungalous, benzineres, carrers i arbrat.
   const worldCorrections = new WorldCorrections(engine.scene, loader);
   colorProgress.registerRoot(worldCorrections.group);
+  // Rotondes de la N-II al carrer de Sant Jaume i el tram de carretera que les uneix
+  if (loader.getLevelData()) {
+    const roundabouts = new Roundabouts(engine.scene, loader);
+    void roundabouts.load().then(() => colorProgress.registerRoot(roundabouts.group));
+  }
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
   // Mur del Parc Dalmau al carrer de Sant Jaume
