@@ -13,21 +13,6 @@ const CAPASPRE_LANE: GeoPoint[] = [
   [41.612062, 2.654609],
 ];
 
-const BRUGUERA: GeoPoint[] = [
-  [41.618068, 2.669363],
-  [41.617275, 2.667396],
-  [41.616202, 2.664339],
-  [41.615115, 2.661358],
-  [41.613841, 2.657945],
-];
-
-const AMADEU: GeoPoint[] = [
-  [41.61455, 2.66533],
-  [41.616202, 2.664339],
-  [41.617575, 2.663527],
-  [41.618629, 2.662861],
-];
-
 const ROAD_MATERIAL = new THREE.MeshStandardMaterial({
   color: 0x4b5563,
   roughness: 0.94,
@@ -75,14 +60,6 @@ function poolSignMaterial(label: string, width = 640, height = 128): THREE.MeshB
 const MEMORIAL_STONE = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.74 });
 const MEMORIAL_METAL = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.46, metalness: 0.45 });
 
-function distancePointToSegment(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3): number {
-  const abx = b.x - a.x;
-  const abz = b.z - a.z;
-  const len2 = abx * abx + abz * abz || 1;
-  const t = THREE.MathUtils.clamp(((p.x - a.x) * abx + (p.z - a.z) * abz) / len2, 0, 1);
-  return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t));
-}
-
 /**
  * Correccions lleugeres de la ciutat que no depenen de regenerar els GLB grans.
  * Les capes són intencionadament modulars: quan hi hagi una nova exportació de Blender,
@@ -90,7 +67,6 @@ function distancePointToSegment(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vec
  */
 export class WorldCorrections {
   readonly group = new THREE.Group();
-  private treeSweep = 0;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -98,19 +74,11 @@ export class WorldCorrections {
   ) {
     this.group.name = 'Calella_World_Corrections';
     this.scene.add(this.group);
-    this.hideTreesInRoads();
     this.addRoadPatches();
     this.addPoolComplex();
     this.addBungalows();
     this.addGasStation();
     this.addMemorial();
-  }
-
-  update(deltaSec: number): void {
-    this.treeSweep += deltaSec;
-    if (this.treeSweep < 2) return;
-    this.treeSweep = 0;
-    this.hideTreesInRoads();
   }
 
   private local(point: GeoPoint, yOffset = 0): THREE.Vector3 {
@@ -458,18 +426,5 @@ export class WorldCorrections {
     plaque.name = 'WorldCorrection_Memorial_LlobetGuri_Plaque';
     plaque.position.set(p.x - 0.2, p.y + 1.55, p.z - 1.08);
     this.group.add(base, slab, plaque);
-  }
-
-  private hideTreesInRoads(): void {
-    const paths = [this.polyline(BRUGUERA), this.polyline(AMADEU)];
-    this.scene.traverse((object) => {
-      if (!(object instanceof THREE.Mesh) || object.parent === this.group) return;
-      if (!/tree|arbre|platan|palm/i.test(object.name)) return;
-      const pos = new THREE.Vector3();
-      object.getWorldPosition(pos);
-      if (paths.some((path) => path.some((_, i) => i + 1 < path.length && distancePointToSegment(pos, path[i], path[i + 1]) < 3.2))) {
-        object.visible = false;
-      }
-    });
   }
 }
