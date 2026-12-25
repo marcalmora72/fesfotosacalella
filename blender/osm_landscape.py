@@ -36,6 +36,7 @@ PARK_WALL_JSON = Path(__file__).resolve().parent.parent / "src" / "data" / "park
 
 # Colors nous (sRGB, rugositat, textura de façana, metall) — s'afegeixen a PALETTE
 PALETTE_EXTRA = {
+    "Sauló_Passeig": ((0.80, 0.68, 0.48), 1.0, False, 0),  # terra daurat i compactat del Passeig Manuel Puigvert
     "Sauló": ((0.847, 0.792, 0.678), 1.0, False, 0),  # #D8CAAD terra del passeig sota els plàtans
     "Pista_Verda": ((0.235, 0.478, 0.373), 0.8, False, 0),  # #3C7A5F pista de bàsquet/poliesportiva
     "Pista_Terracota": ((0.682, 0.345, 0.255), 0.85, False, 0),  # #AE5841 pista de futbol sala

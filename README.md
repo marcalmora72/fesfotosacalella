@@ -80,7 +80,7 @@ npm run build:level                         # blender/build_calella_level.py + b
 - **Terreny** procedural en graella de 15 m: platja plana, pendent suau del nucli, turons terra endins i el Capaspre (Far a ~50 m i Les Torretes a ~72 m) amb penya-segat i roques facetades.
 - **Costa i mar**: línia de costa a partir de les platges d'OSM, mar turquesa facetat i escuma a la vora.
 - **Edificis**: footprints d'OSM/geojson (amb patis interiors) + farciment procedural d'illes al llarg dels carrers. Teulades a quatre aigües de teula o terrats amb ampit; façanes amb textures estilitzades per tipologia (nucli antic, modernista, noucentista, postguerra, bloc turístic, contemporani, industrial) segons l'any i l'ús del Catastro, planta baixa amb portes i botigues cap al carrer i finestres que s'encenen de nit: vegeu [docs/facanes.md](docs/facanes.md).
-- **Carrers** (asfalt, carrers de vianants i camins de terra), **via del tren R1** (balast, rails, travesses i portal del túnel), **Passeig Manuel Puigvert** (paviment, fanals i plàtans; la balustrada de 1925 i les tanques de la via tenen el traçat a `blender/passeig_puigvert.py` i el dibuix a `src/world/PasseigRailings.ts`), pins als parcs i turons.
+- **Carrers** (asfalt, carrers de vianants i camins de terra), **via del tren R1** (balast, rails, travesses i portal del túnel), **Passeig Manuel Puigvert** (terra de sauló, quatre fileres de plàtans, bancs i parterre: traçat a `blender/passeig_arbrat.py`, peces a `src/world/PasseigGarden.ts`; la balustrada de 1925 i les tanques de la via tenen el traçat a `blender/passeig_puigvert.py` i el dibuix a `src/world/PasseigRailings.ts`), pins als parcs i turons.
 - **Edificis singulars**: Far de Calella, Les Torretes, campanar de Santa Maria, xemeneia de la Llobet-Guri, torres d'aigua del Mercat i de l'Escorxador i Caseta de treure barques.
 
 **Sortides** (a `public/models/`):
@@ -210,5 +210,5 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 - Xarxa viària, parcs i topònims: `© OpenStreetMap contributors (ODbL)`.
 - Geometria i alçades d'edificis: `Dirección General del Catastro (INSPIRE)`.
 - Model d'elevacions i ortofoto base: `Institut Cartogràfic i Geològic de Catalunya — ICGC (CC BY 4.0)` / `IGN-CNIG`.
-- Traçat de la balustrada del Passeig: ortofoto de 10 cm de 2010, `ICGC (CC BY 4.0)`. Descripció: fitxa 96403 dels Mapes de Patrimoni Cultural de la Diputació de Barcelona (cap foto copiada).
+- Traçat de la balustrada, dels plàtans i dels bancs del Passeig: ortofoto de 10 cm de 2010, `ICGC (CC BY 4.0)`. Descripció: fitxa 96403 dels Mapes de Patrimoni Cultural de la Diputació de Barcelona (cap foto copiada).
 - Relleu del nivell: `MDT02 © CNIG / IGN i Comunitats Autònomes (CC BY 4.0)` i `ALOS World 3D 30 m © JAXA`.

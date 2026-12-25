@@ -138,6 +138,21 @@ def draw_tree(kind: str, x: float, y: float, g: float, s: float, prims: dict, rn
     if kind == "platan":
         cyl("Tronc", x, y, g - 0.3, g + 4.2 * s, 0.32 * s, 0.24 * s, sides=5, top_mat=False)
         blob("Fulla_Platan", x, y, g + 6.0 * s, 3.3 * s, 3.3 * s, 2.6 * s)
+    elif kind == "platan_passeig":
+        # Plàtans esporgats del Passeig Manuel Puigvert: tronc clar i dret, forca de tres braços, capçada ampla
+        cyl("Tronc_Clar", x, y, g - 0.3, g + 3.2 * s, 0.24 * s, 0.19 * s, sides=6, top_mat=False)
+        a0 = rng.uniform(0, 2 * math.pi)
+        for k in range(3):
+            a = a0 + 2 * math.pi * k / 3
+            ca, sa = math.cos(a) * s, math.sin(a) * s
+            r0, r1 = 0.13, 0.09
+            lo = [(x + 0.06 * ca + r0 * s * math.cos(b), y + 0.06 * sa + r0 * s * math.sin(b), g + 3.1 * s) for b in (0, 2.094, 4.189)]
+            hi = [(x + 0.85 * ca + r1 * s * math.cos(b), y + 0.85 * sa + r1 * s * math.sin(b), g + 5.0 * s) for b in (0, 2.094, 4.189)]
+            for i in range(3):
+                j = (i + 1) % 3
+                add_face("Tronc_Clar", [lo[i], lo[j], hi[j]])
+                add_face("Tronc_Clar", [lo[i], hi[j], hi[i]])
+        blob("Fulla_Platan", x, y, g + 5.9 * s, 3.4 * s, 3.4 * s, 2.2 * s)
     elif kind == "pi":
         cyl("Tronc", x, y, g - 0.3, g + 6.5 * s, 0.28 * s, 0.2 * s, sides=5, top_mat=False)
         blob("Fulla_Pi", x, y, g + 7.4 * s, 3.6 * s, 3.6 * s, 1.5 * s, jitter=0.22)
