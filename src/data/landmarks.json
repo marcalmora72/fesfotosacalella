@@ -406,6 +406,14 @@
    "radius": 16
   },
   {
+   "id": "soterrat_capaspre",
+   "name": "Riera de Capaspre · pas cap a la platja",
+   "kind": "soterrat",
+   "lat": 41.6113009,
+   "lon": 2.6551529,
+   "radius": 16
+  },
+  {
    "id": "soterrat_creus",
    "name": "Pas soterrat · Carrer de les Creus",
    "kind": "soterrat",

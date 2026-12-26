@@ -108,7 +108,7 @@ with open(os.path.join(ROOT, "src", "data", "underpasses.json"), encoding="utf-8
         x, z = (t["a"][0] + t["b"][0]) / 2, (t["a"][1] + t["b"][1]) / 2
         lat = ORIGIN_LAT - z / M_PER_DEG
         lon = 2.65833 + x / (M_PER_DEG * COS0)
-        places.append({"id": f"soterrat_{site['id']}", "name": f"Pas soterrat · {site['name']}", "kind": "soterrat", "lat": round(lat, 7), "lon": round(lon, 7), "radius": 16})
+        places.append({"id": f"soterrat_{site['id']}", "name": site.get("rotol") or f"Pas soterrat · {site['name']}", "kind": "soterrat", "lat": round(lat, 7), "lon": round(lon, 7), "radius": 16})
 
 for n in root.iter("node"):
     t = tags(n)

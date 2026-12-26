@@ -400,9 +400,11 @@ BEACH = beach_poly.difference(CORRIDOR.buffer(1.0)).intersection(LAND)
 # franja sobre el balast. Els passos soterrats (tunnel=yes) no hi són: la via hi queda tancada i es
 # creuen per sota (src/world/Underpasses.ts, que es construeix en carregar el joc).
 _RAIL_LINES = unary_union([LineString(pts) for t, pts in WAYS.values() if t.get("railway") == "rail" and len(pts) > 1])
+# La riera de Capaspre passa per sota del pont de la via, encara que a OSM aquestes vies no diguin tunnel=yes
+UNDER_RAIL_BRIDGE = ("1550410267", "679916970")
 RAIL_CROSSINGS = []  # (franja Polygon, descripció)
 for _wid, (_t, _pts) in WAYS.items():
-    if len(_pts) < 2 or not _t.get("highway") or _t.get("bridge") or _t.get("tunnel") or _t.get("access") in ("private", "no"):
+    if _wid in UNDER_RAIL_BRIDGE or len(_pts) < 2 or not _t.get("highway") or _t.get("bridge") or _t.get("tunnel") or _t.get("access") in ("private", "no"):
         continue
     _ln = LineString(_pts)
     if not _ln.intersects(_RAIL_LINES):
