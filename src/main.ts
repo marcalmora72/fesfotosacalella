@@ -89,6 +89,7 @@ import { WheelStepper } from './ui/hud/WheelStepper';
 import { MapData, type MapPoi } from './ui/hud/MapData';
 import { shortName } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
+import { PhotoGallery } from './gallery/PhotoGallery';
 import { PhotoMapPage } from './gallery/PhotoMapPage';
 import { PhotoThumbs } from './gallery/PhotoThumbs';
 import { ScreenFade } from './ui/ScreenFade';
@@ -482,11 +483,12 @@ async function bootstrap(): Promise<void> {
     }
   );
 
-  /** Totes les fotos del jugador: primer les pendents d'entregar, després les entregades. */
-  const getOwnEntries = (): CommunityPhotoEntry[] => [
-    ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
-    ...communityGallery.getAllEntries().filter((e) => e.isOwnPhoto),
-  ];
+  /** Totes les fotos del jugador, pendents i entregades, de la més nova a la més antiga. */
+  const getOwnEntries = (): CommunityPhotoEntry[] =>
+    [
+      ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
+      ...communityGallery.getAllEntries().filter((e) => e.isOwnPhoto),
+    ].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
 
   let activeCompetition: CompetitionType = 'arxiu_general';
   let lastOfficeNotice = '';
@@ -1923,10 +1925,7 @@ async function bootstrap(): Promise<void> {
   };
 
   // Inclou també les fotos pendents d'entregar
-  const getMapEntries = (): CommunityPhotoEntry[] => [
-    ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
-    ...communityGallery.getAllEntries(),
-  ];
+  const getMapEntries = (): CommunityPhotoEntry[] => [...getOwnEntries(), ...communityGallery.getOtherPlayersEntries()];
   const photoThumbs = new PhotoThumbs((id) => getMapEntries().find((e) => e.id === id)?.dataUrl);
   const photoMap = new PhotoMapPage({
     thumbs: photoThumbs,
@@ -1938,6 +1937,15 @@ async function bootstrap(): Promise<void> {
     drawMap: (canvas, x, z, scale) => hud.drawMapInto(canvas, x, z, scale),
     nearestStopName: (geo) => carrilet.getNearestStopToLatLon(geo.lat, geo.lon).stop.name,
     openCarrilet: () => screens.open('carrilet', true),
+  });
+  const photoGallery = new PhotoGallery({
+    thumbs: photoThumbs,
+    getEntries: getOwnEntries,
+    showOnMap: (id) => {
+      photoMap.selectedId = id;
+      screens.open('phone', true);
+    },
+    onStepChange: () => screens.refresh(),
   });
 
   const renderMobileWebPanel = () => {
@@ -2018,11 +2026,7 @@ async function bootstrap(): Promise<void> {
         musicPlayer.with(redrawIfStillHere, redrawIfStillHere);
       }
     } else {
-      const own = getOwnEntries();
-      mobileWebPanel.innerHTML = `
-        <div class="photo-cards">${renderCommunityCardsHtml('mobile_own', own)}</div>
-      `;
-      bindCommunityInteractions(mobileWebPanel, 'mobile_own', () => renderMobileWebPanel());
+      photoGallery.render(mobileWebPanel);
     }
   };
 
@@ -2468,7 +2472,15 @@ async function bootstrap(): Promise<void> {
     },
     { id: 'community', ...hqScreen('community') },
     { id: 'phone', ...phoneScreen('map') },
-    { id: 'mine', ...phoneScreen('mine') },
+    {
+      id: 'mine',
+      ...phoneScreen('mine'),
+      close: () => {
+        mobileWebPanel.style.display = 'none';
+        photoGallery.reset();
+      },
+      step: { isOpen: () => photoGallery.isPhotoOpen(), close: () => photoGallery.closePhoto() },
+    },
     { id: 'messages', ...phoneScreen('messages') },
     { id: 'group', ...panelScreen(groupPanel, () => renderGroupPanel()) },
     { id: 'music', ...phoneScreen('music') },
