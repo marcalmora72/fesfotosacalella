@@ -140,3 +140,13 @@ body.is-touch .menu-row .hud-key { visibility: hidden; }
   .nav-res { display: none; }
 }
 .ffc-panel button { font-family: inherit; }
+
+/* ---------- Configuració › Hora i temps: els mesos, agrupats per estació ---------- */
+.month-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.month-picker > button { grid-column: 1 / -1; }
+.month-season { display: grid; gap: 4px; align-content: start; }
+.month-season small { color: var(--ui-soft); }
+@media (max-width: 900px), (max-height: 520px) {
+  .month-picker { gap: 6px; }
+  .month-season button { padding: 2px 4px; font-size: 12px; }
+}

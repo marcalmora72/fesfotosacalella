@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from './CalellaLoader';
 import type { LivingSubjectType, SeasonType, TimeOfDay, WeatherType } from './types';
+import type { Month } from './world/SeasonCalendar';
 
 export interface LivingEventInfo {
   id: LivingSubjectType;
@@ -425,7 +426,7 @@ export class LivingWorldEvents {
   /**
    * Activa o desactiva esdeveniments segons l'estació, la franja horària i el clima.
    */
-  syncWithEnvironment(season: SeasonType, timeOfDay: TimeOfDay, weather: WeatherType): void {
+  syncWithEnvironment(month: Month, season: SeasonType, timeOfDay: TimeOfDay, weather: WeatherType): void {
     const isStorm = weather === 'temporal_llevant';
 
     for (const ev of this.events) {
@@ -441,7 +442,7 @@ export class LivingWorldEvents {
           shouldBeActive = timeOfDay === 'nit' && !isStorm;
           break;
         case 'rua_carnaval':
-          shouldBeActive = season === 'hivern' && timeOfDay !== 'nit';
+          shouldBeActive = month === 2 && timeOfDay !== 'nit';
           break;
         case 'esports_platja':
         case 'triatlo':
