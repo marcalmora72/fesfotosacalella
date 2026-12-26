@@ -12,6 +12,7 @@ import { WorldCorrections } from './world/WorldCorrections';
 import { CompanysViewpoint } from './world/CompanysViewpoint';
 import { MunicipalPool } from './world/MunicipalPool';
 import { RieraCanal } from './world/RieraCanal';
+import { Torrents } from './world/Torrents';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { MarketCarPark } from './world/MarketCarPark';
@@ -88,8 +89,10 @@ import { GameHud, type HudObjective } from './ui/hud/GameHud';
 import { Viewfinder } from './ui/hud/Viewfinder';
 import { WheelStepper } from './ui/hud/WheelStepper';
 import { MapData, type MapPoi } from './ui/hud/MapData';
-import { shortName, worldToScreen } from './ui/hud/MapRenderer';
+import { shortName } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
+import { PhotoMapPage } from './gallery/PhotoMapPage';
+import { PhotoThumbs } from './gallery/PhotoThumbs';
 import { ScreenFade } from './ui/ScreenFade';
 import { ScreenManager } from './ui/ScreenManager';
 import { ExitScreen } from './ui/ExitScreen';
@@ -313,6 +316,7 @@ async function bootstrap(): Promise<void> {
     const avenue = new Roundabouts(engine.scene, loader);
     void avenue.load(import.meta.env.BASE_URL + 'data/riera_capaspre.json').then(() => colorProgress.registerRoot(avenue.group));
     colorProgress.registerRoot(new RieraCanal(engine.scene, loader).group);
+    colorProgress.registerRoot(new Torrents(engine.scene, loader).group);
   }
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
@@ -505,7 +509,6 @@ async function bootstrap(): Promise<void> {
   /** El jugador ha demanat tornar a baixar l'app de música després d'un error. */
   let musicRetrying = false;
   let lastCarriletNotice = '';
-  let selectedMapPhotoId: string | null = null;
   let lastGroupNotice = '';
 
   const syncWorldWithEnv = () => {
@@ -1923,114 +1926,33 @@ async function bootstrap(): Promise<void> {
 
     container.querySelectorAll<HTMLButtonElement>('[data-focus-osm]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        selectedMapPhotoId = btn.dataset.focusOsm!;
+        photoMap.selectedId = btn.dataset.focusOsm!;
         screens.open('phone', true);
       });
     });
   };
 
-  const renderMobileMapTab = (): string => {
-    const playerGeo = loader.localToLatLon(player.position.x, player.position.z);
-    const playerOsmUrl = loader.buildOpenStreetMapUrl(playerGeo.lat, playerGeo.lon);
-    const allPhotos = [
-      ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
-      ...communityGallery.getAllEntries(),
-    ];
-    const bounds = loader.getPlayableBounds();
-
-    const projectToPercent = (lat: number, lon: number) => {
-      const local = loader.latLonToLocal(lat, lon, 0);
-      const px = THREE.MathUtils.clamp(((local.x - bounds.minX) / (bounds.maxX - bounds.minX)) * 100, 5, 95);
-      const py = THREE.MathUtils.clamp(((local.z - bounds.minZ) / (bounds.maxZ - bounds.minZ)) * 100, 5, 95);
-      return { px, py };
-    };
-
-    const pinsHtml = allPhotos
-      .map((entry) => {
-        const pt = projectToPercent(entry.geoCoord.lat, entry.geoCoord.lon);
-        const isSelected = selectedMapPhotoId === entry.id;
-        const color = entry.isOwnPhoto ? '#f59e0b' : '#10b981';
-        return `<button data-pin-id="${entry.id}" title="${entry.locationName}" style="position:absolute;left:${pt.px}%;top:${pt.py}%;transform:translate(-50%,-50%);width:${isSelected ? '18px' : '14px'};height:${isSelected ? '18px' : '14px'};border-radius:50%;padding:0;background:${color};border:2px solid ${isSelected ? '#ffffff' : '#0f172a'};z-index:${isSelected ? 5 : 2};"></button>`;
-      })
-      .join('');
-
-    const selectedEntry =
-      allPhotos.find((p) => p.id === selectedMapPhotoId) ?? allPhotos[0] ?? null;
-
-    const selectedCard = selectedEntry
-      ? `
-        <div style="margin-top:8px;padding:8px;background:rgba(255,255,255,0.08);border-radius:10px;">
-          <img src="${selectedEntry.dataUrl}" alt="${selectedEntry.locationName}" style="width:100%;height:110px;object-fit:cover;border-radius:6px;margin-bottom:6px;" />
-          <strong>${selectedEntry.locationName}</strong><br/>
-          <small style="color:#7dd3fc;">📍 Presa des de: ${selectedEntry.geoCoord.lat.toFixed(5)}, ${selectedEntry.geoCoord.lon.toFixed(5)}</small><br/>
-          ${selectedEntry.subjectGeoCoord ? `<small style="color:#fbbf24;">🎯 Motiu: ${selectedEntry.subjectGeoCoord.lat.toFixed(5)}, ${selectedEntry.subjectGeoCoord.lon.toFixed(5)}</small><br/>` : ''}
-          <small style="color:#cbd5e1;">${selectedEntry.authorAlias} · ${selectedEntry.lens} · ${selectedEntry.shutterLabel}</small>
-          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
-            <a href="${selectedEntry.osmUrl}" target="_blank" rel="noopener noreferrer" style="color:#f8fafc;background:#0284c7;font-size:12px;text-decoration:none;border-radius:6px;padding:5px 8px;">
-              🗺️ ${selectedEntry.subjectOsmUrl ? 'Des d’on a OSM' : 'Veure a OpenStreetMap'}
-            </a>
-            ${selectedEntry.subjectOsmUrl ? `<a href="${selectedEntry.subjectOsmUrl}" target="_blank" rel="noopener noreferrer" style="color:#0f172a;background:#fbbf24;font-size:12px;text-decoration:none;border-radius:6px;padding:5px 8px;">🎯 Motiu a OSM</a>` : ''}
-            <button id="btn-map-carrilet" style="font-size:12px;padding:5px 8px;">
-              🚌 Parada Carrilet: ${carrilet.getNearestStopToLatLon(selectedEntry.geoCoord.lat, selectedEntry.geoCoord.lon).stop.name}
-            </button>
-          </div>
-        </div>
-      `
-      : '';
-
-    return `
-      <div style="margin-bottom:8px;padding:7px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);border-radius:8px;">
-        <small style="color:#bae6fd;">📍 La teva posició actual a Calella:</small><br/>
-        <strong>${playerGeo.lat.toFixed(5)}, ${playerGeo.lon.toFixed(5)}</strong>
-        <a href="${playerOsmUrl}" target="_blank" rel="noopener noreferrer" style="float:right;color:#38bdf8;font-size:12px;text-decoration:none;">
-          OSM ↗
-        </a>
-      </div>
-      <div class="mob-map">
-        <canvas></canvas>
-        ${pinsHtml}
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:#d6c3a5;margin-top:4px;">
-        <span>🔺 Tu</span><span>🟠 Les teves fotos</span><span>🟢 Altres jugadors</span>
-      </div>
-      ${selectedCard}
-    `;
-  };
-
-  // Inclou també les fotos pendents d'entregar: abans no hi eren i el seu punt
-  // quedava col·locat amb percentatges de tot el mapa, en un lloc equivocat.
-  const allPhotosForPins = () => [
+  // Inclou també les fotos pendents d'entregar
+  const getMapEntries = (): CommunityPhotoEntry[] => [
     ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
     ...communityGallery.getAllEntries(),
   ];
+  const photoThumbs = new PhotoThumbs((id) => getMapEntries().find((e) => e.id === id)?.dataUrl);
+  const photoMap = new PhotoMapPage({
+    thumbs: photoThumbs,
+    getEntries: getMapEntries,
+    getPlayer: () => player.position,
+    toLocal: (geo) => loader.latLonToLocal(geo.lat, geo.lon, 0),
+    toGeo: (p) => loader.localToLatLon(p.x, p.z),
+    osmUrl: (geo) => loader.buildOpenStreetMapUrl(geo.lat, geo.lon),
+    drawMap: (canvas, x, z, scale) => hud.drawMapInto(canvas, x, z, scale),
+    nearestStopName: (geo) => carrilet.getNearestStopToLatLon(geo.lat, geo.lon).stop.name,
+    openCarrilet: () => screens.open('carrilet', true),
+  });
 
   const renderMobileWebPanel = () => {
     if (activeMobileTab === 'map') {
-      mobileWebPanel.innerHTML = renderMobileMapTab();
-      // Mapa del mòbil: carrers reals d'OSM centrats a la posició del jugador
-      const mobCanvas = mobileWebPanel.querySelector<HTMLCanvasElement>('.mob-map canvas');
-      if (mobCanvas) {
-        const view = hud.drawMapInto(mobCanvas, player.position.x, player.position.z, 0.32);
-        mobileWebPanel.querySelectorAll<HTMLButtonElement>('[data-pin-id]').forEach((pin) => {
-          const entry = allPhotosForPins().find((p) => p.id === pin.dataset.pinId);
-          if (!entry) return;
-          const local = loader.latLonToLocal(entry.geoCoord.lat, entry.geoCoord.lon, 0);
-          const { sx, sy } = worldToScreen(view, local.x, local.z);
-          const inside = sx >= 0 && sy >= 0 && sx <= mobCanvas.clientWidth && sy <= mobCanvas.clientHeight;
-          pin.style.left = `${sx}px`;
-          pin.style.top = `${sy}px`;
-          pin.style.display = inside ? '' : 'none';
-        });
-      }
-      mobileWebPanel.querySelectorAll<HTMLButtonElement>('[data-pin-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          selectedMapPhotoId = btn.dataset.pinId!;
-          renderMobileWebPanel();
-        });
-      });
-      mobileWebPanel.querySelector('#btn-map-carrilet')?.addEventListener('click', () => {
-        screens.open('carrilet', true);
-      });
+      photoMap.render(mobileWebPanel);
     } else if (activeMobileTab === 'messages') {
       const messages = multiplayerBots.getMeetupMessages(player.position);
       const msgsHtml = messages
@@ -2779,7 +2701,7 @@ async function bootstrap(): Promise<void> {
       img.dataset.photoId = photo.id;
       img.style.cursor = 'pointer';
       img.addEventListener('click', () => {
-        selectedMapPhotoId = photo.id;
+        photoMap.selectedId = photo.id;
         screens.open('phone', true);
       });
       contactStrip.prepend(img);

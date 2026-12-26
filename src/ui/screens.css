@@ -89,7 +89,6 @@ body:is([data-screen='settings'], [data-screen='sound']) #ffc-screen-backdrop { 
 .ffc-panel button { min-height: 30px; }
 .ffc-panel button.is-active { background: var(--ui-select) !important; border-color: var(--ui-select) !important; color: var(--ui-select-text) !important; }
 .ffc-panel button:disabled { opacity: 0.5; }
-.ffc-panel [data-pin-id] { min-height: 0; border-radius: 50% !important; }
 .ffc-panel .ffc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; align-items: start; }
 
 /* ---------- Partida › Resum: files de nom i valor, com les d'una càmera ---------- */
