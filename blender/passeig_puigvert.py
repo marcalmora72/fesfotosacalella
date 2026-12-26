@@ -21,6 +21,8 @@ import math
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
+import estacio
+
 # Coordenades del nivell: x a l'est, y al nord (m). L = pilastra amb fanal, V = amb gerro, "" = punt de corba.
 # L'espai entre dos trams és una sortida cap a la platja.
 BALUSTRADE = [
@@ -40,7 +42,6 @@ PASSEIG_FENCE_M = 4.6  # de l'eix de la via a la malla del cantó del passeig
 LAMPS_FROM_FENCE_M = 0.7
 LAMP_STEP_M = 22.0
 STATION_X = 520.0  # d'aquí cap al nord-est hi ha més d'una via
-SIDING_M = 4.2
 BALUSTRADE_SOLID_M = 0.7
 
 
@@ -95,7 +96,7 @@ class RailFences:
             "note": "Generat per blender/passeig_puigvert.py, en metres del joc (x, z)",
             "attribution": "Traçat de la balustrada: ortofoto 10 cm 2010 © ICGC (CC BY 4.0). Via i passos: © OpenStreetMap contributors (ODbL)",
             "balustrade": [[[x, round(-y, 2), k] for x, y, k in run] for run in BALUSTRADE],
-            "street": self.runs(self.street),
+            "street": self.runs(self.street.difference(estacio.access_opening())),
             "passeig": self.runs(self.passeig),
         }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

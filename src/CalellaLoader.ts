@@ -42,6 +42,15 @@ export interface WorldQuery {
   /** Cert si la càmera no pot ser en aquest punt; null si aquí val la regla general. */
   isCameraBlocked?(x: number, y: number, z: number): boolean | null;
 }
+/** Tros de relleu rebaixat: quants metres s'enfonsa cada punt (0 a fora). */
+export interface GroundCut {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  depthAt(x: number, z: number): number;
+}
+
 /** Capes de terra del nivell que s'obren on hi ha un pou d'un pas soterrat. */
 const GROUND_LAYERS =
   /^Calella_(Asfalt|Paviment|Vorada|Terra_Urbana|Sauló|Sauló_Passeig|Cami_Terra|Balast|Rail|Sorra|Gespa|Herba_Seca|Pintura_Blava|Pintura_Blanca|Roca|Formigo)$/;
@@ -106,12 +115,14 @@ export class CalellaLoader implements WorldQuery {
   private levelData: CalellaLevelData | null = null;
   private terrainHeights: Int16Array | null = null;
   private terrainPatch: TerrainPatch | null = null;
+  private readonly groundCuts: GroundCut[] = [];
   private readonly walkSurfaces: { area: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
   /** Plantes afegides pel joc (no surten a la màscara del nivell). */
   private readonly addedSolids: PolyBox[] = [];
+  private readonly walkables: { box: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   /** Plantes d'edificis falsos: la màscara del nivell hi diu que hi ha paret i no n'hi ha. */
   private readonly clearedAreas: PolyBox[] = [];
   private cityMesh: THREE.Group | null = null;
@@ -470,10 +481,19 @@ export class CalellaLoader implements WorldQuery {
    * triangles que la malla exportada des de Blender (diagonal sud-oest → nord-est de cada cel·la).
    */
   getGroundHeight(x: number, z: number): number {
+    const ground = this.terrainHeight(x, z);
+    let top = ground;
+    for (const w of this.walkables) if (inPolyBox(w.box, x, z)) top = Math.max(top, w.heightAt(x, z));
+    return top;
+  }
+
+  /** Alçada del relleu, sense comptar-hi andanes ni rampes. */
+  terrainHeight(x: number, z: number): number {
     const t = this.levelData?.terrain;
     const h = this.terrainHeights;
     if (!t || !h) return 0;
     let ground = sampleTerrain(t, x, z, (i, j) => h[(t.nz - 1 - j) * t.nx + i] / 100);
+    for (const cut of this.groundCuts) if (x > cut.minX && x < cut.maxX && z > cut.minZ && z < cut.maxZ) ground -= cut.depthAt(x, z);
     for (const surface of this.walkSurfaces) if (inPolyBox(surface.area, x, z)) ground = Math.max(ground, surface.heightAt(x, z));
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
   }
@@ -490,9 +510,22 @@ export class CalellaLoader implements WorldQuery {
     this.walkSurfaces.push({ area: polyBox(polygon), heightAt });
   }
 
+  /** Rebaixa el relleu (lleres dels torrents): s'hi pot baixar caminant. */
+  addGroundCut(cut: GroundCut): void {
+    this.groundCuts.push(cut);
+  }
+
   /** Fa sòlida una planta (x, z) que el joc ha construït a sobre del nivell. */
   addSolidFootprint(polygon: [number, number][]): void {
     this.addedSolids.push(polyBox(polygon));
+  }
+
+  /**
+   * Superfície per on es camina a sobre del nivell (una andana, una rampa): n'aixeca el terra i l'obre
+   * encara que la màscara de col·lisions la tanqui. El que s'hi fa sòlid a sobre continua aturant.
+   */
+  addWalkable(polygon: [number, number][], heightAt: (x: number, z: number) => number): void {
+    this.walkables.push({ box: polyBox(polygon), heightAt });
   }
 
   /**
@@ -507,6 +540,7 @@ export class CalellaLoader implements WorldQuery {
     const row = Math.floor((z - c.z0) / c.cell);
     if (col < 0 || row < 0 || col >= c.nx || row >= c.nz) return true;
     for (const solid of this.addedSolids) if (inPolyBox(solid, x, z)) return true;
+    for (const w of this.walkables) if (inPolyBox(w.box, x, z)) return false;
     for (const h of this.heroCollision) {
       if (inPolyBox(h.hide, x, z)) return !ignoreHeroes?.includes(h.name) && inPolyBox(h.solid, x, z);
     }

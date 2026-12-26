@@ -2,6 +2,7 @@ import { StreetLamps } from './world/StreetLamps';
 import { PasseigGarden } from './world/PasseigGarden';
 import { SardanaMonument } from './world/SardanaMonument';
 import { PasseigRailings } from './world/PasseigRailings';
+import { TrainStation } from './world/TrainStation';
 import { StreetProps } from './world/StreetProps';
 import { NatureSystem } from './nature/NatureSystem';
 import { NatureAlbum } from './nature/NatureAlbum';
@@ -11,6 +12,7 @@ import { WorldCorrections } from './world/WorldCorrections';
 import { CompanysViewpoint } from './world/CompanysViewpoint';
 import { MunicipalPool } from './world/MunicipalPool';
 import { RieraCanal } from './world/RieraCanal';
+import { Torrents } from './world/Torrents';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { ParkWall } from './world/ParkWall';
@@ -310,6 +312,7 @@ async function bootstrap(): Promise<void> {
     const avenue = new Roundabouts(engine.scene, loader);
     void avenue.load(import.meta.env.BASE_URL + 'data/riera_capaspre.json').then(() => colorProgress.registerRoot(avenue.group));
     colorProgress.registerRoot(new RieraCanal(engine.scene, loader).group);
+    colorProgress.registerRoot(new Torrents(engine.scene, loader).group);
   }
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
@@ -367,6 +370,15 @@ async function bootstrap(): Promise<void> {
         .then(() => colorProgress.registerRoot(railings.group))
         .catch((err) => console.warn('No s\'ha pogut crear la balustrada del Passeig:', err))
     : Promise.resolve();
+  // Estació de l'R1: andanes, marquesines i edifici
+  const station = new TrainStation(loader);
+  engine.scene.add(station.group);
+  if (loader.getLevelData()) {
+    station
+      .load()
+      .then(() => colorProgress.registerRoot(station.group))
+      .catch((err) => console.warn("No s'ha pogut crear l'estació:", err));
+  }
   railingsReady
     .then(() => streetLamps.load(cityLampSources, railings.bulbs))
     .then(() => environment.attachStreetLamps(streetLamps))
