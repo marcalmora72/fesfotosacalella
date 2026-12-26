@@ -1,5 +1,6 @@
 import type { WorldQuery } from '../CalellaLoader';
 import data from '../data/underpasses.json';
+import { canalAreas } from './RieraCanalPlan';
 import { BASIN_AREA, RieraBasin } from './RieraBasin';
 
 /**
@@ -107,7 +108,7 @@ export function corners(p: Pick<Piece, 'a' | 'b' | 'dir' | 'half'>, grow = 0): P
 
 /** Plantes dels pous oberts: on s'ha d'obrir el terra. */
 export function openAreas(): Point[][] {
-  return [BASIN_AREA, ...data.sites.flatMap((s) => (s.pieces as PieceData[]).filter((p) => p.kind !== 'tunnel').map((p) => corners(shape(p))))];
+  return [BASIN_AREA, ...canalAreas(), ...data.sites.flatMap((s) => (s.pieces as PieceData[]).filter((p) => p.kind !== 'tunnel').map((p) => corners(shape(p))))];
 }
 
 /** Cert si (x, z) és dins d'un pou o a menys de `margin` metres. */
