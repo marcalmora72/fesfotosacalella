@@ -63,6 +63,7 @@ SQUARE_LAMP_SPACING = 10.0
 SCHOOL_WALL_H, SCHOOL_WALL_T = 2.3, 0.35
 WALL_MIN_HEIGHT_ABOVE_GROUND = 5.3  # un fanal de façana (bombeta a 4,7 m) necessita paret fins a aquí
 BAY_W, BAY_L = 2.2, 5.0
+BAY_STRAIGHTEN = 1.0      # m que es pot redreçar un carrer sinuós perquè hi càpiga una filera
 MIN_PASS = 2.8           # pas lliure al costat d'una plaça arrimada a la façana
 CAR_COLORS = ["Cotxe_Blanc", "Cotxe_Blanc", "Cotxe_Gris", "Cotxe_Gris", "Cotxe_Vermell", "Cotxe_Blau", "Cotxe_Negre", "Cotxe_Groc"]
 
@@ -208,7 +209,7 @@ class StreetFurniture:
                 continue
             if tags.get("tunnel") == "yes" or tags.get("indoor") == "yes":
                 continue
-            half = self.road_w.get(hw, 6.0) / 2
+            half = self.rules.road_width(wid, self.road_w.get(hw, 6.0)) / 2
             spacing = LAMP_SPACING.get(hw, 30)
             line = LineString(pts)
             side = 1
@@ -313,14 +314,21 @@ class StreetFurniture:
                 continue
             if tags.get("bridge") == "yes" or tags.get("tunnel") == "yes" or tags.get("access") in ("no", "private"):
                 continue
-            half = self.road_w[hw] / 2
+            half = self.rules.road_width(wid, self.road_w[hw]) / 2
             sides = (1, -1) if self.road_w[hw] >= 9 else ((-1,) if tags.get("oneway") == "yes" else (1,))
-            for a, b in zip(pts[:-1], pts[1:]):
-                ux, uy, L = _line_dir(a, b)
-                if L < BAY_L + 8:
-                    continue
-                for s in (1, -1):
-                    self._bay_run(a, ux, uy, L, -uy * s, ux * s, half, wid, s in sides)
+            before = len(self.bays)
+            self._bay_rows(wid, pts, half, sides)
+            if len(self.bays) == before and self.rules.wants_cars(wid):
+                # Carrer que OSM dibuixa amb molts trams curts, on no hi cap cap filera: es prova redreçat
+                self._bay_rows(wid, list(LineString(pts).simplify(BAY_STRAIGHTEN).coords), half, sides)
+
+    def _bay_rows(self, wid, pts, half, sides):
+        for a, b in zip(pts[:-1], pts[1:]):
+            ux, uy, L = _line_dir(a, b)
+            if L < BAY_L + 8:
+                continue
+            for s in (1, -1):
+                self._bay_run(a, ux, uy, L, -uy * s, ux * s, half, wid, s in sides)
 
     def _bay_allowed(self, wid, cx, cy, nx, ny, usual):
         """Primer mana la llista de normes; si no en diu res, el costat de sempre i amb façanes a la vora."""
@@ -497,7 +505,7 @@ class ParkingLot:
             if tags.get("service") == "parking_aisle":
                 aisle_lines.append(ln)
             elif hw in furn.road_w and hw not in ("path", "track"):
-                street_buf.append(ln.buffer(furn.road_w[hw] / 2 + 0.3, cap_style="flat"))
+                street_buf.append(ln.buffer(furn.rules.road_width(wid, furn.road_w[hw]) / 2 + 0.3, cap_style="flat"))
             # accés: on el carril, el carrer o la vorera creua el contorn de l'aparcament
             w = 6.5 if (tags.get("service") == "parking_aisle" or hw in PARKING_HIGHWAYS or hw == "service") else 2.6
             crossing.append((ln, w))

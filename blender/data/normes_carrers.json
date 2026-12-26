@@ -59,13 +59,22 @@
     { "carrer": "Passatge de Jaume Salvador", "cotxes": "mar", "zona": "verda", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
     { "carrer": "Avinguda del Rierany dels Frares", "vies": ["210277946"], "cotxes": "llevant", "zona": "verda", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
     { "carrer": "Avinguda del Rierany dels Frares", "vies": ["210280952"], "cotxes": "garbí", "zona": "verda", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
-    { "carrer": "Avinguda del Rierany dels Frares", "vies": ["1298822706"], "cotxes": "llevant", "zona": "verda", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" }
+    { "carrer": "Avinguda del Rierany dels Frares", "vies": ["1298822706"], "cotxes": "llevant", "zona": "verda", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer del Mar", "cotxes": "totes dues", "calcada_m": 8, "origen": "plànol de Gestvia (gener 2025): zona blava d'estiu; costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer del Turisme", "cotxes": "totes dues", "calcada_m": 8, "origen": "plànol de Gestvia (gener 2025): zona blava d'estiu; costat, Street View (febrer 2025)" },
+    { "carrer": "Avinguda de la Riera de Capaspre", "vies": ["1099781182"], "cotxes": "totes dues", "calcada_m": 8, "origen": "plànol de Gestvia (gener 2025): zona blava d'estiu; costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer dels Hortalans", "vies": ["435157015"], "cotxes": "totes dues", "calcada_m": 8, "origen": "plànol de Gestvia (gener 2025): zona blava d'estiu; costat, Street View (juliol 2023)" },
+    { "carrer": "Carrer dels Hortalans", "vies": ["1298822715"], "cotxes": "muntanya", "origen": "plànol de Gestvia (gener 2025): zona blava d'estiu; costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de la Tramuntana", "vies": ["170269216"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025): zona blava d'estiu; costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de la Tramuntana", "vies": ["598953773"], "cotxes": "muntanya", "origen": "plànol de Gestvia (gener 2025): zona blava d'estiu; costat, Street View (febrer 2025)" }
   ],
   "barris": [
     { "barri": "Nucli antic", "cotxes": "cap", "origen": "plànol de Gestvia (gener 2025): cotxes només als carrers de la llista que hi tenen zona blava", "limit": [[41.61138, 2.65443], [41.61389, 2.65443], [41.61403, 2.65527], [41.61429, 2.65677], [41.61461, 2.65719], [41.61461, 2.65761], [41.61569, 2.65977], [41.61633, 2.66049], [41.61714, 2.66193], [41.61758, 2.66236], [41.61413, 2.66447], [41.61364, 2.66455], [41.61280, 2.66193], [41.61138, 2.65713]] },
-    { "barri": "De les Ànimes al rierany dels Frares", "cotxes": "cap", "origen": "plànol de Gestvia (gener 2025): cotxes només als carrers de la llista que hi tenen zona blava o verda", "limit": [[41.61413, 2.66447], [41.61758, 2.66236], [41.61816, 2.66317], [41.61873, 2.66399], [41.61912, 2.66454], [41.62023, 2.66606], [41.6205, 2.66638], [41.62083, 2.66705], [41.6202, 2.668], [41.61935, 2.66865], [41.61827, 2.66945], [41.61747, 2.6699], [41.61674, 2.67052], [41.6163, 2.6708], [41.61515, 2.66755], [41.61481, 2.66648], [41.6145, 2.6654]] }
+    { "barri": "De les Ànimes al rierany dels Frares", "cotxes": "cap", "origen": "plànol de Gestvia (gener 2025): cotxes només als carrers de la llista que hi tenen zona blava o verda", "limit": [[41.61413, 2.66447], [41.61758, 2.66236], [41.61816, 2.66317], [41.61873, 2.66399], [41.61912, 2.66454], [41.62023, 2.66606], [41.6205, 2.66638], [41.62083, 2.66705], [41.6202, 2.668], [41.61935, 2.66865], [41.61827, 2.66945], [41.61747, 2.6699], [41.61674, 2.67052], [41.6163, 2.6708], [41.61515, 2.66755], [41.61481, 2.66648], [41.6145, 2.6654]] },
+    { "barri": "Hotels", "cotxes": "cap", "origen": "plànol de Gestvia (gener 2025): cotxes només als carrers de la llista que hi tenen zona blava d'estiu", "limit": [[41.61155, 2.65142], [41.61088, 2.65292], [41.61088, 2.65443], [41.61393, 2.65443], [41.61395, 2.65527], [41.61418, 2.65527], [41.61420, 2.65443], [41.61472, 2.65418], [41.61472, 2.65310], [41.61294, 2.65232]] }
   ],
   "sense_cotxes_a_prop": [
-    { "lloc": "Parades del Carrilet al voral", "punts": [[41.617147, 2.661276], [41.615957, 2.659795]], "radi_m": 8, "origen": "usuari, 17-12-2026" }
+    { "lloc": "Parades del Carrilet al voral", "punts": [[41.617147, 2.661276], [41.615957, 2.659795]], "radi_m": 8, "origen": "usuari, 17-12-2026" },
+    { "lloc": "Riera de Capaspre, rampa entre Sant Jaume i els Hortalans", "punts": [[41.613723, 2.653548]], "radi_m": 19, "origen": "Street View (octubre 2019): carril estret entre mur i façana, sense places" }
   ]
 }

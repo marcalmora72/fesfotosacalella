@@ -75,8 +75,10 @@ for rule in rules.rules:
     errors = []
     if rule.get("cotxes") == "cap" and here:
         errors.append(f"{len(here)} cotxes on no n'hi ha d'haver")
-    elif rule.get("cotxes") in SIDES:
-        wrong = [c for c in here if c[3] != rule["cotxes"]]
+    elif rule.get("cotxes") in {"totes dues", *SIDES}:
+        wrong = [c for c in here if c[3] != rule["cotxes"]] if rule["cotxes"] in SIDES else []
+        if rule["cotxes"] == "totes dues" and len({c[3] for c in here}) == 1:
+            errors.append("només hi ha cotxes en una vorera")
         if wrong:
             errors.append(f"{len(wrong)} cotxes a la vorera que no toca")
         if not here:
