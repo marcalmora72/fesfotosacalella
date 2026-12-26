@@ -23,6 +23,7 @@ import { ParkedCars } from './world/ParkedCars';
 import { calendarMonth, MONTH_NAMES, SEASON_MONTHS, type Month } from './world/SeasonCalendar';
 import { SeasonalTrees } from './world/SeasonalTrees';
 import { WorldColorProgress } from './world/WorldColorProgress';
+import { loadCityColor, saveCityColor, type CityColor } from './world/CityColorChoice';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
 import { LandmarkTitle } from './ui/hud/LandmarkTitle';
@@ -244,6 +245,8 @@ async function bootstrap(): Promise<void> {
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
   setPreloadProgress(24, 'Carregant els llocs fotogràfics…');
   const colorProgress = new WorldColorProgress(loader.getPlayableBounds());
+  let cityColor = loadCityColor();
+  colorProgress.setWholeCity(cityColor === 'whole', false);
 
   let lowPolyWorld: LowPolyWorld | null = null;
   let cityLampSources: THREE.Vector3[] = [];
@@ -1780,7 +1783,23 @@ async function bootstrap(): Promise<void> {
       )
       .join('');
 
+    const colorButtons = (
+      [
+        ['whole', 'Tota a color'],
+        ['photographed', 'Només els llocs fotografiats'],
+      ] as [CityColor, string][]
+    )
+      .map(
+        ([id, label]) =>
+          `<button data-city-color="${id}" class="${cityColor === id ? 'is-active' : ''}" aria-pressed="${cityColor === id}" style="flex:1;">${label}</button>`
+      )
+      .join('');
+
     eventsPanel.innerHTML = `
+      <div style="margin-bottom:8px;">
+        <small style="color:#94a3b8;">Color de la ciutat (les fotos fetes no es perden en canviar-ho):</small>
+        <div style="display:flex;gap:4px;margin-top:4px;">${colorButtons}</div>
+      </div>
       <div style="margin-bottom:8px;">
         <small style="color:#94a3b8;">Mes de l'any (canvia el temps, els arbres i les festes):</small>
         <div class="month-picker">
@@ -1807,6 +1826,15 @@ async function bootstrap(): Promise<void> {
       </div>
     `;
     eventsPanel.querySelector('[data-replay-story]')!.addEventListener('click', () => void replayStory());
+
+    eventsPanel.querySelectorAll<HTMLButtonElement>('[data-city-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cityColor = btn.dataset.cityColor as CityColor;
+        saveCityColor(cityColor);
+        colorProgress.setWholeCity(cityColor === 'whole');
+        renderEventsPanel();
+      });
+    });
 
     eventsPanel.querySelectorAll<HTMLButtonElement>('[data-month]').forEach((btn) => {
       btn.addEventListener('click', () => {

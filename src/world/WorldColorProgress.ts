@@ -3,14 +3,10 @@ import { inheritAmbientResponse } from '../style/LowPolyStyle';
 
 interface TrackedMesh {
   bounds: THREE.Box3;
-  /** Edifici singular al qual pertany la malla: es pinta sencer, no peça a peça. */
+  /** Edifici singular al qual pertany la malla: si es reconeix a la foto, es pinta sencer. */
   building: string | null;
-  /** Malla que abasta molts carrers: es pinta per posició, només dins dels cercles revelats. */
-  usesMask: boolean;
-  /** 0 = gris, 1 = color original. Compartit amb els shaders dels materials de la malla. */
+  /** 0 = gris fora dels cercles revelats, 1 = color original. Compartit amb els materials de la malla. */
   saturation: { value: number };
-  revealed: boolean;
-  transition: { elapsed: number; duration: number } | null;
 }
 
 interface RevealedArea {
@@ -30,8 +26,10 @@ function heroBuilding(meshName: string): string | null {
 const MASK_SIZE = 512;
 /** Amplada (m) de la vora difuminada de cada cercle. */
 const MASK_EDGE_M = 9;
-/** A partir d'aquesta mida (m), una malla ja no és un objecte sol i es pinta per posició. */
-const LARGE_MESH_M = 60;
+/** Distància màxima (m) entre el lloc fotografiat i el seu edifici singular. */
+const OWN_BUILDING_M = 5;
+/** Durada (s) de la recuperació del color després d'una foto, i del canvi d'opció a Configuració. */
+const REVEAL_SEC = 1.35;
 
 export interface WorldBounds {
   minX: number;
@@ -40,45 +38,49 @@ export interface WorldBounds {
   maxZ: number;
 }
 
-interface MaskUniforms {
+interface SharedUniforms {
   ffcMask: { value: THREE.DataTexture };
   /** Origen (x, z) i inversa de la mida del món que cobreix la màscara. */
   ffcMaskRect: { value: THREE.Vector4 };
+  /** 1 = tota la ciutat a color, sigui quina sigui la màscara. */
+  ffcWholeCity: { value: number };
 }
 
 /**
  * Dessatura el material dins del shader. Les textures es conserven: si es traguessin, els materials
  * texturats (color base blanc) deixarien l'edifici completament blanc.
- * Amb `mask`, el color depèn de la posició al món i no de la malla sencera.
+ * El color depèn de la posició al món (màscara) i, als edificis reconeguts, de la malla sencera.
  */
-function addSaturationControl(material: THREE.Material, saturation: { value: number }, mask: MaskUniforms | null): void {
+function addSaturationControl(material: THREE.Material, saturation: { value: number }, shared: SharedUniforms): void {
   const mixGray = (variable: string): string =>
     `${variable} = mix(vec3(dot(${variable}, vec3(0.299, 0.587, 0.114))), ${variable}, ffcAmount);`;
-  const amount = mask ? 'texture2D(ffcMask, vFfcMaskUv).r' : 'ffcSaturation';
-  const declare = mask ? 'uniform sampler2D ffcMask;\nvarying vec2 vFfcMaskUv;' : 'uniform float ffcSaturation;';
   material.onBeforeCompile = (shader) => {
-    if (mask) {
-      Object.assign(shader.uniforms, mask);
-      shader.vertexShader = shader.vertexShader
-        .replace('void main() {', 'uniform vec4 ffcMaskRect;\nvarying vec2 vFfcMaskUv;\nvoid main() {')
-        .replace(
-          '#include <project_vertex>',
-          `#include <project_vertex>
-          vec4 ffcWorld = vec4(transformed, 1.0);
-          #ifdef USE_INSTANCING
-            ffcWorld = instanceMatrix * ffcWorld;
-          #endif
-          vFfcMaskUv = ((modelMatrix * ffcWorld).xz - ffcMaskRect.xy) * ffcMaskRect.zw;`
-        );
-    } else {
-      shader.uniforms.ffcSaturation = saturation;
-    }
+    Object.assign(shader.uniforms, shared, { ffcSaturation: saturation });
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'uniform vec4 ffcMaskRect;\nvarying vec2 vFfcMaskUv;\nvoid main() {')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        vec4 ffcWorld = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          ffcWorld = instanceMatrix * ffcWorld;
+        #endif
+        vFfcMaskUv = ((modelMatrix * ffcWorld).xz - ffcMaskRect.xy) * ffcMaskRect.zw;`
+      );
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `${declare}\nvoid main() {\n  float ffcAmount = ${amount};`)
+      .replace(
+        'void main() {',
+        `uniform sampler2D ffcMask;
+        uniform float ffcSaturation;
+        uniform float ffcWholeCity;
+        varying vec2 vFfcMaskUv;
+        void main() {
+          float ffcAmount = max(texture2D(ffcMask, vFfcMaskUv).r, max(ffcSaturation, ffcWholeCity));`
+      )
       .replace('#include <color_fragment>', `#include <color_fragment>\n${mixGray('diffuseColor.rgb')}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${mixGray('totalEmissiveRadiance')}`);
   };
-  material.customProgramCacheKey = () => (mask ? 'ffc-saturation-mask' : 'ffc-saturation');
+  material.customProgramCacheKey = () => 'ffc-saturation';
   material.needsUpdate = true;
 }
 
@@ -91,7 +93,8 @@ export interface RevealZone {
 
 /**
  * Estat visual de progrés: la ciutat comença desaturada i cada localització
- * recupera el color quan el jugador en fa una fotografia.
+ * recupera el color quan el jugador en fa una fotografia. A Configuració es pot
+ * triar de veure-la tota a color (setWholeCity) sense perdre aquest progrés.
  *
  * Només treballa amb objectes 3D registrats. El HUD, la càmera i els menús
  * continuen sent DOM/UI i no es veuen afectats.
@@ -101,18 +104,20 @@ export class WorldColorProgress {
   private readonly tracked = new Map<THREE.Mesh, TrackedMesh>();
   private readonly revealedAreas: RevealedArea[] = [];
   private readonly maskData = new Uint8Array(MASK_SIZE * MASK_SIZE);
-  private readonly mask: MaskUniforms;
+  private readonly shared: SharedUniforms;
+  private wholeCity = false;
 
   constructor(private readonly bounds: WorldBounds) {
     const texture = new THREE.DataTexture(this.maskData, MASK_SIZE, MASK_SIZE, THREE.RedFormat);
     texture.minFilter = THREE.LinearFilter;
     texture.magFilter = THREE.LinearFilter;
     texture.needsUpdate = true;
-    this.mask = {
+    this.shared = {
       ffcMask: { value: texture },
       ffcMaskRect: {
         value: new THREE.Vector4(bounds.minX, bounds.minZ, 1 / (bounds.maxX - bounds.minX), 1 / (bounds.maxZ - bounds.minZ)),
       },
+      ffcWholeCity: { value: 0 },
     };
   }
 
@@ -129,15 +134,10 @@ export class WorldColorProgress {
 
       mesh.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(mesh);
-      const size = bounds.getSize(new THREE.Vector3());
-      const building = heroBuilding(mesh.name);
-      // Terra, arbres i façanes van fusionats per zones de fins a 1,2 km
-      const usesMask = building === null && (mesh.name.startsWith('Calella_') || Math.max(size.x, size.z) > LARGE_MESH_M);
-
       const saturation = { value: 0 };
       const cloneMaterial = (source: THREE.Material): THREE.Material => {
         const material = source.clone();
-        addSaturationControl(material, saturation, usesMask ? this.mask : null);
+        addSaturationControl(material, saturation, this.shared);
         inheritAmbientResponse(source, material);
         return material;
       };
@@ -145,20 +145,11 @@ export class WorldColorProgress {
         ? mesh.material.map(cloneMaterial)
         : cloneMaterial(mesh.material);
 
-      this.tracked.set(mesh, {
-        bounds,
-        building,
-        usesMask,
-        saturation,
-        revealed: false,
-        transition: null,
-      });
+      this.tracked.set(mesh, { bounds, building: heroBuilding(mesh.name), saturation });
     });
 
     // Zones ja fotografiades abans que arribés aquesta part de la ciutat
-    for (const area of this.revealedAreas) {
-      for (const entry of this.entriesInArea(area)) this.restore(entry);
-    }
+    this.paintRecognisedBuildings();
   }
 
   /** Oblida una part de la ciutat que s'ha tret de l'escena i n'allibera la memòria. */
@@ -176,44 +167,38 @@ export class WorldColorProgress {
    * Recupera el color de l'edifici fotografiat i d'un radi del seu entorn.
    * Si la zona encara no s'ha carregat, queda registrada i s'aplica quan arribi.
    */
-  revealLocation(point: THREE.Vector3, radiusM = 42): number {
-    const area = { point: point.clone(), radius: radiusM, progress: 1 };
-    this.addArea(area);
-    let restored = 0;
-
-    for (const entry of this.entriesInArea(area)) {
-      this.restore(entry);
-      restored += 1;
-    }
-    return restored;
+  revealLocation(point: THREE.Vector3, radiusM = 42): void {
+    this.addArea({ point: point.clone(), radius: radiusM, progress: 1 });
   }
 
   /** Inicia una recuperació gradual. Només s'ha d'invocar quan el visor ja s'ha tancat. */
-  beginReveal(point: THREE.Vector3, radiusM = 42, durationSec = 1.35): void {
-    const area = { point: point.clone(), radius: radiusM, progress: 0 };
-    if (!this.addArea(area)) return;
-    for (const entry of this.entriesInArea(area)) {
-      entry.transition = { elapsed: 0, duration: durationSec };
-    }
+  beginReveal(point: THREE.Vector3, radiusM = 42): void {
+    this.addArea({ point: point.clone(), radius: radiusM, progress: 0 });
+  }
+
+  /**
+   * Tota la ciutat a color, o només els llocs fotografiats. No toca les zones ja recuperades:
+   * en tornar enrere, la ciutat queda com estava, amb les fotos que s'hagin fet mentrestant.
+   */
+  setWholeCity(on: boolean, animate = true): void {
+    this.wholeCity = on;
+    if (!animate) this.shared.ffcWholeCity.value = on ? 1 : 0;
   }
 
   update(deltaSec: number): void {
-    let growing = false;
-    for (const area of this.revealedAreas) {
-      if (area.progress >= 1) continue;
-      area.progress = Math.min(1, area.progress + deltaSec / 1.35);
-      growing = true;
-    }
-    if (growing) this.drawMask();
-    for (const entry of this.tracked.values()) {
-      if (!entry.transition || entry.revealed) continue;
-      entry.transition.elapsed = Math.min(entry.transition.duration, entry.transition.elapsed + deltaSec);
-      entry.saturation.value = entry.transition.elapsed / entry.transition.duration;
-      if (entry.saturation.value >= 1) this.restore(entry);
-    }
+    const step = deltaSec / REVEAL_SEC;
+    const whole = this.shared.ffcWholeCity;
+    whole.value = this.wholeCity ? Math.min(1, whole.value + step) : Math.max(0, whole.value - step);
+
+    const growing = this.revealedAreas.filter((area) => area.progress < 1);
+    if (growing.length === 0) return;
+    for (const area of growing) area.progress = Math.min(1, area.progress + step);
+    this.paint();
   }
 
-  getRevealZones(): RevealZone[] {
+  /** Zones a color per al plànol; `undefined` si tota la ciutat és a color. */
+  getRevealZones(): RevealZone[] | undefined {
+    if (this.wholeCity) return undefined;
     return this.revealedAreas.map((area) => ({
       x: area.point.x,
       z: area.point.z,
@@ -223,12 +208,16 @@ export class WorldColorProgress {
   }
 
   /** Afegeix l'àrea si aquell lloc encara no hi era (cada foto repetida n'enviava una de nova). */
-  private addArea(area: RevealedArea): boolean {
+  private addArea(area: RevealedArea): void {
     const known = this.revealedAreas.some((a) => a.radius >= area.radius && a.point.distanceTo(area.point) < 1);
-    if (known) return false;
+    if (known) return;
     this.revealedAreas.push(area);
+    this.paint();
+  }
+
+  private paint(): void {
     this.drawMask();
-    return true;
+    this.paintRecognisedBuildings();
   }
 
   private drawMask(): void {
@@ -251,30 +240,48 @@ export class WorldColorProgress {
         }
       }
     }
-    this.mask.ffcMask.value.needsUpdate = true;
-  }
-
-  private restore(entry: TrackedMesh): void {
-    entry.saturation.value = 1;
-    entry.transition = null;
-    entry.revealed = true;
+    this.shared.ffcMask.value.needsUpdate = true;
   }
 
   /**
-   * Malles encara grises dins de l'àrea. Si l'àrea toca un edifici singular, hi entren totes les
-   * seves peces: la Llobet-Guri fa més de 100 m i el radi sol no n'abasta la façana ni la teulada.
+   * L'edifici de cada foto es pinta sencer, encara que surti del cercle (la Llobet-Guri fa més de
+   * 100 m). Els edificis singulars veïns no: només agafen el color que els toca dins del cercle.
    */
-  private entriesInArea(area: RevealedArea): TrackedMesh[] {
-    const entries = [...this.tracked.values()].filter((entry) => !entry.usesMask);
-    const touched = new Set(entries.filter((entry) => this.intersects(entry.bounds, area)));
-    const buildings = new Set([...touched].map((entry) => entry.building).filter((name) => name !== null));
-    return entries.filter(
-      (entry) => !entry.revealed && (touched.has(entry) || (entry.building !== null && buildings.has(entry.building)))
-    );
+  private paintRecognisedBuildings(): void {
+    const buildings = new Map<string, TrackedMesh[]>();
+    for (const entry of this.tracked.values()) {
+      if (entry.building === null) continue;
+      const pieces = buildings.get(entry.building);
+      if (pieces) pieces.push(entry);
+      else buildings.set(entry.building, [entry]);
+    }
+    const amounts = new Map<string, number>();
+    for (const area of this.revealedAreas) {
+      const own = this.ownBuilding(area.point, buildings);
+      if (own) amounts.set(own, Math.max(amounts.get(own) ?? 0, area.progress));
+    }
+    for (const [name, pieces] of buildings) {
+      for (const piece of pieces) piece.saturation.value = amounts.get(name) ?? 0;
+    }
   }
 
-  private intersects(bounds: THREE.Box3, area: RevealedArea): boolean {
-    const closest = bounds.clampPoint(area.point, new THREE.Vector3());
-    return closest.distanceTo(area.point) <= area.radius;
+  /** Edifici singular més proper al punt. Si les caixes de diversos el contenen, el més petit. */
+  private ownBuilding(point: THREE.Vector3, buildings: Map<string, TrackedMesh[]>): string | null {
+    let best: { name: string; distance: number; area: number } | null = null;
+    for (const [name, pieces] of buildings) {
+      const distance = Math.min(...pieces.map(({ bounds }) => distanceOnPlan(bounds, point)));
+      if (distance > OWN_BUILDING_M) continue;
+      const size = pieces.reduce((box, { bounds }) => box.union(bounds), new THREE.Box3()).getSize(new THREE.Vector3());
+      const area = size.x * size.z;
+      if (!best || distance < best.distance || (distance === best.distance && area < best.area)) best = { name, distance, area };
+    }
+    return best?.name ?? null;
   }
+}
+
+/** Distància (m) vista des de dalt; 0 si el punt és dins de la caixa. */
+function distanceOnPlan(bounds: THREE.Box3, point: THREE.Vector3): number {
+  const dx = Math.max(bounds.min.x - point.x, 0, point.x - bounds.max.x);
+  const dz = Math.max(bounds.min.z - point.z, 0, point.z - bounds.max.z);
+  return Math.hypot(dx, dz);
 }
