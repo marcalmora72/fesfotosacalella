@@ -86,6 +86,39 @@ export async function loadPhotoList(key: string): Promise<PhotoMetadata[]> {
   }
 }
 
+/** Tots els registres solts d'una llista (sense ordre). */
+export async function loadRecords<T>(listKey: string): Promise<T[]> {
+  const db = await openDb();
+  if (!db) return [];
+  return new Promise((resolve) => {
+    try {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll(photoRange(listKey));
+      req.onsuccess = () => resolve(req.result as T[]);
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
+    }
+  });
+}
+
+/** Desa un registre solt, o l'esborra si `value` és nul. Diu si s'ha pogut fer. */
+export async function putRecord(listKey: string, id: string, value: unknown): Promise<boolean> {
+  const db = await openDb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE, 'readwrite');
+      if (value === null) tx.objectStore(STORE).delete(photoKey(listKey, id));
+      else tx.objectStore(STORE).put(value, photoKey(listKey, id));
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 export async function savePhotoList(key: string, photos: PhotoMetadata[]): Promise<boolean> {
   const db = await openDb();
   if (db) {
