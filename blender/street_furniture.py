@@ -21,6 +21,7 @@ import math
 import random
 
 import shapely
+from shapely.affinity import translate
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
@@ -62,6 +63,7 @@ SQUARE_LAMP_SPACING = 10.0
 SCHOOL_WALL_H, SCHOOL_WALL_T = 2.3, 0.35
 WALL_MIN_HEIGHT_ABOVE_GROUND = 5.3  # un fanal de façana (bombeta a 4,7 m) necessita paret fins a aquí
 BAY_W, BAY_L = 2.2, 5.0
+MIN_PASS = 2.8           # pas lliure al costat d'una plaça arrimada a la façana
 CAR_COLORS = ["Cotxe_Blanc", "Cotxe_Blanc", "Cotxe_Gris", "Cotxe_Gris", "Cotxe_Vermell", "Cotxe_Blau", "Cotxe_Negre", "Cotxe_Groc"]
 
 
@@ -329,6 +331,29 @@ class StreetFurniture:
             return side_sign(rule, nx, ny) > 0
         return usual and self.wall_distance(cx, cy, nx, ny, 14.0) < 14.0
 
+    def _bay_offset(self, wid, px, py, nx, ny, off):
+        """Si la llista mana en una vorera on la façana o la vorada d'una plaça és massa a prop de l'eix
+        d'OSM, la plaça d'aparcament s'hi arrima fins on hi cap, sempre que a l'altra banda quedi pas.
+        Torna la distància a l'eix i si ha quedat arrimada a una façana."""
+        rule = self.rules.value("cotxes", wid, px, py)
+        if rule in (None, "cap") or side_sign(rule, nx, ny) <= 0:
+            return off, False
+        spots = [(px + ny * e, py - nx * e) for e in (-BAY_L / 2, 0, BAY_L / 2)]
+        wall = min(self.wall_distance(x, y, nx, ny, 8.0) for x, y in spots) - 0.35
+        kerb = min(self._asphalt_edge(x, y, nx, ny, off + BAY_W / 2 + 0.15) for x, y in spots) - 0.15
+        fit = min(off, wall - BAY_W / 2, kerb - BAY_W / 2)
+        if self.wall_distance(px, py, -nx, -ny, 8.0) + fit - BAY_W / 2 < MIN_PASS:
+            return off, False
+        return fit, fit < off and wall <= kerb
+
+    def _asphalt_edge(self, x, y, nx, ny, max_d):
+        """Distància de l'eix a la vora de l'asfalt en una direcció (com a molt, max_d)."""
+        if not shapely.contains_xy(self.asphalt, x, y):
+            return max_d
+        ray = LineString([(x, y), (x + nx * max_d, y + ny * max_d)]).intersection(self.asphalt)
+        near = min(getattr(ray, "geoms", [ray]), key=lambda g: g.distance(Point(x, y)))
+        return max(math.hypot(c[0] - x, c[1] - y) for c in near.coords)
+
     def _bay_run(self, a, ux, uy, L, nx, ny, half, wid, usual):
         off = half - BAY_W / 2 - 0.15
         start, end = 4.0, L - 4.0
@@ -336,7 +361,8 @@ class StreetFurniture:
         run = []
         for k in range(n):
             t = start + (k + 0.5) * BAY_L
-            cx, cy = a[0] + ux * t + nx * off, a[1] + uy * t + ny * off
+            o, tight = self._bay_offset(wid, a[0] + ux * t, a[1] + uy * t, nx, ny, off)
+            cx, cy = a[0] + ux * t + nx * o, a[1] + uy * t + ny * o
             ang = math.atan2(uy, ux)
             rect = Polygon([(cx + ux * dx + nx * dy, cy + uy * dx + ny * dy) for dx, dy in
                             ((-BAY_L / 2, -BAY_W / 2), (BAY_L / 2, -BAY_W / 2), (BAY_L / 2, BAY_W / 2), (-BAY_L / 2, BAY_W / 2))])
@@ -349,34 +375,39 @@ class StreetFurniture:
                         break
             ok = ok and self._bay_allowed(wid, cx, cy, nx, ny, usual)
             if ok:
-                run.append((cx, cy, ang, rect, (nx, ny)))
-        for idx, (cx, cy, ang, rect, nrm) in enumerate(run):
+                run.append((cx, cy, ang, rect, (nx, ny), tight))
+        for idx, (cx, cy, ang, rect, nrm, tight) in enumerate(run):
             # Cada plaça decideix el seu cotxe a partir d'on és: canviar un carrer no mou els dels altres
             rng = random.Random(f"cotxe {cx:.0f} {cy:.0f}")
             car = rng.choice(CAR_COLORS) if rng.random() < CAR_SHARE else None
             meter = idx % 12 == 5
-            self.bays.append({"x": cx, "y": cy, "ang": ang, "rect": rect, "n": nrm, "car": car, "meter": meter, "half": half})
+            self.bays.append({"x": cx, "y": cy, "ang": ang, "rect": rect, "n": nrm, "car": car, "meter": meter, "half": half, "tight": tight,
+                              "zone": self.rules.value("zona", wid, cx, cy) or "blava"})
 
 
-def build_parking_geometry(bays, add_face, box, ground, paint_mat="Pintura_Blava"):
-    """Línies blaves, cotxes aparcats i parquímetres. Retorna els polígons que bloquegen."""
+ZONE_PAINT = {"blava": "Pintura_Blava", "verda": "Pintura_Verda"}
+
+
+def build_parking_geometry(bays, add_face, box, ground):
+    """Línies blaves o verdes, cotxes aparcats i parquímetres. Retorna els polígons que bloquegen."""
     solids = []
     LW = 0.12  # amplada de la línia pintada
 
-    def quad(p0, p1, w, z):
+    def quad(paint_mat, p0, p1, w, z):
         dx, dy = p1[0] - p0[0], p1[1] - p0[1]
         n = math.hypot(dx, dy) or 1
         ox, oy = -dy / n * w / 2, dx / n * w / 2
         add_face(paint_mat, [(p0[0] - ox, p0[1] - oy, z), (p1[0] - ox, p1[1] - oy, z), (p1[0] + ox, p1[1] + oy, z), (p0[0] + ox, p0[1] + oy, z)])
 
     for b in bays:
+        paint = ZONE_PAINT[b.get("zone", "blava")]
         r = list(b["rect"].exterior.coords)[:4]  # (-L,-W) (L,-W) (L,W) (-L,W) en eixos locals
         z = ground(b["x"], b["y"]) + 0.125
         # Vora exterior (cap al centre de la calçada) i separadors transversals
         nx, ny = b["n"]
-        quad(r[0], r[1], LW, z)  # vora cap al centre de la calçada (costat -n)
-        quad(r[0], r[3], LW, z)
-        quad(r[1], r[2], LW, z)
+        quad(paint, r[0], r[1], LW, z)  # vora cap al centre de la calçada (costat -n)
+        quad(paint, r[0], r[3], LW, z)
+        quad(paint, r[1], r[2], LW, z)
         if b["car"]:
             g = ground(b["x"], b["y"])
             ang = b["ang"] + (math.pi if (hash((round(b["x"]), round(b["y"]))) & 1) else 0.0)
@@ -387,12 +418,15 @@ def build_parking_geometry(bays, add_face, box, ground, paint_mat="Pintura_Blava
             box(b["car"], cx_, cy_, g + 1.38, 1.9, 1.42, 0.07, rot=ang)                               # sostre
             for fx in (-1.3, 1.3):  # rodes (dues caixes travesseres)
                 box("Metall_Fosc", b["x"] + ca * fx, b["y"] + sa * fx, g, 0.64, 1.78, 0.42, rot=ang)
-            solids.append(b["rect"].buffer(-0.35))
+            solid = b["rect"].buffer(-0.35)
+            if b.get("tight"):  # entre el cotxe i la façana no s'hi passa: que no hi quedi cap racó aïllat
+                solid = unary_union([solid, translate(b["rect"], nx * 1.0, ny * 1.0)]).convex_hull
+            solids.append(solid)
         if b["meter"]:
             mx, my = b["x"] + nx * (BAY_W / 2 + 0.75), b["y"] + ny * (BAY_W / 2 + 0.75)
             g = ground(mx, my)
             box("Metall_Fosc", mx, my, g, 0.28, 0.22, 1.15, rot=b["ang"])
-            box(paint_mat, mx, my, g + 1.15, 0.34, 0.28, 0.32, rot=b["ang"])
+            box(paint, mx, my, g + 1.15, 0.34, 0.28, 0.32, rot=b["ang"])
     return solids
 
 
