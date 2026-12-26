@@ -5,7 +5,7 @@ import { HudNotices, type Milestone } from './HudNotices';
 import type { NoticeKind } from './NoticeQueue';
 import { RouteGuide } from '../../nav/RouteGuide';
 import type { CalellaLoader } from '../../CalellaLoader';
-import type { SeasonType, TimeOfDay, WeatherType } from '../../types';
+import type { TimeOfDay, WeatherType } from '../../types';
 import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './MapData';
 import {
   MAP_COLORS,
@@ -65,7 +65,8 @@ export interface HudStatus {
   placeSub: string;
   timeOfDay: TimeOfDay;
   weather: WeatherType;
-  season: SeasonType;
+  /** Nom del mes. */
+  month: string;
   score: ScoreValues;
   /** Disparos que queden, p. ex. «61/64 disparos». Buit amb el mòbil: només hi ha el límit d'entrega. */
   rollLabel: string;
@@ -130,13 +131,6 @@ const WEATHER_LABEL: Record<WeatherType, string> = {
   temporal_llevant: 'Llevant',
   boira_matinal: 'Boira',
 };
-const SEASON_LABEL: Record<SeasonType, string> = {
-  primavera: 'Primavera',
-  estiu: 'Estiu',
-  tardor: 'Tardor',
-  hivern: 'Hivern',
-};
-
 const PIN_SVG =
   '<svg viewBox="0 0 24 24" fill="#fff7ed"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>';
 
@@ -358,7 +352,7 @@ export class GameHud {
     this.cameraChip.hidden = !s.cameraLabel;
     if (!this.cameraSwapTimer) this.paintCamera();
     const chips: string[] = [
-      `<span class="hud-chip" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${SEASON_LABEL[s.season]}"><span class="ic">${s.weather === 'assolellat' ? TIME_ICON[s.timeOfDay] : WEATHER_ICON[s.weather]}</span>${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]}</span>`,
+      `<span class="hud-chip" title="${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]} · ${s.month}"><span class="ic">${s.weather === 'assolellat' ? TIME_ICON[s.timeOfDay] : WEATHER_ICON[s.weather]}</span>${TIME_LABEL[s.timeOfDay]} · ${WEATHER_LABEL[s.weather]}</span>`,
     ];
     if (s.pendingPhotos > 0) {
       chips.push(`<span class="hud-chip hud-chip-pending" title="L’Associació FFC accepta, de moment, 24 fotos cada vegada">${uiIcon('hq')}${s.deliveryLabel}</span>`);

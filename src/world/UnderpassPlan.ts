@@ -1,5 +1,7 @@
 import type { WorldQuery } from '../CalellaLoader';
 import data from '../data/underpasses.json';
+import { canalAreas } from './RieraCanalPlan';
+import { BASIN_AREA, RieraBasin } from './RieraBasin';
 
 /**
  * Planta dels passos soterrats: peces, parets i consulta del món en dos nivells (el carrer i el
@@ -19,6 +21,10 @@ interface PieceData {
   from: number;
   to: number;
   road?: boolean;
+  /** Alçades (m) mesurades dels dos extrems; null = la que surt de `from` i `to`. */
+  y?: (number | null)[];
+  /** Passa per sota del pont del passeig: s'obre a la llera i el pont ja porta la barana. */
+  deck?: boolean;
 }
 
 export interface Wall {
@@ -38,6 +44,7 @@ export interface Piece {
   /** Calçada amb una vorera a cada costat. */
   road: boolean;
   covered: boolean;
+  deck: boolean;
   a: Point;
   b: Point;
   dir: Point;
@@ -60,6 +67,10 @@ export interface Site {
   rail: 'bars' | 'tubes';
   curbM: number;
   colors: { wall: number; rail: number };
+  /** Calçada de formigó nua: sense sòcol, llums ni passamà. */
+  plain: boolean;
+  /** Llera oberta on desemboca el pas. */
+  basin: RieraBasin | null;
   pieces: Piece[];
   walls: Wall[];
   /** Tros de via per on abans es creuava a peu pla. */
@@ -97,12 +108,13 @@ export function corners(p: Pick<Piece, 'a' | 'b' | 'dir' | 'half'>, grow = 0): P
 
 /** Plantes dels pous oberts: on s'ha d'obrir el terra. */
 export function openAreas(): Point[][] {
-  return data.sites.flatMap((s) => (s.pieces as PieceData[]).filter((p) => p.kind !== 'tunnel').map((p) => corners(shape(p))));
+  return [BASIN_AREA, ...canalAreas(), ...data.sites.flatMap((s) => (s.pieces as PieceData[]).filter((p) => p.kind !== 'tunnel').map((p) => corners(shape(p))))];
 }
 
 /** Cert si (x, z) és dins d'un pou o a menys de `margin` metres. */
 export function isNearWell(x: number, z: number, margin: number): boolean {
-  wells ??= data.sites.flatMap((s) => (s.pieces as PieceData[]).filter((p) => p.kind !== 'tunnel').map(shape));
+  wells ??= data.sites.flatMap((s) => (s.pieces as PieceData[]).filter((p) => p.kind !== 'tunnel' || p.deck).map(shape));
+  if (RieraBasin.covers(x, z, margin)) return true;
   return wells.some((p) => {
     const [dx, dz] = [x - p.a[0], z - p.a[1]];
     const s = dx * p.dir[0] + dz * p.dir[1];
@@ -147,7 +159,7 @@ type Ground = (x: number, z: number) => number;
 export function buildSites(ground: Ground): Site[] {
   return data.sites.map((s) => {
     const raw = s.pieces as PieceData[];
-    const tunnels = raw.filter((p) => p.kind === 'tunnel');
+    const tunnels = raw.filter((p) => p.kind === 'tunnel' && !p.deck);
     const lowest = Math.min(...tunnels.flatMap((p) => [ground(p.a[0], p.a[1]), ground(p.b[0], p.b[1])]));
     const floorY = lowest - s.slabM - s.clearM;
     const site: Site = {
@@ -159,6 +171,8 @@ export function buildSites(ground: Ground): Site[] {
       rail: s.rail as Site['rail'],
       curbM: s.curbM,
       colors: { wall: Number(s.colors.wall), rail: Number(s.colors.rail) },
+      plain: 'plain' in s,
+      basin: null,
       pieces: [],
       walls: [],
       track: ('track' in s ? (s.track as Point[]) : null) ?? null,
@@ -173,16 +187,26 @@ export function buildSites(ground: Ground): Site[] {
       ...shape(p),
       kind: p.kind as Piece['kind'],
       covered: p.kind === 'tunnel',
+      deck: p.deck ?? false,
       road: p.road ?? false,
       from: p.from,
       to: p.to,
-      ya: height(p.a, p.from),
-      yb: height(p.b, p.to),
+      ya: p.y?.[0] ?? height(p.a, p.from),
+      yb: p.y?.[1] ?? height(p.b, p.to),
       site,
     }));
     for (const p of site.pieces) {
       site.walls.push(...wallsOf(p, site.pieces));
       for (const [x, z] of corners(p)) {
+        site.box.minX = Math.min(site.box.minX, x);
+        site.box.maxX = Math.max(site.box.maxX, x);
+        site.box.minZ = Math.min(site.box.minZ, z);
+        site.box.maxZ = Math.max(site.box.maxZ, z);
+      }
+    }
+    if (raw.some((p) => p.deck)) {
+      site.basin = new RieraBasin(ground, floorY);
+      for (const [x, z] of BASIN_AREA) {
         site.box.minX = Math.min(site.box.minX, x);
         site.box.maxX = Math.max(site.box.maxX, x);
         site.box.minZ = Math.min(site.box.minZ, z);
@@ -206,6 +230,10 @@ function wallsOf(p: Piece, all: Piece[]): Wall[] {
   const walls: Wall[] = [];
   for (const e of edges) {
     if (e.isEnd && e.depth === 0) continue; // l'entrada, a nivell de carrer
+    if (p.deck && e === edges[1]) {
+      walls.push({ type: 'lintel', a: e.a, b: e.b, out: e.out, piece: p, isEnd: true });
+      continue; // la boca de la llera
+    }
     const lerp = (t: number): Point => [e.a[0] + (e.b[0] - e.a[0]) * t, e.a[1] + (e.b[1] - e.a[1]) * t];
     let free: [number, number][] = [[0, 1]];
     for (const q of all) {
@@ -244,7 +272,7 @@ function clip(p: Piece, a: Point, b: Point): [number, number] | null {
   return t1 - t0 > 0.002 ? [t0, t1] : null;
 }
 
-function distanceToWall(w: Wall, x: number, z: number): number {
+function distanceToWall(w: Pick<Wall, 'a' | 'b'>, x: number, z: number): number {
   const [dx, dz] = [w.b[0] - w.a[0], w.b[1] - w.a[1]];
   const t = Math.min(1, Math.max(0, ((x - w.a[0]) * dx + (z - w.a[1]) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(w.a[0] + dx * t - x, w.a[1] + dz * t - z);
@@ -287,6 +315,7 @@ export class UnderpassWorld implements WorldQuery {
   getGroundHeight(x: number, z: number, y?: number): number {
     const site = this.siteAt(x, z, 0.1);
     const p = site && this.pieceAt(site, x, z, y);
+    if (!p && site?.basin?.contains(x, z)) return site.basin.heightAt(x, z);
     if (!p || (p.covered && !this.isUnder(x, z, y))) return this.surface.getGroundHeight(x, z);
     return floorAt(p, x, z);
   }
@@ -301,6 +330,11 @@ export class UnderpassWorld implements WorldQuery {
       if (w.type === (under ? 'lintel' : 'covered')) continue;
       if (distanceToWall(w, x, z) < TUNING.bodyM) return true;
     }
+    for (const w of site.basin?.walls ?? []) {
+      if (w.type === (under ? 'lintel' : 'covered')) continue;
+      if (distanceToWall(w, x, z) < TUNING.bodyM) return true;
+    }
+    if (!p && site.basin?.contains(x, z)) return y !== undefined && Math.abs(site.basin.heightAt(x, z) - y) > TUNING.maxStepM;
     if (!p) return under || this.surface.isBlocked(x, z);
     if (p.covered && !under) return this.surface.isBlocked(x, z);
     return y !== undefined && Math.abs(floorAt(p, x, z) - y) > TUNING.maxStepM;
@@ -317,6 +351,7 @@ export class UnderpassWorld implements WorldQuery {
     const site = this.siteAt(x, z, TUNING.cameraReachM);
     if (!site) return null;
     const skin = TUNING.cameraSkinM;
+    if (site.basin?.contains(x, z)) return y < site.basin.heightAt(x, z) + skin;
     const top = this.surface.getGroundHeight(x, z);
     if (y > top + skin) return !this.surface.isOnRailway(x, z) && !this.pieceAt(site, x, z, y) && this.surface.isBlocked(x, z);
     const p = site.pieces.find((q) => contains(q, x, z, -skin) && (!q.covered || y < q.site.ceilingY - skin));

@@ -166,6 +166,7 @@
   "Heroi_SantAgusti": "Convent de Sant Agustí",
   "Heroi_Orfeo": "Teatre de l'Orfeó Calellenc",
   "Heroi_CasaTurisme": "Casa del Turisme (oficina de turisme)",
+  "Heroi_Minerva": "Escola La Minerva",
   "Heroi_CanSaleta": "Hostal Vell (Can Saleta)",
   "Heroi_SantElm": "Capella de Sant Elm",
   "Heroi_CanBartrina": "Can Bartrina",
@@ -403,6 +404,14 @@
    "kind": "soterrat",
    "lat": 41.6120891,
    "lon": 2.6583669,
+   "radius": 16
+  },
+  {
+   "id": "soterrat_capaspre",
+   "name": "Riera de Capaspre · pas cap a la platja",
+   "kind": "soterrat",
+   "lat": 41.6113009,
+   "lon": 2.6551529,
    "radius": 16
   },
   {

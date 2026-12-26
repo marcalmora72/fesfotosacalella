@@ -38,7 +38,7 @@ HEROES = {
     "Ajuntament_Vell": "Ajuntament Vell", "Heroi_CanSalvador": "Can Salvador de la Plaça", "Mercat": "Mercat Municipal",
     "Fabrica": "Fàbrica Llobet-Guri", "Heroi_Biblioteca": "Antiga Biblioteca Costa i Fornaguera",
     "Heroi_Policia": "Policia Local", "Heroi_Caseta": "Caseta de treure barques", "Heroi_Macaya": "Torre Macaya",
-    "Heroi_Filipinos": "Els Filipinos", "Heroi_CasaTurisme": "Casa del Turisme (oficina de turisme)", "Heroi_SantAgusti": "Convent de Sant Agustí",
+    "Heroi_Filipinos": "Els Filipinos", "Heroi_Minerva": "Escola La Minerva", "Heroi_CasaTurisme": "Casa del Turisme (oficina de turisme)", "Heroi_SantAgusti": "Convent de Sant Agustí",
     "Heroi_Orfeo": "Teatre de l'Orfeó Calellenc", "Heroi_CanSaleta": "Hostal Vell (Can Saleta)",
     "Heroi_SantElm": "Capella de Sant Elm", "Heroi_CanBartrina": "Can Bartrina",
     "Heroi_CanLiro": "Museu-Arxiu Municipal (Can Liro)", "Heroi_Cementiri": "Cementiri Vell",
@@ -108,7 +108,7 @@ with open(os.path.join(ROOT, "src", "data", "underpasses.json"), encoding="utf-8
         x, z = (t["a"][0] + t["b"][0]) / 2, (t["a"][1] + t["b"][1]) / 2
         lat = ORIGIN_LAT - z / M_PER_DEG
         lon = 2.65833 + x / (M_PER_DEG * COS0)
-        places.append({"id": f"soterrat_{site['id']}", "name": f"Pas soterrat · {site['name']}", "kind": "soterrat", "lat": round(lat, 7), "lon": round(lon, 7), "radius": 16})
+        places.append({"id": f"soterrat_{site['id']}", "name": site.get("rotol") or f"Pas soterrat · {site['name']}", "kind": "soterrat", "lat": round(lat, 7), "lon": round(lon, 7), "radius": 16})
 
 for n in root.iter("node"):
     t = tags(n)

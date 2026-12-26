@@ -33,6 +33,8 @@ SOLID_STEP_M = 40.0
 # Els passos soterrats no hi obren cap forat: la via hi queda tancada i es passa per sota
 # (src/world/Underpasses.ts).
 NOT_WALKABLE = ("private", "no")
+# Riera de Capaspre: a OSM no porten tunnel=yes, però passen per sota del pont de la via (way 169815618)
+UNDER_RAIL_BRIDGE = ("1550410267", "679916970")
 ON_FOOT = ("footway", "path", "steps", "cycleway", "pedestrian")
 
 
@@ -59,8 +61,8 @@ def corridor_of(outline: list[LineString]) -> Polygon:
 
 def crossings_of(ways: dict, centre: LineString, corridor: Polygon) -> list[Polygon]:
     out = []
-    for tags, pts in ways.values():
-        if len(pts) < 2 or "highway" not in tags or tags.get("bridge") or tags.get("tunnel") or tags.get("access") in NOT_WALKABLE:
+    for way_id, (tags, pts) in ways.items():
+        if way_id in UNDER_RAIL_BRIDGE or len(pts) < 2 or "highway" not in tags or tags.get("bridge") or tags.get("tunnel") or tags.get("access") in NOT_WALKABLE:
             continue
         line = LineString(pts)
         if not line.intersects(centre):

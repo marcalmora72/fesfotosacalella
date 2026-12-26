@@ -1,0 +1,9 @@
+{
+  "font": "© OpenStreetMap contributors (ODbL), vies 170269218 i 573276330; amplada, ortofoto ICGC (CC BY 4.0). Fondària i alçada dels balustres: PROVISIONALS, estimades a ull.",
+  "widthM": 7.4,
+  "depthM": 2.2,
+  "trams": [
+    [[-444.4, -148.3], [-442.4, -130], [-440.9, -115.4], [-440.3, -109.5]],
+    [[-449.4, -301.0], [-451.0, -285.9], [-452.6, -262.9], [-454.0, -240.0], [-454.0, -231.0], [-452.1, -216.1], [-445.0, -157.9]]
+  ]
+}

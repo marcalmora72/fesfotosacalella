@@ -9,12 +9,16 @@ import { NatureAlbum } from './nature/NatureAlbum';
 import { getSpecies, isBird } from './nature/species';
 import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
+import { CompanysViewpoint } from './world/CompanysViewpoint';
 import { MunicipalPool } from './world/MunicipalPool';
+import { RieraCanal } from './world/RieraCanal';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { ParkWall } from './world/ParkWall';
 import { Underpasses } from './world/Underpasses';
 import { ParkedCars } from './world/ParkedCars';
+import { calendarMonth, MONTH_NAMES, SEASON_MONTHS, type Month } from './world/SeasonCalendar';
+import { SeasonalTrees } from './world/SeasonalTrees';
 import { WorldColorProgress } from './world/WorldColorProgress';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
@@ -174,6 +178,8 @@ const SEASON_LABELS: Record<SeasonType, string> = {
   hivern: '❄️ Hivern',
 };
 
+const monthLabel = (m: Month): string => MONTH_NAMES[m][0].toUpperCase() + MONTH_NAMES[m].slice(1);
+
 const TIME_LABELS: Record<TimeOfDay, string> = { dia: '☀️ Dia', capvespre: '🌅 Capvespre', nit: '🌙 Nit' };
 
 const WEATHER_LABELS: Record<WeatherType, string> = {
@@ -237,9 +243,16 @@ async function bootstrap(): Promise<void> {
   // S'arrenca només amb l'espai del tutorial; la ciutat sencera es demana en acabar-lo o amb «Jugar»
   let sectorInfo = await TutorialStage.fetchInfo(import.meta.env.BASE_URL + 'models/tutorial/');
   const parkedCars = new ParkedCars((group) => colorProgress.registerRoot(group));
+  // Arbres podats, florits o amb fulla segons el mes
+  const seasonalTrees = new SeasonalTrees(
+    calendarMonth(),
+    (mesh) => colorProgress.registerRoot(mesh),
+    (mesh) => colorProgress.unregisterRoot(mesh)
+  );
   const onCityPart = (part: THREE.Object3D): void => {
     // Abans que res: canvia les caixes dels cotxes aparcats pels models
     parkedCars.absorb(part);
+    seasonalTrees.addPart(part);
     cityLampSources.push(...registerCityMaterials(part));
     colorProgress.registerRoot(part);
   };
@@ -286,10 +299,16 @@ async function bootstrap(): Promise<void> {
   const worldCorrections = new WorldCorrections(engine.scene, loader);
   colorProgress.registerRoot(worldCorrections.group);
   if (loader.getLevelData()) colorProgress.registerRoot(new MunicipalPool(engine.scene, loader).group);
+  // Mirador Lluís Companys, amb les escales que hi pugen des de la piscina i la N-II
+  if (loader.getLevelData()) colorProgress.registerRoot(new CompanysViewpoint(engine.scene, loader).group);
   // Rotondes de la N-II al carrer de Sant Jaume i el tram de carretera que les uneix
   if (loader.getLevelData()) {
     const roundabouts = new Roundabouts(engine.scene, loader);
     void roundabouts.load().then(() => colorProgress.registerRoot(roundabouts.group));
+    // Avinguda de la Riera de Capaspre: calçades (mateix format que les rotondes) i canal obert
+    const avenue = new Roundabouts(engine.scene, loader);
+    void avenue.load(import.meta.env.BASE_URL + 'data/riera_capaspre.json').then(() => colorProgress.registerRoot(avenue.group));
+    colorProgress.registerRoot(new RieraCanal(engine.scene, loader).group);
   }
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
@@ -482,7 +501,8 @@ async function bootstrap(): Promise<void> {
   const syncWorldWithEnv = () => {
     const env = environment.getState();
     cameraSystem.setEnvironmentState(env.timeOfDay, env.weather, env.season);
-    livingEvents.syncWithEnvironment(env.season, env.timeOfDay, env.weather);
+    if (seasonalTrees.setMonth(env.month)) engine.renderer.shadowMap.needsUpdate = true;
+    livingEvents.syncWithEnvironment(env.month, env.season, env.timeOfDay, env.weather);
   };
   syncWorldWithEnv();
 
@@ -858,7 +878,7 @@ async function bootstrap(): Promise<void> {
       },
       { id: 'gear', group: 'now', label: 'Càmera i objectiu', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('gear') },
       { id: 'mobility', group: 'now', label: 'Com et mous', key: 'B', metric: () => `${player.getMobilityConfig().label} · ${formatKm(totalDistanceM())}`, action: () => screens.open('mobility') },
-      { id: 'settings', group: 'now', label: 'Hora i temps', key: 'X', metric: () => { const env = environment.getState(); return `${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
+      { id: 'settings', group: 'now', label: 'Hora i temps', key: 'X', metric: () => { const env = environment.getState(); return `${monthLabel(env.month)} · ${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
       { id: 'view', group: 'game', label: 'Vista', key: 'V', stay: true, metric: () => (player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => player.toggleViewMode() },
       { id: 'streets', group: 'game', label: 'Noms dels carrers', key: 'N', stay: true, metric: () => (streetNames.isEnabled() ? 'Sí' : 'No'), action: () => toggleStreetNamesBtn.click() },
       { id: 'restart', group: 'game', label: 'Tornar a començar', note: 'Et porta davant la seu. No esborra el progrés.', confirm: 'Segur? Prem un altre cop', action: () => void returnToStart() },
@@ -1126,7 +1146,7 @@ async function bootstrap(): Promise<void> {
       getLookKey: () => JSON.stringify(playerProfile.character),
       getWeatherKey: () => {
         const env = environment.getState();
-        return `${env.timeOfDay}|${env.season}|${env.weather}`;
+        return `${env.timeOfDay}|${env.month}|${env.weather}`;
       },
       isLookingAtItem: () => shop.isLookingAtItem(),
       // Si ja n'hi ha una altra en curs, no es toca: la foto del Mercat es cobra igualment
@@ -1694,10 +1714,15 @@ async function bootstrap(): Promise<void> {
     const env = environment.getState();
     const events = livingEvents.getEvents();
 
-    const seasonButtons = (['primavera', 'estiu', 'tardor', 'hivern'] as SeasonType[])
+    const monthButtons = (Object.keys(SEASON_MONTHS) as SeasonType[])
       .map(
-        (s) =>
-          `<button data-season="${s}" class="${env.season === s ? 'is-active' : ''}" style="flex:1;">${SEASON_LABELS[s]}</button>`
+        (s) => `
+          <div class="month-season" role="group" aria-label="${SEASON_LABELS[s]}">
+            <small>${SEASON_LABELS[s]}</small>
+            ${SEASON_MONTHS[s]
+              .map((m) => `<button data-month="${m}" class="${env.month === m ? 'is-active' : ''}">${monthLabel(m)}</button>`)
+              .join('')}
+          </div>`
       )
       .join('');
 
@@ -1738,8 +1763,11 @@ async function bootstrap(): Promise<void> {
 
     eventsPanel.innerHTML = `
       <div style="margin-bottom:8px;">
-        <small style="color:#94a3b8;">Estació de l'any (condiciona clima i festes):</small>
-        <div style="display:flex;gap:4px;margin-top:4px;">${seasonButtons}</div>
+        <small style="color:#94a3b8;">Mes de l'any (canvia el temps, els arbres i les festes):</small>
+        <div class="month-picker">
+          <button data-month="auto" class="${env.isCalendarMonth ? 'is-active' : ''}">📅 Segons el calendari (${MONTH_NAMES[calendarMonth()]})</button>
+          ${monthButtons}
+        </div>
       </div>
       <div style="margin-bottom:8px;">
         <small style="color:#94a3b8;">Franja horària:</small>
@@ -1761,10 +1789,11 @@ async function bootstrap(): Promise<void> {
     `;
     eventsPanel.querySelector('[data-replay-story]')!.addEventListener('click', () => void replayStory());
 
-    eventsPanel.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((btn) => {
+    eventsPanel.querySelectorAll<HTMLButtonElement>('[data-month]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        environment.setAutoCycle(false);
-        environment.setSeason(btn.dataset.season as SeasonType, true);
+        const isAuto = btn.dataset.month === 'auto';
+        if (!isAuto) environment.setAutoCycle(false);
+        environment.setMonth(isAuto ? null : (Number(btn.dataset.month) as Month));
         renderEventsPanel();
         syncUi();
       });
@@ -2572,7 +2601,7 @@ async function bootstrap(): Promise<void> {
       placeSub: shop.isInside() ? 'Fàbrica Llobet-Guri' : street && street !== placeName ? street : 'Calella · Maresme',
       timeOfDay: env.timeOfDay,
       weather: env.weather,
-      season: env.season,
+      month: monthLabel(env.month),
       score: {
         photos: playerProfile.deliveredPhotosCount + officeStatus.pendingCount,
         meters: totalDistanceM(),
@@ -3080,6 +3109,7 @@ async function bootstrap(): Promise<void> {
     const sector = zones.replaceSector();
     if (sector) {
       parkedCars.forget(sector);
+      seasonalTrees.removePart(sector);
       colorProgress.unregisterRoot(sector);
     }
     player.setMoveLimit(null);
@@ -3238,7 +3268,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.
@@ -3248,6 +3278,8 @@ async function bootstrap(): Promise<void> {
   const hasSavedGame = delivered > 0 || tickets !== DEFAULT_PLAYER_PROFILE.tickets || missions.getActive() !== null;
   // Qui ja té partida i no té cap tutorial a mitges segurament triarà «Jugar»: s'hi avança feina
   if (tutorialStage && hasSavedGame && !tutorial.getResume()) void cityZones?.prepareZones(tutorialStage.info.zones);
+  // El temps del mes arriba en començar a jugar; el tutorial es fa sempre amb bon temps
+  environment.setWeatherGate(() => !startScreen.isOpen() && !tutorial.isActive());
   startScreen.open(tutorial, hasSavedGame ? `${tickets} punts · ${delivered} ${delivered === 1 ? 'foto entregada' : 'fotos entregades'}` : null);
 }
 

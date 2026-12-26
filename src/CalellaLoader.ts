@@ -7,6 +7,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
 import { CityZones } from './world/CityZones';
+import { sampleTerrain, TerrainPatch } from './world/terrainPatch';
 import { applyTextureFallback } from './world/TextureFallback';
 import { fetchBinary } from './perf/fetchBinary';
 import type {
@@ -104,6 +105,8 @@ export class CalellaLoader implements WorldQuery {
   private poiMarkersGroup = new THREE.Group();
   private levelData: CalellaLevelData | null = null;
   private terrainHeights: Int16Array | null = null;
+  private terrainPatch: TerrainPatch | null = null;
+  private readonly walkSurfaces: { area: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
@@ -166,6 +169,7 @@ export class CalellaLoader implements WorldQuery {
     const zones = new CityZones(this.gltfLoader, zonesUrl, index);
     zones.onPartLoaded((obj) => {
       this.styleCityMaterials(obj);
+      this.terrainPatch?.applyTo(obj);
       if (this.heroHidePolygons.length > 0) this.hideCityBuildingsInside(this.heroHidePolygons, obj);
       onPart(obj);
     });
@@ -435,6 +439,9 @@ export class CalellaLoader implements WorldQuery {
       fetchBinary(baseUrl + meta.collision.url),
     ]);
     this.terrainHeights = new Int16Array(terrainBuf);
+    this.terrainPatch = new TerrainPatch(meta.terrain, this.terrainHeights);
+    // Les zones que arriben després es corregeixen en carregar-se (loadCityZones)
+    if (this.cityMesh) this.terrainPatch.applyTo(this.cityMesh);
     this.collisionBits = new Uint8Array(collisionBuf);
     this.levelData = meta;
     this.placePoiMarkersOnTerrain();
@@ -475,19 +482,8 @@ export class CalellaLoader implements WorldQuery {
     const t = this.levelData?.terrain;
     const h = this.terrainHeights;
     if (!t || !h) return 0;
-    const fx = (x - t.x0) / t.cell;
-    // Files de la graella de Blender (de sud a nord): j = (nz - 1) - fila Three.js
-    const fy = (t.nz - 1) - (z - t.z0) / t.cell;
-    const i = Math.min(Math.max(Math.floor(fx), 0), t.nx - 2);
-    const j = Math.min(Math.max(Math.floor(fy), 0), t.nz - 2);
-    const u = THREE.MathUtils.clamp(fx - i, 0, 1);
-    const v = THREE.MathUtils.clamp(fy - j, 0, 1);
-    const at = (ii: number, jj: number) => h[(t.nz - 1 - jj) * t.nx + ii] / 100;
-    const h00 = at(i, j);
-    const h10 = at(i + 1, j);
-    const h01 = at(i, j + 1);
-    const h11 = at(i + 1, j + 1);
-    const ground = u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + v * (h01 - h00) + u * (h11 - h01);
+    let ground = sampleTerrain(t, x, z, (i, j) => h[(t.nz - 1 - j) * t.nx + i] / 100);
+    for (const surface of this.walkSurfaces) if (inPolyBox(surface.area, x, z)) ground = Math.max(ground, surface.heightAt(x, z));
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
   }
 
@@ -496,6 +492,11 @@ export class CalellaLoader implements WorldQuery {
     this.heroHidePolygons.push(polygon);
     this.clearedAreas.push(polyBox(polygon));
     if (this.cityMesh) this.hideCityBuildingsInside([polygon], this.cityMesh);
+  }
+
+  /** Terra construït a sobre del relleu (escales, esplanades): es trepitja a `heightAt` dins de la planta (x, z). */
+  addWalkSurface(polygon: [number, number][], heightAt: (x: number, z: number) => number): void {
+    this.walkSurfaces.push({ area: polyBox(polygon), heightAt });
   }
 
   /** Fa sòlida una planta (x, z) que el joc ha construït a sobre del nivell. */
