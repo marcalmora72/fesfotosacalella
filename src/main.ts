@@ -8,6 +8,7 @@ import { NatureAlbum } from './nature/NatureAlbum';
 import { getSpecies, isBird } from './nature/species';
 import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
+import { CompanysViewpoint } from './world/CompanysViewpoint';
 import { MunicipalPool } from './world/MunicipalPool';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
@@ -285,6 +286,8 @@ async function bootstrap(): Promise<void> {
   const worldCorrections = new WorldCorrections(engine.scene, loader);
   colorProgress.registerRoot(worldCorrections.group);
   if (loader.getLevelData()) colorProgress.registerRoot(new MunicipalPool(engine.scene, loader).group);
+  // Mirador Lluís Companys, amb les escales que hi pugen des de la piscina i la N-II
+  if (loader.getLevelData()) colorProgress.registerRoot(new CompanysViewpoint(engine.scene, loader).group);
   // Rotondes de la N-II al carrer de Sant Jaume i el tram de carretera que les uneix
   if (loader.getLevelData()) {
     const roundabouts = new Roundabouts(engine.scene, loader);
