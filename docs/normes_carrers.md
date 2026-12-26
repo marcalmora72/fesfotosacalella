@@ -8,7 +8,8 @@ El resultat és sempre el mateix: cada plaça i cada arbre depenen només de la 
 
 | Camp | Valors | Què fa |
 | :--- | :--- | :--- |
-| `cotxes` | `cap`, o el costat on van | Treu les places, o les posa només en aquella vorera |
+| `cotxes` | `cap`, `totes dues` o el costat on van | Treu les places, o les posa a banda i banda o només en aquella vorera |
+| `calcada_m` | metres | Amplada de la calçada, quan la del tipus de carrer (6,5 m) és massa justa |
 | `arbres` | `cap`, `totes dues` o un costat | Treu els arbres del carrer, o hi fa una filera (`especie`, `separacio_m`) |
 | `fanals` | `façana` | Cap fanal de peu: tots penjats de la paret |
 | `voreres` | `totes dues` | Vorera elevada a banda i banda, de façana a façana |
@@ -35,9 +36,13 @@ Els costats són `mar`, `muntanya`, `llevant` (cap a Pineda) i `garbí` (cap a S
 - Diferències volgudes: el plànol també marca places a Bruguera i Jovara, però l'usuari no hi vol cotxes.
 - Per confirmar: Jaume Salvador, de Verdaguer a Balmes. El plànol hi marca zona blava, però a Street View no s'hi veu cap cotxe ni cap línia, i s'ha deixat buit. A Maria Cristina les línies que es veuen són blaves i el plànol la fa verda; s'ha seguit el plànol.
 - Si la vorada d'una plaça es menja part de la calçada (plaça entre Cervantes i Verdaguer), les places s'arrimen a la vorada.
-- Pendents: aparcaments tancats El Roser, Bartrina i Minerva, i la resta de barris (hotels, amb zones d'estiu; Doctor Vivas i nord).
+- **Hotels**, a garbí de la riera de Capaspre i fins al passeig de les Roques. El plànol hi marca zona blava **d'estiu** (del 15 de juny al 15 de setembre) i al joc es veu blava tot l'any. Mar, Turisme, Riera de Capaspre i Hortalans tenen cotxes a banda i banda, amb la calçada a 8 m (amplada estimada a partir de Street View, no mesurada). La Diputació i el passeig de les Roques segueixen la norma de l'usuari, que coincideix amb Street View.
+- Simplificació: a la Riera de Capaspre, al costat de garbí, els cotxes de debò aparquen en bateria i al joc en filera.
+- La rampa de la Riera de Capaspre entre Sant Jaume i els Hortalans no té places (`sense_cotxes_a_prop`).
+- Els carrers blancs del plànol, fora de les zones regulades (Maria Cardona, Ramon Llull, Sant Elm…), no vol dir que no tinguin cotxes: queden com estaven.
+- Pendents: aparcaments tancats El Roser, Bartrina i Minerva, i la resta de barris (Doctor Vivas i nord).
 
-## Carrers amb cotxes aparcats (25-12-2026)
+## Carrers amb cotxes aparcats (26-12-2026)
 
 Fora de la llista i dels barris repassats, l'aparcament és **simulat**. Surt de `python blender/check_street_rules.py --tots`.
 
@@ -45,7 +50,7 @@ Fora de la llista i dels barris repassats, l'aparcament és **simulat**. Surt de
 | :--- | :--- |
 | (carrer sense nom) | 4 a llevant |
 | Avinguda Rierany dels Frares | 11 a garbí, 19 a llevant |
-| Avinguda de la Riera de Capaspre | 2 a llevant |
+| Avinguda de la Riera de Capaspre | 5 a garbí, 5 a llevant |
 | Avinguda del Parc | 7 a muntanya |
 | Carrer Amadeu | 4 a llevant |
 | Carrer Balmes | 30 a garbí, 14 a llevant |
@@ -76,16 +81,16 @@ Fora de la llista i dels barris repassats, l'aparcament és **simulat**. Surt de
 | Carrer de l'Anoia | 7 a garbí, 15 a muntanya |
 | Carrer de la Diputació | 56 a muntanya |
 | Carrer de la Indústria | 24 a garbí, 17 a llevant |
-| Carrer de la Tramuntana | 2 a mar |
+| Carrer de la Tramuntana | 4 a llevant, 2 a muntanya |
 | Carrer de les Animes | 12 a garbí, 21 a llevant |
 | Carrer del Bages | 2 a muntanya |
 | Carrer del Doctor Vivas | 8 a mar |
 | Carrer del Garbí | 10 a mar, 12 a muntanya |
-| Carrer del Mar | 6 a llevant |
+| Carrer del Mar | 12 a garbí, 22 a llevant |
 | Carrer del Maresme | 4 a garbí, 13 a mar |
 | Carrer del Pi | 2 a mar, 2 a muntanya |
 | Carrer del Torrent dels Frares | 1 a muntanya |
-| Carrer del Turisme | 13 a muntanya |
+| Carrer del Turisme | 17 a mar, 15 a muntanya |
 | Carrer del Vaticà | 14 a muntanya |
 | Carretera d'Hortsavinya | 2 a garbí, 3 a llevant, 2 a mar |
 | Passeig de la Diputació | 3 a mar, 2 a muntanya |
@@ -101,5 +106,5 @@ Fora de la llista i dels barris repassats, l'aparcament és **simulat**. Surt de
 | carrer de Veracruz | 6 a garbí |
 | carrer de los Santos de Maimona | 7 a llevant |
 | carrer del Bisbe Plàcid Crous | 8 a mar, 7 a muntanya |
-| carrer dels Hortalans | 2 a muntanya |
+| carrer dels Hortalans | 7 a mar, 6 a muntanya |
 | passatge de Jaume Salvador | 5 a mar |
