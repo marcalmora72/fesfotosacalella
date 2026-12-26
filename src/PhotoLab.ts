@@ -32,38 +32,7 @@ export class PhotoLab {
       return { ...original, isEdited: false };
     }
 
-    const img = await this.loadImage(original.dataUrl);
-    const cropRect = this.computeCropRect(img.width, img.height, settings.cropAspect);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = cropRect.w;
-    canvas.height = cropRect.h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('No s’ha pogut inicialitzar el context 2D del laboratori digital.');
-    }
-
-    ctx.drawImage(
-      img,
-      cropRect.x,
-      cropRect.y,
-      cropRect.w,
-      cropRect.h,
-      0,
-      0,
-      cropRect.w,
-      cropRect.h
-    );
-
-    const imageData = ctx.getImageData(0, 0, cropRect.w, cropRect.h);
-    this.applyPixelAdjustments(imageData.data, settings);
-
-    if (settings.sharpness > 1) {
-      this.applySharpen(imageData, cropRect.w, cropRect.h, settings.sharpness / 100);
-    }
-
-    ctx.putImageData(imageData, 0, 0);
-
+    const canvas = this.render(await this.loadImage(original.dataUrl), settings);
     return {
       ...original,
       dataUrl: canvas.toDataURL('image/png', 0.94),
@@ -71,11 +40,37 @@ export class PhotoLab {
     };
   }
 
-  private computeCropRect(
+  /**
+   * Revela la foto en un llenç: retall, color, filtre i nitidesa. Amb `maxSide`, surt reduïda (vista prèvia).
+   */
+  render(img: HTMLImageElement, settings: PhotoLabSettings, maxSide = Infinity): HTMLCanvasElement {
+    const crop = this.computeCropRect(img.naturalWidth, img.naturalHeight, settings);
+    const scale = Math.min(1, maxSide / Math.max(crop.w, crop.h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(crop.w * scale));
+    canvas.height = Math.max(1, Math.round(crop.h * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+      throw new Error('No s’ha pogut inicialitzar el context 2D del laboratori digital.');
+    }
+    ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, canvas.width, canvas.height);
+
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    this.applyPixelAdjustments(imageData.data, settings);
+    if (settings.sharpness > 1) {
+      this.applySharpen(imageData, canvas.width, canvas.height, settings.sharpness / 100);
+    }
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
+  }
+
+  /** Part de la foto que queda dins del retall, en píxels de la foto. */
+  computeCropRect(
     srcW: number,
     srcH: number,
-    aspect: CropAspectRatio
+    settings: Pick<PhotoLabSettings, 'cropAspect' | 'cropX' | 'cropY'>
   ): { x: number; y: number; w: number; h: number } {
+    const aspect = settings.cropAspect;
     if (aspect === 'original') {
       return { x: 0, y: 0, w: srcW, h: srcH };
     }
@@ -99,8 +94,8 @@ export class PhotoLab {
     }
 
     return {
-      x: Math.round((srcW - w) / 2),
-      y: Math.round((srcH - h) / 2),
+      x: Math.round((srcW - w) * settings.cropX),
+      y: Math.round((srcH - h) * settings.cropY),
       w,
       h,
     };
@@ -182,7 +177,7 @@ export class PhotoLab {
     return value < 0 ? 0 : value > 255 ? 255 : Math.round(value);
   }
 
-  private loadImage(src: string): Promise<HTMLImageElement> {
+  loadImage(src: string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);

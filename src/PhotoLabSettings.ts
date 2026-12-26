@@ -18,6 +18,9 @@ export interface PhotoLabSettings {
   /** Força del filtre: 0 = no es nota, 1 = sencer. */
   filterIntensity: number;
   cropAspect: CropAspectRatio;
+  /** On cau el retall dins de la foto: 0 = esquerra o dalt, 0,5 = centre, 1 = dreta o baix. */
+  cropX: number;
+  cropY: number;
 }
 
 /** Una fila per canal (R, G, B): pes de cada canal d'entrada i valor afegit (0-255). */
@@ -48,5 +51,7 @@ export const DEFAULT_LAB_SETTINGS: PhotoLabSettings = {
   filter: 'none',
   filterIntensity: 1,
   cropAspect: 'original',
+  cropX: 0.5,
+  cropY: 0.5,
 };
 
