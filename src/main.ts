@@ -57,6 +57,8 @@ import type { Encounter } from './encounters/Encounters';
 import { ProgressionStore } from './progression/ProgressionStore';
 import { badgeInfo } from './progression/Badges';
 import { countMedals, medalsHtml, missionMedalWhy } from './progression/MedalsPage';
+import { PlayLog } from './stats/PlayLog';
+import { statsHtml } from './stats/StatsPage';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
 import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, bindMissionFolds, missionListHtml, splitMissions } from './missions/MissionUi';
@@ -577,7 +579,10 @@ async function bootstrap(): Promise<void> {
     const isFree = isCarriletFree();
     if (cameraSystem.getState().isMounted) cameraSystem.toggleCamera();
     screenFade.setLabel(dest ? `🚌 Carrilet cap a ${dest.name}…` : '');
+    const from = player.position.clone();
     const res = await carrilet.travelTo(player.position, destStopId);
+    const to = carrilet.getStopWorldPosition(destStopId);
+    if (res.ok && to) playLog.addCarriletTrip(Math.hypot(to.x - from.x, to.z - from.z));
     if (res.ok && !isFree) {
       playerProfile.carriletTrips--;
       profileStore.commit();
@@ -751,6 +756,9 @@ async function bootstrap(): Promise<void> {
   const medalsPanel = document.createElement('aside');
   medalsPanel.style.display = 'none';
   document.body.appendChild(medalsPanel);
+  const statsPanel = document.createElement('aside');
+  statsPanel.style.display = 'none';
+  document.body.appendChild(statsPanel);
   const progressPanel = document.createElement('aside');
   progressPanel.style.display = 'none';
   document.body.appendChild(progressPanel);
@@ -818,7 +826,7 @@ async function bootstrap(): Promise<void> {
   };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  for (const [id, panel] of Object.entries({ notebook: notebookPanel, course: coursePanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, medals: medalsPanel, tutorial: tutorialPanel })) {
+  for (const [id, panel] of Object.entries({ notebook: notebookPanel, course: coursePanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, medals: medalsPanel, stats: statsPanel, tutorial: tutorialPanel })) {
     panel.classList.add('ffc-panel');
     panel.dataset.panel = id;
   }
@@ -1213,6 +1221,25 @@ async function bootstrap(): Promise<void> {
   };
   const races = new RaceStore();
   const medalSources = () => ({ profile: playerProfile, missions, races });
+  const playLog = new PlayLog(
+    !progression.isNew ||
+      playerProfile.deliveredPhotosCount > 0 ||
+      playerProfile.tickets !== DEFAULT_PLAYER_PROFILE.tickets ||
+      missions.store.getRoll().length > 0
+  );
+  profileStore.onTicketsChange((_balance, delta) => playLog.addPoints(delta));
+  const renderStatsPanel = () => {
+    statsPanel.innerHTML = statsHtml({
+      ...medalSources(),
+      log: playLog,
+      progression,
+      nature: natureAlbum,
+      archive: archive.getRecords(),
+      pendingPhotos: office.getPendingPhotos().length,
+      places: new Map(catalog.locations.map((l) => [l.id, shortName(l.name)])),
+      stopCount: carrilet.getStops().length,
+    });
+  };
   let raceRun: RaceRun | null = null;
   /** Cursa acabada i fotografiada: s'anuncia i es paga en sortir del visor. */
   let raceDone: RaceRun | null = null;
@@ -2473,6 +2500,7 @@ async function bootstrap(): Promise<void> {
     { id: 'course', ...panelScreen(coursePanel, () => renderCoursePanel()) },
     { id: 'progress', ...panelScreen(progressPanel, () => renderProgressPanel()) },
     { id: 'medals', ...panelScreen(medalsPanel, () => (medalsPanel.innerHTML = medalsHtml(medalSources()))) },
+    { id: 'stats', ...panelScreen(statsPanel, () => renderStatsPanel()) },
     { id: 'nature', ...panelScreen(naturePanel, () => renderNaturePanel()) },
     avatarScreen('character', 'aparenca'),
     avatarScreen('gear', 'equip'),
@@ -2679,6 +2707,7 @@ async function bootstrap(): Promise<void> {
   };
 
   cameraSystem.setOnPhotoCaptured(async (photo) => {
+    playLog.addShot(!!photo.selfie);
     const wasAlreadyPhotographed = Boolean(photo.locationId && photographedLocationIds.has(photo.locationId));
     if (photo.locationId) {
       photographedLocationIds.add(photo.locationId);
@@ -3157,6 +3186,7 @@ async function bootstrap(): Promise<void> {
     updateTutorialStage();
     updateAutoDelivery(deltaSec);
     updateProgression(deltaSec);
+    playLog.tick(performance.now(), !startScreen.isOpen());
     updateRace(deltaSec);
     updateEncounters(deltaSec);
     guideAccum += deltaSec;
@@ -3230,7 +3260,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

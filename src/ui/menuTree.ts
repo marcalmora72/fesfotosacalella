@@ -26,6 +26,7 @@ export const MENU_SECTIONS: readonly MenuSection[] = [
     id: 'game', label: 'Partida', key: 'M', icon: 'menu',
     pages: [
       { id: 'menu', label: 'Resum' },
+      { id: 'stats', label: 'Estadístiques' },
       { id: 'tutorial', label: 'Tutorial' },
     ],
   },
