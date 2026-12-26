@@ -21,6 +21,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Els Filipinos: casa del c. Jovara i pavelló de mar del c. Anselm Clavé | `filipinos.py` |
 | Escola La Minerva, amb el mural i el mur de buguenvíl·lies | `minerva.py` |
 | Pavelló Municipal d'Esports, amb l'escalinata d'entrada | `pavello.py` |
+| Hospital Comarcal Sant Jaume (c. Sant Jaume, 209-217) | `hospital.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
 | Caseta de treure barques, Can Salvador de la Plaça, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
@@ -58,6 +59,8 @@ python3 casa_turisme.py
 python3 minerva.py
 # 4j. Pavelló Municipal d'Esports
 python3 pavello.py
+# h. Hospital de Calella
+python3 hospital.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -100,6 +103,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Pavelló Municipal d'Esports (2026-12-25, `pavello.py`): planta d'OpenStreetMap i Catastro (1575501DG7017N, part 11), volta
   i ràfecs del LiDAR de l'ICGC, plaques solars de l'ortofoto. Façanes segons vistes públiques de Google Maps, que no es
   desen al repositori. **Provisional**: parets del costat de l'escola i de muntanya, i algunes obertures de l'entrada.
+- Hospital (2026-12-25, `hospital.py`): planta del Catastro 1473424DG7017S part per part, alçades del LiDAR de l'ICGC i façanes amb dues captures de l'usuari i vistes públiques de Google Maps com a referència visual. Provisional: façanes interiors, ala corba i annexos del darrere. El solar enderrocat del costat de llevant (vistes de 2025) encara surt edificat.
 - Casa del Turisme i Can Saleta (2026-12-25, `casa_turisme.py`): plantes del Catastro (1575501DG7017N, parts 7 a 9, i
   1473401DG7017S, part 2), alçades del LiDAR de l'ICGC i façanes segons dues captures de l'usuari i Street View, que no es desen al
   repositori (mides ±0,3 m). Substitueix la Can Saleta de `polish_heroes.py`. **Provisional**: darrere i cantó de
