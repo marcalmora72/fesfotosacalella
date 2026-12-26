@@ -137,7 +137,11 @@ export class Underpasses {
     for (const site of this.sites) {
       this.buildSite(site);
       // Per a la resta (vianants, fanals, mapa) els pous i la via són llocs on no es pot caminar
-      for (const p of site.pieces) if (!p.covered) loader.addSolidFootprint(corners(p));
+      for (const p of site.pieces) {
+        if (p.covered) continue;
+        loader.addSolidFootprint(corners(p));
+        loader.addOpenView(corners(p, 0.6));
+      }
       if (site.track) loader.addSolidFootprint(site.track);
       if (site.basin) this.group.add(new CapaspreMouth(loader, site, site.basin).group);
     }

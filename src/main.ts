@@ -14,6 +14,8 @@ import { MunicipalPool } from './world/MunicipalPool';
 import { RieraCanal } from './world/RieraCanal';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
+import { MarketCarPark } from './world/MarketCarPark';
+import { clearMarketCarPark } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
 import { Underpasses } from './world/Underpasses';
 import { ParkedCars } from './world/ParkedCars';
@@ -250,6 +252,8 @@ async function bootstrap(): Promise<void> {
     (mesh) => colorProgress.unregisterRoot(mesh)
   );
   const onCityPart = (part: THREE.Object3D): void => {
+    // El generador hi posa places i murets per norma: src/world/MarketCarPark.ts hi fa els reals
+    clearMarketCarPark(part);
     // Abans que res: canvia les caixes dels cotxes aparcats pels models
     parkedCars.absorb(part);
     seasonalTrees.addPart(part);
@@ -319,6 +323,12 @@ async function bootstrap(): Promise<void> {
   }
   // Mur del Parc Dalmau al carrer de Sant Jaume
   if (loader.getLevelData()) colorProgress.registerRoot(new ParkWall(engine.scene, loader).group);
+  // Aparcament del costat del mercat: files, jardinera, murs, motos i fanals
+  const marketCarPark = loader.getLevelData() ? new MarketCarPark(engine.scene, loader) : null;
+  if (marketCarPark) {
+    colorProgress.registerRoot(marketCarPark.group);
+    parkedCars.addFixed(marketCarPark.cars, (x, z) => loader.getGroundHeight(x, z));
+  }
   // Passos soterrats de la via: el jugador es mou pel seu món de dos nivells
   const underpasses = loader.getLevelData() ? new Underpasses(engine.scene, loader) : null;
   if (underpasses) colorProgress.registerRoot(underpasses.group);
@@ -376,7 +386,7 @@ async function bootstrap(): Promise<void> {
       .catch((err) => console.warn("No s'ha pogut crear l'estació:", err));
   }
   railingsReady
-    .then(() => streetLamps.load(cityLampSources, railings.bulbs))
+    .then(() => streetLamps.load(cityLampSources, [...railings.bulbs, ...(marketCarPark?.bulbs ?? [])]))
     .then(() => environment.attachStreetLamps(streetLamps))
     .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
   // Escocells, gelosies, bancs i parterre del Passeig (el sauló i els arbres són al nivell)
@@ -919,7 +929,7 @@ async function bootstrap(): Promise<void> {
 
   // «Hi ets» (HUD, tutorial i destins marcats): dins del radi i amb el lloc a la vista
   const canSeeFromPlayer = (x: number, z: number): boolean =>
-    !loader.getLevelData() || hasLineOfSight(player.position.x, player.position.z, x, z, (qx, qz) => loader.isBlocked(qx, qz));
+    !loader.getLevelData() || hasLineOfSight(player.position.x, player.position.z, x, z, (qx, qz) => loader.isBlocked(qx, qz) && !loader.isOpenView(qx, qz));
   hud.setArrivalTest((o) => canSeeFromPlayer(o.x, o.z));
   // Si un panell de càrrega diferida no es pot baixar, avisem en lloc de quedar-nos esperant
   Lazy.onLoadError = (label) =>
