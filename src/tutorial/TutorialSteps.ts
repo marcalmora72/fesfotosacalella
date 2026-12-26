@@ -497,10 +497,10 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
       },
       {
         id: 'clima',
-        title: 'Hora, estació i temps',
-        text: (h) => `${h.getScreen() === 'settings' ? '' : `${fromMenu('settings')} `}Canvia l’hora, l’estació o el temps.`,
+        title: 'Hora, mes i temps',
+        text: (h) => `${h.getScreen() === 'settings' ? '' : `${fromMenu('settings')} `}Canvia l’hora, el mes o el temps.`,
         allow: ['settings'],
-        free: '[data-season], [data-time], [data-weather]',
+        free: '[data-month], [data-time], [data-weather]',
         mark: `${MENU}, ${nav('settings')}, [data-time]:not(.is-active)`,
         done: (h, p) => h.getWeatherKey() !== p.base.weather,
       },

@@ -9,8 +9,12 @@ import { BOGIE_M, CAR_PITCH_M, RodaliesTrain, TRAIN_CARS, TRAIN_LENGTH_M } from 
 import { trainAt } from './world/TrainTimetable';
 import { setNightEmissiveBlend, setWetness, registerNightEmissive } from './style/LowPolyStyle';
 import type { StreetLamps } from './world/StreetLamps';
+import { calendarMonth, pickWeather, seasonOf, type Month } from './world/SeasonCalendar';
 
 export interface EnvironmentState {
+  month: Month;
+  /** Cert si el mes és el del calendari i no un de triat a Configuració. */
+  isCalendarMonth: boolean;
   season: SeasonType;
   timeOfDay: TimeOfDay;
   weather: WeatherType;
@@ -29,7 +33,6 @@ const SEASON_PRESETS: Record<
     tempTintHex: number;
     sunElevationScale: number;
     baseFogScale: number;
-    defaultWeather: WeatherType;
   }
 > = {
   primavera: {
@@ -37,28 +40,24 @@ const SEASON_PRESETS: Record<
     tempTintHex: 0xfff8eb,
     sunElevationScale: 1.0,
     baseFogScale: 0.95,
-    defaultWeather: 'assolellat',
   },
   estiu: {
     label: 'Estiu',
     tempTintHex: 0xfff0d4,
     sunElevationScale: 1.15,
     baseFogScale: 0.78,
-    defaultWeather: 'assolellat',
   },
   tardor: {
     label: 'Tardor',
     tempTintHex: 0xfde2c4,
     sunElevationScale: 0.85,
     baseFogScale: 1.35,
-    defaultWeather: 'nuvol',
   },
   hivern: {
     label: 'Hivern',
     tempTintHex: 0xdbeafe,
     sunElevationScale: 0.65,
     baseFogScale: 1.45,
-    defaultWeather: 'temporal_llevant',
   },
 };
 
@@ -231,11 +230,17 @@ export class EnvironmentController {
   private readonly engine: Engine;
   private readonly loader: CalellaLoader;
 
-  private season: SeasonType = 'estiu';
+  private month: Month = calendarMonth();
+  /** Mes triat a Configuració; null = el del calendari. */
+  private chosenMonth: Month | null = null;
+  private season: SeasonType = seasonOf(this.month);
   private timeOfDay: TimeOfDay = 'dia';
   private weather: WeatherType = 'assolellat';
   private customFogMultiplier = 1.0;
   private autoCycleEnabled = true;
+  /** Fals fins que es comença a jugar: abans, sempre fa bon temps. */
+  private canWeatherChange: () => boolean = () => false;
+  private hasMonthWeather = false;
   private cycleTimerSec = 0;
   private readonly cycleDurationSec = 180;
 
@@ -321,13 +326,27 @@ export class EnvironmentController {
     this.autoCycleEnabled = enabled;
   }
 
-  setSeason(season: SeasonType, applySeasonalWeather = true): void {
-    this.season = season;
-    if (applySeasonalWeather) {
-      this.weather = SEASON_PRESETS[season].defaultWeather;
+  /** Mentre la condició no es compleix (tutorial), el temps no canvia sol. */
+  setWeatherGate(canChange: () => boolean): void {
+    this.canWeatherChange = canChange;
+  }
+
+  /** Tria un mes, o torna al del calendari (null) amb l'hora i el temps canviant sols. */
+  setMonth(month: Month | null): void {
+    this.chosenMonth = month;
+    this.syncMonth();
+    this.weather = pickWeather(this.month, this.timeOfDay);
+    if (month === null) {
+      this.autoCycleEnabled = true;
+      this.cycleTimerSec = 0;
     }
     this.startTransition(MANUAL_TRANSITION_SEC);
     this.emitState();
+  }
+
+  private syncMonth(): void {
+    this.month = this.chosenMonth ?? calendarMonth();
+    this.season = seasonOf(this.month);
   }
 
   setTimeOfDay(time: TimeOfDay, transitionSec = MANUAL_TRANSITION_SEC): void {
@@ -366,6 +385,8 @@ export class EnvironmentController {
   getState(): EnvironmentState {
     const isStorm = this.weather === 'temporal_llevant';
     return {
+      month: this.month,
+      isCalendarMonth: this.chosenMonth === null,
       season: this.season,
       timeOfDay: this.timeOfDay,
       weather: this.weather,
@@ -393,13 +414,20 @@ export class EnvironmentController {
         ? playerPosOrElapsed
         : this.engine.camera.position;
 
-    // 1. Cicle automàtic de llum
+    // 1. Primer temps del mes en començar a jugar, i cicle automàtic de llum
+    if (!this.hasMonthWeather && this.autoCycleEnabled && this.canWeatherChange()) {
+      this.hasMonthWeather = true;
+      this.setWeather(pickWeather(this.month, this.timeOfDay));
+    }
     if (this.autoCycleEnabled) {
       this.cycleTimerSec += deltaSec;
       if (this.cycleTimerSec >= this.cycleDurationSec) {
         this.cycleTimerSec = 0;
         const order: TimeOfDay[] = ['dia', 'capvespre', 'nit'];
         const nextIdx = (order.indexOf(this.timeOfDay) + 1) % order.length;
+        // Cada franja torna a mirar el calendari i pot portar un altre temps
+        this.syncMonth();
+        if (this.canWeatherChange()) this.weather = pickWeather(this.month, order[nextIdx]);
         this.setTimeOfDay(order[nextIdx], AUTO_TRANSITION_SEC);
       }
     }
