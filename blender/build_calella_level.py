@@ -561,7 +561,7 @@ for wid, (tags, pts) in WAYS.items():
         geom = Polygon(pts).buffer(0)
     else:
         line = LineString(pts)
-        geom = line.buffer(ROAD_W[hw] / 2, cap_style="flat", join_style="round", quad_segs=2)
+        geom = line.buffer(RULES.road_width(wid, ROAD_W[hw]) / 2, cap_style="flat", join_style="round", quad_segs=2)
         if hw in ("residential", "living_street", "pedestrian", "tertiary", "secondary", "unclassified", "primary"):
             road_lines_for_lots.append((hw, line))
     in_town = GREEN.distance(geom.centroid) > 5 and D[int((geom.centroid.y - T_MINY) / T_CELL), int((geom.centroid.x - T_MINX) / T_CELL)] < 900

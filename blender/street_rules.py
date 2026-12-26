@@ -27,13 +27,13 @@ RULES_JSON = Path(__file__).resolve().parent / "data" / "normes_carrers.json"
 # Cap on mira cada costat (x = est, y = nord). La costa de Calella va d'oest-sud-oest a est-nord-est.
 SIDES = {"mar": (0.40, -0.92), "muntanya": (-0.40, 0.92), "llevant": (0.92, 0.40), "garbí": (-0.92, -0.40)}
 VALUES = {
-    "cotxes": {"cap", *SIDES},
+    "cotxes": {"cap", "totes dues", *SIDES},
     "arbres": {"cap", "totes dues"},
     "fanals": {"façana"},
     "voreres": {"totes dues"},
     "zona": {"blava", "verda"},   # color de les línies de les places; si no es diu, blava
 }
-KEYS = {"carrer", "vies", "entre", "especie", "separacio_m", "origen", *VALUES}
+KEYS = {"carrer", "vies", "entre", "especie", "separacio_m", "calcada_m", "origen", *VALUES}
 
 STREET_REACH = 7.0   # m de l'eix on encara és «el carrer» per a arbres i fanals
 
@@ -54,7 +54,9 @@ def street_key(name: str) -> str:
 
 def side_sign(side: str, nx: float, ny: float) -> int:
     """+1 si la normal (nx, ny) mira cap al costat demanat, -1 si mira cap a l'altre i 0 si el carrer
-    hi va de punta (allà «mar» o «muntanya» no volen dir cap vorera)."""
+    hi va de punta (allà «mar» o «muntanya» no volen dir cap vorera). «totes dues» sempre val."""
+    if side == "totes dues":
+        return 1
     vx, vy = SIDES[side]
     dot = nx * vx + ny * vy
     return 0 if abs(dot) < 0.25 else (1 if dot > 0 else -1)
@@ -127,6 +129,13 @@ class StreetRules:
         if key == "cotxes" and any(shapely.contains_xy(zone, x, y) for _, zone in self.districts):
             return "cap"
         return None
+
+    def road_width(self, wid: str, usual: float) -> float:
+        """Amplada de la calçada d'una via: la de la llista (calcada_m) o, si no hi és, la del seu tipus."""
+        return next((r["calcada_m"] for r in self.by_way.get(wid, ()) if "calcada_m" in r), usual)
+
+    def wants_cars(self, wid: str) -> bool:
+        return any(r.get("cotxes", "cap") != "cap" for r in self.by_way.get(wid, ()))
 
     def with_key(self, key: str, value: str | None = None):
         return [r for r in self.rules if key in r and (value is None or r[key] == value)]
