@@ -94,6 +94,7 @@ import { AlbumView } from './AlbumView';
 import { PhotoGallery } from './gallery/PhotoGallery';
 import { PhotoMapPage } from './gallery/PhotoMapPage';
 import { PhotoThumbs } from './gallery/PhotoThumbs';
+import { RetouchStore } from './gallery/RetouchStore';
 import { ScreenFade } from './ui/ScreenFade';
 import { ScreenManager } from './ui/ScreenManager';
 import { ExitScreen } from './ui/ExitScreen';
@@ -464,6 +465,7 @@ async function bootstrap(): Promise<void> {
   const office = new FotofilmOffice(loader);
   const communityGallery = new CommunityGallery();
   const album = new AlbumView();
+  const retouches = new RetouchStore();
   const archive = new ArchiveHistory();
   const missions = new MissionController(
     () => office.getPendingPhotos(),
@@ -478,7 +480,7 @@ async function bootstrap(): Promise<void> {
   // Fotos pròpies persistents: les pendents d'entregar i les ja entregades (àlbum).
   const PENDING_STORAGE_KEY = 'fotofilm_calella_pending_v1';
   const savePendingPhotos = (): Promise<boolean> => savePhotoList(PENDING_STORAGE_KEY, [...office.getPendingPhotos()]);
-  const ownPhotosReady = Promise.all([album.ready, loadPhotoList(PENDING_STORAGE_KEY)]).then(
+  const ownPhotosReady = Promise.all([album.ready, loadPhotoList(PENDING_STORAGE_KEY), retouches.ready]).then(
     ([, storedPending]) => {
       // Les llistes es desen de la més nova a la més antiga i les dues fan unshift.
       const delivered = [...album.getPhotos()].reverse();
@@ -498,7 +500,9 @@ async function bootstrap(): Promise<void> {
     [
       ...office.getPendingPhotos().map((p) => communityGallery.ownEntryFromPhoto(p, 'pendent')),
       ...communityGallery.getAllEntries().filter((e) => e.isOwnPhoto),
-    ].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
+    ]
+      .map((e) => ({ ...e, retouchUrl: retouches.get(e.id)?.dataUrl }))
+      .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
 
   let activeCompetition: CompetitionType = 'arxiu_general';
   let lastOfficeNotice = '';
@@ -1936,7 +1940,11 @@ async function bootstrap(): Promise<void> {
 
   // Inclou també les fotos pendents d'entregar
   const getMapEntries = (): CommunityPhotoEntry[] => [...getOwnEntries(), ...communityGallery.getOtherPlayersEntries()];
-  const photoThumbs = new PhotoThumbs((id) => getMapEntries().find((e) => e.id === id)?.dataUrl);
+  const photoThumbs = new PhotoThumbs((id) => {
+    const entry = getMapEntries().find((e) => e.id === id);
+    return entry?.retouchUrl ?? entry?.dataUrl;
+  });
+  const photoEditor = new Lazy(async () => (await import('./gallery/PhotoEditor')).PhotoEditor, 'l’editor de fotos');
   const photoMap = new PhotoMapPage({
     thumbs: photoThumbs,
     getEntries: getMapEntries,
@@ -1948,7 +1956,7 @@ async function bootstrap(): Promise<void> {
     nearestStopName: (geo) => carrilet.getNearestStopToLatLon(geo.lat, geo.lon).stop.name,
     openCarrilet: () => screens.open('carrilet', true),
   });
-  const photoGallery = new PhotoGallery({
+  const photoGallery: PhotoGallery = new PhotoGallery({
     thumbs: photoThumbs,
     getEntries: getOwnEntries,
     showOnMap: (id) => {
@@ -1956,6 +1964,15 @@ async function bootstrap(): Promise<void> {
       screens.open('phone', true);
     },
     onStepChange: () => screens.refresh(),
+    retouches,
+    openEditor: (root, options, isWanted) =>
+      photoEditor.with((Editor) => {
+        Editor.open(root, options, isWanted).then(
+          (editor) => editor && photoGallery.editorOpened(),
+          () => hud.toast('No s’ha pogut obrir aquesta foto per retocar-la')
+        );
+      }),
+    notify: (text) => hud.toast(text),
   });
 
   const renderMobileWebPanel = () => {
@@ -2350,6 +2367,7 @@ async function bootstrap(): Promise<void> {
         },
         onDiscard: (id) => {
           office.removePendingPhoto(id);
+          void retouches.set(id, null);
           missions.store.removeFromRoll(id);
           contactStrip?.querySelector(`[data-photo-id="${id}"]`)?.remove();
           void savePendingPhotos();
@@ -3208,11 +3226,11 @@ async function bootstrap(): Promise<void> {
 
   // Code-splitting: amb el jugador ja al carrer, baixem en segon pla els panells que viuen en
   // fitxers JS a part (la botiga primer, perquè s'apareix just al davant de la seu).
-  prefetchWhenIdle([{ load: () => shop.loadModules() }, photoLab, characterSheet, cameraWorkshop, fieldGuide]);
+  prefetchWhenIdle([{ load: () => shop.loadModules() }, photoLab, photoEditor, characterSheet, cameraWorkshop, fieldGuide]);
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

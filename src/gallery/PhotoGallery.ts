@@ -3,6 +3,8 @@ import './gallery.css';
 import type { CommunityPhotoEntry } from '../CommunityGallery';
 import type { TimeOfDay, WeatherType } from '../types';
 import { uiIcon } from '../ui/icons';
+import type { PhotoEditorOptions } from './PhotoEditor';
+import type { RetouchStore } from './RetouchStore';
 import { thumbHtml, type PhotoThumbs } from './PhotoThumbs';
 
 const PREFS_KEY = 'ffc_galeria_v1';
@@ -25,12 +27,21 @@ export interface PhotoGalleryDeps {
   showOnMap: (id: string) => void;
   /** La foto ampliada s'ha obert o tancat: el botó de tornar ha de canviar. */
   onStepChange: () => void;
+  retouches: RetouchStore;
+  /** Obre l'editor dins de `root` quan s'ha baixat. */
+  openEditor: (root: HTMLElement, options: PhotoEditorOptions, isWanted: () => boolean) => void;
+  notify: (text: string) => void;
 }
 
 export class PhotoGallery {
   private columns: Columns = 4;
   private showInfo = true;
   private openId: string | null = null;
+  private isEditing = false;
+  /** Hi ha retocs a mitges a l'editor. */
+  private isDirty = false;
+  /** A la foto ampliada, ensenya l'original encara que tingui retocs. */
+  private showOriginal = false;
   private root: HTMLElement | null = null;
   /** On era la graella en ampliar una foto. */
   private gridScroll = 0;
@@ -40,7 +51,7 @@ export class PhotoGallery {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (!this.openId || !this.root?.querySelector('.gal-view')?.getClientRects().length) return;
+        if (!this.openId || this.isEditing || !this.root?.querySelector('.gal-view')?.getClientRects().length) return;
         if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
         if ((e.target as HTMLElement | null)?.matches?.('input')) return;
         e.preventDefault();
@@ -53,6 +64,8 @@ export class PhotoGallery {
 
   render(root: HTMLElement): void {
     this.root = root;
+    if (this.isEditing && root.querySelector('.edit')) return; // l'editor es pinta sol: no perdre els retocs a mitges
+    this.isEditing = this.isDirty = false;
     const entries = this.deps.getEntries();
     const open = entries.find((e) => e.id === this.openId);
     if (!open) this.openId = null;
@@ -65,8 +78,13 @@ export class PhotoGallery {
     return this.openId !== null;
   }
 
-  /** Torna de la foto ampliada a la graella, al mateix punt on era. */
+  /** Un pas enrere: de l'editor a la foto, o de la foto a la graella (al mateix punt on era). */
   closePhoto(): void {
+    if (this.isEditing) {
+      if (this.isDirty) this.deps.notify('Has sortit sense desar els retocs');
+      this.closeEditor();
+      return;
+    }
     this.openId = null;
     if (this.root) {
       this.render(this.root);
@@ -78,6 +96,8 @@ export class PhotoGallery {
   /** La pantalla s'ha tancat: el pròxim cop s'obre per la graella. */
   reset(): void {
     this.openId = null;
+    this.isEditing = false;
+    this.isDirty = false;
   }
 
   // ---------------------------------------------------------------- Graella
@@ -126,6 +146,7 @@ export class PhotoGallery {
 
   private show(id: string): void {
     this.openId = id;
+    this.showOriginal = false;
     if (!this.root) return;
     this.render(this.root);
     this.root.scrollTop = 0;
@@ -144,12 +165,12 @@ export class PhotoGallery {
     root.innerHTML = `
       <div class="gal-view ${this.showInfo ? '' : 'is-bare'}">
         <div class="gal-stage">
-          <img src="${e.dataUrl}" alt="${e.locationName}" draggable="false" />
+          <img src="${(!this.showOriginal && e.retouchUrl) || e.dataUrl}" alt="${e.locationName}" draggable="false" />
           <button type="button" class="gal-step is-prev" data-step="-1" aria-label="Foto anterior" ${index === 0 ? 'disabled' : ''}>${uiIcon('prev')}</button>
           <button type="button" class="gal-step is-next" data-step="1" aria-label="Foto següent" ${index === entries.length - 1 ? 'disabled' : ''}>${uiIcon('next')}</button>
         </div>
         <div class="gal-side">
-          <div class="gal-tools"><span>${index + 1} de ${entries.length}</span>${this.infoButton()}</div>
+          <div class="gal-tools"><span>${index + 1} / ${entries.length}</span><button type="button" class="is-primary" data-act="edit">Retocar</button>${this.infoButton()}</div>
           ${
             this.showInfo
               ? `<div class="gal-info">
@@ -159,6 +180,7 @@ export class PhotoGallery {
             <p>${settingsText(e)}</p>
             <p>${statusText(e)}${e.votesCount > 0 ? ` · ${e.starsAvg.toFixed(1)} estrelles (${e.votesCount})` : ''}</p>
             <div class="pmap-actions">
+              ${e.retouchUrl ? `<button type="button" class="pmap-btn" data-act="original">${this.showOriginal ? 'Veure la retocada' : 'Veure l’original'}</button>` : ''}
               <button type="button" class="pmap-btn" data-act="map">Veure-la al mapa</button>
               ${link(e.osmUrl, 'Lloc a OpenStreetMap')}
               ${e.subjectOsmUrl ? link(e.subjectOsmUrl, 'Motiu a OpenStreetMap') : ''}
@@ -171,9 +193,56 @@ export class PhotoGallery {
     root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((btn) =>
       btn.addEventListener('click', () => this.step(Number(btn.dataset.step) as 1 | -1))
     );
+    root.querySelector('[data-act="edit"]')?.addEventListener('click', () => this.openEditor(root, e));
+    root.querySelector('[data-act="original"]')?.addEventListener('click', () => {
+      this.showOriginal = !this.showOriginal;
+      this.render(root);
+    });
     root.querySelector('[data-act="map"]')?.addEventListener('click', () => this.deps.showOnMap(e.id));
     this.bindInfo(root);
     this.bindSwipe(root.querySelector('.gal-stage')!);
+  }
+
+  // ---------------------------------------------------------------- Editor
+
+  private openEditor(root: HTMLElement, e: CommunityPhotoEntry): void {
+    const { retouches, thumbs, notify } = this.deps;
+    this.deps.openEditor(
+      root,
+      {
+        dataUrl: e.dataUrl,
+        name: e.locationName,
+        settings: retouches.get(e.id)?.settings,
+        onChange: (isDirty) => (this.isDirty = isDirty),
+        onSave: async (result) => {
+          const isSaved = await retouches.set(e.id, result);
+          thumbs.forget(e.id);
+          this.showOriginal = false;
+          this.closeEditor();
+          if (!isSaved) notify('El navegador no deixa desar els retocs: es perdran en tancar el joc');
+          else notify(result ? 'Retocs desats. L’original també es conserva' : 'La foto torna a ser l’original');
+        },
+      },
+      () => this.openId === e.id && root.querySelector('.gal-view') !== null
+    );
+  }
+
+  /** L'editor ja és a la pantalla. */
+  editorOpened(): void {
+    this.isEditing = true;
+    this.isDirty = false;
+    this.deps.onStepChange();
+  }
+
+  private closeEditor(): void {
+    this.isEditing = false;
+    this.isDirty = false;
+    // Si mentre es desava s'ha tancat la pantalla, ja es pintarà en tornar-hi
+    if (this.root?.querySelector('.edit')) {
+      this.root.innerHTML = '';
+      this.render(this.root);
+    }
+    this.deps.onStepChange();
   }
 
   private bindSwipe(stage: HTMLElement): void {
@@ -221,4 +290,5 @@ export class PhotoGallery {
 
 const settingsText = (e: CommunityPhotoEntry): string =>
   `${e.lens.replace('mm', ' mm')} · ${e.shutterLabel} · ${e.apertureLabel} · ISO ${e.iso}`;
-const statusText = (e: CommunityPhotoEntry): string => (e.ownStatus === 'pendent' ? 'Per lliurar' : 'Lliurada');
+const statusText = (e: CommunityPhotoEntry): string =>
+  `${e.ownStatus === 'pendent' ? 'Per lliurar' : 'Lliurada'} · ${e.isEdited || e.retouchUrl ? 'Retocada' : 'Original'}`;

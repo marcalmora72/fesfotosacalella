@@ -35,6 +35,8 @@ export interface CommunityPhotoEntry {
   isEdited: boolean;
   livingSubjects?: LivingSubjectType[];
   dataUrl: string;
+  /** Versió retocada a la galeria, només per mirar-la: el que es lliura i puntua és `dataUrl`. */
+  retouchUrl?: string;
   starsAvg: number;
   votesCount: number;
   myVote?: 1 | 2 | 3 | 4 | 5;
