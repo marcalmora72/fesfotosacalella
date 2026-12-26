@@ -11,7 +11,7 @@
       "minX": -1800,
       "maxX": 1400,
       "minZ": -1600,
-      "maxZ": 900
+      "maxZ": 1000
     },
     "attribution": [
       "© OpenStreetMap contributors (ODbL v1.0)",
