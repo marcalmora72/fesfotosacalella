@@ -10,6 +10,7 @@ import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
 import { CompanysViewpoint } from './world/CompanysViewpoint';
 import { MunicipalPool } from './world/MunicipalPool';
+import { RieraCanal } from './world/RieraCanal';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { ParkWall } from './world/ParkWall';
@@ -303,6 +304,10 @@ async function bootstrap(): Promise<void> {
   if (loader.getLevelData()) {
     const roundabouts = new Roundabouts(engine.scene, loader);
     void roundabouts.load().then(() => colorProgress.registerRoot(roundabouts.group));
+    // Avinguda de la Riera de Capaspre: calçades (mateix format que les rotondes) i canal obert
+    const avenue = new Roundabouts(engine.scene, loader);
+    void avenue.load(import.meta.env.BASE_URL + 'data/riera_capaspre.json').then(() => colorProgress.registerRoot(avenue.group));
+    colorProgress.registerRoot(new RieraCanal(engine.scene, loader).group);
   }
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
