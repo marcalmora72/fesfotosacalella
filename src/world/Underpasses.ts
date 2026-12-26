@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CalellaLoader } from '../CalellaLoader';
 import { registerNightEmissive } from '../style/LowPolyStyle';
 import { Path } from './PasseigRailings';
+import { CapaspreMouth } from './CapaspreMouth';
 import { along, buildSites, corners, floorAt, ROAD_WALK, UnderpassWorld, type Piece, type Point, type Site, type Wall } from './UnderpassPlan';
 
 /**
@@ -39,10 +40,10 @@ const TUNING = {
   light: 0xfff3d6,
 };
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
 /** Triangles solts d'un mateix material. */
-class Soup {
+export class Soup {
   private readonly position: number[] = [];
 
   /** Quadrilàter que mira cap a `facing`, sigui quin sigui l'ordre dels vèrtexs. */
@@ -138,6 +139,7 @@ export class Underpasses {
       // Per a la resta (vianants, fanals, mapa) els pous i la via són llocs on no es pot caminar
       for (const p of site.pieces) if (!p.covered) loader.addSolidFootprint(corners(p));
       if (site.track) loader.addSolidFootprint(site.track);
+      if (site.basin) this.group.add(new CapaspreMouth(loader, site, site.basin).group);
     }
     scene.add(this.group);
   }
@@ -151,16 +153,17 @@ export class Underpasses {
     for (const p of site.pieces) {
       if (p.kind === 'stairs') this.stairs(p, s.step, s.nosing);
       else this.slab(p, p.road ? s.asphalt : s.floor, s.step);
-      if (p.covered) this.ceiling(p, s.ceiling, s.light);
+      if (p.covered) this.ceiling(p, s.ceiling, site.plain ? null : s.light);
     }
     for (const { line, w } of site.approaches) this.approach(line, w / 2, s.asphalt);
     for (const w of site.walls) {
-      if (w.type === 'covered') this.tunnelWall(w, s.inside, s.dado);
+      if (w.piece.deck && w.type === 'lintel') continue; // hi ha el pont del passeig
+      if (w.type === 'covered') this.tunnelWall(w, s.inside, site.plain ? s.inside : s.dado);
       else {
         this.wellWall(w, s.wall);
         this.railing(w, s.rail);
       }
-      if (w.type !== 'lintel' && !w.isEnd && !w.piece.road && w.piece.kind !== 'flat') this.handrail(w, s.rail);
+      if (!site.plain && w.type !== 'lintel' && !w.isEnd && !w.piece.road && w.piece.kind !== 'flat') this.handrail(w, s.rail);
     }
     const wall = mat('Calella_Subterrani_Mur', site.colors.wall);
     const rail = mat('Calella_Subterrani_Barana', site.colors.rail, 0.45, 0.4);
@@ -250,10 +253,11 @@ export class Underpasses {
     }
   }
 
-  private ceiling(p: Piece, ceiling: Soup, light: Soup): void {
+  private ceiling(p: Piece, ceiling: Soup, light: Soup | null): void {
     const y = p.site.ceilingY;
     const c = corners(p).map(([x, z]): V3 => [x, y, z]);
     ceiling.quad(c[0], c[1], c[2], c[3], DOWN);
+    if (!light) return;
     const L = TUNING.lamp;
     const n = Math.max(1, Math.round(p.length / L.stepM));
     for (let i = 0; i < n; i++) {

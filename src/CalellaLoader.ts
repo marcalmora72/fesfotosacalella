@@ -104,6 +104,7 @@ export class CalellaLoader implements WorldQuery {
   private poiMarkersGroup = new THREE.Group();
   private levelData: CalellaLevelData | null = null;
   private terrainHeights: Int16Array | null = null;
+  private readonly walkSurfaces: { area: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
@@ -478,7 +479,8 @@ export class CalellaLoader implements WorldQuery {
     const h10 = at(i + 1, j);
     const h01 = at(i, j + 1);
     const h11 = at(i + 1, j + 1);
-    const ground = u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + v * (h01 - h00) + u * (h11 - h01);
+    let ground = u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + v * (h01 - h00) + u * (h11 - h01);
+    for (const surface of this.walkSurfaces) if (inPolyBox(surface.area, x, z)) ground = Math.max(ground, surface.heightAt(x, z));
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
   }
 
@@ -487,6 +489,11 @@ export class CalellaLoader implements WorldQuery {
     this.heroHidePolygons.push(polygon);
     this.clearedAreas.push(polyBox(polygon));
     if (this.cityMesh) this.hideCityBuildingsInside([polygon], this.cityMesh);
+  }
+
+  /** Terra construït a sobre del relleu (escales, esplanades): es trepitja a `heightAt` dins de la planta (x, z). */
+  addWalkSurface(polygon: [number, number][], heightAt: (x: number, z: number) => number): void {
+    this.walkSurfaces.push({ area: polyBox(polygon), heightAt });
   }
 
   /** Fa sòlida una planta (x, z) que el joc ha construït a sobre del nivell. */
