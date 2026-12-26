@@ -48,6 +48,8 @@ export interface MapRevealZone {
 
 export interface DrawOptions {
   labels: boolean;
+  /** Amb `labels`, treu només els noms dels carrers. */
+  hideStreetLabels?: boolean;
   poiRadius: number;
   selectedPoiId?: string | null;
   objective?: MapObjective | null;
@@ -66,6 +68,8 @@ export interface DrawOptions {
   extraPois?: readonly MapPoi[];
   /** Llocs amb una anella perquè hi ha una missió pendent. */
   hasMission?: (p: MapPoi) => boolean;
+  /** Llocs amb una foto feta: porten un ✓. */
+  isDone?: (p: MapPoi) => boolean;
 }
 
 export const MAP_COLORS = {
@@ -230,7 +234,7 @@ export class MapRenderer {
 
     if (opts.revealedZones) this.drawRevealState(ctx, view, w, h, opts.revealedZones);
     if (this.data.area) this.drawOutsideArea(ctx, view, w, h, this.data.area);
-    if (opts.labels) this.drawStreetLabels(ctx, view, w, h);
+    if (opts.labels && !opts.hideStreetLabels) this.drawStreetLabels(ctx, view, w, h);
     if (opts.route) drawRoute(ctx, view, opts.route);
     this.drawPois(ctx, view, w, h, opts);
     for (const c of opts.companions ?? []) {
@@ -367,7 +371,7 @@ export class MapRenderer {
         ctx.strokeStyle = MAP_COLORS.mission;
         ctx.stroke();
       }
-      drawPoiIcon(ctx, p, sx, sy, selected ? r * 1.35 : r);
+      drawPoiIcon(ctx, p, sx, sy, selected ? r * 1.35 : r, p.kind === 'location' && opts.isDone?.(p));
       const isMemorial = p.circuit === 'memoria_democratica';
       if (opts.labels && (selected || p.isHero || isMemorial || p.kind === 'hq' || p.kind === 'encounter' || view.scale > 1.6) && p.kind !== 'carrilet') {
         ctx.font = `700 ${selected ? 13 : 11}px system-ui, -apple-system, "Segoe UI", sans-serif`;
@@ -405,7 +409,7 @@ export function shortName(name: string): string {
   return cut.length > 30 ? `${cut.slice(0, 28)}…` : cut;
 }
 
-export function drawPoiIcon(ctx: CanvasRenderingContext2D, p: MapPoi, sx: number, sy: number, r: number): void {
+export function drawPoiIcon(ctx: CanvasRenderingContext2D, p: MapPoi, sx: number, sy: number, r: number, done = false): void {
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.55)';
   ctx.shadowBlur = 3;
@@ -464,7 +468,16 @@ export function drawPoiIcon(ctx: CanvasRenderingContext2D, p: MapPoi, sx: number
     ctx.lineWidth = 1.6;
     ctx.strokeStyle = '#1b1511';
     ctx.stroke();
-    if (p.isHero) {
+    if (done) {
+      ctx.beginPath();
+      ctx.moveTo(sx - r * 0.5, sy + r * 0.05);
+      ctx.lineTo(sx - r * 0.12, sy + r * 0.45);
+      ctx.lineTo(sx + r * 0.52, sy - r * 0.4);
+      ctx.lineWidth = Math.max(1.4, r * 0.32);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    } else if (p.isHero) {
       ctx.beginPath();
       ctx.arc(sx, sy, r * 0.38, 0, Math.PI * 2);
       ctx.fillStyle = '#1b1511';
@@ -514,7 +527,7 @@ export function drawPlayerArrow(ctx: CanvasRenderingContext2D, sx: number, sy: n
   ctx.restore();
 }
 
-/** Quins llocs ensenya el plànol gran. */
+/** Dreceres del plànol gran (vegeu MapLayers.ts). */
 export type PoiFilter = 'all' | 'mission' | 'pending';
 
 /** Anella groga amb un punt: on aniria la destinació si es marqués. */
