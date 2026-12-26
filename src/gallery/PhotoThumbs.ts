@@ -4,7 +4,7 @@
  */
 export type ThumbSize = 'small' | 'large';
 
-const SIDE_PX: Record<ThumbSize, number> = { small: 256, large: 720 };
+const SIDE_PX: Record<ThumbSize, number> = { small: 320, large: 720 };
 const JPEG_QUALITY = 0.86;
 
 /** Marca d'una miniatura; la imatge hi arriba quan es crida `attach()`. */

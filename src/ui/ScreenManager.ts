@@ -25,6 +25,8 @@ export interface UiScreen {
   open: () => void | Promise<void>;
   close: () => void;
   isOpen: () => boolean;
+  /** Pas de dins la pantalla (p. ex. una foto ampliada): mentre n'hi ha un, tornar només tanca aquest. */
+  step?: { isOpen: () => boolean; close: () => void };
 }
 
 const ESC_DEDUPE_MS = 350;
@@ -205,6 +207,14 @@ export class ScreenManager {
 
   /** Tanca la pantalla actual i torna a l'anterior, o al joc si no n'hi havia cap. */
   back(): void {
+    const step = this.current ? this.screens.get(this.current)?.step : undefined;
+    if (step?.isOpen()) {
+      step.close();
+      this.refresh();
+    } else this.leave();
+  }
+
+  private leave(): void {
     const previous = this.history.pop();
     if (this.current) this.screens.get(this.current)?.close();
     this.current = null;
@@ -216,7 +226,7 @@ export class ScreenManager {
 
   closeAll(): void {
     this.history = [];
-    this.back();
+    this.leave();
     for (const s of this.screens.values()) if (s.isOpen()) s.close();
     this.refresh();
   }
@@ -274,7 +284,7 @@ export class ScreenManager {
     else this.onIdleEscape();
   }
 
-  private refresh(): void {
+  refresh(): void {
     const screen = this.current ? this.screens.get(this.current) : undefined;
     document.body.classList.toggle('ui-open', !!screen);
     document.body.classList.toggle('panel-open', !!screen?.panel);
@@ -282,7 +292,7 @@ export class ScreenManager {
     document.body.dataset.screen = screen.id;
     const section = sectionOf(screen.id);
     if (section && section.id !== this.shownSection) this.showSection(section);
-    const previous = this.history[this.history.length - 1];
+    const previous = screen.step?.isOpen() ? screen.id : this.history[this.history.length - 1];
     (this.backBtn.querySelector('.nav-back-lbl') as HTMLElement).textContent = previous ? `Tornar: ${pageLabel(previous)}` : 'Tornar al joc';
     this.nav.setAttribute('aria-label', `Menú: ${menuPath(screen.id)}`);
     this.tabs.querySelectorAll<HTMLElement>('[data-screen]').forEach((tab) => {
