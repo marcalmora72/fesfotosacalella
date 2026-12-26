@@ -122,6 +122,7 @@ export class CalellaLoader implements WorldQuery {
   private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
   /** Plantes afegides pel joc (no surten a la màscara del nivell). */
   private readonly addedSolids: PolyBox[] = [];
+  private readonly openViews: PolyBox[] = [];
   private readonly walkables: { box: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   /** Plantes d'edificis falsos: la màscara del nivell hi diu que hi ha paret i no n'hi ha. */
   private readonly clearedAreas: PolyBox[] = [];
@@ -518,6 +519,37 @@ export class CalellaLoader implements WorldQuery {
   /** Fa sòlida una planta (x, z) que el joc ha construït a sobre del nivell. */
   addSolidFootprint(polygon: [number, number][]): void {
     this.addedSolids.push(polyBox(polygon));
+  }
+
+  /** Planta on el que atura el jugador (cotxes, motos, una rampa enfonsada) no tapa la vista. */
+  addOpenView(polygon: [number, number][]): void {
+    this.openViews.push(polyBox(polygon));
+  }
+
+  isOpenView(x: number, z: number): boolean {
+    return this.openViews.some((box) => inPolyBox(box, x, z));
+  }
+
+  /** Obre o tanca al pas les cel·les d'1 m de la màscara amb el centre dins de la planta (x, z). */
+  setCollision(polygon: [number, number][], isSolid: boolean): void {
+    const c = this.levelData?.collision;
+    const bits = this.collisionBits;
+    if (!c || !bits) return;
+    const box = polyBox(polygon);
+    const cells = (from: number, to: number, origin: number, count: number): [number, number] => [
+      Math.max(0, Math.floor((from - origin) / c.cell)),
+      Math.min(count - 1, Math.floor((to - origin) / c.cell)),
+    ];
+    const [col0, col1] = cells(box.minX, box.maxX, c.x0, c.nx);
+    const [row0, row1] = cells(box.minZ, box.maxZ, c.z0, c.nz);
+    for (let row = row0; row <= row1; row++) {
+      for (let col = col0; col <= col1; col++) {
+        if (!inPolyBox(box, c.x0 + (col + 0.5) * c.cell, c.z0 + (row + 0.5) * c.cell)) continue;
+        const idx = row * c.nx + col;
+        if (isSolid) bits[idx >> 3] |= 1 << (idx & 7);
+        else bits[idx >> 3] &= ~(1 << (idx & 7));
+      }
+    }
   }
 
   /**
