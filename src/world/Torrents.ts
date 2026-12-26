@@ -70,10 +70,19 @@ export class Torrents {
       const at = (n: number): V3 => {
         const t = (n + 1) / 2;
         const [x, z] = [left[0] + (right[0] - left[0]) * t, left[1] + (right[1] - left[1]) * t];
-        return [x, this.y(x, z) + (Math.abs(n) > BED_SHARE + 0.01 ? TUNING.lip.liftM : 0.02), z];
+        return [x, this.y(x, z) + (Math.abs(n) > BED_SHARE + 0.01 ? TUNING.lip.liftM : 0.05), z];
       };
       return [-lip, -1, -BED_SHARE, BED_SHARE, 1, lip].map(at);
     });
+    // Als caps oberts el llit s'allarga una mica per sobre del terra i en tapa el tall
+    const beyond = (s: number, inward: 1 | -1): V3[] => {
+      const [p, q] = [cut.at(s), cut.at(s + inward)];
+      const [dx, dz] = [(p[0] - q[0]) * TUNING.lip.widthM, (p[1] - q[1]) * TUNING.lip.widthM];
+      return rows[inward === 1 ? 0 : rows.length - 1].map(([x, , z]): V3 => [x + dx, this.y(x + dx, z + dz) + 0.02, z + dz]);
+    };
+    const [before, after] = [comenca === 'obert' ? [beyond(0, 1)] : [], acaba === 'obert' ? [beyond(cut.length, -1)] : []];
+    rows.unshift(...before);
+    rows.push(...after);
     for (let i = 0; i + 1 < rows.length; i++) {
       for (let k = 0; k < 5; k++) {
         (k === 2 ? this.bed : this.bank).quad(rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k], UP);
