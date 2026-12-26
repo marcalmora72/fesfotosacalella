@@ -1,0 +1,44 @@
+/* Fotos del Telèfon. Colors i vores: variables --ui-* de src/ui/screens.css */
+.thumb-sq { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--ui-card); }
+.thumb-sq:not([src]) { visibility: hidden; }
+
+/* ---------- Fotos al mapa ---------- */
+.pmap { --own: var(--ui-select); --other: #34d399; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 18px; align-items: start; }
+.pmap-main { min-width: 0; }
+.pmap-map { position: relative; height: clamp(230px, calc(100vh - var(--nav-h) - 200px), 560px); border: 1px solid var(--ui-line); border-radius: 12px; overflow: hidden; }
+.pmap-map canvas { display: block; width: 100%; height: 100%; }
+.pmap-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 10px; color: var(--ui-soft); font-size: 12.5px; }
+.pmap-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--own); }
+.pmap-legend .is-other::before { background: var(--other); }
+.pmap-legend a { margin-left: auto; color: inherit; }
+
+/* !important: la pell comuna dels botons (hud.css) també en porta */
+.ffc-panel .pmap-tile { position: relative; min-height: 0; padding: 0; border: 2px solid var(--own) !important; border-radius: 8px; background: #15181d; cursor: pointer; }
+.ffc-panel .pmap-tile.is-other { border-color: var(--other) !important; }
+.pmap-tile .thumb-sq { border-radius: 6px; }
+.ffc-panel .pmap-tile.is-on { outline: 2px solid #fff; }
+.ffc-panel .pmap-tile:focus-visible { outline: 2px solid var(--ui-gold); }
+.ffc-panel .pmap-pin { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
+.pmap-pin.is-on { z-index: 2; transform: scale(1.25); }
+.pmap-pin b { position: absolute; top: -8px; right: -8px; min-width: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #15181d; color: var(--ui-text); font-size: 11px; line-height: 18px; }
+.pmap-strip { display: flex; gap: 8px; padding: 3px; overflow-x: auto; scrollbar-width: thin; }
+.ffc-panel .pmap-strip .pmap-tile { flex: none; width: 76px; height: 76px; }
+
+.pmap-card { overflow: hidden; border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-card); }
+.pmap-card > div { padding: 12px 14px 14px; }
+.pmap-card strong { font-size: 15px; }
+.pmap-card p { margin: 4px 0 0; color: var(--ui-soft); font-size: 12.5px; }
+.pmap-actions { display: grid; gap: 6px; margin-top: 12px; }
+.ffc-panel .pmap-btn { box-sizing: border-box; min-height: 34px; padding: 7px 12px; border: 1px solid rgba(226, 232, 240, 0.3); border-radius: 9px; background: none; color: var(--ui-text); font: 700 12.5px var(--hud-font); text-align: left; text-decoration: none; cursor: pointer; }
+.ffc-panel .pmap-btn:hover { border-color: var(--ui-accent); background: rgba(251, 146, 60, 0.16); }
+
+@media (max-width: 900px), (max-height: 520px) {
+  .pmap { grid-template-columns: minmax(0, 1fr) minmax(0, 34%); gap: 12px; }
+  .pmap-map { height: max(150px, calc(100vh - var(--nav-h) - 128px)); }
+  .pmap-legend { margin: 6px 0; font-size: 11px; }
+  .ffc-panel .pmap-strip .pmap-tile { width: 60px; height: 60px; }
+  .pmap-card > div { padding: 9px 10px 10px; }
+}
+@media (max-width: 620px) {
+  .pmap { grid-template-columns: 1fr; }
+}
