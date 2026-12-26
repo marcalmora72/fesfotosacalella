@@ -1,7 +1,11 @@
 /* Punts que pugen i equip nou (src/rewards/). */
 .pts { position: relative; font-variant-numeric: tabular-nums; transition: box-shadow 0.45s ease, border-color 0.45s ease, color 0.45s ease; }
-.pts-num { display: inline-block; }
-#ffc-hud .hud-stats .hud-chip.pts.is-rolling, .nav-res:has(.pts.is-rolling) {
+.pts-num { display: inline-block; transform-origin: center; transition: transform 0.25s ease-out; }
+/* Mentre els punts pugen, el número és més gros; en acabar torna a la seva mida */
+.pts.is-rolling .pts-num { transform: scale(1.35); }
+.nav-res .pts.is-rolling .pts-num { transform: scale(1.12); }
+.pts-num.is-spent { animation: score-down 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.score-cell:has(.pts.is-rolling) i, .nav-res:has(.pts.is-rolling) {
   border-color: rgba(251, 191, 36, 0.9); box-shadow: 0 0 20px rgba(251, 191, 36, 0.42); color: #fff7d6;
 }
 .nav-res { transition: box-shadow 0.45s ease, border-color 0.45s ease, color 0.45s ease; }
@@ -9,11 +13,9 @@
   position: absolute; z-index: 2; top: calc(100% + 5px); right: 6px; opacity: 0; pointer-events: none; white-space: nowrap;
   padding: 2px 9px; border-radius: 999px; background: rgba(24, 16, 8, 0.86); color: #fde68a; font: 800 15px/1.35 var(--hud-font);
 }
-/* El desenfocament de les pastilles les apila per ordre: la dels punts ha de quedar a sobre */
-#ffc-hud .hud-stats .hud-chip.pts { z-index: 3; gap: 4px; }
 @media (min-width: 901px) and (pointer: fine) {
-  /* En columna, a sota hi ha el comptador de fotos: el «+72» baixa pel costat i no el tapa */
-  #ffc-hud .pts-gain { top: 58%; right: calc(100% + 8px); }
+  /* Els punts són la primera cel·la: el «+72» surt per l'esquerra, fora del tauler, i no tapa res */
+  #ffc-hud .pts-gain { top: -4px; right: calc(100% + 30px); }
 }
 .pts-gain.is-on { animation: pts-gain var(--pts-ms, 1.8s) ease-out both; }
 @keyframes pts-gain {
@@ -27,10 +29,10 @@
 }
 
 /* Pastilla d'equip: pols quan canvia el que portes posat */
-#ffc-hud .hud-stats .hud-chip-camera.is-new { animation: gear-pulse 0.85s cubic-bezier(0.2, 0.8, 0.3, 1); }
+#ffc-hud .hud-chip-camera.is-new { animation: gear-pulse 0.85s cubic-bezier(0.2, 0.8, 0.3, 1); }
 @keyframes gear-pulse {
   0% { transform: scale(1); }
-  28% { transform: scale(1.13); border-color: #fcd34d; box-shadow: 0 0 24px rgba(251, 191, 36, 0.65); color: #fff7d6; }
+  28% { transform: scale(1.13); box-shadow: 0 0 24px rgba(251, 191, 36, 0.65); color: #fde68a; }
   100% { transform: scale(1); }
 }
 .cat-auto { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ui-soft); font-size: 13px; cursor: pointer; }

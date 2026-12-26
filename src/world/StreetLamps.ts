@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isNearWell } from './UnderpassPlan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CalellaLoader } from '../CalellaLoader';
 
@@ -114,7 +115,9 @@ export class StreetLamps {
     const data = (await res.json()) as StreetLampsFile;
     // Preferim els fanals precalculats (coneixen l'amplada real de cada calçada i mai queden enmig
     // de la carretera); la col·locació en temps d'execució queda com a alternativa.
-    const spots = data.spots && data.spots.length > 0 ? this.fromPlanned(data.spots, existing) : this.placeLamps(data, existing);
+    const planned = data.spots && data.spots.length > 0 ? this.fromPlanned(data.spots, existing) : this.placeLamps(data, existing);
+    // Cap fanal al mig d'una escala o una rampa dels passos soterrats
+    const spots = planned.filter((s) => !isNearWell(s.base.x, s.base.z, 1.2));
     for (const { bulb, groundY } of glows) {
       spots.push({ kind: 'glow', base: new THREE.Vector3(bulb.x, groundY, bulb.z), yaw: 0, bulb, osm: false });
     }

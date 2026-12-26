@@ -1,0 +1,46 @@
+/* Marcador del carrer (ScoreBoard.ts): mateix tauler i mateixes cel·les que la barra d'accions de baix. */
+#ffc-hud .hud-stats { position: absolute; top: 14px; right: var(--hud-safe-r); box-sizing: border-box; width: 344px; padding: 10px 10px 9px; border-radius: 16px; }
+.score-row { display: grid; grid-template-columns: repeat(4, 1fr); }
+.score-cell { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 0; border: 0; border-radius: 11px; background: none; color: var(--hud-text); font: inherit; }
+.score-cell i { display: grid; place-items: center; box-sizing: border-box; width: 38px; height: 38px; margin-bottom: 4px; border: 2px solid var(--hud-accent); border-radius: 50%; background: rgba(10, 13, 18, 0.55); }
+.score-cell .ic { width: 20px; height: 20px; }
+.score-cell .score-num { font-size: 18px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.score-cell small { color: var(--hud-muted); font-size: 12px; font-weight: 600; }
+.score-cell[data-score='points'] :is(i, .score-num) { color: var(--hud-gold); }
+button.score-cell { pointer-events: auto; cursor: pointer; }
+button.score-cell:hover i { background: var(--ui-select); color: var(--ui-select-text); }
+
+/* Cada canvi es veu: el número creix (o s'encongeix, si baixa) i torna a la seva mida */
+.score-num { display: inline-block; }
+.score-num.is-up { animation: score-up 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.score-num.is-down { animation: score-down 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes score-up { 30% { transform: scale(1.5); color: #fde68a; } }
+@keyframes score-down { 30% { transform: scale(0.62); color: #fdba74; } }
+
+/* Segona franja: el que portes i el temps que fa */
+.hud-gear { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; margin-top: 9px; padding: 8px 6px 0; border-top: 1px solid var(--hud-border); }
+.hud-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-chip[hidden] { display: none; }
+.hud-chip .ic { width: 16px; height: 16px; }
+.hud-chip span.ic { width: auto; height: auto; }
+.hud-chip-pending, .hud-chip-stop { color: var(--hud-accent); }
+/* Les dades que canvien (hora, parada, entregues…) compten com si pengessin de .hud-gear */
+.hud-stats-more { display: contents; }
+
+@media (max-width: 900px), (pointer: coarse) {
+  /* Mòbil: una línia de números sota el lloc, i a sota la càmera i els disparos */
+  #ffc-hud .hud-stats { top: 52px; right: auto; left: var(--hud-safe-l); width: auto; max-width: 40vw; padding: 5px 9px; border-radius: 12px; }
+  .score-row { display: flex; gap: 11px; }
+  .score-cell { flex-direction: row; gap: 4px; }
+  .score-cell i { width: 20px; height: 20px; margin: 0; border-width: 1.5px; }
+  .score-cell .ic { width: 12px; height: 12px; }
+  .score-cell .score-num { font-size: 13px; }
+  .score-cell small { display: none; }
+  .score-cell[data-score='km'] small { display: inline; font-size: 11px; text-transform: lowercase; }
+  /* Tocable amb el dit encara que es vegi petit */
+  button.score-cell { position: relative; }
+  button.score-cell::after { content: ''; position: absolute; inset: -12px -10px; }
+  .hud-gear { justify-content: flex-start; gap: 2px 10px; margin-top: 4px; padding: 4px 0 0; }
+  .hud-chip { font-size: 11px; gap: 4px; }
+  .hud-chip .ic { width: 13px; height: 13px; }
+}

@@ -7,7 +7,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Edifici | Script |
 | --- | --- |
 | Mercat Municipal | `mercat_v2.py` + `polish_heroes.py` (frontó del darrere) |
-| Can Saleta (Hostal Vell) | `polish_heroes.py` |
+| Casa del Turisme (oficina de turisme) i Can Saleta (Hostal Vell) | `casa_turisme.py` |
 | Església de Santa Maria i Sant Nicolau | `esglesia.py` |
 | Ajuntament i Ajuntament Vell (Pl. de l'Ajuntament) | `ajuntaments.py` |
 | Fàbrica Llobet-Guri, amb el porxo blau, la torre i la xemeneia | `llobet_guri.py` (substitueix `fabrica.py` i `fabrica_entrada`) |
@@ -50,6 +50,8 @@ python3 torre_macaya.py
 python3 cementiri.py
 # 4g. Els Filipinos (substitueix el d'herois2.py)
 python3 filipinos.py
+# 4h. Casa del Turisme i Can Saleta (substitueix la de polish_heroes.py)
+python3 casa_turisme.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -86,6 +88,10 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Segona tanda (`herois2.py`): Mapillary gairebé no té imatges útils d'aquests edificis; s'han modelat a partir de
   la planta d'OSM i de l'estil arquitectònic de cada un. La Torre d'aigua del Mercat es col·loca a les coordenades de
   l'inventari de la Diputació (41.61604, 2.66028), d'obra vista amb arcs lobulats segons la fitxa. El Mas Salvador es col·loca a les coordenades de l'inventari de patrimoni de la Diputació (41.62544, 2.64378), amb la torre de defensa.
+- Casa del Turisme i Can Saleta (2026-12-25, `casa_turisme.py`): plantes del Catastro (1575501DG7017N, parts 7 a 9, i
+  1473401DG7017S, part 2), alçades del LiDAR de l'ICGC i façanes segons dues captures de l'usuari i Street View, que no es desen al
+  repositori (mides ±0,3 m). Substitueix la Can Saleta de `polish_heroes.py`. **Provisional**: darrere i cantó de
+  ponent dels dos edificis i la tanca del pas que els separa. El vinil de l'aparador és un disseny propi.
 - Can Saleta i Can Salvador de la Plaça (2026-12-17, `polish_heroes.py`): descripcions de les fitxes de
   patrimoni de la Diputació (patrimonicultural.diba.cat: Can Saleta, node 96129; Can Salvador, node 95563)
   i plantes d'OSM. Colors i proporcions aproximats: **provisional** fins tenir fotos frontals.

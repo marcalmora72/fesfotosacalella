@@ -145,6 +145,7 @@ PALETTE = {  # colors i rugositat de docs/guia_estil_blender_claude.md (secció 
     "Llum_Calida": ((0.992, 0.729, 0.455), 0.2, False, 0),  # #FDBA74
     # Zona blava i cotxes aparcats (street_furniture.py)
     "Pintura_Blava": ((0.122, 0.392, 0.761), 0.6, False, 0),  # #1F64C2
+    "Pintura_Verda": ((0.118, 0.518, 0.286), 0.6, False, 0),  # #1E8449
     "Vidre_Fosc": ((0.169, 0.204, 0.251), 0.25, False, 0.2),  # #2B3440
     "Cotxe_Blanc": ((0.91, 0.91, 0.89), 0.4, False, 0.3),
     "Cotxe_Gris": ((0.58, 0.6, 0.62), 0.4, False, 0.4),
@@ -397,12 +398,13 @@ beach_poly = Polygon(
 BEACH = beach_poly.difference(CORRIDOR.buffer(1.0)).intersection(LAND)
 # Passos per creuar la via (dades OSM, no inventats): carrers i camins que tallen una via
 # railway=rail. Inclou el pas a nivell (railway=level_crossing), els passos de vianants
-# (railway=crossing) i els passos soterrats (tunnel=yes). Al joc es creuen a nivell: s'obre la
-# col·lisió del corredor, s'interrompen les tanques i es pavimenta la franja sobre el balast.
+# (railway=crossing): s'obre la col·lisió del corredor, s'interrompen les tanques i es pavimenta la
+# franja sobre el balast. Els passos soterrats (tunnel=yes) no hi són: la via hi queda tancada i es
+# creuen per sota (src/world/Underpasses.ts, que es construeix en carregar el joc).
 _RAIL_LINES = unary_union([LineString(pts) for t, pts in WAYS.values() if t.get("railway") == "rail" and len(pts) > 1])
 RAIL_CROSSINGS = []  # (franja Polygon, descripció)
 for _wid, (_t, _pts) in WAYS.items():
-    if len(_pts) < 2 or not _t.get("highway") or _t.get("bridge") or _t.get("access") in ("private", "no"):
+    if len(_pts) < 2 or not _t.get("highway") or _t.get("bridge") or _t.get("tunnel") or _t.get("access") in ("private", "no"):
         continue
     _ln = LineString(_pts)
     if not _ln.intersects(_RAIL_LINES):
@@ -1481,7 +1483,8 @@ _sl_path.write_text(json.dumps(_sl, ensure_ascii=False, separators=(",", ":")), 
 print(f"   fanals: {len(FURN.lamps)} ({sum(1 for l in FURN.lamps if l['k'] == 'w')} de façana, OSM apartats de la calçada: {_moved}); "
       f"zona blava: {len(FURN.bays)} places, {sum(1 for b in FURN.bays if b['car'])} cotxes")
 (EXPORT_DIR / "zona_blava_places.json").write_text(json.dumps(
-    [[round(b["x"], 1), round(-b["y"], 1), round(b["ang"], 2), b["car"]] for b in FURN.bays]), encoding="utf-8")  # depuració (x, z Three)
+    [[round(b["x"], 1), round(-b["y"], 1), round(b["ang"], 2), b["car"], [round(v, 2) for v in b["n"]], b["zone"]] for b in FURN.bays]),
+    encoding="utf-8")  # per a check_street_rules.py: x, z (Three), angle, cotxe i cap on és la vorera (est, nord) i color de la zona
 
 # Arbres segons les normes dels carrers: es treuen dels que no en volen i es planten les fileres que falten
 TREELESS = RULES.street_space(RULES.with_key("arbres", "cap"), _bld_u)

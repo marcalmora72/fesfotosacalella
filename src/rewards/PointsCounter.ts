@@ -61,10 +61,10 @@ export class PointsCounter {
     this.shown = this.target = initial;
   }
 
-  /** Mostra el saldo dins `host`, que ha de ser un element fix (no es torna a crear). */
-  mount(host: HTMLElement): void {
+  /** Mostra el saldo dins `host`, que ha de ser un element fix (no es torna a crear). `unit`: què hi diu al costat. */
+  mount(host: HTMLElement, unit = ' punts'): void {
     host.classList.add('pts');
-    host.innerHTML = '<span class="pts-num"></span> punts<span class="pts-gain" aria-hidden="true"></span>';
+    host.innerHTML = `<span class="pts-num"></span>${unit}<span class="pts-gain" aria-hidden="true"></span>`;
     this.views.push({
       host,
       num: host.querySelector('.pts-num') as HTMLElement,
@@ -84,6 +84,7 @@ export class PointsCounter {
       this.stop();
       this.shown = total;
       this.paint();
+      if (delta < 0) this.showSpent();
       return;
     }
     this.gained = (this.isRolling() ? this.gained : 0) + delta;
@@ -122,6 +123,16 @@ export class PointsCounter {
     this.raf = 0;
     this.gained = 0;
     for (const v of this.views) v.host.classList.remove('is-rolling');
+  }
+
+  /** Una despesa: el número s'encongeix i torna. Amb el marcador amagat, s'espera a tornar-se a veure. */
+  private showSpent(): void {
+    for (const { num } of this.views) {
+      num.classList.remove('is-spent');
+      void num.offsetWidth; // torna a començar l'animació
+      num.classList.add('is-spent');
+      num.addEventListener('animationend', () => num.classList.remove('is-spent'), { once: true });
+    }
   }
 
   private paint(): void {

@@ -100,6 +100,9 @@ const JUMP_VELOCITY = 5.4; // m/s
 const GRAVITY = 15.0; // m/s²
 const THIRD_PERSON_HEIGHT_OFFSET = 0.55;
 /** Càmera en 3a persona: distància mínima al cap, marge a les parets i al terra (m). */
+/** Espai (m) entre els ulls i el sostre en saltar dins d'un pas soterrat. */
+const HEAD_ROOM_M = 0.25;
+const CAMERA_UNDER_DROPS = [0, 0.3, 0.6, 0.9, 1.2];
 const CAMERA_MIN_DISTANCE = 0;
 const CAMERA_WALL_MARGIN = 0.35;
 const CAMERA_GROUND_MARGIN = 0.3;
@@ -168,12 +171,13 @@ export class PlayerController {
   private yaw = 0;
   private pitch = 0;
   private groundY = 0;
-  private groundSampler: ((x: number, z: number) => number) | null = null;
+  private groundSampler: ((x: number, z: number, y?: number) => number) | null = null;
   private worldQuery: WorldQuery | null = null;
   /** Torna a dins un punt que surt de l'espai jugable, o null si ja hi és. */
   private moveLimit: ((x: number, z: number) => { x: number; z: number } | null) | null = null;
   /** Distància real de la càmera en 3a persona després d'apartar-la de parets i terra. */
   private cameraBoomDistance = -1;
+  private cameraDrop = 0;
   /** Temps (s) que el jugador porta dins d'una zona bloquejada (edifici, mar, via). */
   private stuckInsideSec = 0;
   /** Durada de l'últim fotograma (s), per suavitzar la càmera igual a qualsevol fps. */
@@ -279,9 +283,9 @@ export class PlayerController {
   }
 
   /** Permet caminar sobre el relleu (p. ex. el turó del Capaspre). */
-  setGroundSampler(sampler: (x: number, z: number) => number): void {
+  setGroundSampler(sampler: (x: number, z: number, y?: number) => number): void {
     this.groundSampler = sampler;
-    this.groundY = sampler(this.position.x, this.position.z);
+    this.groundY = sampler(this.position.x, this.position.z, this.groundY);
     this.position.y = this.groundY + this.currentEyeHeight;
     this.syncCameraAndAvatar();
   }
@@ -295,7 +299,7 @@ export class PlayerController {
   setWorldQuery(query: WorldQuery | null): void {
     this.worldQuery = query;
     if (query) {
-      this.setGroundSampler((x, z) => query.getGroundHeight(x, z));
+      this.setGroundSampler((x, z, y) => query.getGroundHeight(x, z, y));
     }
   }
 
@@ -416,6 +420,8 @@ export class PlayerController {
 
   teleportTo(target: THREE.Vector3, yawRad = 0): void {
     this.position.copy(target);
+    // Un punt desat dins d'un pas soterrat torna al pis de sota
+    this.groundY = target.y - this.currentEyeHeight;
     this.velocity.set(0, 0, 0);
     this.vehicleSpeed = 0;
     this.footSpeed = 0;
@@ -434,6 +440,11 @@ export class PlayerController {
   // ---------------------------------------------------------------------------
   // Desplaçament
   // ---------------------------------------------------------------------------
+
+  /** Alçada (m) del terra que trepitja, també dins d'un pas soterrat. */
+  getGroundY(): number {
+    return this.groundY;
+  }
 
   /** Ara mateix és a l'aire, saltant? */
   isJumping(): boolean {
@@ -585,7 +596,7 @@ export class PlayerController {
     const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     let px = this.position.x + side.x * 0.9;
     let pz = this.position.z + side.z * 0.9;
-    if (this.worldQuery?.isBlocked(px, pz)) {
+    if (this.worldQuery?.isBlocked(px, pz, this.groundY)) {
       px = this.position.x;
       pz = this.position.z;
     }
@@ -618,6 +629,8 @@ export class PlayerController {
     const dist = Math.hypot(dx, dz);
     const steps = Math.max(1, Math.ceil(dist / COLLISION_STEP));
     let hit = false;
+    // Terra sota els peus a cada subpas: a les escales d'un pas soterrat canvia dins del mateix fotograma
+    let y = this.groundY;
     for (let i = 0; i < steps; i++) {
       const prevX = this.position.x;
       const prevZ = this.position.z;
@@ -630,11 +643,11 @@ export class PlayerController {
       }
       const q = this.worldQuery;
       // Només bloqueja si veníem d'una zona lliure (si l'aparició cau dins un edifici, deixa sortir)
-      if (q && !q.isBlocked(prevX, prevZ) && q.isBlocked(this.position.x, this.position.z)) {
+      if (q && !q.isBlocked(prevX, prevZ, y) && q.isBlocked(this.position.x, this.position.z, y)) {
         hit = true;
-        if (!q.isBlocked(this.position.x, prevZ)) {
+        if (!q.isBlocked(this.position.x, prevZ, y)) {
           this.position.z = prevZ;
-        } else if (!q.isBlocked(prevX, this.position.z)) {
+        } else if (!q.isBlocked(prevX, this.position.z, y)) {
           this.position.x = prevX;
         } else {
           this.position.x = prevX;
@@ -642,7 +655,9 @@ export class PlayerController {
           break;
         }
       }
+      if (this.groundSampler) y = this.groundSampler(this.position.x, this.position.z, y);
     }
+    this.groundY = y;
     return hit;
   }
 
@@ -653,7 +668,7 @@ export class PlayerController {
    */
   private escapeIfInsideBlocked(deltaSec: number): void {
     const q = this.worldQuery;
-    if (!q || !q.isBlocked(this.position.x, this.position.z)) {
+    if (!q || !q.isBlocked(this.position.x, this.position.z, this.groundY)) {
       this.stuckInsideSec = 0;
       return;
     }
@@ -665,7 +680,7 @@ export class PlayerController {
         const a = (k / samples) * Math.PI * 2;
         const x = this.position.x + Math.cos(a) * r;
         const z = this.position.z + Math.sin(a) * r;
-        if (q.isBlocked(x, z)) continue;
+        if (q.isBlocked(x, z, this.groundY)) continue;
         this.position.x = x;
         this.position.z = z;
         this.stuckInsideSec = 0;
@@ -871,7 +886,7 @@ export class PlayerController {
     this.updateHeadingBearing(this.position.x - prevX, this.position.z - prevZ, deltaSec);
 
     if (this.groundSampler) {
-      this.groundY = this.groundSampler(this.position.x, this.position.z);
+      this.groundY = this.groundSampler(this.position.x, this.position.z, this.groundY);
     }
 
     if (this.selfie) this.queuedJump = false; // l'espai canvia de costat
@@ -884,6 +899,11 @@ export class PlayerController {
     if (!this.isGrounded) {
       this.velocity.y -= GRAVITY * deltaSec;
       this.position.y += this.velocity.y * deltaSec;
+      const ceiling = this.worldQuery?.getCeiling?.(this.position.x, this.position.z, this.groundY) ?? null;
+      if (ceiling !== null && this.position.y > ceiling - HEAD_ROOM_M) {
+        this.position.y = ceiling - HEAD_ROOM_M;
+        this.velocity.y = Math.min(0, this.velocity.y);
+      }
       const minY = this.groundY + this.currentEyeHeight;
       if (this.position.y <= minY) {
         this.position.y = minY;
@@ -1022,8 +1042,8 @@ export class PlayerController {
       .addScaledVector(up, now.ndcY * tanV);
     // Amb una paret al davant, el protagonista s'acosta a la càmera en lloc de travessar-la.
     const q = this.worldQuery;
-    if (q && !q.isBlocked(this.position.x, this.position.z)) {
-      const isWallAt = (d: number) => q.isBlocked(this.position.x + ray.x * d, this.position.z + ray.z * d);
+    if (q && !q.isBlocked(this.position.x, this.position.z, this.groundY)) {
+      const isWallAt = (d: number) => q.isBlocked(this.position.x + ray.x * d, this.position.z + ray.z * d, this.groundY);
       while (now.distanceM > SELFIE_TUNING.minDistanceM && isWallAt(now.distanceM + SELFIE_TUNING.bodyDepthM)) {
         now.distanceM = Math.max(SELFIE_TUNING.minDistanceM, now.distanceM - 0.1);
       }
@@ -1031,7 +1051,7 @@ export class PlayerController {
     const offset = ray.multiplyScalar(now.distanceM);
     const x = this.position.x + offset.x;
     const z = this.position.z + offset.z;
-    const groundY = this.groundSampler ? this.groundSampler(x, z) : this.position.y - this.currentEyeHeight;
+    const groundY = this.groundSampler ? this.groundSampler(x, z, this.groundY) : this.position.y - this.currentEyeHeight;
     this.avatarGroup.position.set(x, groundY, z);
     this.avatarGroup.scale.y = 1;
     // Mira la càmera: la cara del model és a -Z.
@@ -1089,16 +1109,39 @@ export class PlayerController {
       const backDir = new THREE.Vector3(0, 0, 1).applyEuler(euler);
       const pivot = this.position.clone();
       pivot.y += THIRD_PERSON_HEIGHT_OFFSET;
+      pivot.y -= this.cameraDropUnder(pivot, backDir);
       const free = this.freeCameraDistance(pivot, backDir, this.thirdPersonDistance);
       // S'acosta de cop (mai es veu a través d'una paret) i s'allunya a poc a poc (sense salts)
       if (this.cameraBoomDistance < 0 || free < this.cameraBoomDistance) this.cameraBoomDistance = free;
       else this.cameraBoomDistance += (free - this.cameraBoomDistance) * Math.min(1, this.lastDeltaSec * 7);
       const camPos = pivot.addScaledVector(backDir, this.cameraBoomDistance);
-      if (this.groundSampler) {
+      const nearUnderpass = (this.worldQuery?.isCameraBlocked?.(camPos.x, camPos.y, camPos.z) ?? null) !== null;
+      if (this.groundSampler && !nearUnderpass) {
         camPos.y = Math.max(camPos.y, this.groundSampler(camPos.x, camPos.z) + CAMERA_GROUND_MARGIN);
       }
       this.camera.position.copy(camPos);
     }
+  }
+
+  /**
+   * Quant ha de baixar la càmera (m) per passar per sota de la llinda d'un pas soterrat en pujar-ne
+   * l'escala. Sense això, s'enganxaria de cop al clatell. Fora d'aquests passos és zero.
+   */
+  private cameraDropUnder(pivot: THREE.Vector3, backDir: THREE.Vector3): number {
+    let wanted = 0;
+    if ((this.worldQuery?.isCameraBlocked?.(pivot.x, pivot.y, pivot.z) ?? null) !== null) {
+      let best = -1;
+      const probe = pivot.clone();
+      for (const drop of CAMERA_UNDER_DROPS) {
+        probe.y = pivot.y - drop;
+        const free = this.freeCameraDistance(probe, backDir, this.thirdPersonDistance);
+        if (free > best + 0.3) [best, wanted] = [free, drop];
+        if (best >= this.thirdPersonDistance * 0.8) break;
+      }
+    }
+    // Baixa de pressa (el sostre no s'espera) i torna a pujar a poc a poc
+    this.cameraDrop += (wanted - this.cameraDrop) * Math.min(1, this.lastDeltaSec * (wanted > this.cameraDrop ? 24 : 5));
+    return this.cameraDrop;
   }
 
   /**
@@ -1109,13 +1152,14 @@ export class PlayerController {
     const q = this.worldQuery;
     const ground = this.groundSampler;
     if (!q && !ground) return wanted;
-    const checkWalls = !!q && !q.isBlocked(pivot.x, pivot.z);
+    const checkWalls = !!q && !q.isBlocked(pivot.x, pivot.z, this.groundY);
     for (let d = CAMERA_PROBE_STEP; d <= wanted + CAMERA_WALL_MARGIN; d += CAMERA_PROBE_STEP) {
       const x = pivot.x + backDir.x * d;
       const y = pivot.y + backDir.y * d;
       const z = pivot.z + backDir.z * d;
-      const hitWall = checkWalls && q!.isBlocked(x, z);
-      const hitGround = !!ground && y < ground(x, z) + CAMERA_GROUND_MARGIN;
+      const nearUnderpass = q?.isCameraBlocked?.(x, y, z) ?? null;
+      const hitWall = nearUnderpass ?? (checkWalls && q!.isBlocked(x, z));
+      const hitGround = nearUnderpass === null && !!ground && y < ground(x, z) + CAMERA_GROUND_MARGIN;
       if (hitWall || hitGround) {
         return Math.max(CAMERA_MIN_DISTANCE, Math.min(wanted, d - CAMERA_WALL_MARGIN));
       }
@@ -1199,8 +1243,8 @@ export class PlayerController {
   private sampleSlopeAlong(dir: THREE.Vector3): number {
     if (!this.groundSampler) return 0;
     const { x, z } = this.position;
-    const ahead = this.groundSampler(x + dir.x * SLOPE_PROBE, z + dir.z * SLOPE_PROBE);
-    const behind = this.groundSampler(x - dir.x * SLOPE_PROBE, z - dir.z * SLOPE_PROBE);
+    const ahead = this.groundSampler(x + dir.x * SLOPE_PROBE, z + dir.z * SLOPE_PROBE, this.groundY);
+    const behind = this.groundSampler(x - dir.x * SLOPE_PROBE, z - dir.z * SLOPE_PROBE, this.groundY);
     const slope = (ahead - behind) / (2 * SLOPE_PROBE);
     return Number.isFinite(slope) ? THREE.MathUtils.clamp(slope, -MAX_RIDE_SLOPE, MAX_RIDE_SLOPE) : 0;
   }

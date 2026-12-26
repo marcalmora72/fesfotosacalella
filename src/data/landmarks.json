@@ -165,6 +165,7 @@
   "Heroi_Filipinos": "Els Filipinos",
   "Heroi_SantAgusti": "Convent de Sant Agustí",
   "Heroi_Orfeo": "Teatre de l'Orfeó Calellenc",
+  "Heroi_CasaTurisme": "Casa del Turisme (oficina de turisme)",
   "Heroi_CanSaleta": "Hostal Vell (Can Saleta)",
   "Heroi_SantElm": "Capella de Sant Elm",
   "Heroi_CanBartrina": "Can Bartrina",
@@ -381,20 +382,52 @@
    "radius": 69.1
   },
   {
-   "id": "soterrat0",
-   "name": "Pas soterrat sota la via",
+   "id": "soterrat_garbi",
+   "name": "Pas soterrat · Passeig de les Roques · Garbí",
    "kind": "soterrat",
-   "lat": 41.6127359,
-   "lon": 2.6603962,
-   "radius": 14
+   "lat": 41.6094421,
+   "lon": 2.6485351,
+   "radius": 16
   },
   {
-   "id": "soterrat1",
-   "name": "Pas soterrat sota la via",
+   "id": "soterrat_roques",
+   "name": "Pas soterrat · Passeig de les Roques · Montserrat",
    "kind": "soterrat",
-   "lat": 41.6120938,
-   "lon": 2.6583766,
-   "radius": 14
+   "lat": 41.6105592,
+   "lon": 2.6523269,
+   "radius": 16
+  },
+  {
+   "id": "soterrat_bartrina",
+   "name": "Pas soterrat · Carrer de Francesc Bartrina",
+   "kind": "soterrat",
+   "lat": 41.6120891,
+   "lon": 2.6583669,
+   "radius": 16
+  },
+  {
+   "id": "soterrat_creus",
+   "name": "Pas soterrat · Carrer de les Creus",
+   "kind": "soterrat",
+   "lat": 41.612728,
+   "lon": 2.6604016,
+   "radius": 16
+  },
+  {
+   "id": "soterrat_clave",
+   "name": "Pas soterrat · Carrer d’Anselm Clavé · Guimerà",
+   "kind": "soterrat",
+   "lat": 41.6159021,
+   "lon": 2.6702206,
+   "radius": 16
+  },
+  {
+   "id": "soterrat_frares",
+   "name": "Pas soterrat · Avinguda del Rierany dels Frares",
+   "kind": "soterrat",
+   "lat": 41.6160456,
+   "lon": 2.6709516,
+   "radius": 16
   },
   {
    "id": "osm:7399936592",

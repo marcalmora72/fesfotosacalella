@@ -1,0 +1,18 @@
+/* Pàgina «Medalles» del Quadern: mateixes variables que la resta de menús (screens.css). */
+.medals h3 { margin: 0 0 10px; font-size: 16px; }
+.medals + .medals { margin-top: 22px; }
+.medals h3 b { color: var(--ui-gold); }
+.medals ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.medals li { --medal: var(--ui-accent); display: flex; align-items: center; gap: 13px; padding: 11px 14px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-card); }
+.medals .is-bronze { --medal: #cd7f45; }
+.medals .is-plata { --medal: #cbd5e1; }
+.medals .is-or { --medal: #facc15; }
+.medals li > i { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 46px; height: 46px; border: 2px solid var(--medal); border-radius: 50%; background: rgba(10, 13, 18, 0.55); color: var(--medal); }
+.medals .ic { width: 24px; height: 24px; }
+.medals strong { display: block; font-size: 14.5px; }
+.medals small { display: block; margin-top: 2px; color: var(--ui-soft); font-size: 13px; line-height: 1.35; }
+.medals em { display: block; margin-top: 3px; color: var(--ui-gold); font-size: 12.5px; font-style: normal; font-weight: 700; }
+.medals .is-off { --medal: rgba(196, 202, 212, 0.55); border-color: var(--ui-line); }
+.medals .is-off strong { color: var(--ui-soft); }
+.medals-note { margin: 12px 0; color: var(--ui-soft); font-size: 13px; line-height: 1.45; }
+.medals-note b { color: var(--ui-gold); }
