@@ -19,6 +19,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Torre Macaya, amb la tanca del pati, i la casa vermella del costat | `torre_macaya.py` |
 | Cementiri Vell: portal, murs, nínxols, capella i entrada de mar | `cementiri.py` |
 | Els Filipinos: casa del c. Jovara i pavelló de mar del c. Anselm Clavé | `filipinos.py` |
+| Escola La Minerva, amb el mural i el mur de buguenvíl·lies | `minerva.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
 | Caseta de treure barques, Can Salvador de la Plaça, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
@@ -52,6 +53,8 @@ python3 cementiri.py
 python3 filipinos.py
 # 4h. Casa del Turisme i Can Saleta (substitueix la de polish_heroes.py)
 python3 casa_turisme.py
+# 4i. Escola La Minerva
+python3 minerva.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -88,6 +91,9 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Segona tanda (`herois2.py`): Mapillary gairebé no té imatges útils d'aquests edificis; s'han modelat a partir de
   la planta d'OSM i de l'estil arquitectònic de cada un. La Torre d'aigua del Mercat es col·loca a les coordenades de
   l'inventari de la Diputació (41.61604, 2.66028), d'obra vista amb arcs lobulats segons la fitxa. El Mas Salvador es col·loca a les coordenades de l'inventari de patrimoni de la Diputació (41.62544, 2.64378), amb la torre de defensa.
+- Escola La Minerva (2026-12-25, `minerva.py`): Catastro 1575501DG7017N (parts 3 i 4), pati d'OpenStreetMap i LiDAR de
+  l'ICGC, que situa el cap de mar 1,7 m més enfora. Façanes segons una foto de l'usuari i Street View, que no es desen al
+  repositori. **Provisional**: façanes del pati i del darrere; el mural és una composició pròpia, no una còpia.
 - Casa del Turisme i Can Saleta (2026-12-25, `casa_turisme.py`): plantes del Catastro (1575501DG7017N, parts 7 a 9, i
   1473401DG7017S, part 2), alçades del LiDAR de l'ICGC i façanes segons dues captures de l'usuari i Street View, que no es desen al
   repositori (mides ±0,3 m). Substitueix la Can Saleta de `polish_heroes.py`. **Provisional**: darrere i cantó de
