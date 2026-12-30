@@ -378,15 +378,24 @@
       "id": "can_mainegre",
       "name": "Can Mainegre (Can Garriga)",
       "circuit": "nucli_antic",
-      "address": "Carrer de la Bruguera, 2",
-      "lat": 41.614075,
-      "lon": 2.658867,
+      "address": "Carrer de la Bruguera, 2, i carrer del Raval, 10",
+      "lat": 41.614029,
+      "lon": 2.658961,
       "elevationM": 9,
       "arrivalRadiusM": 40,
       "style": "Obra popular",
-      "era": "Segles XVI–XVII",
+      "era": "Segles XVI-XVII, reformada",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanMainegre",
+        "Heroi_CanMainegre_xiprer0",
+        "Heroi_CanMainegre_xiprer1",
+        "Heroi_CanMainegre_bola0",
+        "Heroi_CanMainegre_bola1",
+        "Heroi_CanMainegre_bola2",
+        "Heroi_CanMainegre_bola3"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -401,7 +410,17 @@
         "assolellat"
       ],
       "specialEvents": [],
-      "photoTips": "Cantonada històrica ideal per a jocs de línies principals cap a un punt fort."
+      "photoTips": "Des de la cantonada entren les dues façanes: la groga, amb el portal de carros, i la del Raval, amb el gran arc de pedra. Els carreus de l'angle fan de línia vertical.",
+      "history": {
+        "facts": [
+          "Va ser una de les primeres cases del nucli de Calella, al segle XVI, a redós de l'església.",
+          "L'entrada original és el portal adovellat del carrer del Raval. Pel portal de la Bruguera hi entraven els carros: les pedres de baix protegien els brancals de les rodes."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxa 08035-21",
+        "Catastro INSPIRE, 1772601DG7017S"
+      ]
     },
     {
       "id": "casa_marre",
