@@ -22,6 +22,7 @@ import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { MarketCarPark } from './world/MarketCarPark';
 import { MarketBackHouse } from './world/MarketBackHouse';
+import { MarketEastHouses } from './world/MarketEastHouses';
 import { MarketMural } from './world/MarketMural';
 import { MarketOchreBlock } from './world/MarketOchreBlock';
 import { clearMarketCarPark } from './world/MarketCarParkPlan';
@@ -375,6 +376,7 @@ async function bootstrap(): Promise<void> {
     colorProgress.registerRoot(new MarketMural(engine.scene, loader).group);
     colorProgress.registerRoot(new MarketBackHouse(engine.scene, loader).group);
     colorProgress.registerRoot(new MarketOchreBlock(engine.scene, loader).group);
+    colorProgress.registerRoot(new MarketEastHouses(engine.scene, loader).group);
     colorProgress.registerRoot(marketCarPark.group);
     parkedCars.addFixed(marketCarPark.cars, (x, z) => loader.getGroundHeight(x, z));
   }

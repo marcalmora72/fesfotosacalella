@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from '../CalellaLoader';
-import { corner as v, distance, Faces, lerp, outward, shift } from './FacadeFaces';
+import { asTexture, claddingTexture, corner as v, distance, Faces, lerp, outward, shift } from './FacadeFaces';
 import { toWorld, type Point } from './MarketCarParkPlan';
 
 /**
@@ -129,36 +129,6 @@ function facadeTexture(): THREE.CanvasTexture {
     }
   }
   return asTexture(canvas);
-}
-
-/** Planxa ondulada: 1 × 3 m, amb la junta horitzontal. */
-function claddingTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 192;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#b4b0a7';
-    ctx.fillRect(0, 0, 64, 192);
-    for (let x = 0; x < 64; x += 16) {
-      ctx.fillStyle = '#a29e95';
-      ctx.fillRect(x, 0, 5, 192);
-      ctx.fillStyle = '#c0bcb3';
-      ctx.fillRect(x + 9, 0, 4, 192);
-    }
-    ctx.fillStyle = '#8b877f';
-    ctx.fillRect(0, 0, 64, 3);
-  }
-  const texture = asTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  return texture;
-}
-
-function asTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
 }
 
 export class MarketBackHouse {
