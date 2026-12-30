@@ -98,7 +98,10 @@ export class ScreenManager {
     this.backBtn.addEventListener('click', () => this.back());
     this.tabs.addEventListener('click', (e) => {
       const id = (e.target as HTMLElement).closest<HTMLElement>('[data-screen]')?.dataset.screen;
-      if (id) this.open(id);
+      if (!id) return;
+      // Prémer la pàgina on ja s'és surt del pas de dins (de la foto ampliada a la graella)
+      if (id === this.current && this.screens.get(id)?.step?.isOpen()) this.back();
+      else this.open(id);
     });
     this.rail.addEventListener('click', (e) => {
       const id = (e.target as HTMLElement).closest<HTMLElement>('[data-section]')?.dataset.section;

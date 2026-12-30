@@ -94,7 +94,7 @@ import { shortName } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
 import { PhotoGallery } from './gallery/PhotoGallery';
 import { PhotoMapPage } from './gallery/PhotoMapPage';
-import { PhotoThumbs } from './gallery/PhotoThumbs';
+import { PhotoThumbs, retouchedThumb } from './gallery/PhotoThumbs';
 import { RetouchStore } from './gallery/RetouchStore';
 import { ScreenFade } from './ui/ScreenFade';
 import { ScreenManager } from './ui/ScreenManager';
@@ -1944,8 +1944,11 @@ async function bootstrap(): Promise<void> {
   // Inclou també les fotos pendents d'entregar
   const getMapEntries = (): CommunityPhotoEntry[] => [...getOwnEntries(), ...communityGallery.getOtherPlayersEntries()];
   const photoThumbs = new PhotoThumbs((id) => {
-    const entry = getMapEntries().find((e) => e.id === id);
-    return entry?.retouchUrl ?? entry?.dataUrl;
+    for (const e of getMapEntries()) {
+      if (e.id === id) return e.dataUrl;
+      if (retouchedThumb(e.id) === id) return e.retouchUrl;
+    }
+    return undefined;
   });
   const photoEditor = new Lazy(async () => (await import('./gallery/PhotoEditor')).PhotoEditor, 'l’editor de fotos');
   const photoMap = new PhotoMapPage({

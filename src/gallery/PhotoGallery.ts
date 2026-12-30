@@ -1,11 +1,14 @@
-/** Telèfon › Les meves fotos: graella amb tres mides, amb informació o sense, i foto ampliada. */
+/**
+ * Telèfon › Les meves fotos: graella amb tres mides, amb informació o sense, i foto ampliada.
+ * «Totes» ensenya sempre els originals; «Favorites», només les còpies retocades a l'editor.
+ */
 import './gallery.css';
 import type { CommunityPhotoEntry } from '../CommunityGallery';
 import type { TimeOfDay, WeatherType } from '../types';
 import { uiIcon } from '../ui/icons';
 import type { PhotoEditorOptions } from './PhotoEditor';
-import type { RetouchStore } from './RetouchStore';
-import { thumbHtml, type PhotoThumbs } from './PhotoThumbs';
+import type { RetouchResult, RetouchStore } from './RetouchStore';
+import { retouchedThumb, thumbHtml, type PhotoThumbs } from './PhotoThumbs';
 
 const PREFS_KEY = 'ffc_galeria_v1';
 /** Fotos per fila, de més petites a més grans. */
@@ -16,10 +19,14 @@ const SIZES = [
 ] as const;
 type Columns = (typeof SIZES)[number]['columns'];
 
+const ALBUMS = { all: 'Totes', favorites: 'Favorites' } as const;
+type AlbumId = keyof typeof ALBUMS;
+
 const TIME: Record<TimeOfDay, string> = { dia: 'De dia', capvespre: 'Capvespre', nit: 'Nit' };
 const WEATHER: Record<WeatherType, string> = { assolellat: 'sol', nuvol: 'núvols', plujos: 'pluja', temporal_llevant: 'temporal de llevant', boira_matinal: 'boira' };
 /** Recorregut mínim del dit per passar a una altra foto. */
 const SWIPE_PX = 50;
+const NOT_SAVED = 'El navegador no deixa desar els canvis: es perdran en tancar el joc';
 
 export interface PhotoGalleryDeps {
   thumbs: PhotoThumbs;
@@ -36,12 +43,13 @@ export interface PhotoGalleryDeps {
 export class PhotoGallery {
   private columns: Columns = 4;
   private showInfo = true;
+  private album: AlbumId = 'all';
   private openId: string | null = null;
   private isEditing = false;
   /** Hi ha retocs a mitges a l'editor. */
   private isDirty = false;
-  /** A la foto ampliada, ensenya l'original encara que tingui retocs. */
-  private showOriginal = false;
+  /** A la foto ampliada, ensenya l'altra versió per comparar: l'original des de Favorites, o la retocada des de Totes. */
+  private showOther = false;
   private root: HTMLElement | null = null;
   /** On era la graella en ampliar una foto. */
   private gridScroll = 0;
@@ -66,7 +74,7 @@ export class PhotoGallery {
     this.root = root;
     if (this.isEditing && root.querySelector('.edit')) return; // l'editor es pinta sol: no perdre els retocs a mitges
     this.isEditing = this.isDirty = false;
-    const entries = this.deps.getEntries();
+    const entries = this.getAlbum();
     const open = entries.find((e) => e.id === this.openId);
     if (!open) this.openId = null;
     if (open) this.renderPhoto(root, entries, open);
@@ -96,33 +104,50 @@ export class PhotoGallery {
   /** La pantalla s'ha tancat: el pròxim cop s'obre per la graella. */
   reset(): void {
     this.openId = null;
+    this.album = 'all';
     this.isEditing = false;
     this.isDirty = false;
+  }
+
+  private getAlbum(): CommunityPhotoEntry[] {
+    const entries = this.deps.getEntries();
+    return this.album === 'favorites' ? entries.filter((e) => e.retouchUrl) : entries;
   }
 
   // ---------------------------------------------------------------- Graella
 
   private renderGrid(root: HTMLElement, entries: CommunityPhotoEntry[]): void {
-    if (entries.length === 0) {
+    const all = this.deps.getEntries();
+    if (all.length === 0) {
       root.innerHTML = '<p class="page-note">Encara no hi ha cap foto. Fes-ne una amb el Modo Foto i sortirà aquí.</p>';
       return;
     }
-    const waiting = entries.filter((e) => e.ownStatus === 'pendent').length;
+    const counts: Record<AlbumId, number> = { all: all.length, favorites: all.filter((e) => e.retouchUrl).length };
+    const waiting = all.filter((e) => e.ownStatus === 'pendent').length;
+    const delivered = all.length - waiting;
+    const isFavorites = this.album === 'favorites';
     const size = this.columns === 2 ? 'large' : 'small';
     root.innerHTML = `
       <div class="gal-bar">
-        <p class="gal-count"><strong>${entries.length}</strong> ${entries.length === 1 ? 'foto' : 'fotos'}<small>${waiting} per lliurar · ${entries.length - waiting} ${entries.length - waiting === 1 ? 'lliurada' : 'lliurades'}</small></p>
+        <div class="gal-seg gal-albums" role="group" aria-label="Quines fotos">${(Object.keys(ALBUMS) as AlbumId[])
+          .map(
+            (id) =>
+              `<button type="button" data-album="${id}" class="${id === this.album ? 'is-active' : ''}" aria-pressed="${id === this.album}">${ALBUMS[id]} <b>${counts[id]}</b></button>`
+          )
+          .join('')}</div>
+        <p class="gal-count">${isFavorites ? 'Còpies retocades' : `${waiting} per lliurar · ${delivered} ${delivered === 1 ? 'lliurada' : 'lliurades'}`}</p>
         <div class="gal-seg" role="group" aria-label="Mida de les fotos">${SIZES.map(
           (s) =>
             `<button type="button" data-columns="${s.columns}" class="${s.columns === this.columns ? 'is-active' : ''}" aria-pressed="${s.columns === this.columns}" title="${s.columns} per fila">${s.label}</button>`
         ).join('')}</div>
         ${this.infoButton()}
       </div>
+      ${entries.length === 0 ? '<p class="page-note">Encara no hi ha cap favorita. Amplia una foto, prem «Retocar» i desa-la: la còpia retocada sortirà aquí.</p>' : ''}
       <div class="gal-grid" style="--gal-cols:${this.columns}">${entries
         .map(
           (e) => `<button type="button" class="gal-tile" data-photo="${e.id}" title="${e.locationName}">
-            ${thumbHtml(e.id, e.locationName, size)}
-            ${this.showInfo ? `<span class="gal-cap"><b>${e.locationName}</b><small>${settingsText(e)}</small><small>${statusText(e)}</small></span>` : ''}
+            ${thumbHtml(isFavorites ? retouchedThumb(e.id) : e.id, e.locationName, size)}
+            ${this.showInfo ? `<span class="gal-cap"><b>${e.locationName}</b><small>${settingsText(e)}</small><small>${isFavorites ? 'Còpia retocada' : statusText(e)}</small></span>` : ''}
           </button>`
         )
         .join('')}</div>`;
@@ -130,6 +155,12 @@ export class PhotoGallery {
       btn.addEventListener('click', () => {
         this.columns = Number(btn.dataset.columns) as Columns;
         this.savePrefs();
+        this.render(root);
+      })
+    );
+    root.querySelectorAll<HTMLButtonElement>('[data-album]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        this.album = btn.dataset.album as AlbumId;
         this.render(root);
       })
     );
@@ -146,7 +177,7 @@ export class PhotoGallery {
 
   private show(id: string): void {
     this.openId = id;
-    this.showOriginal = false;
+    this.showOther = false;
     if (!this.root) return;
     this.render(this.root);
     this.root.scrollTop = 0;
@@ -154,18 +185,20 @@ export class PhotoGallery {
   }
 
   private step(dir: 1 | -1): void {
-    const entries = this.deps.getEntries();
+    const entries = this.getAlbum();
     const next = entries[entries.findIndex((e) => e.id === this.openId) + dir];
     if (next) this.show(next.id);
   }
 
   private renderPhoto(root: HTMLElement, entries: CommunityPhotoEntry[], e: CommunityPhotoEntry): void {
     const index = entries.indexOf(e);
+    const isRetouched = !!e.retouchUrl && (this.album === 'favorites') !== this.showOther;
     const link = (url: string, label: string) => `<a class="pmap-btn" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     root.innerHTML = `
       <div class="gal-view ${this.showInfo ? '' : 'is-bare'}">
         <div class="gal-stage">
-          <img src="${(!this.showOriginal && e.retouchUrl) || e.dataUrl}" alt="${e.locationName}" draggable="false" />
+          <img src="${(isRetouched && e.retouchUrl) || e.dataUrl}" alt="${e.locationName}" draggable="false" />
+          <button type="button" class="gal-back" data-act="back">${uiIcon('prev')}${this.album === 'favorites' ? 'Favorites' : 'Totes les fotos'}</button>
           <button type="button" class="gal-step is-prev" data-step="-1" aria-label="Foto anterior" ${index === 0 ? 'disabled' : ''}>${uiIcon('prev')}</button>
           <button type="button" class="gal-step is-next" data-step="1" aria-label="Foto següent" ${index === entries.length - 1 ? 'disabled' : ''}>${uiIcon('next')}</button>
         </div>
@@ -178,9 +211,10 @@ export class PhotoGallery {
             ${e.timestamp ? `<p>${new Date(e.timestamp).toLocaleString('ca-ES', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>` : ''}
             <p>${TIME[e.timeOfDay]}, ${WEATHER[e.weather]}</p>
             <p>${settingsText(e)}</p>
-            <p>${statusText(e)}${e.votesCount > 0 ? ` · ${e.starsAvg.toFixed(1)} estrelles (${e.votesCount})` : ''}</p>
+            <p>${isRetouched ? 'Còpia retocada' : statusText(e)}${e.votesCount > 0 ? ` · ${e.starsAvg.toFixed(1)} estrelles (${e.votesCount})` : ''}</p>
             <div class="pmap-actions">
-              ${e.retouchUrl ? `<button type="button" class="pmap-btn" data-act="original">${this.showOriginal ? 'Veure la retocada' : 'Veure l’original'}</button>` : ''}
+              ${e.retouchUrl ? `<button type="button" class="pmap-btn" data-act="other">${isRetouched ? 'Veure l’original' : 'Veure la retocada'}</button>` : ''}
+              ${this.album === 'favorites' ? '<button type="button" class="pmap-btn" data-act="remove">Treure de Favorites</button>' : ''}
               <button type="button" class="pmap-btn" data-act="map">Veure-la al mapa</button>
               ${link(e.osmUrl, 'Lloc a OpenStreetMap')}
               ${e.subjectOsmUrl ? link(e.subjectOsmUrl, 'Motiu a OpenStreetMap') : ''}
@@ -194,9 +228,19 @@ export class PhotoGallery {
       btn.addEventListener('click', () => this.step(Number(btn.dataset.step) as 1 | -1))
     );
     root.querySelector('[data-act="edit"]')?.addEventListener('click', () => this.openEditor(root, e));
-    root.querySelector('[data-act="original"]')?.addEventListener('click', () => {
-      this.showOriginal = !this.showOriginal;
+    root.querySelector('[data-act="back"]')?.addEventListener('click', () => this.closePhoto());
+    root.querySelector('[data-act="other"]')?.addEventListener('click', () => {
+      this.showOther = !this.showOther;
       this.render(root);
+    });
+    const removeBtn = root.querySelector<HTMLButtonElement>('[data-act="remove"]');
+    removeBtn?.addEventListener('click', () => {
+      // La còpia s'esborra: cal prémer dos cops
+      if (removeBtn.dataset.sure) void this.removeFavorite(e.id);
+      else {
+        removeBtn.dataset.sure = 'true';
+        removeBtn.textContent = 'Segur? Prem un altre cop';
+      }
     });
     root.querySelector('[data-act="map"]')?.addEventListener('click', () => this.deps.showOnMap(e.id));
     this.bindInfo(root);
@@ -205,22 +249,37 @@ export class PhotoGallery {
 
   // ---------------------------------------------------------------- Editor
 
+  private async removeFavorite(id: string): Promise<void> {
+    const isSaved = await this.setRetouch(id, null);
+    if (this.openId === id) this.closePhoto();
+    this.deps.notify(isSaved ? 'Treta de Favorites. L’original continua a Totes' : NOT_SAVED);
+  }
+
+  private setRetouch(id: string, result: RetouchResult | null): Promise<boolean> {
+    this.deps.thumbs.forget(retouchedThumb(id));
+    return this.deps.retouches.set(id, result);
+  }
+
   private openEditor(root: HTMLElement, e: CommunityPhotoEntry): void {
-    const { retouches, thumbs, notify } = this.deps;
+    const { retouches, notify } = this.deps;
     this.deps.openEditor(
       root,
       {
         dataUrl: e.dataUrl,
         name: e.locationName,
         settings: retouches.get(e.id)?.settings,
+        onBack: () => this.closePhoto(),
         onChange: (isDirty) => (this.isDirty = isDirty),
         onSave: async (result) => {
-          const isSaved = await retouches.set(e.id, result);
-          thumbs.forget(e.id);
-          this.showOriginal = false;
+          const hadCopy = !!retouches.get(e.id);
+          const isSaved = await this.setRetouch(e.id, result);
+          // Si mentre es desava s'ha tancat la pantalla, la galeria torna a començar per Totes
+          if (this.isEditing && this.openId === e.id) this.album = result ? 'favorites' : 'all';
+          this.showOther = false;
           this.closeEditor();
-          if (!isSaved) notify('El navegador no deixa desar els retocs: es perdran en tancar el joc');
-          else notify(result ? 'Retocs desats. L’original també es conserva' : 'La foto torna a ser l’original');
+          if (!isSaved) notify(NOT_SAVED);
+          else if (result) notify('Desada a Favorites. L’original continua a Totes');
+          else notify(hadCopy ? 'Treta de Favorites. L’original continua a Totes' : 'Cap retoc per desar');
         },
       },
       () => this.openId === e.id && root.querySelector('.gal-view') !== null
@@ -291,4 +350,4 @@ export class PhotoGallery {
 const settingsText = (e: CommunityPhotoEntry): string =>
   `${e.lens.replace('mm', ' mm')} · ${e.shutterLabel} · ${e.apertureLabel} · ISO ${e.iso}`;
 const statusText = (e: CommunityPhotoEntry): string =>
-  `${e.ownStatus === 'pendent' ? 'Per lliurar' : 'Lliurada'} · ${e.isEdited || e.retouchUrl ? 'Retocada' : 'Original'}`;
+  `${e.ownStatus === 'pendent' ? 'Per lliurar' : 'Lliurada'} · ${e.isEdited ? 'Retocada' : 'Original'}`;
