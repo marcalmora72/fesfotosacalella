@@ -23,6 +23,7 @@ import { ParkedCars } from './world/ParkedCars';
 import { calendarMonth, MONTH_NAMES, SEASON_MONTHS, type Month } from './world/SeasonCalendar';
 import { SeasonalTrees } from './world/SeasonalTrees';
 import { WorldColorProgress } from './world/WorldColorProgress';
+import { loadCityColor, saveCityColor, type CityColor } from './world/CityColorChoice';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
 import { LandmarkTitle } from './ui/hud/LandmarkTitle';
@@ -244,6 +245,8 @@ async function bootstrap(): Promise<void> {
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
   setPreloadProgress(24, 'Carregant els llocs fotogràfics…');
   const colorProgress = new WorldColorProgress(loader.getPlayableBounds());
+  let cityColor = loadCityColor();
+  colorProgress.setWholeCity(cityColor === 'whole', false);
 
   let lowPolyWorld: LowPolyWorld | null = null;
   let cityLampSources: THREE.Vector3[] = [];
@@ -1766,7 +1769,24 @@ async function bootstrap(): Promise<void> {
       )
       .join('');
 
+    const colorButtons = (
+      [
+        ['whole', 'Tota a color'],
+        ['photographed', 'Només els llocs fotografiats'],
+      ] as [CityColor, string][]
+    )
+      .map(
+        ([id, label]) => pick(`data-city-color="${id}"`, cityColor === id, label)
+      )
+      .join('');
+
     eventsPanel.innerHTML = `
+      ${foldRow(
+        'config-color',
+        { icon: 'view', title: 'Color de la ciutat', sub: 'Canviar-ho no esborra cap foto.', state: cityColor === 'whole' ? 'Tota a color' : 'Llocs fotografiats' },
+        `<div class="pick-row">${colorButtons}</div>`,
+        true
+      )}
       ${foldRow(
         'config-mes',
         { icon: 'calendar', title: 'Mes de l’any', sub: 'Canvia el temps, els arbres i les festes.', state: monthLabel(env.month) },
@@ -1796,6 +1816,15 @@ async function bootstrap(): Promise<void> {
     `;
     bindFolds(eventsPanel);
     eventsPanel.querySelector('[data-replay-story]')!.addEventListener('click', () => void replayStory());
+
+    eventsPanel.querySelectorAll<HTMLButtonElement>('[data-city-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cityColor = btn.dataset.cityColor as CityColor;
+        saveCityColor(cityColor);
+        colorProgress.setWholeCity(cityColor === 'whole');
+        renderEventsPanel();
+      });
+    });
 
     eventsPanel.querySelectorAll<HTMLButtonElement>('[data-month]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2584,6 +2613,7 @@ async function bootstrap(): Promise<void> {
     }
     syncMissionReady(true);
     ownPhotosLoaded = true;
+    if (hqPanel.style.display === 'block') renderHqPanel();
     syncUi();
   });
   cameraSystem.setOnStateChange(() => {
