@@ -11,6 +11,7 @@ import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
 import { CoastRoad } from './world/CoastRoad';
 import { CompanysViewpoint } from './world/CompanysViewpoint';
+import { CampingElFar } from './world/CampingElFar';
 import { MunicipalPool } from './world/MunicipalPool';
 import { RieraCanal } from './world/RieraCanal';
 import { Torrents } from './world/Torrents';
@@ -311,6 +312,8 @@ async function bootstrap(): Promise<void> {
   if (loader.getLevelData()) colorProgress.registerRoot(new MunicipalPool(engine.scene, loader).group);
   // Mirador Lluís Companys, amb les escales que hi pugen des de la piscina i la N-II
   if (loader.getLevelData()) colorProgress.registerRoot(new CompanysViewpoint(engine.scene, loader).group);
+  // Entrada del càmping El Far i bloc rodó blau, a la rotonda de la N-II
+  if (loader.getLevelData()) colorProgress.registerRoot(new CampingElFar(engine.scene, loader).group);
   // La N-II des del mirador fins passat el far, amb el relleu real de la costa
   const coast = loader.getCoast();
   if (coast) colorProgress.registerRoot(new CoastRoad(engine.scene, loader, coast).group);

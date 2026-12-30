@@ -202,7 +202,13 @@ def camping(road):
         p = Point(rng.uniform(x0, x1), rng.uniform(y0, y1))
         if free.contains(p) and all(p.distance(q) > 9 for q in pines):
             pines.append(p)
+    # Els edificis de l'entrada (src/world/CampingElFar.ts) no poden tenir un pi a dins
+    entry = json.loads((ROOT / "src" / "data" / "camping_el_far.json").read_text(encoding="utf-8"))
+    built = unary_union([Polygon([(x, -z) for x, z in entry[k]]).buffer(3) for k in ("restaurant", "recepcio")]
+                        + [LineString([(x, -z) for x, z in entry["murLletres"]]).buffer(2)])
     for p in pines:
+        if built.contains(p):
+            continue
         h, r = rng.uniform(4.2, 6.5), rng.uniform(2.4, 3.6)
         trunk("Tronc", p.x, p.y, -0.6, h + 0.8, 0.2)
         blob("Rotonda_Pi", p.x, p.y, h, r, r * 0.95)
