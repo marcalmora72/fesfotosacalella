@@ -219,7 +219,13 @@ for _st, (_ln, _w, _) in zip(STAIRS, STAIR_ZONES):
             _e = Point(_q.x + _nx * _k * (_w / 2 + 0.36), _q.y + _ny * _k * (_w / 2 + 0.36))
             if all(l is _ln or l.distance(_e) > w / 2 + 0.7 for l, w, _ in STAIR_ZONES) and _pw.distance(_e) > 0.6:
                 CUTS.append((_e.x, _e.y, h1(_q.x + _nx * _k * (_w / 2 + 1.7), _q.y + _ny * _k * (_w / 2 + 1.7))))
-CUT_ZONE = unary_union([_pw.buffer(0.45)] + [l.buffer(w / 2 + 0.75, cap_style="flat").difference(l.buffer(w / 2 + 0.1, cap_style="flat")) for (l, w, _), s in zip(STAIR_ZONES, STAIRS) if s["m"]])
+# Rampa de La Minerva: per sota dels graons de SchoolStairs.ts
+for _s in np.arange(0.2, MINERVA.length, 0.8):
+    _q = MINERVA.interpolate(_s)
+    _z = 9.95 + 5.05 * _s / MINERVA.length
+    for _o in (-1.35, -0.95, 0, 0.95, 1.35):
+        CUTS.append((_q.x + 0.901 * _o, _q.y + 0.433 * _o, h1(_q.x + 0.901 * _o * 1.5, _q.y + 0.433 * _o * 1.5) if abs(_o) > 1 else _z - 0.7))
+CUT_ZONE = unary_union([MINERVA.buffer(1.5, cap_style="flat")] + [_pw.buffer(0.45)] + [l.buffer(w / 2 + 0.75, cap_style="flat").difference(l.buffer(w / 2 + 0.1, cap_style="flat")) for (l, w, _), s in zip(STAIR_ZONES, STAIRS) if s["m"]])
 SOLIDS.append(_pw.buffer(0.85 * _side, single_sided=True, cap_style="flat").difference(unary_union([z for _, _, z in STAIR_ZONES]).buffer(0.3)))
 # Font dels Lleons: replà davant de la pica
 LIONS = (770.5, 738)
@@ -364,6 +370,10 @@ item("retol", 610, 972, face(650, 940, 640, 1000), (0.3, 1.0))
 item("retol", 882, 890, face(882, 890, 897, 916), (0.3, 1.0))
 item("retol", 962, 452, face(962, 452, 990, 470), (0.3, 1.0))
 
+# Cap banc de la doble filera no tapa la font
+for _i in [i for i in ITEMS if i["k"] == "banc" and math.hypot(i["x"] - _lx, i["y"] - _ly) < 6]:
+    ITEMS.remove(_i)
+    SOLIDS[:] = [g for g in SOLIDS if not (g.area < 2 and g.contains(Point(_i["x"], _i["y"])))]
 item("font_lleons", *LIONS, -152.0, (1.2, 4.6), z=Z_LIONS)
 item("pergola", 739, 980, face(690, 1007, 786, 954), None, l=26.0, w=3.1)
 for i in range(9):      # pilars de la pèrgola
@@ -569,8 +579,6 @@ def tin(max_error=0.11, max_points=9500):
     z = heights(pts)
     for line, w, _ in STAIR_ZONES:
         z[shapely.contains_xy(line.buffer(w / 2 + 0.2, cap_style="flat"), pts[:, 0], pts[:, 1])] -= 0.3
-    # Els graons de La Minerva els posa SchoolStairs.ts, amb un replà: la rampa dibuixada queda per sota
-    z[shapely.contains_xy(MINERVA.buffer(1.3, cap_style="flat"), pts[:, 0], pts[:, 1])] -= 0.7
     return pts, z, np.array(keep)
 P, PZ, TRIS = tin()
 # totes les cares mirant amunt
