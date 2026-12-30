@@ -2211,6 +2211,95 @@
         "© OpenStreetMap contributors (ODbL)",
         "Ortofoto de l'ICGC (CC BY 4.0)"
       ]
+    },
+    {
+      "id": "guardia_civil",
+      "name": "Caserna de la Guàrdia Civil",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Jaume, 494",
+      "lat": 41.6205,
+      "lon": 2.66694,
+      "elevationM": 14,
+      "arrivalRadiusM": 35,
+      "style": "Arquitectura institucional, maó vist",
+      "era": "1985 (Catastro)",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_GuardiaCivil",
+        "Heroi_GuardiaCivil_entrada",
+        "Heroi_GuardiaCivil_tanca0",
+        "Heroi_GuardiaCivil_tanca1",
+        "Heroi_GuardiaCivil_tanca2",
+        "Heroi_GuardiaCivil_tanca3",
+        "Heroi_GuardiaCivil_tanca4",
+        "Heroi_GuardiaCivil_recinte"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Des de la vorera de Sant Jaume, el cos blanc de l'entrada queda davant de les franges verticals del bloc de maó.",
+      "sources": [
+        "Catastro INSPIRE, 2378002DG7027N",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "tanatori_municipal",
+      "name": "Tanatori Municipal",
+      "circuit": "modernisme_cultura",
+      "address": "Carretera d'Hortsavinyà",
+      "lat": 41.61511,
+      "lon": 2.65556,
+      "elevationM": 20,
+      "arrivalRadiusM": 35,
+      "style": "Arquitectura contemporània, planxa metàl·lica i maó",
+      "era": "1998 (Catastro)",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Tanatori",
+        "Heroi_Tanatori_llevant",
+        "Heroi_Tanatori_ponent",
+        "Heroi_Tanatori_mur0",
+        "Heroi_Tanatori_mur1",
+        "Heroi_Tanatori_murp0",
+        "Heroi_Tanatori_murp1",
+        "Heroi_Tanatori_olivera",
+        "Heroi_Tanatori_recinte"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Amb el gran angular entren la caixa grisa i el porxo blanc. L'olivera fa de primer terme.",
+      "sources": [
+        "Catastro INSPIRE, 1473428DG7017S",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     }
   ]
 }
