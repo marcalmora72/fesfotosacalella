@@ -1,7 +1,10 @@
 /** Habilitats a la pantalla: es milloren a l'Associació FFC i es consulten al full de l'avatar. */
 import './skills.css';
 import type { PlayerProfile } from '../types';
+import { controlRow } from '../ui/rows';
 import { SKILLS, SKILL_MAX_LEVEL, nextSkillPrice, skillLevel, type SkillInfo } from './SkillLogic';
+
+const ICON: Record<SkillInfo['id'], string> = { ull_fotograf: 'view', pols_ferm: 'photo', hora_daurada: 'sun', arxiver: 'archive', ciclista: 'mobility' };
 
 const pips = (level: number) =>
   `<span class="skill-pips" role="img" aria-label="Nivell ${level} de ${SKILL_MAX_LEVEL}">${Array.from({ length: SKILL_MAX_LEVEL }, (_, i) => `<i class="${i < level ? 'is-on' : ''}"></i>`).join('')}</span>`;
@@ -18,10 +21,13 @@ export function skillShopHtml(profile: PlayerProfile, canBuy: boolean): string {
     const button =
       price === null
         ? ''
-        : `<button type="button" class="office-action" data-skill-up="${s.id}" ${canBuy && profile.tickets >= price ? '' : 'disabled'}>Millorar · ${price} punts</button>`;
-    return `<div class="skill-row"><div><strong>${s.name}${pips(level)}</strong><small>${s.description}</small><em>${skillEffectText(s, level)}</em></div>${button}</div>`;
+        : `<button type="button" data-skill-up="${s.id}" ${canBuy && profile.tickets >= price ? '' : 'disabled'}>Millorar · ${price} punts</button>`;
+    return controlRow(
+      { icon: ICON[s.id], tone: price === null ? 'done' : 'todo', title: s.name, sub: `${s.description}<span class="skill-effect">${skillEffectText(s, level)}${pips(level)}</span>` },
+      button
+    );
   }).join('');
-  return `<div class="office-tool-card"><strong>🎯 HABILITATS</strong>${rows}${canBuy ? '' : '<small class="office-muted">Es milloren a l’Associació FFC.</small>'}</div>`;
+  return `${canBuy ? '' : '<p class="mission-note">Es milloren a l’Associació FFC: quan hi siguis, podràs prémer els botons.</p>'}${rows}`;
 }
 
 /** Ciclista Urbà a Mobilitat: nivell i efecte (es compra a l'Associació FFC). */
