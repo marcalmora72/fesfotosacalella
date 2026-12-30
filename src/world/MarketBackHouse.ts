@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from '../CalellaLoader';
+import { corner as v, distance, Faces, lerp, outward, shift } from './FacadeFaces';
 import { toWorld, type Point } from './MarketCarParkPlan';
 
 /**
@@ -30,9 +31,9 @@ const REPLACED = [
   [265.3, 280.1], [250.4, 272.3], [253.3, 266.8], [259, 255.8], [262.1, 257.4], [261.6, 258.4], [264.2, 259.8], [263.5, 261.2],
   [266.6, 262.9], [263.6, 268.5], [264.9, 269.2], [264.1, 270.7], [265.5, 271.4], [264.8, 272.7], [268.1, 274.5], [266.8, 277.3],
 ];
-/** Mitgeres folrades, vistes des de fora d'esquerra a dreta; `top` és la cota del terrat del bloc veí. */
+/** Mitgeres folrades, vistes des de fora d'esquerra a dreta; `top` és la cota de dalt (la primera, amidada; la segona, la del bloc veí del joc). */
 const CLAD = [
-  { line: [[259.1, 256.1], [250.7, 272.2], [247.2, 278.9]], top: 25.2 },
+  { line: [[259.1, 256.1], [250.7, 272.2], [247.2, 278.9]], top: 26.1 },
   {
     line: [
       [286.9, 279], [276.4, 273.4], [270, 270], [267.8, 274.5], [264.5, 272.8], [265.2, 271.5], [263.8, 270.8], [264.6, 269.3], [263.3, 268.6], [266.3, 263],
@@ -51,16 +52,6 @@ const INK = {
   frame: '#4a4f55', glass: '#3c4a56', curtain: '#b9c3c8', blind: '#e4dfd3', blindLine: '#cdc7b9',
   dark: '#25282c', brown: '#6b4a38',
 };
-
-const v = ([x, z]: Point, y: number): number[] => [x, y, z];
-const lerp = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-const distance = (a: Point, b: Point): number => Math.hypot(b[0] - a[0], b[1] - a[1]);
-/** Cap enfora d'una paret que va d'esquerra (`a`) a dreta (`b`) vista des de fora. */
-const outward = (a: Point, b: Point): Point => {
-  const length = distance(a, b);
-  return [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
-};
-const shift = (p: Point, n: Point, m: number): Point => [p[0] + n[0] * m, p[1] + n[1] * m];
 
 /** Làmina de la façana, en metres des de baix a l'esquerra. */
 function facadeTexture(): THREE.CanvasTexture {
@@ -168,36 +159,6 @@ function asTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;
-}
-
-/** Cares d'un mateix material; `uv` i `color` només si el material els fa servir. */
-class Faces {
-  readonly position: number[] = [];
-  readonly uv: number[] = [];
-  readonly color: number[] = [];
-
-  /** Cantonades en ordre antihorari vistes des de fora. */
-  quad(corners: number[][], uv: number[][] = [[0, 0], [1, 0], [1, 1], [0, 1]], tint = 0xffffff): void {
-    const color = new THREE.Color(tint).toArray();
-    for (const i of [0, 1, 2, 0, 2, 3]) {
-      this.position.push(...corners[i]);
-      this.uv.push(...uv[i]);
-      this.color.push(...color);
-    }
-  }
-
-  wall(a: Point, b: Point, low: number, high: number, tint?: number): void {
-    this.quad([v(a, low), v(b, low), v(b, high), v(a, high)], undefined, tint);
-  }
-
-  /** Prisma vertical: `front` és l'aresta d'esquerra a dreta vista des de fora; `depth`, cap endins. */
-  box(a: Point, b: Point, depth: number, low: number, high: number, tint: number): void {
-    const n = outward(a, b);
-    const [c, d] = [shift(b, n, -depth), shift(a, n, -depth)];
-    for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) this.wall(p, q, low, high, tint);
-    this.quad([v(a, high), v(b, high), v(c, high), v(d, high)], undefined, tint);
-    this.quad([v(d, low), v(c, low), v(b, low), v(a, low)], undefined, tint);
-  }
 }
 
 export class MarketBackHouse {
@@ -316,23 +277,10 @@ export class MarketBackHouse {
     plain.box([bin[0] + 0.03, bin[1] - 0.12], [bin[0] - 0.03, bin[1] - 0.12], 0.06, ground, ground + 0.5, 0x33363b);
     plain.box([bin[0] + 0.2, bin[1]], [bin[0] - 0.2, bin[1]], 0.3, ground + 0.45, ground + 1.05, 0x33363b);
 
-    this.add('Facana', painted, new THREE.MeshStandardMaterial({ map: facadeTexture(), roughness: 0.92 }));
-    this.add('Obra', plain, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
-    this.add('Planxa', clad, new THREE.MeshStandardMaterial({ map: claddingTexture(), roughness: 0.75 }));
-    this.add('Coberta', deck, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
+    this.group.add(painted.mesh('Calella_Casa_Fons_Mercat_Facana', new THREE.MeshStandardMaterial({ map: facadeTexture(), roughness: 0.92 })));
+    this.group.add(plain.mesh('Calella_Casa_Fons_Mercat_Obra', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })));
+    this.group.add(clad.mesh('Calella_Casa_Fons_Mercat_Planxa', new THREE.MeshStandardMaterial({ map: claddingTexture(), roughness: 0.75, side: THREE.DoubleSide })));
+    this.group.add(deck.mesh('Calella_Casa_Fons_Mercat_Coberta', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })));
     scene.add(this.group);
-  }
-
-  private add(name: string, faces: Faces, material: THREE.MeshStandardMaterial): void {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(faces.position, 3));
-    if (material.map) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(faces.uv, 2));
-    if (material.vertexColors) geometry.setAttribute('color', new THREE.Float32BufferAttribute(faces.color, 3));
-    geometry.computeVertexNormals();
-    material.name = `Calella_Casa_Fons_Mercat_${name}`;
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = material.name;
-    mesh.castShadow = mesh.receiveShadow = true;
-    this.group.add(mesh);
   }
 }

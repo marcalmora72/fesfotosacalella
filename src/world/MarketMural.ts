@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from '../CalellaLoader';
+import { distance, Faces, lerp, outward, shift } from './FacadeFaces';
 import { toWorld, type Point } from './MarketCarParkPlan';
 
 /**
@@ -8,7 +9,7 @@ import { toWorld, type Point } from './MarketCarParkPlan';
  *
  * Planta: Catastro INSPIRE, parts 5201-5205. Alçades: amidades sobre dues vistes de carrer de 2022 (±0,7 m).
  * El mural es torna a dibuixar aquí amb formes pròpies a partir d'aquelles vistes: no se'n copia cap foto.
- * PROVISIONAL: les façanes laterals i del darrere (llises), els rètols de les botigues (no es llegeixen) i
+ * PROVISIONAL: la façana de ponent i la del darrere (llises), els rètols de les botigues (no es llegeixen) i
  * les figures dels balcons, que només s'insinuen.
  */
 
@@ -43,6 +44,9 @@ const INFILLS: { front: [number[], number[]]; height: number; sheet: number }[] 
 
 /** Contorn dels blocs genèrics que s'han de treure, 35 cm més gran que la planta. */
 const REPLACED = [[194.9, 265.7], [222.4, 280.9], [225.8, 275.8], [198.1, 260.8]];
+
+/** Costat de llevant del primer cos: balcons de paret a paret, un per planta (amidat, ±0,4 m). */
+const GALLERY = { floors: [5.05, 8, 10.95, 13.9], ceiling: 16.9, depth: 1.2, fin: 0.3 };
 
 const SHEET_W = 34.6;
 const INK = {
@@ -305,7 +309,9 @@ export class MarketMural {
       const top = ground + height;
       // Entre la torre i el tros baix, la paret comuna només es fa on es veu: si no, s'hi escapa una ratlla clara
       const isTower = height === BLOCKS.tower.height;
-      if (height !== BLOCKS.low.height) wall(plain, backLeft, left, ground - 2, top);
+      const isGallery = height === BLOCKS.a.height;
+      if (isGallery) this.addGallery(backLeft, left, ground, top);
+      if (height !== BLOCKS.low.height) wall(plain, backLeft, left, ground - 2, isGallery ? ground + GALLERY.floors[0] - 0.25 : top);
       wall(plain, right, backRight, isTower ? ground + BLOCKS.low.height : ground - 2, top);
       wall(plain, backRight, backLeft, ground - 2, top);
       roof.push(...v(left, top), ...v(right, top), ...v(backRight, top), ...v(left, top), ...v(backRight, top), ...v(backLeft, top));
@@ -326,6 +332,39 @@ export class MarketMural {
     this.add('Lateral', plain, new THREE.MeshStandardMaterial({ color: 0xcdc3b0, roughness: 0.95 }));
     this.add('Terrat', roof, new THREE.MeshStandardMaterial({ color: 0xb98d74, roughness: 0.95, side: THREE.DoubleSide }));
     scene.add(this.group);
+  }
+
+  /** Costat blanc amb balcons enfonsats; `a` i `b`, esquerra i dreta vistes des de fora. */
+  private addGallery(a: Point, b: Point, ground: number, top: number): void {
+    const faces = new Faces();
+    const [white, shade, iron] = [0xe6e1d6, 0xcfc9bc, 0x3a3d40];
+    const n = outward(a, b);
+    const length = distance(a, b);
+    const at = (m: number, off = 0): Point => shift(lerp(a, b, m / length), n, off);
+    const { floors, ceiling, depth, fin } = GALLERY;
+    const [low, high] = [ground + floors[0] - 0.25, ground + ceiling];
+    faces.wall(a, at(fin), low, high, white);
+    faces.wall(at(length - fin), b, low, high, white);
+    faces.wall(a, b, high, top, white);
+    faces.wall(at(fin), at(fin, -depth), low, high, shade);
+    faces.wall(at(length - fin, -depth), at(length - fin), low, high, shade);
+    faces.wall(at(fin, -depth), at(length - fin, -depth), low, high, shade);
+    faces.box(at(fin), at(length - fin), depth, high - 0.05, high, white);
+    floors.forEach((floor, i) => {
+      const y = ground + floor;
+      faces.box(at(fin, 0.04), at(length - fin, 0.04), depth + 0.04, y - 0.25, y, white);
+      for (const from of [1, 3]) {
+        faces.wall(at(from, 0.02 - depth), at(from + 1.4, 0.02 - depth), y, y + 2.15, 0x5a4a3c);
+        const isShut = i === 1;
+        faces.wall(at(from + 0.07, 0.03 - depth), at(from + 1.33, 0.03 - depth), y + 0.05, y + 2.08, isShut ? 0xb09a72 : 0x3b4650);
+      }
+      for (const h of [0.1, 0.98]) faces.box(at(fin), at(length - fin), 0.04, y + h, y + h + 0.05, iron);
+      for (let m = fin; m < length - fin; m += 0.15) faces.wall(at(m), at(m + 0.025), y + 0.1, y + 1, iron);
+    });
+    // Barana del terrat
+    for (const h of [0.5, 1]) faces.box(at(0, -0.1), at(length, -0.1), 0.04, top + h, top + h + 0.05, iron);
+    for (let m = 0.05; m < length; m += 0.15) faces.wall(at(m, -0.1), at(m + 0.025, -0.1), top, top + 1, iron);
+    this.group.add(faces.mesh('Calella_Mural_Mercat_Balcons', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
   }
 
   private add(name: string, position: number[], material: THREE.MeshStandardMaterial, uv?: number[]): void {
