@@ -9,8 +9,10 @@ import { NatureAlbum } from './nature/NatureAlbum';
 import { getSpecies, isBird } from './nature/species';
 import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
+import { CoastPath } from './world/CoastPath';
 import { CoastRoad } from './world/CoastRoad';
 import { CompanysViewpoint } from './world/CompanysViewpoint';
+import { MurielCasalsSquare } from './world/MurielCasalsSquare';
 import { CampingElFar } from './world/CampingElFar';
 import { SchoolStairs } from './world/SchoolStairs';
 import { MunicipalPool } from './world/MunicipalPool';
@@ -328,9 +330,15 @@ async function bootstrap(): Promise<void> {
   if (loader.getLevelData()) colorProgress.registerRoot(new CampingElFar(engine.scene, loader).group);
   // La N-II des del mirador fins passat el far, amb el relleu real de la costa
   const coast = loader.getCoast();
-  if (coast) colorProgress.registerRoot(new CoastRoad(engine.scene, loader, coast).group);
+  if (coast) {
+    colorProgress.registerRoot(new CoastRoad(engine.scene, loader, coast).group);
+    // El camí a peu: passera, escales, pont de fusta, mirador i Roca Grossa
+    colorProgress.registerRoot(new CoastPath(engine.scene, loader, coast).group);
+  }
   // Escales del lateral de La Minerva cap al Parc Dalmau
   if (loader.getLevelData()) colorProgress.registerRoot(new SchoolStairs(engine.scene, loader).group);
+  // Plaça de Muriel Casals: monument del bombardeig, mural i accés a l'escola El Far
+  if (loader.getLevelData()) colorProgress.registerRoot(new MurielCasalsSquare(engine.scene, loader).group);
   // Rotondes de la N-II al carrer de Sant Jaume i el tram de carretera que les uneix
   if (loader.getLevelData()) {
     const roundabouts = new Roundabouts(engine.scene, loader);

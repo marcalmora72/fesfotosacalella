@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CalellaLoader } from '../CalellaLoader';
 import { carveGround } from '../style/GroundCarving';
 import { registerWetSurface } from '../style/LowPolyStyle';
+import { CoastBuilder, paint, type Point } from './CoastBuilder';
 import type { CoastTerrain } from './CoastTerrain';
 import { openAreas } from './UnderpassPlan';
 
@@ -15,7 +15,6 @@ import { openAreas } from './UnderpassPlan';
  * la carretera de debò continua cap a Sant Pol.
  */
 
-type Point = readonly [x: number, z: number];
 type Station = { x: number; z: number; y: number; half: number; nx: number; nz: number; s: number };
 
 const GROUND_COLORS: readonly (readonly [name: string, color: number])[] = [
@@ -25,14 +24,13 @@ const GROUND_COLORS: readonly (readonly [name: string, color: number])[] = [
 const PATH_FROM_M = 0.55;
 const PATH_TO_M = 2.3;
 const PATH_END_X = -1446;
-/** Aparcament del costat de mar: hi ha pas a la barrera. */
-const CAR_PARK_X = [-1300, -1284] as const;
+/** Entrada i sortida de cotxes de l'aparcament del costat de mar: hi ha pas a la barrera. */
+const CAR_PARK_X = [[-1331, -1314], [-1244, -1231]] as const;
+/** Espai lliure de baranes on un camí toca la carretera (m, més la mitja amplada del camí). */
+const PATH_GAP_M = 0.6;
 /** Final de la partida, a tocar del límit del mapa. */
 const END_X = -1792;
 const RAIL_GAUGE_HALF_M = 0.84;
-
-const paint = (color: number, roughness = 0.9, metalness = 0): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: true });
 
 function endSign(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -57,10 +55,8 @@ function endSign(): THREE.CanvasTexture {
   return texture;
 }
 
-export class CoastRoad {
-  readonly group = new THREE.Group();
-  private readonly parts = new Map<string, THREE.BufferGeometry[]>();
-  private readonly materials: Record<string, THREE.Material> = {
+export class CoastRoad extends CoastBuilder {
+  protected readonly materials: Record<string, THREE.Material> = {
     asfalt: paint(0x6a6c70, 0.7),
     vorera: paint(0xbdb8ae),
     pintura: paint(0xf1f1ec, 0.6),
@@ -79,8 +75,9 @@ export class CoastRoad {
   };
   private readonly axis: Station[];
 
-  constructor(scene: THREE.Scene, private readonly loader: CalellaLoader, private readonly coast: CoastTerrain) {
-    this.group.name = 'Calella_Costa_Far';
+  constructor(scene: THREE.Scene, loader: CalellaLoader, private readonly coast: CoastTerrain) {
+    super(loader);
+    this.group.name = 'Calella_Costa';
     this.axis = this.stations();
     this.addGround();
     this.addSea();
@@ -93,38 +90,6 @@ export class CoastRoad {
     registerWetSurface(this.materials.asfalt as THREE.MeshStandardMaterial);
     this.mergeParts();
     scene.add(this.group);
-  }
-
-  // --- Eines -------------------------------------------------------------------------------------------------------------
-
-  private push(material: string, geometry: THREE.BufferGeometry): void {
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-    if (material !== 'rètol') flat.deleteAttribute('uv');
-    const list = this.parts.get(material);
-    if (list) list.push(flat);
-    else this.parts.set(material, [flat]);
-  }
-
-  private soup(material: string, position: number[]): void {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-    geometry.computeVertexNormals();
-    this.push(material, geometry);
-  }
-
-  /** Bloc allargat entre dos punts de la planta, amb la base i el cap a cotes pròpies a cada extrem. */
-  private beam(material: string, a: Point, b: Point, width: number, bottom: readonly [number, number], top: readonly [number, number], baseWidth = width): void {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (length < 0.01) return;
-    const nx = -(b[1] - a[1]) / length / 2;
-    const nz = (b[0] - a[0]) / length / 2;
-    const corner = (p: Point, side: number, w: number, y: number): number[] => [p[0] + nx * w * side, y, p[1] + nz * w * side];
-    const [a0, a1, b0, b1] = [corner(a, -1, baseWidth, bottom[0]), corner(a, 1, baseWidth, bottom[0]), corner(b, -1, baseWidth, bottom[1]), corner(b, 1, baseWidth, bottom[1])];
-    const [c0, c1, d0, d1] = [corner(a, -1, width, top[0]), corner(a, 1, width, top[0]), corner(b, -1, width, top[1]), corner(b, 1, width, top[1])];
-    this.soup(material, [
-      c0, c1, d1, c0, d1, d0, a1, b1, d1, a1, d1, c1, b0, a0, c0, b0, c0, d0, a0, a1, c1, a0, c1, c0, b1, b0, d0, b1, d0, d1,
-      a0, b0, b1, a0, b1, a1,
-    ].flat());
   }
 
   private stations(): Station[] {
@@ -267,34 +232,34 @@ export class CoastRoad {
       }
     };
     const y = (k: number, h: number): [number, number] => [this.axis[k].y + h, this.axis[k + 1].y + h];
-    const atCarPark = (k: number): boolean => this.axis[k].x > CAR_PARK_X[0] && this.axis[k].x < CAR_PARK_X[1];
+    const atCarPark = (k: number): boolean => CAR_PARK_X.some(([x0, x1]) => this.axis[k].x > x0 && this.axis[k].x < x1);
+    // La vorera del viaducte (CoastPath.ts) torna al voral just després
+    const leavesViaduct = (k: number): boolean => this.axis[k].s > this.coast.data.viaducte[1] && this.axis[k].s < this.coast.data.viaducte[1] + 11;
+    // On hi arriba un camí o l'aparcament, no hi ha barana
+    const joins = (k: number, side: number): boolean => {
+      const [[x0, z0], [x1, z1]] = [this.at(k, side), this.at(k + 1, side)];
+      return [0, 0.5, 1].some((t) => this.coast.isPath(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, PATH_GAP_M));
+    };
     const drop = (k: number, side: number): number => this.axis[k].y - this.loader.terrainHeight(...this.at(k, side));
 
     // Davant del mar: barrera entre calçada i vorera
     run((k) => this.axis[k].half + PATH_FROM_M - 0.3, (k) => this.hasPath(k) && !atCarPark(k),
       (k, a, b) => this.beam('formigo', a, b, 0.18, y(k, 0), y(k, 0.8), 0.5));
     // Barana de la vorera on el terreny cau
-    run((k) => this.axis[k].half + PATH_TO_M, (k) => this.hasPath(k) && drop(k, this.axis[k].half + PATH_TO_M + 3) > 0.7,
+    run((k) => this.axis[k].half + PATH_TO_M, (k) => this.hasPath(k) && drop(k, this.axis[k].half + PATH_TO_M + 3) > 0.7 && !joins(k, this.axis[k].half + PATH_TO_M + 0.6),
       (k, a, b) => this.railing(k, a, b));
     // Biona: costat de mar sense vorera, i costat de terra quan hi ha talús avall
     const guard = (k: number, a: Point, b: Point): void => {
       this.beam('ferro', a, b, 0.06, y(k, 0.42), y(k, 0.74));
       this.beam('ferro', a, [a[0] + 0.09, a[1] + 0.09], 0.12, [this.axis[k].y - 0.3, this.axis[k].y - 0.3], [this.axis[k].y + 0.7, this.axis[k].y + 0.7]);
     };
-    run((k) => this.axis[k].half + 0.35, (k) => !this.hasPath(k) && !this.onViaduct(k), guard);
+    run((k) => this.axis[k].half + 0.35, (k) => !this.hasPath(k) && !this.onViaduct(k) && !joins(k, this.axis[k].half + 0.9) && !leavesViaduct(k), guard);
     run((k) => -this.axis[k].half - 0.35, (k) => !this.onViaduct(k) && drop(k, -this.axis[k].half - 5) > 0.7, guard);
     // Peu del mur de roca, com al tram del mirador
     run((k) => -this.axis[k].half - 0.2, (k) => this.axis[k].z < 606 && drop(k, -this.axis[k].half - 5) <= 0.7,
       (k, a, b) => this.beam('formigo', a, b, 0.35, y(k, -1), y(k, 0.9)));
 
     for (const { a, b } of solid) this.solidEdge(a, b);
-  }
-
-  private solidEdge(a: Point, b: Point, half = 0.3): void {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const nx = (-(b[1] - a[1]) / length) * half;
-    const nz = ((b[0] - a[0]) / length) * half;
-    this.loader.addSolidFootprint([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]]);
   }
 
   private railing(k: number, a: Point, b: Point): void {
@@ -430,20 +395,5 @@ export class CoastRoad {
         this.push('pi', new THREE.IcosahedronGeometry(r, 1).scale(1, 0.48, 1).rotateY(angle).translate(x + Math.cos(angle) * off, y + height + (k === 0 ? 0.3 : -0.4 - random()) * size, z + Math.sin(angle) * off));
       }
     }
-  }
-
-  private mergeParts(): void {
-    for (const [name, list] of this.parts) {
-      const geometry = mergeGeometries(list, false);
-      if (!geometry) throw new Error(`No s'han pogut fusionar les peces de «${name}»`);
-      geometry.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geometry, this.materials[name]);
-      mesh.name = `Calella_Costa_${name}`;
-      mesh.castShadow = !['aigua', 'asfalt', 'vorera', 'pintura', 'balast', 'fosc'].includes(name);
-      mesh.receiveShadow = !['aigua', 'fosc'].includes(name);
-      this.group.add(mesh);
-      for (const part of list) part.dispose();
-    }
-    this.parts.clear();
   }
 }

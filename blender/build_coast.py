@@ -22,7 +22,7 @@ import shapely
 from pyproj import Transformer
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, distance_transform_edt
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import unary_union
+from shapely.ops import linemerge, unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "blender" / "data" / "costa"
@@ -176,13 +176,33 @@ open_rail = [LineString([p for p in rp if a >= p[0] >= b]) for a, b in ((-874, -
 access = LineString(way("210265869"))
 walk = [LineString(way(i)) for i in ("1285548275", "512088132", "1023989525", "218621639", "1152694462", "1454928768", "1152694460", "218621635")]
 
+# --- Camins a peu (els dibuixa src/world/CoastPath.ts) -------------------------------------------------------
+# tipus, via d'OSM i mitja amplada (m). Amplades de l'asfalt i el passeig: ortofoto; les altres, PROVISIONALS.
+loop = LineString([p for p in way("218621639") if -1330 < p[0] < -1228])     # la volta de l'aparcament; la resta és la vorera
+join = lambda *ids: linemerge([LineString(way(i)) for i in ids])
+lookout = join("1152694462", "1454928768")
+upper = join("210265871", "1200782944", "210265869")
+WAYS = [
+    ("asfalt", lookout, 2.6), ("asfalt", LineString(way("210265878")), 2.2), ("asfalt", upper, 1.7),
+    ("llosa", loop, 1.1),
+    ("terra", LineString([(-914.0, 567.5), (-915.1, 583.0)]), 1.4),   # del final del Passeig de Garbí, que ja és al nivell
+    ("terra", LineString(way("210265874")), 0.9),
+    ("terra", LineString(way("1152694460")), 0.8),
+    ("escales", LineString(way("1023989525")), 1.0), ("escales", LineString(way("1502879080")), 0.7),
+    ("escales", LineString(way("218621635")), 0.8), ("escales", LineString(way("218621633")), 0.7),
+]
+CAR_PARK = Polygon(way("678020590")).buffer(1.5)
+TURNING = unary_union([Point(-1529, 916).buffer(7.5), Polygon(way("702609088")).buffer(1.2)])
+BOARDWALK = LineString(way("512088132"))
+walk += [q for _, q, _ in WAYS] + [CAR_PARK, TURNING, BOARDWALK]
+
 # --- On mana el relleu real --------------------------------------------------------------------------------
 gx = np.arange(X0, X1 + 0.1, F)
 gz = np.arange(Z0, Z1 + 0.1, F)
 GX, GZ = np.meshgrid(gx, gz)
 P = shapely.points(GX.ravel(), GZ.ravel())
 south = Polygon([*[(x, z) for x, z in axis if z > 555], (-1905, 975), (-1905, 1200), (-780, 1200), (-780, 491), (-895, 562), (-912, 566), (-925, 566)]).buffer(0)
-core = unary_union([road_line.buffer(28), south, access.buffer(10), LineString([p for p in rp if p[0] > -935 and p[0] < -900]).buffer(9)])
+core = unary_union([road_line.buffer(28), south, access.buffer(10), upper.buffer(9), LineString([p for p in rp if p[0] > -935 and p[0] < -900]).buffer(9)])
 core = core.difference(Polygon([(-900, 0), (-900, 563), (-780, 489), (-780, 0)]))
 BLEND = 38.0
 dist = shapely.distance(P, core).reshape(GX.shape)
@@ -208,6 +228,30 @@ new = np.where(sea, np.maximum(SEABED, -0.35 - 0.09 * sea_dist), new)
 new = np.where((np.abs(GX + 893) < 16) & (np.abs(GZ - 565) < 22), np.maximum(new, 3.6), new)   # pou de desguàs sota el passeig
 H = old * (1 - w) + new * w
 
+# Camins: el terra es fa pla d'un costat a l'altre, amb la cota mitjana de l'eix
+def profile(q, step=1.0, soft=2.5):
+    pts = resample(q, step)
+    ys = map_coordinates(H, [(pts[:, 1] - Z0) / F, (pts[:, 0] - X0) / F], order=1)
+    return np.c_[pts, gaussian_filter1d(ys, soft)]
+
+
+def bench(shape_dist, ys, reach):
+    """Pla fins a `reach` i 1,5 m de transició."""
+    k = np.clip((reach + 1.5 - shape_dist) / 1.5, 0, 1) * (w > 0.05)
+    return H * (1 - k) + ys * k
+
+
+paths = []
+fit = shapely.contains_xy(CAR_PARK, GX, GZ)
+plane = np.linalg.lstsq(np.c_[GX[fit], GZ[fit], np.ones(fit.sum())], H[fit], rcond=None)[0]
+H = bench(shapely.distance(CAR_PARK, P).reshape(GX.shape), plane[0] * GX + plane[1] * GZ + plane[2], 1.0)
+H = bench(shapely.distance(TURNING, P).reshape(GX.shape), gaussian_filter(H, 2.0), 1.0)
+for kind, q, wide in WAYS:
+    path = profile(q, soft=2.5 if kind != "asfalt" else 5)
+    along = shapely.line_locate_point(q, P).reshape(GX.shape)
+    H = bench(shapely.distance(q, P).reshape(GX.shape), np.interp(along, np.linspace(0, q.length, len(path)), path[:, 2]), wide + 0.9)
+    paths.append((kind, q, wide))
+
 # Calçada: el terra queda una mica per sota de l'asfalt, i sota el pont no es toca
 RP = P
 ds = shapely.line_locate_point(road_line, RP).reshape(GX.shape)
@@ -217,6 +261,7 @@ ry, rh = np.interp(ds, s_len, ROAD[:, 2]), np.interp(ds, s_len, ROAD[:, 3])
 on_bridge = shapely.contains_xy(bridge, GX, GZ)
 flat = (dr < rh + np.where(GZ < 546, 3.4, 2.6)) & ~on_bridge & (GZ > 531)
 H = np.where(flat, ry - 0.12, H)
+H = np.where(on_bridge & (dr < rh + 3.4), np.minimum(H, ry - 0.5), H)   # als caps del viaducte, per sota del tauler
 # Davant del mirador (CompanysViewpoint.ts), el peu del talús de muntanya
 side = -937.2 + (GZ - 532) * -0.2
 H = np.where((GZ > 521) & (GZ < 533) & (GX < side) & (GX > side - 8.2), 16.42, H)
@@ -299,6 +344,27 @@ kind = np.where((th < 3.2) & np.isin(kind, (GRASS, DRY)), SAND, kind)   # l'orto
 kind = np.where(slope > 0.95, ROCK, kind)
 classes = kind.astype(np.uint8).tobytes()
 
+# --- Paviment dels camins: retallat sobre els mateixos triangles del terreny ---------------------------------------
+corridor = shapely.union_all([LineString(axis[max(0, k - 1):k + 2]).buffer(ROAD[k, 3] + (2.3 if axis[k, 0] > -1446 else 0.55), cap_style="flat") for k in range(1, len(axis) - 1)])
+ribbon = lambda name: unary_union([q.buffer(wide, quad_segs=4) for kind, q, wide in WAYS if kind == name])
+layers = {"asfalt": unary_union([ribbon("asfalt"), CAR_PARK, TURNING]).buffer(1).buffer(-1).difference(corridor)}
+layers["llosa"] = ribbon("llosa").difference(unary_union([corridor, layers["asfalt"]]))
+layers["terra"] = ribbon("terra").difference(unary_union([corridor, layers["asfalt"], layers["llosa"]]))
+flat_tris = shapely.polygons(tris[:, :, [0, 2]])
+tree = shapely.STRtree(flat_tris)
+pavement = {}
+for name, area in layers.items():
+    out = []
+    for piece in shapely.intersection(flat_tris[tree.query(area, predicate="intersects")], area):
+        for poly in shapely.get_parts(piece):
+            if poly.geom_type == "Polygon" and poly.area > 0.02:
+                for t in shapely.get_parts(shapely.constrained_delaunay_triangles(poly)):
+                    c = np.round(np.array(shapely.normalize(t).exterior.coords)[:3] * 10).astype(int)
+                    if (c[1, 0] - c[0, 0]) * (c[2, 1] - c[0, 1]) - (c[1, 1] - c[0, 1]) * (c[2, 0] - c[0, 0]) > 0:
+                        c = c[::-1]          # cara amunt
+                    out += c.ravel().tolist()
+    pavement[name] = out
+
 # --- Per on es passa, a la graella d'1 m de les col·lisions --------------------------------------------------------
 KEEP, OPEN, BLOCK = 0, 1, 2
 cx, cz = np.meshgrid(np.arange(X0, X1) + 0.5, np.arange(Z0, Z1) + 0.5)
@@ -325,6 +391,11 @@ rs = shapely.line_locate_point(road_line, CP).reshape(cx.shape)
 # Calçada i, on n'hi ha, vorera (vegeu PATH_* a CoastRoad.ts)
 flags[(rd < np.interp(rs, s_len, ROAD[:, 3]) + np.where(cx > -1448, 2.6, 0.6)) & (cz > 531)] = OPEN
 
+for kind, q, wide in WAYS:
+    flags[(shapely.distance(q, CP).reshape(cx.shape) < wide + 0.4) & (cells[((cz - Z0) // CELL).astype(int), ((cx - X0) // CELL).astype(int)] > 0)] = OPEN
+for area in (CAR_PARK, TURNING, BOARDWALK.buffer(1.6)):
+    flags[shapely.contains_xy(area, cx, cz)] = OPEN
+
 # --- Costa real, per a les onades, el so del mar i el plànol -----------------------------------------------------
 land = (h1 > 0.05) & (cx > X0 + 25)
 labels = shapely.unary_union([shapely.box(X0 + a, Z0 + r, X0 + b, Z0 + r + 1) for r in range(land.shape[0]) for a, b in
@@ -349,7 +420,7 @@ trees = []
 tree_mask = sample((terra == 4).astype(float), GX, GZ, cval=0) > 0.5
 cand = np.flatnonzero((tree_mask & (w > 0.25) & (H > 3) & (dr > rh + 5) & (steep < 0.9)).ravel())
 rng.shuffle(cand)
-clear = unary_union([*[q.buffer(4) for q in walk], access.buffer(5), *[q.buffer(5) for q in open_rail if not q.is_empty]])
+clear = unary_union([*[q.buffer(4) for q in walk], LineString(way("210265870")).buffer(4), LineString(way("1454928767")).buffer(4), access.buffer(5), *[q.buffer(5) for q in open_rail if not q.is_empty]])
 for k in cand:
     x, z = GX.ravel()[k] + rng.uniform(-1, 1), GZ.ravel()[k] + rng.uniform(-1, 1)
     if any((x - t[0]) ** 2 + (z - t[1]) ** 2 < 36 for t in trees) or clear.contains(Point(x, z)):
@@ -375,6 +446,9 @@ json.dump({
     "via": r1(np.c_[rp[:, 0], rail_y, rp[:, 1]][::-1]),
     "tunels": TUNNELS,
     "costa": r1(coastline),
+    "camins": [{"tipus": kind, "mig": wide, "punts": r1(profile(q, 2.0, 0.6))} for kind, q, wide in
+               [*WAYS, ("passera", BOARDWALK, 1.2), ("pont", LineString(way("210265870")), 1.0), ("pont_viaducte", LineString(way("1454928767")), 1.0)]],
+    "paviment": pavement,
     "pins": trees,
 }, (OUT / "coast.json").open("w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(f"cel·les fines {int((cells == 2).sum())}, grans {int((cells == 1).sum())}, triangles {len(classes)}, {len(blob) // 1024} kB, pins {len(trees)}")
