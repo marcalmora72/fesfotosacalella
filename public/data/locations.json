@@ -296,7 +296,16 @@
       "specialEvents": [
         "detall_finestral_gotic"
       ],
-      "photoTips": "Fes servir el teleobjectiu per omplir l'enquadrament amb la traceria del finestral gòtic."
+      "photoTips": "Fes servir el teleobjectiu per omplir l'enquadrament amb la traceria del finestral gòtic.",
+      "ownFootprints": [
+        "Heroi_CanLlort"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.612678,
+          "lon": 2.65797
+        }
+      ]
     },
     {
       "id": "can_rodona",

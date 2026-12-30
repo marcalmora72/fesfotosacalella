@@ -172,3 +172,8 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   de la fitxa de la Diputació, que no es desen al repositori. Rètol amb la lletra UnifrakturMaguntia (llicència OFL, a
   `fonts/`). Porta un footprint amb `slot`. **Provisional**: façana i murs del pati, palmera, lletra exacta del rètol i
   posició de les obertures (±0,4 m). No hi són la pancarta d'exposicions, els cables ni els fanals municipals.
+
+## Quan s'afegeix un edifici singular
+
+Cal apuntar-lo també a `public/data/locations.json` (amb `ownFootprints` i, si és gran, `photoPoints`) i a `src/data/zones.ts`.
+Sense això la foto no el reconeix i es queda gris.
