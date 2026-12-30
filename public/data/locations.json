@@ -1993,6 +1993,43 @@
         "Catastro INSPIRE, 1672337DG7017S",
         "LiDAR i ortofoto de l'ICGC (CC BY 4.0)"
       ]
+    },
+    {
+      "id": "la_banda_del_mar",
+      "name": "La Banda del Mar (Casa del Pescador)",
+      "circuit": "litoral_natura",
+      "address": "Passeig de Manuel Puigvert",
+      "lat": 41.613658,
+      "lon": 2.664505,
+      "elevationM": 5,
+      "arrivalRadiusM": 35,
+      "style": "Arquitectura popular marinera",
+      "era": "1904",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_BandaMar"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Posa't al cantó de llevant i fes entrar el mar al fons: la façana blava i blanca guanya profunditat. A l'altra banda, el rètol en arc demana una foto ben frontal.",
+      "sources": [
+        "© OpenStreetMap contributors (ODbL)",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     }
   ]
 }
