@@ -9,8 +9,10 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
 import { CityZones } from './world/CityZones';
+import { ParkPatch } from './world/park/ParkPatch';
 import { CoastTerrain } from './world/CoastTerrain';
-import { sampleTerrain, TerrainPatch } from './world/terrainPatch';
+import { PathClearing } from './world/PathClearing';
+import { sampleTerrain, TerrainPatch, type ReliefFile } from './world/terrainPatch';
 import { applyTextureFallback } from './world/TextureFallback';
 import { fetchBinary } from './perf/fetchBinary';
 import type {
@@ -118,7 +120,10 @@ export class CalellaLoader implements WorldQuery {
   private levelData: CalellaLevelData | null = null;
   private terrainHeights: Int16Array | null = null;
   private terrainPatch: TerrainPatch | null = null;
+  /** Terreny detallat del Parc Dalmau: hi mana sobre la malla de 10 m i la màscara de col·lisions. */
+  private parkPatch: ParkPatch | null = null;
   private coast: CoastTerrain | null = null;
+  private pathClearing: PathClearing | null = null;
   private readonly groundCuts: GroundCut[] = [];
   private readonly walkSurfaces: { area: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   private collisionBits: Uint8Array | null = null;
@@ -182,11 +187,17 @@ export class CalellaLoader implements WorldQuery {
     const index = await CityZones.fetchIndex(zonesUrl);
     if (!index) return null;
     const zones = new CityZones(this.gltfLoader, zonesUrl, index);
+    this.parkPatch = await ParkPatch.load().catch((err) => {
+      console.warn('parc_dalmau no disponible; el Parc Dalmau queda amb el terreny del nivell.', err);
+      return null;
+    });
     zones.onPartLoaded((obj) => {
+      this.parkPatch?.cutFrom(obj);
       // Primer el relleu: en acabat, l'estil hi obre els pous i les lleres
       this.terrainPatch?.applyTo(obj);
       this.coast?.applyTo(obj, (x, z) => this.levelHeight(x, z));
       this.styleCityMaterials(obj);
+      this.pathClearing?.clearTrees(obj);
       if (this.heroHidePolygons.length > 0) this.hideCityBuildingsInside(this.heroHidePolygons, obj);
       onPart(obj);
     });
@@ -237,6 +248,7 @@ export class CalellaLoader implements WorldQuery {
       const gltf = await this.gltfLoader.loadAsync(glbUrl);
       const heroes = this.styleHeroAssets(gltf, glbUrl);
       heroes.name = 'Calella_Hero_Assets';
+      this.liftHeroes(heroes);
       this.scene.add(heroes);
       this.heroGroup = heroes;
       this.scene.add(mergeStaticShadows(heroes));
@@ -267,6 +279,7 @@ export class CalellaLoader implements WorldQuery {
   async loadMoreHeroAssets(glbUrl: string): Promise<THREE.Group | null> {
     try {
       const more = this.styleHeroAssets(await this.gltfLoader.loadAsync(glbUrl), glbUrl);
+      this.liftHeroes(more);
       (this.heroGroup ?? this.scene).add(more);
       this.scene.add(mergeStaticShadows(more));
       return more;
@@ -274,6 +287,22 @@ export class CalellaLoader implements WorldQuery {
       console.warn(`No s'han pogut carregar els edificis singulars de ${glbUrl}:`, err);
       return null;
     }
+  }
+
+  /** Els models vénen assentats al relleu del nivell: Les Torretes pugen amb el cim corregit. */
+  private liftHeroes(heroes: THREE.Object3D): void {
+    heroes.updateMatrixWorld(true);
+    const lifts = new Map<string, number>();
+    heroes.traverse((child) => {
+      const tower = child instanceof THREE.Mesh ? /^Hero_Torreta\d/.exec(child.name)?.[0] : undefined;
+      if (!tower) return;
+      // Totes les peces d'una torre han de pujar igual: mana la primera, que en porta la base
+      if (!lifts.has(tower)) {
+        const c = new THREE.Box3().setFromObject(child).getCenter(new THREE.Vector3());
+        lifts.set(tower, this.reliefShift(c.x, c.z));
+      }
+      child.position.y += lifts.get(tower)!;
+    });
   }
 
   private styleHeroAssets(gltf: GLTF, url: string): THREE.Group {
@@ -453,19 +482,25 @@ export class CalellaLoader implements WorldQuery {
     const metaRes = await fetch(baseUrl + 'calella_level.json');
     if (!metaRes.ok) throw new Error(`No s'ha pogut carregar calella_level.json (${metaRes.status})`);
     const meta: CalellaLevelData = await metaRes.json();
-    const [terrainBuf, collisionBuf, coast] = await Promise.all([
+    const [terrainBuf, collisionBuf, coast, relief] = await Promise.all([
       fetchBinary(baseUrl + meta.terrain.url),
       fetchBinary(baseUrl + meta.collision.url),
       CoastTerrain.fetch().catch((err) => {
         console.warn('Relleu de la costa no disponible; queda el del nivell.', err);
         return null;
       }),
+      this.loadRelief(),
     ]);
     this.terrainHeights = new Int16Array(terrainBuf);
-    this.terrainPatch = new TerrainPatch(meta.terrain, this.terrainHeights);
+    this.terrainPatch = new TerrainPatch(meta.terrain, this.terrainHeights, relief);
+    this.pathClearing = relief && new PathClearing(relief.eixos);
     // Les zones que arriben després es corregeixen en carregar-se (loadCityZones)
-    if (this.cityMesh) this.terrainPatch.applyTo(this.cityMesh);
+    if (this.cityMesh) {
+      this.terrainPatch.applyTo(this.cityMesh);
+      this.pathClearing?.clearTrees(this.cityMesh);
+    }
     this.collisionBits = new Uint8Array(collisionBuf);
+    this.parkPatch?.clearMask(this.collisionBits, meta.collision);
     this.levelData = meta;
     if (coast) {
       this.coast = coast;
@@ -475,6 +510,29 @@ export class CalellaLoader implements WorldQuery {
     }
     this.placePoiMarkersOnTerrain();
     return meta;
+  }
+
+  /** Relleu real de Puig de Popa i Les Torretes. Si el fitxer no hi és, el turó queda com al nivell. */
+  private async loadRelief(url = import.meta.env.BASE_URL + 'data/relleu_popa.json'): Promise<ReliefFile | null> {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${url} (${res.status})`);
+      return await res.json();
+    } catch (err) {
+      console.warn("No s'ha pogut carregar el relleu de Puig de Popa.", err);
+      return null;
+    }
+  }
+
+  /** Metres que el relleu corregit ha pujat el terra del nivell original en aquest punt. */
+  reliefShift(x: number, z: number): number {
+    const level = this.levelHeight(x, z);
+    return (this.coast?.heightAt(x, z) ?? level) - level + (this.terrainPatch?.deltaAt(x, z) ?? 0);
+  }
+
+  /** Cert si el joc hi ha tret l'arbre del nivell perquè hi passa un camí. */
+  isTreeCleared(x: number, z: number): boolean {
+    return this.pathClearing?.isOnPath(x, z) ?? false;
   }
 
   hasCityMesh(): boolean {
@@ -489,6 +547,10 @@ export class CalellaLoader implements WorldQuery {
     const local = this.latLonToLocal(lat, lon, fallbackElevationM);
     if (this.levelData) local.y = this.getGroundHeight(local.x, local.z);
     return local;
+  }
+
+  getParkPatch(): ParkPatch | null {
+    return this.parkPatch;
   }
 
   getLevelData(): CalellaLevelData | null {
@@ -509,7 +571,8 @@ export class CalellaLoader implements WorldQuery {
   /** Alçada del relleu, sense comptar-hi andanes ni rampes. */
   terrainHeight(x: number, z: number): number {
     if (!this.levelData || !this.terrainHeights) return 0;
-    let ground = this.coast?.heightAt(x, z) ?? this.levelHeight(x, z);
+    const park = this.parkPatch;
+    let ground = park?.contains(x, z) ? park.heightAt(x, z) : this.coast?.heightAt(x, z) ?? this.levelHeight(x, z);
     for (const cut of this.groundCuts) if (x > cut.minX && x < cut.maxX && z > cut.minZ && z < cut.maxZ) ground -= cut.depthAt(x, z);
     for (const surface of this.walkSurfaces) if (inPolyBox(surface.area, x, z)) ground = Math.max(ground, surface.heightAt(x, z));
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
@@ -604,6 +667,7 @@ export class CalellaLoader implements WorldQuery {
     for (const h of this.heroCollision) {
       if (inPolyBox(h.hide, x, z)) return !ignoreHeroes?.includes(h.name) && inPolyBox(h.solid, x, z);
     }
+    if (this.parkPatch?.isSolid(x, z)) return true;
     for (const area of this.clearedAreas) if (inPolyBox(area, x, z)) return false;
     const idx = row * c.nx + col;
     return ((bits[idx >> 3] >> (idx & 7)) & 1) === 1;

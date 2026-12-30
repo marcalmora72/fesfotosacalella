@@ -1,0 +1,8 @@
+{
+  "note": "Entrada del càmping El Far i bloc rodó de la N-II. Coordenades locals (x, z) en metres. MESURAT: planta del restaurant i porta (OSM 218624236 i 2278538668) i planta del bloc rodó (Catastro, com el nivell). PROVISIONAL: lloc exacte de la recepció i del mur de les lletres, i totes les alçades, estimades amb les captures de l'usuari.",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "restaurant": [[-979.4, 361.6], [-970.7, 382.6], [-980.8, 386.7], [-989.5, 365.8]],
+  "recepcio": [[-969.2, 342.4], [-965.8, 350.7], [-972.3, 353.4], [-975.7, 345.1]],
+  "murLletres": [[-960.6, 373.0], [-951.0, 399.0]],
+  "blocRodo": [[-884.5, 315.9], [-878.5, 312.2], [-872.5, 311.3], [-869.0, 312.7], [-865.9, 316.6], [-861.1, 329.3], [-861.7, 333.4], [-863.8, 337.6], [-869.7, 340.8], [-876.7, 341.6], [-882.6, 337.5], [-887.5, 324.8]]
+}
