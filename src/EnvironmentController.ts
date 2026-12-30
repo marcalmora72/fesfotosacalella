@@ -709,6 +709,12 @@ export class EnvironmentController {
     if (this.envScene.children.length === 0) {
       const skyClone = new THREE.Mesh(this.engine.sky.mesh.geometry, this.engine.sky.mesh.material);
       this.envScene.add(skyClone);
+      // Three.js crea i llença aquest mateix material a cada mapa d'entorn. Amb una còpia que es queda, el
+      // programa ja hi és i no es torna a compilar dues vegades per segon mentre canvia l'hora o el temps.
+      const keepAlive = new THREE.MeshBasicMaterial({ name: 'PMREM.Background', side: THREE.BackSide, depthWrite: false, depthTest: false });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(), keepAlive);
+      box.renderOrder = -1;
+      this.envScene.add(box);
     }
     // Es reaprofita: crear-ne un cada cop torna a compilar els seus shaders enmig de la transició
     this.pmrem ??= new THREE.PMREMGenerator(this.engine.renderer);

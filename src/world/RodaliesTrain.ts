@@ -56,10 +56,12 @@ function rake(y: number): number {
 const BOW_M = 0.42;
 
 function makeAtlas(): { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture; roughness: THREE.CanvasTexture } {
-  const layers = ['map', 'emissive', 'rough'].map(() => {
+  // Els reflexos i la llum de les finestres no tenen lletres: a mitja mida gasten la quarta part de memòria
+  const layers = [1, 0.5, 0.5].map((scale) => {
     const canvas = document.createElement('canvas');
-    canvas.width = ATLAS.w;
-    canvas.height = ATLAS.h;
+    canvas.width = ATLAS.w * scale;
+    canvas.height = ATLAS.h * scale;
+    canvas.getContext('2d')!.scale(scale, scale);
     return canvas;
   });
   const [map, glow, rough] = layers.map((c) => c.getContext('2d')!);

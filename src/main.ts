@@ -3070,6 +3070,7 @@ async function bootstrap(): Promise<void> {
   });
 
   const cityZones = loader.getCityZones();
+  if (cityZones) cityZones.beforeShow = (part) => engine.prewarm(part);
   // Dins del grup de la ciutat: l'enfocament del visor hi troba els cotxes com qualsevol paret
   cityZones?.root.add(parkedCars.group);
   let hudSyncAccum = 0;
@@ -3098,8 +3099,12 @@ async function bootstrap(): Promise<void> {
   );
   const loadHeroesRest = async (url: string): Promise<void> => {
     const rest = await loader.loadMoreHeroAssets(url);
-    if (rest) colorProgress.registerRoot(rest);
-    else setTimeout(() => void loadHeroesRest(url), CITY_RETRY_MS);
+    if (rest) {
+      rest.visible = false;
+      colorProgress.registerRoot(rest);
+      await engine.prewarm(rest);
+      rest.visible = true;
+    } else setTimeout(() => void loadHeroesRest(url), CITY_RETRY_MS);
   };
   /**
    * Treu la maqueta del tutorial i posa-hi tota Calella. La partida i la posició no canvien.
@@ -3130,6 +3135,8 @@ async function bootstrap(): Promise<void> {
     syncCarriletMapStops();
     zones.startBackground();
     void loadHeroesRest(stage.info.heroes.rest.url);
+    // Amb la pantalla encara fosca, la gràfica prepara els materials de tota la ciutat
+    await engine.prewarmScene();
     await screenFade.fadeIn();
   };
   /** Cert des que s'ha triat «Tutorial» o «Jugar» a la pantalla d'inici. */
