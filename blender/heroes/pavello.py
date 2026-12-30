@@ -57,7 +57,7 @@ def tex_panel():
 
 
 MATS = {
-    "maons": (tex_brick(), 1.5), "blanc": (K.noise_img(256, 256, (226, 218, 204), 5, 6), 4.0), "formigo": (K.noise_img(256, 256, (206, 202, 192), 6, 5), 2.5), "vidre": (tex_glass(), None), "finestra": (tex_window(), None),
+    "maons": (tex_brick((164, 122, 114), (146, 110, 104)), 1.5), "blanc": (K.noise_img(256, 256, (226, 218, 204), 5, 6), 4.0), "formigo": (K.noise_img(256, 256, (206, 202, 192), 6, 5), 2.5), "vidre": (tex_glass(), None), "finestra": (tex_window(), None),
     "coberta": (tex_roof(), 2.4), "cantell": ((168, 170, 168), 0), "placa_solar": (tex_panel(), 1.0), "suport": ((150, 154, 158), 0), "fosc": ((48, 54, 58), 0), "porta": ((92, 98, 102), 0), "graons": (K.noise_img(256, 256, (168, 112, 90), 6, 5), 2.0),
     "barana": ((36, 84, 62), 0), "senyal": ((38, 80, 160), 0),
 }
