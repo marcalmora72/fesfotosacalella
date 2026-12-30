@@ -3,6 +3,7 @@ import { mergeStaticShadows } from './perf/shadowOnly';
 import { applyWorldUv, getCobbleTexture, getPanotTexture, PANOT_TILE_M } from './style/GroundTextures';
 import { buildChurchStreetSections, carveChurchStreet, CHURCH_STREET_MATERIAL } from './style/ChurchStreetPaving';
 import { carveGround, growArea } from './style/GroundCarving';
+import { squareAreas } from './world/MurielCasalsPlan';
 import { closedTracks, openAreas } from './world/UnderpassPlan';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
@@ -426,7 +427,7 @@ export class CalellaLoader implements WorldQuery {
     for (const mesh of furniture) carveGround(mesh, aroundWells);
     for (const mesh of layers) {
       const name = (mesh.material as THREE.Material).name;
-      carveGround(mesh, name === 'Calella_Formigo' ? [...wells, ...portals] : name === 'Calella_Paviment' ? [...wells, ...tracks] : wells);
+      carveGround(mesh, name === 'Calella_Formigo' ? [...wells, ...portals] : name === 'Calella_Paviment' ? [...wells, ...tracks, ...squareAreas()] : wells);
     }
   }
 

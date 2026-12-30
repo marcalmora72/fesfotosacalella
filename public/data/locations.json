@@ -476,8 +476,8 @@
       "interiorLat": 41.61761,
       "interiorLon": 2.66137,
       "spawn": {
-        "lat": 41.617678,
-        "lon": 2.660665,
+        "lat": 41.617654,
+        "lon": 2.660674,
         "faceLat": 41.617571,
         "faceLon": 2.660512,
         "faceYawOffsetDeg": -30,
@@ -1301,15 +1301,58 @@
       "photoTips": "Localització perifèrica de màxima recompensa per dificultat d'accés."
     },
     {
+      "id": "escola_el_far",
+      "name": "Escola El Far",
+      "circuit": "modernisme_cultura",
+      "address": "Avinguda del Parc, 22",
+      "lat": 41.6176,
+      "lon": 2.660805,
+      "elevationM": 10,
+      "arrivalRadiusM": 25,
+      "style": "Escola pública dins de la fàbrica Llobet-Guri",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Fabrica"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.617628,
+          "lon": 2.660812
+        }
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "El mur blau amb el far i la vela fa de cartell: amb 24 mm, deixa que l'escala i les línies de la pèrgola hi portin la mirada.",
+      "sources": [
+        "Vistes públiques de Google Street View, febrer de 2025 (només com a referència)",
+        "© OpenStreetMap contributors (ODbL)"
+      ]
+    },
+    {
       "id": "memoria_bombardeig_llobet_guri",
-      "name": "Memorial del bombardeig de la Llobet-Guri",
+      "name": "Placa en record al bombardeig de Calella",
       "circuit": "memoria_democratica",
       "address": "Plaça de Muriel Casals i Couturier",
       "lat": 41.617656,
       "lon": 2.660747,
       "elevationM": 12,
       "arrivalRadiusM": 25,
-      "style": "Peça artística commemorativa (Jaume Font Barceló)",
+      "style": "Placa de ferro en relleu, encastada a terra (Jaume Font Barceló, 2021)",
       "era": "Bombardeig d'abril de 1937",
       "difficulty": 1,
       "isHeroAsset": false,
@@ -1329,7 +1372,7 @@
         "plujos"
       ],
       "specialEvents": [],
-      "photoTips": "Peça de Jaume Font Barceló que recorda el bombardeig de la fàbrica tèxtil l'abril de 1937. Busca un enquadrament que la relacioni amb la façana de la Llobet-Guri al fons.",
+      "photoTips": "Peça de Jaume Font Barceló que recorda el bombardeig de la fàbrica tèxtil l'abril de 1937. És una placa a terra, al costat del mur baix: ajup-te o fes un picat per llegir-ne les bombes, la roda i les ones, amb la façana de la Llobet-Guri al fons.",
       "sources": [
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
         "OpenStreetMap: node 11771059771 (historic=memorial)",

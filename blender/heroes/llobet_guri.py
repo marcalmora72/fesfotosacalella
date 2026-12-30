@@ -170,6 +170,39 @@ def tex_museu():
     return im
 
 
+# Entrada de l'escola El Far (Street View, febrer de 2025; només com a referència). u sobre la façana de Sant Pere, d cap al carrer.
+# Han de coincidir amb SCHOOL a src/world/MurielCasalsSquare.ts, que hi fa caminar el jugador.
+ESC_U0, ESC_U1, ESC_WALL_D, ESC_LAND_D, ESC_TREAD, ESC_STEPS = 21.4, 25.9, 6.03, 1.97, .30, 6
+ESC_WALL_Z = (10.05, 14.27)
+
+
+def tex_escola():
+    """Mur blau de l'entrada: emblema rodó amb far, vela i ones, i el nom. Dibuix propi per codi, a partir de les mides del real."""
+    S = 220; z0, z1 = ESC_WALL_Z; W, H = round(ESC_WALL_D * S), round((z1 - z0) * S); BG, FG = (42, 122, 198), (232, 230, 222)
+    im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
+    P = lambda dd, z: ((ESC_WALL_D - dd) * S, (z1 - z) * S)               # el carrer queda a l'esquerra
+    cx, cy = P(4.87, 13.02); r = .98 * S
+    disc = Image.new("L", (W, H), 0); ImageDraw.Draw(disc).ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
+    art = Image.new("RGB", (W, H), BG); a = ImageDraw.Draw(art); q = lambda x, y: (cx + x * r, cy + y * r)
+    lamp = (.28, -.52)
+    for far, near in (((-1.1, -.78), (-1.1, -.22)), ((.95, -1.0), (1.1, -.35))): a.polygon([q(*lamp), q(*far), q(*near)], fill=FG)
+    a.polygon([q(.08, -.62), q(.48, -.62), q(.52, .5), q(.04, .5)], fill=BG)                                        # marge blau al voltant de la torre
+    a.polygon([q(.17, -.36), q(.39, -.36), q(.45, .5), q(.11, .5)], fill=FG)
+    for k in range(5): a.rectangle([*q(.24, -.24 + k * .145), *q(.5, -.17 + k * .145)], fill=BG)
+    a.rectangle([*q(.13, -.42), *q(.43, -.36)], fill=FG); a.rectangle([*q(.2, -.6), *q(.36, -.44)], fill=FG); a.polygon([q(.17, -.6), q(.28, -.74), q(.39, -.6)], fill=FG)
+    a.polygon([q(-.36, -.34), q(-.36, .26), q(-.12, .26)], fill=FG); a.polygon([q(-.54, .32), q(-.04, .32), q(-.14, .46), q(-.44, .46)], fill=FG)
+    for x, y, rr in ((-.72, .95, .62), (.78, .95, .62), (.04, 1.08, .62)):                                              # ones concèntriques
+        for k in range(5):
+            t = rr - k * .125; a.ellipse([*q(x - t, y - t), *q(x + t, y + t)], fill=FG if k % 2 == 0 else BG)
+        a.arc([*q(x - rr - .03, y - rr - .03), *q(x + rr + .03, y + rr + .03)], 0, 360, fill=BG, width=round(.03 * r))
+    im.paste(art, (0, 0), disc); d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=FG, width=round(.045 * S))
+    f = ImageFont.truetype(os.path.join(HERE, "fonts/CaveatBrush-Regular.ttf"), round(.62 * S)); x, y = P(4.87, 11.66)
+    ink = Image.new("L", (W, H), 0); ImageDraw.Draw(ink).text((W // 2, H // 2), "Escola El Far", font=f, fill=255, anchor="mm")
+    ink = ink.crop(ink.getbbox()).resize((round(2.05 * S), round(.46 * S)), Image.LANCZOS); im.paste(FG, (round(x - ink.width / 2), round(y - ink.height / 2)), ink)   # lletra alta i estreta
+    d.text(P(4.87, 11.27), "C A L E L L A", font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", round(.13 * S)), fill=FG, anchor="mm")
+    return im.resize((1024, round(1024 * H / W)), Image.LANCZOS)
+
+
 def tex_court():       # pista pintada del pati: bandes blaves, cercles rosa i taronja i línies blanques (disseny propi)
     im = noise_img(256, 384, (196, 194, 188), 3); d = ImageDraw.Draw(im); BL, PK, OR = (92, 166, 206), (206, 130, 180), (238, 142, 84)
     for y in (70, 190, 290): d.polygon([(0, y + 40), (256, y), (256, y + 44), (0, y + 84)], fill=BL)
@@ -190,6 +223,7 @@ MATS = {
     "porticons": (tex_shutter(), None), "retol": (tex_sign(), None), "retol_seu": (tex_label(), None), "retol_museu": (tex_museu(), None),
     "ombra": ((58, 54, 50), 0), "forja": (IRON, 0), "blau": (BLUE, 0), "cornisa_fosca": ((38, 38, 42), 0),
     "tanca_blanca": ((232, 232, 228), 0), "pista": (tex_court(), None), "sorra": ((206, 190, 152), 0), "taronja": ((238, 116, 34), 0), "mao": ((168, 100, 74), 0), "graons": ((192, 188, 178), 0),
+    "escola": (tex_escola(), None), "escola_blau": ((42, 122, 198), 0), "acer": ((176, 180, 184), 0),
 }
 buf = {k: ([], [], []) for k in MATS}   # vèrtexs (e, n, z), triangles, uv
 
@@ -448,8 +482,9 @@ def translate(poly, du):
 
 
 # ------------------------------------------------------------------ parets arrebossades
-def stucco(P, Q, top, rows, pitch=5.95, z0=None, cornice=True, skip=None, glass="vidre", low=None):
-    """Paret blanca amb grups de tres finestres rectangulars (façanes de Sant Pere i del pati)."""
+def stucco(P, Q, top, rows, pitch=5.95, z0=None, cornice=True, skip=None, glass="vidre", low=None, doors=None):
+    """Paret blanca amb grups de tres finestres rectangulars (façanes de Sant Pere i del pati).
+    `doors`: {grup: alçada del llindar}, on les finestres baixes són passos oberts fins a terra."""
     w = Wall(P, Q); g = min(ground(w.p(u, 0, 1)[:2]) for u in np.linspace(0, w.L, 6))
     z0 = (g - .6) if z0 is None else z0; n = max(1, round(w.L / pitch)); s = w.L / n; op = []
     if w.L < 2: rows = []
@@ -457,6 +492,7 @@ def stucco(P, Q, top, rows, pitch=5.95, z0=None, cornice=True, skip=None, glass=
         half = min(2.05, s / 2 - .55)
         for za, zb in rows:
             for a, b in lights((i + .5) * s - half, (i + .5) * s + half, 3, .42):
+                if doors and i in doors and za == rows[0][0]: op.append((R(a, b, doors[i], zb), 2.4, "ombra")); continue
                 op.append((R(a, b, za, zb), .38, glass if (i * 7 + round(a * 3) + round(za)) % 5 else "vidre_mig"))
         if i and w.L > 8: w.bar(i * s - .42, i * s + .42, z0, top - .75, .12, "mur_relleu", bottom=False)
     w.wall(R(0, w.L, z0, top), "mur_blanc", op)
@@ -484,7 +520,8 @@ def carrilet_side():
 def sant_pere_side():
     """Costat de Sant Pere: cantonada de pedra de tres crugies, nau blanca, terrassa amb pèrgola i entrada del museu."""
     w = Wall(SW1, A); L = w.L; ret = 8.6                                   # u creix cap a la cantonada
-    stucco(SW1, w.p(L - ret, 0)[:2], Z_EAVE, [LOW, UP])
+    # 17 grups de finestres: el pas real és de 5,35 m (Street View); el cinquè és el pas obert de l'escola El Far
+    stucco(SW1, w.p(L - ret, 0)[:2], Z_EAVE, [LOW, UP], pitch=5.24, doors={4: Z_PB + .02})
     s = Wall(w.p(L - ret, 0)[:2], A); low = min(ground(s.p(u, 0, 1)[:2]) for u in (0, 4, ret)) - .6
     pier, win = 1.15, 1.6; gap = (ret - 2 * pier - 3 * win) / 2; op, base = [], []
     pilaster(s, .1, pier, Z_PB, 21.0); pilaster(s, ret - pier, ret - .02, Z_PB, 21.0)
@@ -498,7 +535,7 @@ def sant_pere_side():
     g = Wall(s.p(0, 0, .32)[:2], s.p(ret + .32, 0, .32)[:2]); g.wall(R(0, g.L, low, Z_PB), "facana_granit", base)
     s.bar(0, ret + .42, Z_PB - .22, Z_PB + .06, .42, "facana_motllura")
     # terrassa: mur de formigó fins al nivell de la planta baixa i pèrgola blanca amb malla (LiDAR: 13,9 m)
-    u0, u1, W = 11.0, L - ret - .4, TERRACE_W
+    u0, u1, W = ESC_U1, L - ret - .4, TERRACE_W
     lowt = min(ground(w.p(u, 0, W + 1)[:2]) for u in np.linspace(u0, u1, 8)) - .6
     o = Wall(w.p(u0, 0, W)[:2], w.p(u1, 0, W)[:2])
     o.wall(R(0, o.L, lowt, Z_PB + .25), "formigo")
@@ -518,7 +555,39 @@ def sant_pere_side():
     for z in (Z_PB + .35, 12.6, 13.85): beam(o.p(ps[0], z, -.12), o.p(ps[-1], z, -.12), .08, .1, "tanca_blanca")
     beam(o.p(ps[0], 13.85, -W * .62), o.p(ps[-1], 13.85, -W * .62), .1, .12, "tanca_blanca")
     for u in np.arange(ps[0], ps[-1], .5): beam(o.p(u, Z_PB + .35, -.12), o.p(u, 12.6, -.12), .025, .025, "tanca_blanca")
+    # lames de la pèrgola, paral·leles a la façana
+    for d in (.9, 1.75, 2.6, 4.4, 5.2): beam(w.p(u0 if d > 5 else ESC_U0 - .1, 13.95, d), w.p(u1 - .4, 13.95, d), .05, .14, "tanca_blanca")
     return [w.p(u0, 0)[:2], w.p(u0, 0, W)[:2], w.p(u1, 0, W)[:2], w.p(u1, 0)[:2]]
+
+
+def school_entrance():
+    """Entrada de l'escola El Far: mur blau amb l'emblema, escala ampla cap al pas de la façana, passamans i cap de la pèrgola."""
+    w = Wall(SW1, A); u0, u1, zt = ESC_U0, ESC_U1, Z_PB + .02; T = .24; z0, z1 = ESC_WALL_Z
+    face = Wall(w.p(u0, 0, ESC_WALL_D)[:2], w.p(u0, 0)[:2]); back = Wall(w.p(u0 - T, 0)[:2], w.p(u0 - T, 0, ESC_WALL_D)[:2])
+    face.face(R(0, face.L, z0, z1), "escola"); back.face(R(0, back.L, z0, z1), "mur_blanc")
+    w.bar(u0 - T, u0, z0, z1, ESC_WALL_D, "mur_blanc", d0=0.0, ends=False, bottom=False)
+    w.bar(u0 - T - .02, u0 + .02, z1, z1 + .05, ESC_WALL_D + .02, "tanca_blanca")
+    # replà i graons: cada graó és un bloc que baixa fins a sota del terra
+    low = min(ground(w.p(u, 0, 5)[:2]) for u in (u0, u1)) - .6; foot = ESC_LAND_D + ESC_TREAD * (ESC_STEPS - 1)
+    rise = (zt - ground(w.p((u0 + u1) / 2, 0, foot + .2)[:2])) / ESC_STEPS
+    print(f"escola El Far: {ESC_STEPS} graons de {rise * 100:.0f} cm")
+    for k in range(ESC_STEPS):
+        d0, d1 = (0, ESC_LAND_D) if k == 0 else (ESC_LAND_D + ESC_TREAD * (k - 1), ESC_LAND_D + ESC_TREAD * k)
+        z = zt - rise * k; w.bar(u0, u1, low, z - .035, d1, "formigo", d0=d0, ends=False, bottom=False); w.bar(u0, u1, z - .04, z, d1 + .025, "graons", d0=d0, ends=False)
+    for dz in (0, -.2):                                                     # dos passamans clavats al mur
+        a, b = w.p(u0 + .09, 11.28 + dz, 3.64), w.p(u0 + .09, 12.21 + dz, 1.74); beam(a, b, .05, .05, "acer")
+        for f in (.12, .88): c = np.array(a) + (np.array(b) - np.array(a)) * f; beam(tuple(c), w.p(u0, c[2], 3.64 - 1.9 * f), .03, .03, "acer")
+    # cap de la pèrgola: pal d'acer blanc davant del mur, biga del carrer i travessers
+    W = TERRACE_W - .12
+    beam(w.p(u0 - .34, 10.0, W), w.p(u0 - .34, 14.45, W), .14, .14, "tanca_blanca"); beam(w.p(u1 + .05, 10.0, W), w.p(u1 + .05, 14.0, W), .16, .16, "tanca_blanca")
+    beam(w.p(u0 - .4, 14.4, W), w.p(u1 + .2, 14.02, W), .12, .16, "tanca_blanca")
+    for u in (22.9, 24.4): beam(w.p(u, 13.86, .05), w.p(u, 14.1, W), .08, .12, "tanca_blanca")
+    # tanca de malla entre l'escala i la terrassa de l'escola, i bústia
+    f = Wall(w.p(u1, 0, W)[:2], w.p(u1, 0, .15)[:2]); f.bar(0, f.L, zt, zt + .25, .06, "tanca_blanca", d0=-.06)
+    for z in (zt + .3, 13.0): beam(f.p(0, z), f.p(f.L, z), .06, .08, "tanca_blanca")
+    for u in np.arange(.15, f.L, .2): beam(f.p(u, zt + .3), f.p(u, 13.0), .02, .02, "tanca_blanca")
+    w.bar(26.5, 26.95, 10.75, 11.1, TERRACE_W + .16, "mur_relleu", d0=TERRACE_W)
+    return [w.p(u0 - T, 0)[:2], w.p(u0 - T, 0, ESC_WALL_D)[:2], w.p(u0, 0, ESC_WALL_D)[:2], w.p(u0, 0)[:2]]
 
 
 def street_gap():
@@ -618,7 +687,7 @@ def tower():
 
 
 def porch():
-    """Entrada de la seu (La Fàbrica): porxo blau obert, cornisa fosca, cos blanc esglaonat, graons i escala metàl·lica."""
+    """Entrada de la seu (La Fàbrica): porxo blau obert, cornisa fosca, cos blanc esglaonat i escala metàl·lica."""
     fl = max(ground(p) for p in PORXO) + .1; fl = max(fl, 11.3); zt = 16.3
     print(f"porxo: terra {ground(PORXO[0]):.1f}/{ground(PORXO[3]):.1f}, paviment {fl:.1f}")
     faces = {"front": Wall(PORXO[0], PORXO[1]), "side": Wall(PORXO[3], PORXO[0])}
@@ -644,12 +713,7 @@ def porch():
     for i in range(4):
         j = (i + 1) % 4; quad("mur_blanc", (*ins[i], zt + .25), (*ins[j], zt + .25), (*ins[j], zs[j]), (*ins[i], zs[i]))
     quad("terrat", *[(*p, z) for p, z in zip(ins, zs)]); flat([*(p + unit(p - sum(PORXO) / 4) * .1 for p in PORXO)], zt + .27, "cornisa_fosca")
-    # graons cap a la plaça
-    ctr = sum(PORXO) / 4; n = max(1, math.ceil((fl - min(ground(faces["front"].p(2.8, 0, 2.5)[:2]), ground(faces["side"].p(2.8, 0, 2.5)[:2]))) / .17)); n = min(n, 9)
-    for k in range(n):
-        o = .5 + k * .34; w, s = faces["front"], faces["side"]
-        c = [V(*w.p(w.L, 0, o)[:2]), PORXO[1], PORXO[3], V(*s.p(0, 0, o)[:2]), PORXO[0] + w.n * o + s.n * o]
-        prism([c[0], c[1], c[2], c[3], c[4]], fl - (k + 1) * .17 - .9, fl - .01 - k * .17, "graons")
+    # la plataforma, els graons i el mur baix de la plaça els fa src/world/MurielCasalsSquare.ts, que també hi fa caminar el jugador
     # escala metàl·lica: replà a la porta alta de la torre, tram fins al replà mig i tram fins a terra
     t = Wall(TOWER[3], TOWER[0]); nau = Wall(RA, TOWER[3])
     top = 16.5; o = V(*t.p(1.6, 0, .75)[:2]); d1 = -nau.t; out = nau.n
@@ -704,14 +768,14 @@ def add_meshes(sc, group, srgb=False):
 def main():
     global TERRACE_W
     TERRACE_W = street_gap(); print(f"terrassa de {TERRACE_W:.1f} m")
-    front(); terr = sant_pere_side(); carrilet_side(); wings(); rear(); courtyard(); tower(); porch(); chimney()
+    front(); terr = sant_pere_side(); blau = school_entrance(); carrilet_side(); wings(); rear(); courtyard(); tower(); porch(); chimney()
     sc = trimesh.load(GLB); foot = json.load(open(JSON))
     own = re.compile(r"^Hero_(Fabrica_|Heroi_FabricaEntrada_)")
     for node in [n for n in sc.graph.nodes_geometry if own.match(n)]: sc.graph.transforms.remove_node(node)
     for g in [g for g in sc.geometry if own.match(g)]: sc.geometry.pop(g)
     total = add_meshes(sc, "Fabrica")
     # planta sòlida: el conjunt sencer (el pati queda tancat i no s'hi pot entrar)
-    rings = [[A, B, NE1, RC, RB, RA, TOWER[3], TOWER[0], PORXO[0], PORXO[1]], terr, [V(*p) for p in ((471725.18, 4607459.67), (471732.45, 4607449.79), (471742.13, 4607457.31), (471734.76, 4607466.95))],
+    rings = [[A, B, NE1, RC, RB, RA, TOWER[3], TOWER[0], PORXO[0], PORXO[1]], terr, blau, [V(*p) for p in ((471725.18, 4607459.67), (471732.45, 4607449.79), (471742.13, 4607457.31), (471734.76, 4607466.95))],
              [V(*p) for p in ((471714.91, 4607436.43), (471719.2, 4607430.72), (471724.53, 4607434.95), (471720.32, 4607440.6))],
              [V(*p) for p in ((471737.27, 4607453.53), (471741.27, 4607448.24), (471747.79, 4607453.43), (471743.87, 4607458.66))],
              [V(*p) for p in ((471745.23, 4607464.3), (471751.33, 4607456.25), (471756.94, 4607460.71), (471750.11, 4607468.05))]]
@@ -720,9 +784,10 @@ def main():
     solid = Polygon(solid.exterior).simplify(.1); hide = solid.buffer(1.0, join_style=2).simplify(.3)
     stack = Point(game(*STACK)).buffer(2.4, quad_segs=2)
     r2 = lambda g: [[round(x, 2), round(z, 2)] for x, z in g.exterior.coords[:-1]]
-    foot["footprints"] = [f for f in foot["footprints"] if f["name"] not in ("Fabrica", "Fabrica_xemeneia")]
-    foot["footprints"].append({"name": "Fabrica", "polygon": r2(hide), "solid": r2(solid)})
-    foot["footprints"].append({"name": "Fabrica_xemeneia", "polygon": r2(stack.buffer(.5)), "solid": r2(stack)})
+    new = {"Fabrica": (hide, solid), "Fabrica_xemeneia": (stack.buffer(.5), stack)}                     # al mateix lloc de la llista
+    for f in foot["footprints"]:
+        if f["name"] in new: h, so = new.pop(f["name"]); f["polygon"], f["solid"] = r2(h), r2(so)
+    foot["footprints"] += [{"name": k, "polygon": r2(h), "solid": r2(so)} for k, (h, so) in new.items()]
     sc.export(GLB); json.dump(foot, open(JSON, "w"), indent=1)
     print(f"Fàbrica: {total} triangles, planta {solid.area:.0f} m² (amb el pati). GLB {os.path.getsize(GLB) // 1024} KB")
 
