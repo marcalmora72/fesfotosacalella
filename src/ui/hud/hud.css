@@ -578,65 +578,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .ffc-exit-actions button:hover { border-color: #fb923c; background: rgba(124,67,30,.42); }
 .ffc-exit-actions .is-primary { background: linear-gradient(145deg,#c2410c,#9a3412); border-color: rgba(255,237,213,.42); }
 
-/* Associació FFC: composició de tres columnes segons la proposta visual. */
-.ffc-panel:has(.office-layout) { overflow-x: hidden; }
-.office-layout { display:grid; grid-template-columns:minmax(210px,.7fr) minmax(0,1.55fr) minmax(220px,.72fr); gap:13px; align-items:start; }
-.office-layout > section, .office-layout > aside { min-width:0; }
-.office-departments, .office-contracts, .office-summary {
-  padding:15px; border:1px solid rgba(226,232,240,.13); border-radius:15px; background:rgba(15,23,42,.35);
-}
-.office-layout h3 { margin-bottom:5px; color:#fb923c; font-size:13px; letter-spacing:.05em; }
-.office-section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
-.office-section-head p { color:#aeb6c4; font-size:10px; }
-.office-section-kicker { color:#fbbf24; font-size:9px; font-weight:900; letter-spacing:.12em; white-space:nowrap; }
-.office-department-card {
-  position:relative; display:flex; align-items:flex-start; gap:10px; margin-top:8px; padding:12px 10px;
-  border:1px solid rgba(226,232,240,.13); border-radius:12px; background:rgba(51,65,85,.27);
-}
-.office-department-card.is-active { border-color:#fb923c; box-shadow:inset 0 0 0 1px rgba(251,146,60,.26); }
-.office-department-card > span { font-size:22px; filter:grayscale(1) brightness(1.5); }
-.office-department-card strong, .office-department-card small, .office-department-card em { display:block; }
-.office-department-card strong { color:#f8fafc; font-size:12px; }
-.office-department-card small { margin-top:4px; color:#c4cad4; font-size:10px; line-height:1.35; }
-.office-department-card em { margin-top:5px; color:#fb923c; font-size:10px; font-style:normal; font-weight:800; }
-.office-department-card b { position:absolute; top:9px; right:8px; padding:4px 6px; border-radius:6px; color:#111827; background:#fb923c; font-size:9px; }
-.office-member-action { width:100%; margin-top:10px; }
-.office-delivery-section, .office-contract-panel, .office-tool-card, .office-course-card, .office-summary-card {
-  margin-top:10px; padding:11px; border:1px solid rgba(226,232,240,.13); border-radius:12px; background:rgba(51,65,85,.25);
-}
-.office-delivery-section { border-color:rgba(251,146,60,.36); background:rgba(124,67,30,.18); }
-.office-delivery-head { display:flex; justify-content:space-between; gap:8px; color:#f8fafc; }
-.office-delivery-head span { color:#fbbf24; font-size:10px; font-weight:800; }
-.office-delivery-section small, .office-tool-card small, .office-course-card small, .office-summary-card small { display:block; margin-top:5px; color:#c4cad4; font-size:10px; line-height:1.35; }
-.office-delivery-actions { display:flex; gap:7px; flex-wrap:wrap; margin-top:9px; }
-.office-action { margin-top:8px; }
-.office-action.is-primary { background:linear-gradient(145deg,#c2410c,#9a3412) !important; border-color:rgba(255,237,213,.42) !important; }
-.office-notice { margin-top:8px; padding:7px 9px; border:1px solid rgba(251,191,36,.28); border-radius:8px; color:#fde68a; background:rgba(251,191,36,.1); font-size:10px; line-height:1.35; }
-.office-contract-toolbar { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#f8fafc; font-size:11px; }
-.office-competition-btn { margin:2px; padding:5px 8px !important; font-size:10px !important; }
-.office-competition-btn.is-active { color:#fff7ed !important; background:#c2410c !important; border-color:#fbbf24 !important; }
-.office-summary-card b { display:block; margin-top:8px; color:#f8fafc; font-size:13px; }
-.office-progress { display:block; height:7px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(148,163,184,.25); }
-.office-progress i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#fb923c,#fbbf24); }
-.office-muted { color:#fbbf24 !important; }
-@media (max-width: 900px) {
-  .office-layout { grid-template-columns:1fr 1fr; }
-  .office-contracts { grid-column:1 / -1; grid-row:1; }
-  .office-departments { grid-column:1; grid-row:2; }
-  .office-summary { grid-column:2; grid-row:2; }
-}
-@media (max-width: 620px) {
-  .office-layout { grid-template-columns:1fr; }
-  .office-contracts, .office-departments, .office-summary { grid-column:auto; grid-row:auto; }
-}
-
-/* Resum de punts de l'entrega */
-.ffc-delivery-summary { margin-top:8px; padding:9px 10px; border:1px solid rgba(74,222,128,.34); border-radius:9px; background:rgba(22,101,52,.16); }
-.ffc-delivery-summary strong, .ffc-delivery-summary span, .ffc-delivery-summary small { display:block; }
-.ffc-delivery-summary strong { color:#86efac; font-size:11px; letter-spacing:.04em; }
-.ffc-delivery-summary span { margin-top:4px; color:#f8fafc; font-size:11px; }
-.ffc-delivery-summary small { margin-top:3px; color:#c4cad4; font-size:10px; }
-
 /* Destinació del GPS: nom i distància, enganxats al mòbil. El punt groc és el mateix que surt al mapa. */
 #ffc-hud .hud-dest {
   position: absolute; left: 0; bottom: calc(100% + 8px); display: none; align-items: center; gap: 7px; box-sizing: border-box; max-width: 330px; padding: 6px 12px;

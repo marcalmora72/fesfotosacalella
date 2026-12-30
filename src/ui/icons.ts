@@ -36,6 +36,17 @@ export const UI_ICONS = {
   prev: svg('<path d="M15 5l-7 7 7 7"/>'),
   next: svg('<path d="M9 5l7 7-7 7"/>'),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  lab: svg('<path d="M9.5 3h5M10.5 3v6.5L5 19a1.4 1.4 0 0 0 1.2 2h11.6a1.4 1.4 0 0 0 1.2-2l-5.5-9.5V3"/><path d="M7.5 15h9"/>'),
+  archive: svg('<rect x="3.5" y="4" width="17" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>'),
+  trophy: svg('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4.5c0 3 1.2 4.6 3.7 4.8M16 6h3.5c0 3-1.2 4.6-3.7 4.8M12 14v4M8 20.5h8M10 18h4"/>'),
+  card: svg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="8.5" cy="11" r="1.9"/><path d="M5.8 15.8c.5-1.4 1.4-2 2.7-2s2.2.6 2.7 2M14 10h4M14 13.5h4"/>'),
+  calendar: svg('<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
+  sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>'),
+  rain: svg('<path d="M7 14.5a4 4 0 0 1 .3-8 5 5 0 0 1 9.5 1A3.6 3.6 0 0 1 17 14.5"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/>'),
+  waves: svg('<path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>'),
+  leaf: svg('<path d="M5 19C4 10 9 4.5 20 4c.5 10-5 15.5-13 13.5"/><path d="M5 19c2-5 5-8 9-10"/>'),
+  moon: svg('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'),
+  music: svg('<circle cx="7" cy="17.5" r="2.8"/><circle cx="17" cy="15.5" r="2.8"/><path d="M9.8 17.5V6l10-2v11.5"/>'),
 } as const;
 
 export type UiIconId = keyof typeof UI_ICONS;
