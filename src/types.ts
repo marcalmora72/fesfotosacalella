@@ -152,7 +152,8 @@ export type BadgeId =
   | 'cultura_popular'
   | 'mestre_focs'
   | 'sortida_en_grup'
-  | 'foto_de_grup';
+  | 'foto_de_grup'
+  | 'retratista';
 
 export interface GeoCoord {
   lat: number;
@@ -311,6 +312,8 @@ export interface PhotoMetadata {
   /** Filtre de color amb què s'ha fet, si en porta. */
   labFilter?: PhotoFilterId;
   personCategory: PersonCategory;
+  /** Feta a algú: compta per a la popularitat (progression/Popularity.ts). */
+  ofPeople?: boolean;
   /** Autoretrat: la posa i on surt la cara dins del quadre (0 = centre, ±1 = vora). */
   selfie?: { pose: SelfiePoseId; faceX: number };
   livingSubjects?: LivingSubjectType[];

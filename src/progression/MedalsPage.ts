@@ -7,12 +7,15 @@ import { uiIcon } from '../ui/icons';
 import { BADGES, EMBLEM_PHOTOS, type BadgeInfo } from './Badges';
 import { BIKE_RACES, formatTime } from './BikeRace';
 import { medalTitle, type Medal } from './Medal';
+import { PORTRAIT_MEDAL_PHOTOS } from './Popularity';
 import type { RaceStore } from './RaceStore';
 
 export interface MedalSources {
   profile: PlayerProfile;
   missions: MissionController;
   races: RaceStore;
+  /** Fotos fetes a persones, lliurades. */
+  people: number;
 }
 
 const missionsWithMedal = (missions: MissionController): Mission[] => missions.getMissions().filter((m) => missions.getMedal(m));
@@ -50,14 +53,15 @@ const item = (kind: Medal | 'badge' | 'off', title: string, text: string, progre
 
 const EMBLEM_METAL: Partial<Record<string, Medal>> = { emblema_bronze: 'bronze', emblema_plata: 'plata', emblema_or: 'or' };
 
-function missingBadge(b: BadgeInfo, delivered: number): string {
-  const target = (EMBLEM_PHOTOS as Partial<Record<string, number>>)[b.id];
+function missingBadge(b: BadgeInfo, delivered: number, people: number): string {
+  const isPortrait = b.id === 'retratista';
+  const target = isPortrait ? PORTRAIT_MEDAL_PHOTOS : (EMBLEM_PHOTOS as Partial<Record<string, number>>)[b.id];
   // Sense carnet de soci el recompte pot haver passat el llindar: el que falta és el carnet
-  const progress = target ? `<em>${Math.min(delivered, target)} de ${target} fotos</em>` : '';
+  const progress = target ? `<em>${Math.min(isPortrait ? people : delivered, target)} de ${target} fotos</em>` : '';
   return item('off', b.name, capital(b.why), progress);
 }
 
-export function medalsHtml({ profile, missions, races }: MedalSources): string {
+export function medalsHtml({ profile, missions, races, people }: MedalSources): string {
   const won = BADGES.filter((b) => profile.badges.includes(b.id));
   const left = BADGES.filter((b) => !profile.badges.includes(b.id));
   const earned = [
@@ -77,6 +81,6 @@ export function medalsHtml({ profile, missions, races }: MedalSources): string {
   return `<section class="medals"><h3>Les que tens <b>${earned.length}</b></h3>
       ${earned.length ? `<ul>${earned.join('')}</ul>` : '<p class="medals-note">Encara cap. Acaba un encàrrec del Quadern i tindràs la primera.</p>'}
     </section>
-    ${left.length ? `<section class="medals"><h3>Et falten <b>${left.length}</b></h3>${member}<ul>${left.map((b) => missingBadge(b, profile.deliveredPhotosCount)).join('')}</ul></section>` : ''}
+    ${left.length ? `<section class="medals"><h3>Et falten <b>${left.length}</b></h3>${member}<ul>${left.map((b) => missingBadge(b, profile.deliveredPhotosCount, people)).join('')}</ul></section>` : ''}
     <p class="medals-note">Cada encàrrec i cada cursa de bici també té medalla de Bronze, Plata o Or: les trobaràs a Encàrrecs i a Progrés.</p>`;
 }

@@ -181,3 +181,4 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 
 Cal apuntar-lo també a `public/data/locations.json` (amb `ownFootprints` i, si és gran, `photoPoints`) i a `src/data/zones.ts`.
 Sense això la foto no el reconeix i es queda gris.
+- Entrada de l'escola El Far (2026-12-30, `llobet_guri.py`, `school_entrance`): mur blau amb l'emblema, escala i cap de la pèrgola, mesurats amb vistes públiques de Google Street View (febrer de 2025), que no es desen al repositori. L'emblema és dibuix propi per codi i la lletra és Caveat Brush (llicència OFL, a `fonts/`). La façana de Sant Pere passa de 15 a 17 grups de finestres, el pas real mesurat (5,35 m). La plaça del davant (placa del bombardeig, mur baix, mural, graons) és a `src/world/MurielCasalsSquare.ts`. Provisional: mides ±0,2 m, cara del darrere del mur blau i el que hi ha passada la porta.

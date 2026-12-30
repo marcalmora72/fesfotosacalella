@@ -36,17 +36,17 @@
 .mission-row { --state: var(--ui-soft); margin-bottom: 7px; border: 1px solid var(--ui-line); border-radius: 13px; background: var(--ui-card); color: var(--ui-text); overflow: hidden; }
 .mission-row.is-active { --state: #facc15; border-color: #facc15; }
 .mission-row.is-done { --state: #a3e635; border-color: rgba(163, 230, 53, 0.5); }
-.mission-row > summary { display: flex; align-items: center; gap: 12px; min-height: 54px; box-sizing: border-box; padding: 7px 13px; cursor: pointer; list-style: none; }
-.mission-row > summary > i { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 34px; height: 34px; border: 2px solid var(--state); border-radius: 50%; color: var(--state); }
-.mission-row > summary .ic { width: 18px; height: 18px; }
-.mission-row:is(.is-active, .is-done) > summary > i { background: var(--state); color: #14210a; }
-.mission-row > summary span { flex: 1; min-width: 0; }
-.mission-row > summary strong { display: block; font-size: 14.5px; }
-.mission-row > summary small { display: block; margin-top: 1px; color: var(--ui-soft); font-size: 12.5px; line-height: 1.35; }
-.mission-row > summary > b { flex: none; color: var(--state); font-size: 12.5px; }
+.mission-row > :is(summary, .row-line) { display: flex; align-items: center; gap: 12px; min-height: 54px; box-sizing: border-box; padding: 7px 13px; cursor: pointer; list-style: none; }
+.mission-row > :is(summary, .row-line) > i { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 34px; height: 34px; border: 2px solid var(--state); border-radius: 50%; color: var(--state); }
+.mission-row > :is(summary, .row-line) .ic { width: 18px; height: 18px; }
+.mission-row:is(.is-active, .is-done) > :is(summary, .row-line) > i { background: var(--state); color: #14210a; }
+.mission-row > :is(summary, .row-line) span { flex: 1; min-width: 0; }
+.mission-row > :is(summary, .row-line) strong { display: block; font-size: 14.5px; }
+.mission-row > :is(summary, .row-line) small { display: block; margin-top: 1px; color: var(--ui-soft); font-size: 12.5px; line-height: 1.35; }
+.mission-row > :is(summary, .row-line) > b { flex: none; color: var(--state); font-size: 12.5px; }
 .mission-row > summary::after { margin-left: 0; }
 .mission-row.is-locked { background: none; border-style: dashed; }
-.mission-row.is-locked > summary :is(strong, small, b), .mission-row.is-locked > summary > i { opacity: 0.72; }
+.mission-row.is-locked > :is(summary, .row-line) :is(strong, small, b), .mission-row.is-locked > :is(summary, .row-line) > i { opacity: 0.72; }
 .mission-body { padding: 2px 14px 13px 59px; font-size: 13.5px; line-height: 1.45; }
 .mission-body p { margin: 8px 0; }
 .mission-body :is(.mission-from, .mission-route) { color: var(--ui-soft); font-size: 12.5px; }
@@ -84,27 +84,6 @@ body:has(#ffc-viewfinder.is-settings) #ffc-mission-vf { display: none; }
   body:has(#ffc-mission-vf.is-on .mission-shots) .vf-legend { display: none; }
 }
 
-/* Taula de revelat */
-.office-delivery-section .office-delivery-head { margin-top: 14px; }
-.office-delivery-section > .office-delivery-head:first-child { margin-top: 0; }
-.roll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 9px; margin: 10px 0; }
-.roll-photo { position: relative; margin: 0; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 10px; background: rgba(15, 23, 42, 0.5); }
-.roll-photo.is-off img { opacity: 0.35; filter: grayscale(1); }
-.roll-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.roll-photo > b { position: absolute; top: 6px; left: 6px; padding: 3px 7px; border-radius: 6px; background: #a3e635; color: #14210a; font-size: 10px; }
-.roll-photo figcaption { padding: 6px 8px 0; }
-.roll-photo figcaption strong { display: block; overflow: hidden; color: var(--ui-text); font-size: 11.5px; white-space: nowrap; text-overflow: ellipsis; }
-.roll-photo-actions { display: flex; gap: 5px; padding: 6px 8px 8px; }
-.roll-photo-actions button { flex: 1; min-height: 30px; padding: 0 4px !important; font-size: 11px !important; font-weight: 700; }
-.roll-photo-actions button[aria-pressed='true'] { border-color: #a3e635 !important; color: #d9f99d !important; }
-.roll-photo-actions .is-confirm { border-color: #f87171 !important; background: #991b1b !important; }
-.roll-mission { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--ui-border); border-radius: 10px; }
-.roll-mission > strong { grid-column: 1 / -1; color: var(--ui-gold); font-size: 13px; }
-.roll-slot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ui-text); }
-.roll-slot img, .roll-slot > i { flex: none; display: grid; place-items: center; width: 52px; height: 39px; border: 1px dashed var(--ui-soft); border-radius: 7px; object-fit: cover; font-style: normal; }
-.roll-slot.is-ready img, .roll-slot.is-ready > i { border: 2px solid #a3e635; }
-.roll-slot button { margin-left: auto; padding: 5px 8px !important; font-size: 11px !important; }
-
 .nav-res .nav-roll { margin-left: 9px; padding-left: 9px; border-left: 1px solid rgba(251, 191, 36, 0.4); color: var(--ui-text); }
 
 @media (max-width: 900px), (pointer: coarse) {
@@ -112,7 +91,6 @@ body:has(#ffc-viewfinder.is-settings) #ffc-mission-vf { display: none; }
   #ffc-mission-vf { top: 46px; right: auto; left: var(--hud-safe-l); width: 168px; padding: 6px 8px; }
   #ffc-mission-vf .mission-shots li { font-size: 10.5px; gap: 5px; padding: 2px 0; }
   #ffc-mission-vf > strong { font-size: 11px; margin-top: 3px; }
-  .roll-photo-actions button { min-height: 36px; }
 }
 
 

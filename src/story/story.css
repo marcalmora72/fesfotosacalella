@@ -63,6 +63,3 @@
 .ffc-preload-lite { display: inline-block; margin: 14px 0 0 14px; padding: 10px 4px; color: #fbbf24; font-size: 13px; font-weight: 700; }
 
 /* Peu de Configuració: història i versió lite */
-.game-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
-.game-links a { color: var(--ui-gold); font-size: 13px; }
-.game-links span { margin-left: auto; font-size: 13px; opacity: .8; }

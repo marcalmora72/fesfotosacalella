@@ -1,13 +1,18 @@
 import * as THREE from 'three';
+import { mergeStaticShadows } from './perf/shadowOnly';
 import { applyWorldUv, getCobbleTexture, getPanotTexture, PANOT_TILE_M } from './style/GroundTextures';
 import { buildChurchStreetSections, carveChurchStreet, CHURCH_STREET_MATERIAL } from './style/ChurchStreetPaving';
 import { carveGround, growArea } from './style/GroundCarving';
+import { squareAreas } from './world/MurielCasalsPlan';
 import { closedTracks, openAreas } from './world/UnderpassPlan';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
 import { CityZones } from './world/CityZones';
-import { sampleTerrain, TerrainPatch } from './world/terrainPatch';
+import { ParkPatch } from './world/park/ParkPatch';
+import { CoastTerrain } from './world/CoastTerrain';
+import { PathClearing } from './world/PathClearing';
+import { sampleTerrain, TerrainPatch, type ReliefFile } from './world/terrainPatch';
 import { applyTextureFallback } from './world/TextureFallback';
 import { fetchBinary } from './perf/fetchBinary';
 import type {
@@ -19,6 +24,8 @@ import type {
 } from './types';
 
 const EARTH_RADIUS_M = 6_378_137;
+/** Qui és a menys d'aquesta distància per sota del tauler d'una passarel·la, hi puja. */
+const BRIDGE_STEP_M = 0.9;
 
 /** Metadades del nivell generades per blender/build_calella_level.py (public/models/calella_level.json). */
 export interface CalellaLevelData {
@@ -115,8 +122,13 @@ export class CalellaLoader implements WorldQuery {
   private levelData: CalellaLevelData | null = null;
   private terrainHeights: Int16Array | null = null;
   private terrainPatch: TerrainPatch | null = null;
+  /** Terreny detallat del Parc Dalmau: hi mana sobre la malla de 10 m i la màscara de col·lisions. */
+  private parkPatch: ParkPatch | null = null;
+  private coast: CoastTerrain | null = null;
+  private pathClearing: PathClearing | null = null;
   private readonly groundCuts: GroundCut[] = [];
   private readonly walkSurfaces: { area: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
+  private readonly bridges: { outer: PolyBox; deck: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
@@ -178,9 +190,17 @@ export class CalellaLoader implements WorldQuery {
     const index = await CityZones.fetchIndex(zonesUrl);
     if (!index) return null;
     const zones = new CityZones(this.gltfLoader, zonesUrl, index);
+    this.parkPatch = await ParkPatch.load().catch((err) => {
+      console.warn('parc_dalmau no disponible; el Parc Dalmau queda amb el terreny del nivell.', err);
+      return null;
+    });
     zones.onPartLoaded((obj) => {
-      this.styleCityMaterials(obj);
+      this.parkPatch?.cutFrom(obj);
+      // Primer el relleu: en acabat, l'estil hi obre els pous i les lleres
       this.terrainPatch?.applyTo(obj);
+      this.coast?.applyTo(obj, (x, z) => this.levelHeight(x, z));
+      this.styleCityMaterials(obj);
+      this.pathClearing?.clearTrees(obj);
       if (this.heroHidePolygons.length > 0) this.hideCityBuildingsInside(this.heroHidePolygons, obj);
       onPart(obj);
     });
@@ -231,8 +251,10 @@ export class CalellaLoader implements WorldQuery {
       const gltf = await this.gltfLoader.loadAsync(glbUrl);
       const heroes = this.styleHeroAssets(gltf, glbUrl);
       heroes.name = 'Calella_Hero_Assets';
+      this.liftHeroes(heroes);
       this.scene.add(heroes);
       this.heroGroup = heroes;
+      this.scene.add(mergeStaticShadows(heroes));
       // Amaga els volums genèrics de la malla base que queden dins de cada edifici singular
       try {
         const res = await fetch(footprintsUrl);
@@ -260,12 +282,30 @@ export class CalellaLoader implements WorldQuery {
   async loadMoreHeroAssets(glbUrl: string): Promise<THREE.Group | null> {
     try {
       const more = this.styleHeroAssets(await this.gltfLoader.loadAsync(glbUrl), glbUrl);
+      this.liftHeroes(more);
       (this.heroGroup ?? this.scene).add(more);
+      this.scene.add(mergeStaticShadows(more));
       return more;
     } catch (err) {
       console.warn(`No s'han pogut carregar els edificis singulars de ${glbUrl}:`, err);
       return null;
     }
+  }
+
+  /** Els models vénen assentats al relleu del nivell: Les Torretes pugen amb el cim corregit. */
+  private liftHeroes(heroes: THREE.Object3D): void {
+    heroes.updateMatrixWorld(true);
+    const lifts = new Map<string, number>();
+    heroes.traverse((child) => {
+      const tower = child instanceof THREE.Mesh ? /^Hero_Torreta\d/.exec(child.name)?.[0] : undefined;
+      if (!tower) return;
+      // Totes les peces d'una torre han de pujar igual: mana la primera, que en porta la base
+      if (!lifts.has(tower)) {
+        const c = new THREE.Box3().setFromObject(child).getCenter(new THREE.Vector3());
+        lifts.set(tower, this.reliefShift(c.x, c.z));
+      }
+      child.position.y += lifts.get(tower)!;
+    });
   }
 
   private styleHeroAssets(gltf: GLTF, url: string): THREE.Group {
@@ -419,7 +459,7 @@ export class CalellaLoader implements WorldQuery {
     for (const mesh of furniture) carveGround(mesh, aroundWells);
     for (const mesh of layers) {
       const name = (mesh.material as THREE.Material).name;
-      carveGround(mesh, name === 'Calella_Formigo' ? [...wells, ...portals] : name === 'Calella_Paviment' ? [...wells, ...tracks] : wells);
+      carveGround(mesh, name === 'Calella_Formigo' ? [...wells, ...portals] : name === 'Calella_Paviment' ? [...wells, ...tracks, ...squareAreas()] : wells);
     }
   }
 
@@ -445,18 +485,57 @@ export class CalellaLoader implements WorldQuery {
     const metaRes = await fetch(baseUrl + 'calella_level.json');
     if (!metaRes.ok) throw new Error(`No s'ha pogut carregar calella_level.json (${metaRes.status})`);
     const meta: CalellaLevelData = await metaRes.json();
-    const [terrainBuf, collisionBuf] = await Promise.all([
+    const [terrainBuf, collisionBuf, coast, relief] = await Promise.all([
       fetchBinary(baseUrl + meta.terrain.url),
       fetchBinary(baseUrl + meta.collision.url),
+      CoastTerrain.fetch().catch((err) => {
+        console.warn('Relleu de la costa no disponible; queda el del nivell.', err);
+        return null;
+      }),
+      this.loadRelief(),
     ]);
     this.terrainHeights = new Int16Array(terrainBuf);
-    this.terrainPatch = new TerrainPatch(meta.terrain, this.terrainHeights);
+    this.terrainPatch = new TerrainPatch(meta.terrain, this.terrainHeights, relief);
+    this.pathClearing = relief && new PathClearing(relief.eixos);
     // Les zones que arriben després es corregeixen en carregar-se (loadCityZones)
-    if (this.cityMesh) this.terrainPatch.applyTo(this.cityMesh);
+    if (this.cityMesh) {
+      this.terrainPatch.applyTo(this.cityMesh);
+      this.pathClearing?.clearTrees(this.cityMesh);
+    }
     this.collisionBits = new Uint8Array(collisionBuf);
+    this.parkPatch?.clearMask(this.collisionBits, meta.collision);
     this.levelData = meta;
+    if (coast) {
+      this.coast = coast;
+      if (this.cityMesh) coast.applyTo(this.cityMesh, (x, z) => this.levelHeight(x, z));
+      coast.applyCollision(meta.collision, this.collisionBits);
+      coast.applyLines(meta);
+    }
     this.placePoiMarkersOnTerrain();
     return meta;
+  }
+
+  /** Relleu real de Puig de Popa i Les Torretes. Si el fitxer no hi és, el turó queda com al nivell. */
+  private async loadRelief(url = import.meta.env.BASE_URL + 'data/relleu_popa.json'): Promise<ReliefFile | null> {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${url} (${res.status})`);
+      return await res.json();
+    } catch (err) {
+      console.warn("No s'ha pogut carregar el relleu de Puig de Popa.", err);
+      return null;
+    }
+  }
+
+  /** Metres que el relleu corregit ha pujat el terra del nivell original en aquest punt. */
+  reliefShift(x: number, z: number): number {
+    const level = this.levelHeight(x, z);
+    return (this.coast?.heightAt(x, z) ?? level) - level + (this.terrainPatch?.deltaAt(x, z) ?? 0);
+  }
+
+  /** Cert si el joc hi ha tret l'arbre del nivell perquè hi passa un camí. */
+  isTreeCleared(x: number, z: number): boolean {
+    return this.pathClearing?.isOnPath(x, z) ?? false;
   }
 
   hasCityMesh(): boolean {
@@ -473,6 +552,10 @@ export class CalellaLoader implements WorldQuery {
     return local;
   }
 
+  getParkPatch(): ParkPatch | null {
+    return this.parkPatch;
+  }
+
   getLevelData(): CalellaLevelData | null {
     return this.levelData;
   }
@@ -481,7 +564,9 @@ export class CalellaLoader implements WorldQuery {
    * Alçada del terreny (m) a la posició local (x, z). Interpola exactament sobre els mateixos
    * triangles que la malla exportada des de Blender (diagonal sud-oest → nord-est de cada cel·la).
    */
-  getGroundHeight(x: number, z: number): number {
+  getGroundHeight(x: number, z: number, y?: number): number {
+    const bridge = this.bridgeAt(x, z, y);
+    if (bridge && inPolyBox(bridge.deck, x, z)) return bridge.heightAt(x, z);
     const ground = this.terrainHeight(x, z);
     let top = ground;
     for (const w of this.walkables) if (inPolyBox(w.box, x, z)) top = Math.max(top, w.heightAt(x, z));
@@ -490,13 +575,24 @@ export class CalellaLoader implements WorldQuery {
 
   /** Alçada del relleu, sense comptar-hi andanes ni rampes. */
   terrainHeight(x: number, z: number): number {
-    const t = this.levelData?.terrain;
-    const h = this.terrainHeights;
-    if (!t || !h) return 0;
-    let ground = sampleTerrain(t, x, z, (i, j) => h[(t.nz - 1 - j) * t.nx + i] / 100);
+    if (!this.levelData || !this.terrainHeights) return 0;
+    const park = this.parkPatch;
+    let ground = park?.contains(x, z) ? park.heightAt(x, z) : this.coast?.heightAt(x, z) ?? this.levelHeight(x, z);
     for (const cut of this.groundCuts) if (x > cut.minX && x < cut.maxX && z > cut.minZ && z < cut.maxZ) ground -= cut.depthAt(x, z);
     for (const surface of this.walkSurfaces) if (inPolyBox(surface.area, x, z)) ground = Math.max(ground, surface.heightAt(x, z));
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
+  }
+
+  /** Relleu del nivell, sense la correcció de la costa. */
+  private levelHeight(x: number, z: number): number {
+    const t = this.levelData?.terrain;
+    const h = this.terrainHeights;
+    return t && h ? sampleTerrain(t, x, z, (i, j) => h[(t.nz - 1 - j) * t.nx + i] / 100) : 0;
+  }
+
+  /** Relleu real de la costa del far, o null si no s'ha pogut carregar. */
+  getCoast(): CoastTerrain | null {
+    return this.coast;
   }
 
   /** Treu de la vista i de les col·lisions un volum del nivell que a la realitat no hi és. */
@@ -509,6 +605,19 @@ export class CalellaLoader implements WorldQuery {
   /** Terra construït a sobre del relleu (escales, esplanades): es trepitja a `heightAt` dins de la planta (x, z). */
   addWalkSurface(polygon: [number, number][], heightAt: (x: number, z: number) => number): void {
     this.walkSurfaces.push({ area: polyBox(polygon), heightAt });
+  }
+
+  /**
+   * Passarel·la per on es camina a sobre i també a sota: només compta per a qui ja és a la seva alçada. `outer` és la
+   * planta amb les baranes, que aturen, i `deck` el tauler, que ha de sortir una mica de `outer` pels extrems.
+   */
+  addBridge(outer: [number, number][], deck: [number, number][], heightAt: (x: number, z: number) => number): void {
+    this.bridges.push({ outer: polyBox(outer), deck: polyBox(deck), heightAt });
+  }
+
+  private bridgeAt(x: number, z: number, y: number | undefined): (typeof this.bridges)[number] | undefined {
+    if (y === undefined) return undefined;
+    return this.bridges.find((b) => (inPolyBox(b.deck, x, z) || inPolyBox(b.outer, x, z)) && y > b.heightAt(x, z) - BRIDGE_STEP_M);
   }
 
   /** Rebaixa el relleu (lleres dels torrents): s'hi pot baixar caminant. */
@@ -564,18 +673,21 @@ export class CalellaLoader implements WorldQuery {
    * Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara d'1 m, vegeu calella_level.json).
    * Els edificis singulars de `ignoreHeroes` no compten.
    */
-  isBlocked(x: number, z: number, _y?: number, ignoreHeroes?: readonly string[]): boolean {
+  isBlocked(x: number, z: number, y?: number, ignoreHeroes?: readonly string[]): boolean {
     const c = this.levelData?.collision;
     const bits = this.collisionBits;
     if (!c || !bits) return false;
     const col = Math.floor((x - c.x0) / c.cell);
     const row = Math.floor((z - c.z0) / c.cell);
     if (col < 0 || row < 0 || col >= c.nx || row >= c.nz) return true;
+    const bridge = this.bridgeAt(x, z, y);
+    if (bridge) return !inPolyBox(bridge.deck, x, z);
     for (const solid of this.addedSolids) if (inPolyBox(solid, x, z)) return true;
     for (const w of this.walkables) if (inPolyBox(w.box, x, z)) return false;
     for (const h of this.heroCollision) {
       if (inPolyBox(h.hide, x, z)) return !ignoreHeroes?.includes(h.name) && inPolyBox(h.solid, x, z);
     }
+    if (this.parkPatch?.isSolid(x, z)) return true;
     for (const area of this.clearedAreas) if (inPolyBox(area, x, z)) return false;
     const idx = row * c.nx + col;
     return ((bits[idx >> 3] >> (idx & 7)) & 1) === 1;

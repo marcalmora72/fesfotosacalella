@@ -24,9 +24,6 @@ const ROOF = new THREE.MeshStandardMaterial({ color: 0x3f2a1d, roughness: 0.95 }
 const WALL = new THREE.MeshStandardMaterial({ color: 0xe7c59f, roughness: 0.82 });
 const SERVICE_RED = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.68 });
 
-const MEMORIAL_STONE = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.74 });
-const MEMORIAL_METAL = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.46, metalness: 0.45 });
-
 /**
  * Correccions lleugeres de la ciutat que no depenen de regenerar els GLB grans.
  * Les capes són intencionadament modulars: quan hi hagi una nova exportació de Blender,
@@ -44,7 +41,6 @@ export class WorldCorrections {
     this.addRoadPatches();
     this.addBungalows();
     this.addGasStation();
-    this.addMemorial();
   }
 
   private local(point: GeoPoint, yOffset = 0): THREE.Vector3 {
@@ -135,19 +131,5 @@ export class WorldCorrections {
       station.add(col);
     }
     station.add(forecourt, shop, canopy);
-  }
-
-  private addMemorial(): void {
-    const p = this.local([41.617656, 2.660747], 0.05);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.28, 3.4), MEMORIAL_STONE);
-    base.name = 'WorldCorrection_Memorial_LlobetGuri_Base';
-    base.position.copy(p);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.2, 2.1), MEMORIAL_STONE);
-    slab.name = 'WorldCorrection_Memorial_LlobetGuri_Slab';
-    slab.position.set(p.x, p.y + 1.65, p.z);
-    const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 1.5), MEMORIAL_METAL);
-    plaque.name = 'WorldCorrection_Memorial_LlobetGuri_Plaque';
-    plaque.position.set(p.x - 0.2, p.y + 1.55, p.z - 1.08);
-    this.group.add(base, slab, plaque);
   }
 }

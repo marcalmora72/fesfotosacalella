@@ -11,7 +11,7 @@ import type { FixedCar } from './ParkedCars';
  *
  * La planta és a src/data/market_car_park.json (fonts i precisió, a la nota del fitxer). El que hi posava
  * el generador del nivell es treu a MarketCarParkPlan.ts; la rampa del pas soterrat és a underpasses.json.
- * PROVISIONAL: alçades dels murs, quines places hi ha buides i el cos baix rosa (falta la resta de l'edifici).
+ * PROVISIONAL: alçades dels murs, quines places hi ha buides i el darrere del cos baix rosa.
  *
  * Rendiment: una malla per material; els cotxes van amb els altres aparcats (ParkedCars).
  */
@@ -481,7 +481,7 @@ export class MarketCarPark {
   private addWall(wall: (typeof data.walls)[number]): void {
     const [a, b] = [toWorld(wall.from), toWorld(wall.to)];
     const half = 0.12;
-    const key: Key = wall.style === 'brick' ? 'brick' : wall.style === 'pink' ? 'pink' : 'plain';
+    const key: Key = wall.style === 'brick' ? 'brick' : 'plain';
     const color = wall.style === 'grey' ? COLOR.grey : key === 'plain' ? COLOR.render : 0xffffff;
     this.wall(key, a, b, half, -TUNING.sinkM, wall.height, color);
     this.wall('plain', a, b, half + 0.05, wall.height, wall.height + 0.07, wall.style === 'brick' ? COLOR.terracotta : COLOR.coping);
@@ -515,6 +515,7 @@ export class MarketCarPark {
   /** Cos baix de maó pintat de rosa, amb finestres i heures pintades: la paret on aparquen els de ponent. */
   private addPinkShed(): void {
     const { height } = data.pinkShed;
+    this.loader.removeFalseBuilding(data.pinkShed.replaced.map(toWorld));
     const c = data.pinkShed.corners.map(toWorld);
     const base = Math.min(...c.map((p) => this.y(p)));
     const top = base + height;
@@ -526,8 +527,9 @@ export class MarketCarPark {
       const low = base - 1;
       this.shape('pink').quad([v(b, low), v(a, low), v(a, top), v(b, top)], [[length, -1], [0, -1], [0, height], [length, height]], white);
       this.wall3('plain', v(a, top), v(b, top), 0.3, 0.12, COLOR.terracotta);
-      if (i !== 1) return;
-      // Façana de l'aparcament: finestres de quadrícula blava i heura
+      // Façanes de l'aparcament: finestres de quadrícula blava i heura, tot pintat
+      const windows = data.pinkShed.windows.find((w) => w.wall === i);
+      if (!windows) return;
       const out: Point = [(a[1] - b[1]) / length, (b[0] - a[0]) / length];
       const at = (s: number, h: number, off: number): V3 => [
         a[0] + ((b[0] - a[0]) * s) / length - out[0] * off, base + h, a[1] + ((b[1] - a[1]) * s) / length - out[1] * off,
@@ -538,15 +540,14 @@ export class MarketCarPark {
           [[0, 0], [0, 0], [0, 0], [0, 0]],
           new THREE.Color(color)
         );
-      for (const [s, w, h, tall] of [[3.4, 2.1, 2.3, 1.5], [8.2, 1.5, 2.2, 1.1], [13, 1.7, 2.3, 1.2]]) {
-        panel(s, w, h, tall, COLOR.mural, 0.02);
-        for (let k = 1; k < 6; k += 1) panel(s + (w * k) / 6, 0.03, h, tall, 0x9cc6e4, 0.03);
-        for (let k = 1; k < 5; k += 1) panel(s, w, h + (tall * k) / 5, 0.03, 0x9cc6e4, 0.03);
-      }
-      for (const start of [0.6, 6.4, 11.2]) {
-        for (let k = 0; k < 26; k += 1) {
-          const s = start + Math.sin(k * 0.5) * 0.5 + placeRandom(k, start, 1) * 0.35;
-          panel(Math.min(s, length - 0.3), 0.16, 0.3 + k * 0.145, 0.12, k % 3 ? COLOR.vine : 0x78ad5e, 0.025);
+      const { w, h, sill } = windows;
+      for (const s of windows.at) {
+        panel(s, w, sill, h, COLOR.mural, 0.02);
+        for (let k = 1; k < 6; k += 1) panel(s + (w * k) / 6, 0.03, sill, h, 0x9cc6e4, 0.03);
+        for (let k = 1; k < 4; k += 1) panel(s, w, sill + (h * k) / 4, 0.03, 0x9cc6e4, 0.03);
+        for (let k = 0; k < 24; k += 1) {
+          const wave = s - 1 + Math.sin(k * 0.5) * 0.4 + placeRandom(k, s, 1) * 0.3;
+          panel(Math.min(Math.max(wave, 0.2), length - 0.4), 0.24, 0.2 + k * 0.17, 0.15, k % 3 ? COLOR.vine : 0x78ad5e, 0.025);
         }
       }
     });
@@ -683,7 +684,7 @@ export class MarketCarPark {
       metal: standard('Metall', { roughness: 0.5, metalness: 0.25 }),
       blocks: standard('Blocs', { map: masonry(2, 10, 0.4, ['#cdb592', '#c3a985', '#d6c09f', '#bba07b', '#c9b08c'], '#a08a6c', 0.18) }),
       brick: standard('Mao', { map: masonry(1.8, 24, 0.3, ['#a5674c', '#94573f', '#b67a5d', '#c7a289', '#8a4f3a', '#b8866b'], '#b9a690') }),
-      pink: standard('Rosa', { map: masonry(2.4, 12, 0.4, ['#cf8a80', '#ca847b', '#d49088', '#cc877e'], '#b5736a', 0.1) }),
+      pink: standard('Rosa', { map: masonry(2.4, 12, 0.4, ['#dba89f', '#d6a199', '#dfaea6', '#d8a59c'], '#c4928a', 0.1) }),
       hedge: standard('Verd', { flatShading: true }),
       signs: standard('Senyals', { map: signAtlas(), roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       glass,

@@ -8,7 +8,7 @@ function packLevelBinaries(): Plugin {
     name: 'ffc-pack-level-binaries',
     apply: 'build',
     generateBundle() {
-      for (const file of ['models/calella_collision.bin', 'models/calella_terrain.bin']) {
+      for (const file of ['models/calella_collision.bin', 'models/calella_terrain.bin', 'data/parc_dalmau.bin']) {
         this.emitFile({ type: 'asset', fileName: `${file}.gzbin`, source: gzipSync(readFileSync(`public/${file}`), { level: 9 }) });
       }
     },

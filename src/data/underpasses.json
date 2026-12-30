@@ -160,6 +160,27 @@
         { "kind": "tunnel", "a": [185.75, -294.35], "b": [174.2, -311.2], "w": 2.2, "from": 1, "to": 1 },
         { "kind": "ramp", "a": [153.6, -347.4], "b": [174.2, -311.2], "w": 2.4, "from": 0, "to": 1 }
       ]
+    },
+    {
+      "id": "puig_de_popa",
+      "name": "Carrer del Puig de Popa",
+      "rotol": "Carrer del Puig de Popa · pas per sota de la N-II",
+      "osm": [130877647, 1152701008],
+      "clearM": 2.1,
+      "slabM": 0.35,
+      "floorY": 14.85,
+      "curbM": 0.15,
+      "rail": "bars",
+      "plain": true,
+      "heightSign": "2",
+      "colors": { "wall": "0xe6dcc6", "rail": "0x6b4a33" },
+      "pieces": [
+        { "kind": "ramp", "a": [-897.52, 328.28], "b": [-906.26, 317.85], "w": 4.2, "from": 0, "to": 1 },
+        { "kind": "tunnel", "a": [-906.19, 317.93], "b": [-916.34, 305.82], "w": 4.2, "from": 1, "to": 1 },
+        { "kind": "ramp", "a": [-926.5, 296.9], "b": [-916.28, 305.9], "w": 4.2, "from": 0, "to": 1 },
+        { "kind": "stairs", "a": [-908.03, 320.64], "b": [-904.37, 325.01], "w": 1.5, "from": 0, "to": 0.9, "y": [null, 14.43] },
+        { "kind": "ramp", "a": [-899.82, 330.2], "b": [-904.25, 324.92], "w": 1.8, "from": 0, "to": 0.9, "y": [14.02, 14.43] }
+      ]
     }
   ]
 }
