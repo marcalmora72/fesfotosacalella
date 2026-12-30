@@ -17,6 +17,7 @@ import { Torrents } from './world/Torrents';
 import { Roundabouts } from './world/Roundabouts';
 import { MemorySites } from './world/MemorySites';
 import { MarketCarPark } from './world/MarketCarPark';
+import { MarketMural } from './world/MarketMural';
 import { clearMarketCarPark } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
 import { Underpasses } from './world/Underpasses';
@@ -342,6 +343,8 @@ async function bootstrap(): Promise<void> {
   // Aparcament del costat del mercat: files, jardinera, murs, motos i fanals
   const marketCarPark = loader.getLevelData() ? new MarketCarPark(engine.scene, loader) : null;
   if (marketCarPark) {
+    // Bloc de darrere, amb la façana pintada
+    colorProgress.registerRoot(new MarketMural(engine.scene, loader).group);
     colorProgress.registerRoot(marketCarPark.group);
     parkedCars.addFixed(marketCarPark.cars, (x, z) => loader.getGroundHeight(x, z));
   }
