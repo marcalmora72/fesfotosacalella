@@ -22,6 +22,7 @@ import { MarketCarPark } from './world/MarketCarPark';
 import { MarketMural } from './world/MarketMural';
 import { clearMarketCarPark } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
+import { ParkInterior } from './world/park/ParkInterior';
 import { Underpasses } from './world/Underpasses';
 import { ParkedCars } from './world/ParkedCars';
 import { calendarMonth, MONTH_NAMES, SEASON_MONTHS, type Month } from './world/SeasonCalendar';
@@ -341,6 +342,13 @@ async function bootstrap(): Promise<void> {
     colorProgress.registerRoot(new RieraCanal(engine.scene, loader).group);
     colorProgress.registerRoot(new Torrents(engine.scene, loader).group);
   }
+  // Interior del Parc Dalmau: terrasses, camins, escales, jocs, fonts i arbres
+  const parkPatch = loader.getParkPatch();
+  const parkInterior = parkPatch ? new ParkInterior(engine.scene, parkPatch) : null;
+  if (parkInterior) {
+    seasonalTrees.addPart(parkInterior.foliage);
+    colorProgress.registerRoot(parkInterior.group);
+  }
   // Accés al refugi del Parc Dalmau i làpida del Pati de l'Ós
   if (loader.getLevelData()) colorProgress.registerRoot(new MemorySites(engine.scene, loader).group);
   if (loader.getLevelData()) {
@@ -415,7 +423,7 @@ async function bootstrap(): Promise<void> {
       .catch((err) => console.warn("No s'ha pogut crear l'estació:", err));
   }
   railingsReady
-    .then(() => streetLamps.load(cityLampSources, [...railings.bulbs, ...(marketCarPark?.bulbs ?? [])]))
+    .then(() => streetLamps.load(cityLampSources, [...railings.bulbs, ...(marketCarPark?.bulbs ?? []), ...(parkInterior?.bulbs ?? [])]))
     .then(() => environment.attachStreetLamps(streetLamps))
     .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
   // Escocells, gelosies, bancs i parterre del Passeig (el sauló i els arbres són al nivell)
@@ -3163,6 +3171,7 @@ async function bootstrap(): Promise<void> {
   };
 
   engine.onUpdate((deltaSec, elapsedSec) => {
+    parkInterior?.update(engine.camera.position);
     photographerEye.update(performance.now());
     lowPolyWorld?.update(elapsedSec);
     colorProgress.update(deltaSec);

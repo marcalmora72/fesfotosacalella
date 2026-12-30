@@ -6,8 +6,8 @@ import type { CalellaLoader } from '../CalellaLoader';
  * plafó, el fragment de làpida del Pati de l'Ós i el monòlit del bombardeig del barri de Pequin.
  *
  * Posicions: el túnel i el plafó són a OpenStreetMap (way 1268341731 i node 11771052070); la làpida surt de
- * la fitxa 08035-283 de la Diputació de Barcelona. L'aspecte és PROVISIONAL: les fitxes només diuen que el
- * refugi té la boca al marge, parets de blocs de pedra i volta de maó pla. Cal una foto real per ajustar-lo.
+ * la fitxa 08035-283 de la Diputació de Barcelona. L'accés segueix fotografies públiques, només com a referència
+ * visual: mur ocre esglaonat, arc i portes granes. PROVISIONAL: les mides (± 0,3 m).
  *
  * El monòlit de Pequin sí que té foto (dues de l'usuari, només com a referència visual): dues planxes d'acer fosc amb peus
  * oberts i un full grana a cada cara. El lloc és el node 11771192769 i el plafó «Espais de Memòria» d'OpenStreetMap,
@@ -97,6 +97,9 @@ export class MemorySites {
     roughness: 0.95,
     side: THREE.DoubleSide,
   });
+  private readonly ochre = new THREE.MeshStandardMaterial({ name: 'Memoria_Ocre', color: 0xd9b678, roughness: 0.95 });
+  private readonly tile = new THREE.MeshStandardMaterial({ name: 'Memoria_Rajola', color: 0xa85239, roughness: 0.9 });
+  private readonly maroon = new THREE.MeshStandardMaterial({ name: 'Memoria_Grana', color: 0x6d2430, roughness: 0.6, metalness: 0.15 });
   private readonly iron = new THREE.MeshStandardMaterial({ name: 'Memoria_Ferro', color: 0x2b2f33, roughness: 0.6, metalness: 0.4 });
   private readonly dark = new THREE.MeshBasicMaterial({ name: 'Memoria_Fosc', color: 0x0b0a09 });
   private readonly grass = new THREE.MeshStandardMaterial({ name: 'Memoria_Herba', color: 0x6e8f4e, roughness: 1, flatShading: true });
@@ -134,6 +137,10 @@ export class MemorySites {
     return mesh;
   }
 
+  /**
+   * Accés al refugi, com en les fotos públiques: mur ocre amb ampit esglaonat, boca en arc de maó, dues portes
+   * metàl·liques granes obertes enfora i terra de rajola vermella.
+   */
   private addShelter(): void {
     const T = TUNING;
     const mouth = this.loader.latLonToGround(SHELTER_MOUTH[0], SHELTER_MOUTH[1], 0);
@@ -145,11 +152,17 @@ export class MemorySites {
     const z = mouth.z + inZ * T.wallSetbackM;
     const f = this.frame(new THREE.Vector3(x, this.loader.getGroundHeight(x, z), z), -inX, -inZ);
 
-    // Mur de pedra amb la boca en arc i dues ales que baixen seguint el pendent
+    // Mur amb la boca en arc i l'ampit que baixa en tres esglaons a cada banda
     const W = T.wallHalfWidthM;
     const A = T.wingHalfWidthM;
     const r = T.archHalfWidthM;
-    const base = Math.min(f.ground(-A, 0), f.ground(A, 0)) - 0.6;
+    const base = Math.min(f.ground(-A, 0), f.ground(A, 0), 0) - 0.6;
+    const steps: [number, number][] = [
+      [r + 0.7, T.wallHeightM],
+      [W * 0.72, T.wallHeightM - 0.45],
+      [W, T.wallHeightM - 0.9],
+      [A, T.wallHeightM - 1.6],
+    ];
     const wall = new THREE.Shape();
     wall.moveTo(-A, base);
     wall.lineTo(-r, base);
@@ -157,16 +170,25 @@ export class MemorySites {
     wall.absarc(0, T.archSpringM, r, Math.PI, 0, true);
     wall.lineTo(r, base);
     wall.lineTo(A, base);
-    wall.lineTo(A, f.ground(A, 0) + 0.35);
-    wall.lineTo(W, f.ground(W, 0) + 2.2);
-    wall.lineTo(W, T.wallHeightM);
-    wall.lineTo(-W, T.wallHeightM);
-    wall.lineTo(-W, f.ground(-W, 0) + 2.2);
-    wall.lineTo(-A, f.ground(-A, 0) + 0.35);
+    for (let i = steps.length - 1; i >= 0; i -= 1) {
+      wall.lineTo(steps[i][0], steps[i][1]);
+      wall.lineTo(i ? steps[i - 1][0] : -steps[0][0], steps[i][1]);
+    }
+    steps.forEach(([sx, sy], i) => {
+      if (i) wall.lineTo(-steps[i - 1][0], sy);
+      wall.lineTo(-sx, sy);
+    });
     const wallGeometry = new THREE.ExtrudeGeometry(wall, { depth: T.wallThicknessM, bevelEnabled: false, curveSegments: 10 });
-    this.add(f.group, 'Memoria_Refugi_Mur', wallGeometry.translate(0, 0, -T.wallThicknessM), this.stone);
-    this.add(f.group, 'Memoria_Refugi_Coronament', new THREE.BoxGeometry(W * 2 + 0.3, 0.18, T.wallThicknessM + 0.2), this.stone)
-      .position.set(0, T.wallHeightM + 0.09, -T.wallThicknessM / 2);
+    this.add(f.group, 'Memoria_Refugi_Mur', wallGeometry.translate(0, 0, -T.wallThicknessM), this.ochre);
+    // Coronament de maó a cada esglaó
+    steps.forEach(([sx, sy], i) => {
+      const from = i ? steps[i - 1][0] : 0;
+      for (const side of i ? [-1, 1] : [0]) {
+        const width = i ? sx - from + 0.06 : sx * 2 + 0.12;
+        this.add(f.group, 'Memoria_Refugi_Coronament', new THREE.BoxGeometry(width, 0.1, T.wallThicknessM + 0.14), this.tile)
+          .position.set(side * ((from + sx) / 2), sy + 0.05, -T.wallThicknessM / 2);
+      }
+    });
 
     // Rosca de maó al voltant de l'arc
     const ring = new THREE.Shape();
@@ -184,29 +206,31 @@ export class MemorySites {
         .position.set(side * (r + 0.1), (T.archSpringM - 1) / 2, -T.wallThicknessM - depth / 2);
     }
     this.add(f.group, 'Memoria_Refugi_Fons', new THREE.PlaneGeometry(r * 2 + 0.4, 3.4), this.dark).position.set(0, 1.2, back + 0.02);
-    this.add(f.group, 'Memoria_Refugi_Llindar', new THREE.BoxGeometry(r * 2, 0.6, depth + T.wallThicknessM), this.stone)
-      .position.set(0, -0.06, -(depth + T.wallThicknessM) / 2);
+    this.add(f.group, 'Memoria_Refugi_Llindar', new THREE.BoxGeometry(r * 2, 0.6, depth + T.wallThicknessM + 1), this.tile)
+      .position.set(0, -0.27, (1 - depth - T.wallThicknessM) / 2);
 
-    // Reixa tancada: al joc no s'hi entra
-    const bars: [number, number, number, number][] = [
-      [r * 2, 0.06, 0, 0.42],
-      [r * 2, 0.06, 0, T.archSpringM],
-    ];
-    for (let i = -3; i <= 3; i += 1) {
-      const bx = i * 0.24;
-      const top = T.archSpringM + Math.sqrt(r * r - bx * bx);
-      bars.push([0.035, top - 0.24, bx, (top + 0.24) / 2]);
+    // Dues portes obertes enfora i una reixa baixa: al joc no s'hi entra
+    for (const side of [-1, 1]) {
+      const leaf = new THREE.Shape();
+      leaf.moveTo(0, 0.06);
+      leaf.lineTo(r, 0.06);
+      leaf.lineTo(r, T.archSpringM + r);
+      leaf.absarc(r, T.archSpringM, r, Math.PI / 2, Math.PI, false);
+      const door = this.add(f.group, 'Memoria_Refugi_Porta', new THREE.ExtrudeGeometry(leaf, { depth: 0.05, bevelEnabled: false, curveSegments: 6 }), this.maroon);
+      door.position.set(side * r, 0, 0.05);
+      door.rotation.y = side > 0 ? -0.3 : Math.PI + 0.3;
     }
-    for (const [w, h, bx, by] of bars) {
-      this.add(f.group, 'Memoria_Refugi_Reixa', new THREE.BoxGeometry(w, h, 0.04), this.iron).position.set(bx, by, -0.3);
+    for (let i = -4; i <= 4; i += 1) {
+      this.add(f.group, 'Memoria_Refugi_Reixa', new THREE.BoxGeometry(0.03, 1.15, 0.03), this.iron).position.set(i * 0.21, 0.6, -0.4);
     }
+    for (const y of [0.14, 1.15]) this.add(f.group, 'Memoria_Refugi_Reixa', new THREE.BoxGeometry(r * 2, 0.05, 0.04), this.iron).position.set(0, y, -0.4);
 
     this.addMound(f);
     this.addBoard(-inX, -inZ);
 
     const outline = (halfW: number, front: number, rear: number): [number, number][] =>
       [f.toWorld(-halfW, front), f.toWorld(halfW, front), f.toWorld(halfW, rear), f.toWorld(-halfW, rear)];
-    this.loader.addSolidFootprint(outline(A, 0, -T.wallThicknessM));
+    this.loader.addSolidFootprint(outline(A, 0.1, -T.wallThicknessM));
     this.loader.addSolidFootprint(outline(W, 0, -T.moundLengthM * 0.65));
   }
 
@@ -246,7 +270,7 @@ export class MemorySites {
     const at = this.loader.latLonToGround(SHELTER_BOARD[0], SHELTER_BOARD[1], 0);
     const f = this.frame(new THREE.Vector3(at.x, at.y, at.z), dirX, dirZ);
     for (const side of [-0.55, 0.55]) {
-      this.add(f.group, 'Memoria_Refugi_Plafo_Peu', new THREE.BoxGeometry(0.07, 2.1, 0.07), this.iron).position.set(side, 0.85, 0);
+      this.add(f.group, 'Memoria_Refugi_Plafo_Peu', new THREE.BoxGeometry(0.07, 2.1, 0.07), this.maroon).position.set(side, 0.85, 0);
     }
     const face = new THREE.MeshStandardMaterial({
       name: 'Memoria_Refugi_Plafo',
@@ -265,12 +289,13 @@ export class MemorySites {
         );
       }),
     });
-    this.add(f.group, 'Memoria_Refugi_Plafo_Marc', new THREE.BoxGeometry(1.26, 1.06, 0.05), this.iron).position.set(0, 1.45, 0.03);
+    this.add(f.group, 'Memoria_Refugi_Plafo_Marc', new THREE.BoxGeometry(1.26, 1.06, 0.05), this.maroon).position.set(0, 1.45, 0.03);
     this.add(f.group, 'Memoria_Refugi_Plafo_Cara', new THREE.PlaneGeometry(1.2, 1), face).position.set(0, 1.45, 0.06);
   }
 
   /** Tram del mur de contenció del Pati de l'Ós amb el fragment de làpida reaprofitat. */
   private addSlab(): void {
+    const real = this.loader.getParkPatch()?.data.slab;
     const at = this.loader.latLonToGround(SLAB[0], SLAB[1], 0);
     // De cara al pendent avall, com un mur de contenció
     const d = 6;
@@ -281,8 +306,9 @@ export class MemorySites {
     // Mig metre enrere del punt del catàleg, perquè es vegi des del davant i no des del darrere
     const back = new THREE.Vector3(at.x - (slopeX / slope) * 0.5, 0, at.z - (slopeZ / slope) * 0.5);
     back.y = this.loader.getGroundHeight(back.x, back.z);
-    const f = this.frame(back, slopeX / slope, slopeZ / slope);
-    this.add(f.group, 'Memoria_Lapida_Mur', new THREE.ExtrudeGeometry(
+    // Amb el parc detallat el mur ja hi és, de cara a l'est; si no, se'n fa un tram
+    const f = real ? this.frame(new THREE.Vector3(real.x, real.z, -real.y), 1, 0) : this.frame(back, slopeX / slope, slopeZ / slope);
+    if (!real) this.add(f.group, 'Memoria_Lapida_Mur', new THREE.ExtrudeGeometry(
       new THREE.Shape([new THREE.Vector2(-3.5, -0.8), new THREE.Vector2(3.5, -0.8), new THREE.Vector2(3.5, 1.5), new THREE.Vector2(-3.5, 1.5)]),
       { depth: 0.5, bevelEnabled: false }
     ).translate(0, 0, -0.5), this.stone);
@@ -300,7 +326,7 @@ export class MemorySites {
     inscription.wrapS = inscription.wrapT = THREE.ClampToEdgeWrapping;
     const slabMaterial = new THREE.MeshStandardMaterial({ name: 'Memoria_Lapida', map: inscription, roughness: 0.9 });
     this.add(f.group, 'Memoria_Lapida_Fragment', new THREE.ShapeGeometry(slab).translate(0, 0, 0.02), slabMaterial);
-    this.loader.addSolidFootprint([f.toWorld(-3.5, 0), f.toWorld(3.5, 0), f.toWorld(3.5, -0.8), f.toWorld(-3.5, -0.8)]);
+    if (!real) this.loader.addSolidFootprint([f.toWorld(-3.5, 0), f.toWorld(3.5, 0), f.toWorld(3.5, -0.8), f.toWorld(-3.5, -0.8)]);
   }
 
   /** Monòlit del bombardeig del barri de Pequin: dues planxes d'acer separades, amb el plafó dels Espais de Memòria. */

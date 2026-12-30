@@ -38,7 +38,7 @@ const TUNING = {
 type MaterialKey = 'stone' | 'brick' | 'mesh' | 'green' | 'iron' | 'glass';
 
 /** Pedra irregular rejuntada (cel·les de Voronoi que encaixen en repetir-se). */
-function stoneTexture(sizeM: number): THREE.CanvasTexture {
+export function stoneTexture(sizeM: number): THREE.CanvasTexture {
   const size = 256;
   const cells = 7;
   let seed = 1918;
