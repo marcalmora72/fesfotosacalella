@@ -232,11 +232,11 @@ export const CARRILET_KERB_PLACEMENTS: CarriletKerbPlacement[] = [
     "description": "Carretera del Far: penya-segat, cales i animals marins.",
     "street": "",
     "highway": "residential",
-    "kerbLat": 41.6079578,
-    "kerbLon": 2.6466526,
-    "faceRoadYaw": -2.1443,
-    "roadDirX": 0.5426,
-    "roadDirZ": -0.84,
+    "kerbLat": 41.6079663,
+    "kerbLon": 2.6466118,
+    "faceRoadYaw": -2.1811,
+    "roadDirX": 0.5731,
+    "roadDirZ": -0.8195,
     "anchorDistM": 0.0
   },
   {
@@ -245,11 +245,11 @@ export const CARRILET_KERB_PLACEMENTS: CarriletKerbPlacement[] = [
     "description": "Carretera al peu del turó; a Les Torretes s'hi puja a peu.",
     "street": "",
     "highway": "residential",
-    "kerbLat": 41.6067953,
-    "kerbLon": 2.6422266,
-    "faceRoadYaw": -3.0271,
-    "roadDirX": 0.9934,
-    "roadDirZ": -0.1143,
+    "kerbLat": 41.6068313,
+    "kerbLon": 2.6422341,
+    "faceRoadYaw": -3.0274,
+    "roadDirX": 0.9935,
+    "roadDirZ": -0.114,
     "anchorDistM": 0.0
   }
 ];

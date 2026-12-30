@@ -9,6 +9,7 @@ import { NatureAlbum } from './nature/NatureAlbum';
 import { getSpecies, isBird } from './nature/species';
 import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
+import { CoastRoad } from './world/CoastRoad';
 import { CompanysViewpoint } from './world/CompanysViewpoint';
 import { SchoolStairs } from './world/SchoolStairs';
 import { MunicipalPool } from './world/MunicipalPool';
@@ -319,6 +320,9 @@ async function bootstrap(): Promise<void> {
   if (loader.getLevelData()) colorProgress.registerRoot(new MunicipalPool(engine.scene, loader).group);
   // Mirador Lluís Companys, amb les escales que hi pugen des de la piscina i la N-II
   if (loader.getLevelData()) colorProgress.registerRoot(new CompanysViewpoint(engine.scene, loader).group);
+  // La N-II des del mirador fins passat el far, amb el relleu real de la costa
+  const coast = loader.getCoast();
+  if (coast) colorProgress.registerRoot(new CoastRoad(engine.scene, loader, coast).group);
   // Escales del lateral de La Minerva cap al Parc Dalmau
   if (loader.getLevelData()) colorProgress.registerRoot(new SchoolStairs(engine.scene, loader).group);
   // Rotondes de la N-II al carrer de Sant Jaume i el tram de carretera que les uneix

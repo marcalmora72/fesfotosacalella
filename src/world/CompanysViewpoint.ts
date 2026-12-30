@@ -10,7 +10,7 @@ import { registerWetSurface } from '../style/LowPolyStyle';
  * Planta de les escales, del mur i de la calçada: ortofoto de l'ICGC. Alçades: model del terreny LiDAR 50 cm de l'ICGC 2021-2023.
  * Accés («unes escales que hi ha darrera la piscina municipal»), monòlit i faristol: fitxa 08035-179 dels Mapes de Patrimoni Cultural.
  * Monòlit, font i palmera, situats encreuant tres vistes públiques de Google Maps. Cap foto s'ha copiat: són referència visual.
- * PROVISIONAL: mides del mobiliari (±0,3 m), forma dels arbres, i el final de la carretera, que de debò continua cap a Sant Pol. El
+ * PROVISIONAL: mides del mobiliari (±0,3 m), forma dels arbres. La carretera continua pel far a CoastRoad.ts. El
  * peu de les escales és 1,5 m més amunt que el real, perquè la placeta del joc fa pendent.
  * El text del faristol és un resum propi.
  */
@@ -355,12 +355,6 @@ export class CompanysViewpoint {
       this.solidEdge(at(k, -LANE_HALF_M - 0.2), at(k + 4, -LANE_HALF_M - 0.2));
       if (axis[k].z < 482) this.solidEdge(at(k, PATH_TO_M), at(k + 4, PATH_TO_M));
     }
-    // El joc s'acaba aquí: barreres de través abans del pont de la via
-    const [a, b] = [at(last, -LANE_HALF_M), at(last, PATH_TO_M)];
-    this.beam('formigo', a, b, 0.2, [axis[last].y - 1.5, axis[last].y - 1.5], [axis[last].y + 0.85, axis[last].y + 0.85], 0.55);
-    this.solidEdge(a, b, 0.4);
-    this.solidEdge(at(last - 4, PATH_TO_M), at(last, PATH_TO_M));
-
     // Calçada i vorera es trepitgen a la seva cota, tram a tram
     const step = 4;
     for (let k = 0; k < last; k += step) {
