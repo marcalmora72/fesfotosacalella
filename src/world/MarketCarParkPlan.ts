@@ -15,7 +15,7 @@ export const toWorld = (p: readonly number[]): Point => [p[0], -p[1]];
 
 const CLEARED: ConvexArea[] = data.cleared.map((polygon) => polygon.map(toWorld));
 const NO_LAMPS: Point[] = data.noLamps.map(toWorld);
-const INVENTED = /^Calella_(Cotxe_|Vidre_Fosc|Metall_Fosc|Pintura_Blava|Vorada|Asfalt|Facana_Blanc$)/;
+const INVENTED = /^Calella_(Cotxe_|Vidre_Fosc|Metall_Fosc|Pintura_Blava|Vorada|Asfalt|Paviment$|Facana_Blanc$)/;
 
 export function isInside(polygon: readonly Point[], x: number, z: number): boolean {
   let hit = false;
