@@ -1,5 +1,6 @@
+import './music.css';
+import { bindFolds, controlRow, esc, rowGroup } from '../ui/rows';
 import type { AudioSettingsStore } from './AudioSettings';
-import { DEFAULT_SPOTIFY_LINK } from './AudioSettings';
 import type { CitySoundscape } from './CitySoundscape';
 
 /**
@@ -7,6 +8,13 @@ import type { CitySoundscape } from './CitySoundscape';
  * (Spotify Embed + IFrame API). No cal cap Client ID ni servidor: amb la
  * sessió de Spotify iniciada al navegador se senten les cançons senceres;
  * sense sessió, mostres de 30 s. Mentre sona, l'ambient de la ciutat baixa.
+ *
+ * «Entrar a Spotify» obre la pàgina d'accés de Spotify en una pestanya nova: el joc no veu mai el compte.
+ * Un inici de sessió dins del joc demanaria una aplicació registrada, que en mode de desenvolupament
+ * només admet 5 usuaris (Spotify, febrer de 2026).
+ *
+ * TRAMPA: segons altres desenvolupadors, `play()` i `resume()` poden fer sonar només la mostra de 30 s
+ * encara que hi hagi sessió; el ▶ del reproductor, no. Per això la primera vegada el prem sempre el jugador.
  *
  * El reproductor viu en un «moll» fix al <body> que mai es mou de lloc al DOM
  * (moure un iframe el recarrega i talla la música). Quan l'app és visible, el
@@ -16,10 +24,16 @@ import type { CitySoundscape } from './CitySoundscape';
 
 interface SpotifyEmbedController {
   loadUri(uri: string): void;
-  play(): void;
-  togglePlay(): void;
+  pause(): void;
+  resume(): void;
   destroy(): void;
-  addListener(event: 'ready' | 'playback_update', cb: (e: { data: { isPaused: boolean } }) => void): void;
+  addListener(event: 'ready' | 'playback_update', cb: (e: { data: PlaybackData }) => void): void;
+}
+interface PlaybackData {
+  isPaused: boolean;
+  playingURI?: string;
+  /** En mil·lisegons. */
+  duration?: number;
 }
 interface SpotifyIFrameAPI {
   createController(
@@ -37,6 +51,22 @@ declare global {
 const SPOTIFY_API_URL = 'https://open.spotify.com/embed/iframe-api/v1';
 const SPOTIFY_TYPES = ['playlist', 'album', 'track', 'artist', 'episode', 'show'] as const;
 const PLAYER_HEIGHT = 152;
+const LOGIN_URL = `https://accounts.spotify.com/login?continue=${encodeURIComponent('https://open.spotify.com/')}`;
+const SIGNUP_URL = 'https://www.spotify.com/signup';
+/** Una peça que no passa d'aquí és la mostra que Spotify dona sense sessió (30 s). */
+const SAMPLE_MAX_MS = 31_000;
+/** Temps després d'encendre la música en què es comprova que no hagi tornat com a mostra. */
+const RESUME_CHECK_MS = 6000;
+const READY_TEXT = 'Ara prem ▶ al reproductor. La ciutat abaixarà el so tota sola.';
+
+/** Al mòbil i al Safari, Spotify només sol donar mostres als reproductors incrustats, també amb sessió. */
+const onlySamplesHere = (): boolean => {
+  const ua = navigator.userAgent;
+  return /Android|iPhone|iPad|Mobile/i.test(ua) || (/Safari/.test(ua) && !/Chrom|Edg|OPR/.test(ua));
+};
+
+/** Per a la icona del carrer: cap música, sonant o apagada. */
+export type MusicState = 'none' | 'on' | 'off';
 
 /** Converteix un enllaç (open.spotify.com/...) o URI (spotify:playlist:...) a URI. */
 export function parseSpotifyLink(input: string): string | null {
@@ -60,8 +90,10 @@ export interface MusicPlayerOptions {
   store: AudioSettingsStore;
   soundscape: CitySoundscape;
   toast: (msg: string) => void;
-  /** Avís quan canvia l'estat (per redibuixar indicadors com la pestanya del mòbil). */
+  /** Avís quan canvia l'estat (icona del carrer i pàgina «Música»). */
   onStateChange?: () => void;
+  /** Obre la pàgina «Música»: cal quan només hi serveix el ▶ del reproductor de Spotify. */
+  openPage: () => void;
 }
 
 export class MusicPlayer {
@@ -69,17 +101,30 @@ export class MusicPlayer {
   private readonly dock: HTMLDivElement;
   private controller: SpotifyEmbedController | null = null;
   private apiPromise: Promise<SpotifyIFrameAPI> | null = null;
-  private fallbackIframe: HTMLIFrameElement | null = null;
   private slot: HTMLElement | null = null;
   private status = '';
   private statusEl: HTMLElement | null = null;
   private loaded = false;
+  /** Allò que hi ha posat, i si ja ha sonat algun cop: abans, la icona del carrer no surt. */
+  private uri: string | null = null;
+  private hasPlayed = false;
+  /** Canvia a cada muntatge i en treure la música: descarta els reproductors que arriben tard. */
+  private mountId = 0;
+  /** El jugador ha anat a la pàgina d'accés de Spotify: en tornar cal refer el reproductor. */
+  private awaitingLogin = false;
+  private lastDurationMs = 0;
+  private playingUri = '';
+  private resumeCheck: { until: number; uri: string } | null = null;
+  /** En aquest navegador, encendre-la des del joc només dona la mostra. */
+  private needsSpotifyButton = false;
+  /** Text a mig escriure: la pàgina es torna a dibuixar quan canvia l'estat. */
+  private draft: string | null = null;
 
   constructor(opts: MusicPlayerOptions) {
     this.opts = opts;
-    injectStyles();
     this.dock = document.createElement('div');
     this.dock.id = 'ffc-music-dock';
+    this.dock.style.height = `${PLAYER_HEIGHT}px`;
     document.body.appendChild(this.dock);
     this.hideDock();
     const follow = (): void => {
@@ -87,65 +132,91 @@ export class MusicPlayer {
       requestAnimationFrame(follow);
     };
     requestAnimationFrame(follow);
-  }
-
-  /** Hi ha un reproductor carregat (sonant o en pausa). */
-  hasPlayer(): boolean {
-    return this.loaded;
+    const back = (): void => {
+      if (document.visibilityState === 'visible') this.returnFromLogin();
+    };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
   }
 
   isPlaying(): boolean {
     return this.opts.soundscape.isMusicPlaying();
   }
 
+  getState(): MusicState {
+    if (!this.uri || !this.hasPlayed) return 'none';
+    return this.isPlaying() ? 'on' : 'off';
+  }
+
+  /** Icona del carrer i tecla O. */
+  toggle(): void {
+    if (!this.uri || !this.hasPlayed) {
+      this.opts.openPage();
+      return;
+    }
+    if (this.isPlaying()) {
+      if (this.controller) this.controller.pause();
+      else this.unmount(); // sense l'API no es pot aturar: es treu el reproductor
+      this.setPlaying(false);
+      this.setStatus("Música apagada.");
+      return;
+    }
+    if (!this.controller || this.needsSpotifyButton) {
+      if (!this.loaded) this.mount(this.uri);
+      this.setStatus(READY_TEXT);
+      this.opts.openPage();
+      return;
+    }
+    if (this.lastDurationMs > SAMPLE_MAX_MS) this.resumeCheck = { until: performance.now() + RESUME_CHECK_MS, uri: this.playingUri };
+    this.controller.resume();
+  }
+
   /**
-   * Pinta l'app «Música» dins `container` (la pantalla del mòbil). Es pot
-   * cridar a cada redibuix: el reproductor no es recarrega.
+   * Pinta la pàgina «Música» dins `container`. Es pot cridar a cada redibuix: el reproductor no es recarrega.
    */
   renderInto(container: HTMLElement): void {
     const s = this.opts.store.settings;
     const app = document.createElement('div');
     app.className = 'ffc-music-app';
     app.innerHTML = `
-      <div class="mus-head">
-        <div class="mus-logo">♫</div>
-        <div>
-          <div class="mus-title">Música</div>
-          <div class="mus-sub">Spotify · opcional</div>
-        </div>
-      </div>
-      <p class="mus-hint">Enganxa l'enllaç d'una llista, àlbum o cançó de Spotify (Compartir → Copiar l'enllaç). Amb la sessió de Spotify iniciada en aquest navegador sentiràs les cançons senceres; sense, mostres de 30 s.</p>
-      <div class="mus-link">
-        <input type="url" data-mus-link placeholder="https://open.spotify.com/playlist/..." />
-        <button type="button" class="mus-btn" data-mus-load>▶</button>
-      </div>
+      <p class="mus-lead">Per posar-hi la teva música has d’<strong>estar registrat a Spotify</strong> i haver-hi entrat en aquest navegador. Després ja pots afegir l’enllaç d’una llista, un àlbum o una cançó.</p>
+      ${onlySamplesHere() ? '<p class="page-alert">En mòbils i al Safari, Spotify només sol deixar sentir mostres de 30 segons, també amb compte. Per sentir les cançons senceres, juga en un ordinador amb Chrome o Edge.</p>' : ''}
+      <ol class="mus-steps">
+        <li>
+          <div><strong>Entra al teu compte</strong><small>S’obre la pàgina de Spotify en una pestanya nova. Quan hi hagis entrat, torna al joc. Sense entrar-hi només sentiràs mostres de 30 segons.</small></div>
+          <div class="mus-do"><a class="mus-btn is-spotify" href="${LOGIN_URL}" target="_blank" rel="noopener" data-mus-login>Entrar a Spotify</a><a class="mus-more" href="${SIGNUP_URL}" target="_blank" rel="noopener">No tinc compte</a></div>
+        </li>
+        <li>
+          <div><strong>Enganxa l’enllaç</strong><small>A Spotify, obre una llista, un àlbum o una cançó i tria Compartir › Copia l’enllaç.</small></div>
+          <div class="mus-do"><input type="url" data-mus-link aria-label="Enllaç de Spotify" placeholder="https://open.spotify.com/…" value="${esc(this.draft ?? s.spotifyLink)}" /><button type="button" class="mus-btn" data-mus-load>Afegir</button></div>
+        </li>
+        <li>
+          <div><strong>Prem ▶ al reproductor</strong><small>Continua sonant quan tornes al carrer. Allà, la icona de música o la tecla O l’apaguen i l’encenen.</small></div>
+        </li>
+      </ol>
+      <p class="mus-status" role="status" data-mus-status></p>
       <div class="mus-slot" data-mus-slot></div>
-      <p class="mus-status" data-mus-status></p>
-      <label class="mus-row"><span>🔉 Ambient de la ciutat mentre sona</span><input type="range" min="0" max="100" data-mus-duck /></label>
-      <div class="mus-actions">
-        <button type="button" class="mus-btn ghost" data-mus-default>Llista per defecte</button>
-        <button type="button" class="mus-btn ghost" data-mus-close>✕ Treure</button>
-      </div>
-      <p class="mus-credits">Reproductor oficial de Spotify. Foto-Film Calella no hi té cap relació comercial. Volums de l'ambient: menú → So i música (U).</p>
+      ${this.uri ? '<p class="page-actions"><button type="button" data-mus-close>Treure la música</button></p>' : ''}
+      ${rowGroup('musica-volum', 'Volum', '', controlRow({ icon: 'sound', title: 'Ciutat mentre sona la música', sub: 'El volum de la música es canvia al reproductor o a l’ordinador.' }, `<input type="range" min="0" max="100" data-mus-duck value="${Math.round(s.duckWithMusic * 100)}"/>`, 'label'))}
+      <p class="mission-note">Reproductor oficial de Spotify. El joc no veu ni desa el teu compte. Foto-Film Calella no hi té cap relació comercial.</p>
     `;
     container.appendChild(app);
+    bindFolds(app);
 
     const linkInput = app.querySelector('[data-mus-link]') as HTMLInputElement;
-    linkInput.value = s.spotifyLink;
+    linkInput.addEventListener('input', () => (this.draft = linkInput.value));
     // Que escriure l'enllaç no mogui el personatge (WASD) ni obri panells
     linkInput.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Enter') this.load(linkInput.value);
     });
     app.querySelector('[data-mus-load]')!.addEventListener('click', () => this.load(linkInput.value));
-    app.querySelector('[data-mus-default]')!.addEventListener('click', () => {
-      linkInput.value = DEFAULT_SPOTIFY_LINK;
-      this.load(DEFAULT_SPOTIFY_LINK);
+    app.querySelector('[data-mus-login]')!.addEventListener('click', () => {
+      this.awaitingLogin = true;
     });
-    app.querySelector('[data-mus-close]')!.addEventListener('click', () => this.close());
+    app.querySelector('[data-mus-close]')?.addEventListener('click', () => this.close());
 
     const duck = app.querySelector('[data-mus-duck]') as HTMLInputElement;
-    duck.value = String(Math.round(s.duckWithMusic * 100));
     duck.addEventListener('input', () => {
       s.duckWithMusic = Number(duck.value) / 100;
       this.opts.store.commit();
@@ -155,7 +226,7 @@ export class MusicPlayer {
     slot.style.height = this.loaded ? `${PLAYER_HEIGHT}px` : '0px';
     this.slot = slot;
     this.statusEl = app.querySelector('[data-mus-status]');
-    this.setStatus(this.status || (this.loaded ? '' : 'Tria una llista i prem ▶.'));
+    this.setStatus(this.status);
   }
 
   // ── Spotify ─────────────────────────────────────────────────────────────
@@ -166,6 +237,7 @@ export class MusicPlayer {
   }
 
   private setPlaying(playing: boolean): void {
+    if (playing) this.hasPlayed = true;
     if (playing === this.opts.soundscape.isMusicPlaying()) return;
     this.opts.soundscape.setMusicPlaying(playing);
     this.opts.onStateChange?.();
@@ -178,41 +250,60 @@ export class MusicPlayer {
   }
 
   load(link: string): void {
+    if (!link.trim()) {
+      this.setStatus('Primer enganxa aquí l’enllaç d’una llista, un àlbum o una cançó de Spotify.');
+      return;
+    }
     const uri = parseSpotifyLink(link);
     if (!uri) {
-      this.setStatus("⚠️ No reconec l'enllaç. Copia'l des de Spotify: Compartir → Copiar l'enllaç.");
+      this.setStatus('Aquest enllaç no és de Spotify. A Spotify, tria Compartir › Copia l’enllaç i enganxa’l aquí.');
       return;
     }
+    this.draft = null;
     this.opts.store.settings.spotifyLink = link.trim();
     this.opts.store.commit();
+    this.mount(uri);
+  }
 
-    if (this.controller) {
-      this.controller.loadUri(uri);
-      this.controller.play();
-      return;
-    }
-    if (this.fallbackIframe) {
-      this.fallbackIframe.src = embedUrl(uri);
-      return;
-    }
+  /** Treu el reproductor però recorda què hi havia posat. */
+  private unmount(): void {
+    this.mountId++;
+    this.controller?.destroy();
+    this.controller = null;
+    this.dock.replaceChildren();
+    this.loaded = false;
+    this.lastDurationMs = 0;
+    this.resumeCheck = null;
+    if (this.slot) this.slot.style.height = '0px';
+  }
+
+  /** Sempre un reproductor nou: el de Spotify només mira si hi ha sessió quan es carrega. */
+  private mount(uri: string): void {
+    this.unmount();
+    this.setPlaying(false);
+    this.uri = uri;
+    const id = this.mountId;
     this.setStatus('Carregant el reproductor de Spotify…');
     this.loadApi()
       .then((api) => {
+        if (id !== this.mountId) return;
         const mount = document.createElement('div');
         this.dock.replaceChildren(mount);
         api.createController(mount, { uri, width: '100%', height: PLAYER_HEIGHT, theme: 'dark' }, (controller) => {
+          if (id !== this.mountId) {
+            controller.destroy();
+            return;
+          }
           this.controller = controller;
+          this.setStatus(READY_TEXT);
           this.markLoaded();
-          controller.addListener('ready', () => this.setStatus("Prem ▶ al reproductor. L'ambient baixarà sol."));
           controller.addListener('playback_update', (e) => {
-            const playing = !e.data.isPaused;
-            if (playing === this.isPlaying()) return;
-            this.setPlaying(playing);
-            this.setStatus(playing ? "🎵 Sonant. L'ambient s'ha abaixat." : "⏸ En pausa. L'ambient torna al volum normal.");
+            if (id === this.mountId) this.onPlayback(e.data);
           });
         });
       })
       .catch(() => {
+        if (id !== this.mountId) return;
         // L'API no ha carregat (bloquejador, xarxa...): reproductor simple; mentre hi sigui, ambient baix
         const iframe = document.createElement('iframe');
         iframe.src = embedUrl(uri);
@@ -221,11 +312,52 @@ export class MusicPlayer {
         iframe.style.border = '0';
         iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
         this.dock.replaceChildren(iframe);
-        this.fallbackIframe = iframe;
+        this.setStatus('Prem ▶ al reproductor. Si no surt, Spotify no ha respost: comprova la connexió o el bloquejador d’anuncis.');
         this.markLoaded();
         this.setPlaying(true);
-        this.setStatus("Reproductor simple carregat. L'ambient queda abaixat mentre el tinguis.");
       });
+  }
+
+  private onPlayback(data: PlaybackData): void {
+    const playing = !data.isPaused;
+    const duration = data.duration ?? 0;
+    const check = this.resumeCheck;
+    if (check && playing && duration > 0) {
+      if (performance.now() > check.until || duration > SAMPLE_MAX_MS) this.resumeCheck = null;
+      else if (!data.playingURI || data.playingURI === check.uri) {
+        // Abans sonava sencera i ara torna com a mostra: només hi serveix el ▶ de Spotify
+        this.resumeCheck = null;
+        this.needsSpotifyButton = true;
+        this.controller?.pause();
+        this.setPlaying(false);
+        this.setStatus('Per sentir la cançó sencera, prem ▶ al reproductor de Spotify.');
+        this.opts.openPage();
+        return;
+      }
+    }
+    if (duration > 0) this.lastDurationMs = duration;
+    if (data.playingURI) this.playingUri = data.playingURI;
+    if (playing !== this.isPlaying()) {
+      this.setPlaying(playing);
+      // El clic al reproductor s'endú el teclat: el tornem al joc perquè Esc i les dreceres funcionin
+      if (this.dock.contains(document.activeElement)) {
+        (document.activeElement as HTMLElement).blur();
+        window.focus();
+      }
+    }
+    const text = !playing
+      ? 'En pausa. La ciutat torna al seu volum.'
+      : duration > 0 && duration <= SAMPLE_MAX_MS
+        ? 'Sona una mostra de 30 segons. Per sentir-la sencera, entra a Spotify, torna al joc i prem ▶ al reproductor.'
+        : 'Sonant. La ciutat ha abaixat el so.';
+    if (text !== this.status) this.setStatus(text);
+  }
+
+  private returnFromLogin(): void {
+    if (!this.awaitingLogin) return;
+    this.awaitingLogin = false;
+    this.needsSpotifyButton = false;
+    if (this.uri) this.mount(this.uri);
   }
 
   private loadApi(): Promise<SpotifyIFrameAPI> {
@@ -253,16 +385,13 @@ export class MusicPlayer {
   }
 
   close(): void {
-    this.controller?.destroy();
-    this.controller = null;
-    this.fallbackIframe = null;
-    this.dock.replaceChildren();
-    this.loaded = false;
-    if (this.slot) this.slot.style.height = '0px';
+    this.unmount();
+    this.uri = null;
+    this.hasPlayed = false;
     this.setPlaying(false);
-    this.setStatus('Música tancada.');
+    this.setStatus('Has tret la música.');
     this.opts.onStateChange?.();
-    this.opts.toast('🔇 Música de Spotify tancada');
+    this.opts.toast('Música de Spotify treta');
   }
 
   // ── Moll del reproductor ────────────────────────────────────────────────
@@ -310,32 +439,4 @@ export class MusicPlayer {
 function embedUrl(uri: string): string {
   const [, type, id] = uri.split(':');
   return `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0`;
-}
-
-let stylesInjected = false;
-function injectStyles(): void {
-  if (stylesInjected) return;
-  stylesInjected = true;
-  const css = document.createElement('style');
-  css.textContent = `
-#ffc-music-dock { position: fixed; z-index: 33; height: ${PLAYER_HEIGHT}px; border-radius: 12px; overflow: hidden; }
-#ffc-music-dock iframe { display: block; border-radius: 12px; }
-.ffc-music-app { display: flex; flex-direction: column; gap: 6px; }
-.ffc-music-app .mus-head { display: flex; align-items: center; gap: 10px; }
-.ffc-music-app .mus-logo { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #0f172a; background: linear-gradient(150deg, #1ed760, #128a3e); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25); }
-.ffc-music-app .mus-title { font-size: 16px; font-weight: 800; }
-.ffc-music-app .mus-sub { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; }
-.ffc-music-app .mus-hint { color: #cbd5e1; font-size: 12px; line-height: 1.4; margin: 2px 0; }
-.ffc-music-app .mus-link { display: flex; gap: 6px; }
-.ffc-music-app .mus-link input { flex: 1; min-width: 0; padding: 7px 9px; border-radius: 10px; border: 1px solid #475569; background: rgba(0,0,0,0.35); color: #f8fafc; font-size: 12px; }
-.ffc-music-app .mus-btn { padding: 7px 12px; border-radius: 10px; border: 1px solid #1ed760; background: #1ed760; color: #0f172a; font-weight: 800; cursor: pointer; font-size: 12px; white-space: nowrap; }
-.ffc-music-app .mus-btn.ghost { background: transparent; color: #f8fafc; border-color: #475569; font-weight: 600; }
-.ffc-music-app .mus-slot { border-radius: 12px; background: rgba(0,0,0,0.3); transition: height 0.2s ease; }
-.ffc-music-app .mus-status { min-height: 1em; font-size: 12px; color: #bbf7d0; margin: 2px 0; }
-.ffc-music-app .mus-row { display: grid; grid-template-columns: 1fr 110px; gap: 8px; align-items: center; font-size: 12px; }
-.ffc-music-app .mus-row input { width: 100%; accent-color: #1ed760; }
-.ffc-music-app .mus-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.ffc-music-app .mus-credits { font-size: 10.5px; color: #64748b; line-height: 1.4; margin-top: 4px; }
-`;
-  document.head.appendChild(css);
 }

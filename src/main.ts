@@ -862,8 +862,10 @@ async function bootstrap(): Promise<void> {
         soundscape,
         toast: (msg) => hud.toast(msg),
         onStateChange: () => {
-          if (mobileWebPanel.style.display === 'block') renderMobileWebPanel();
+          hud.setMusic(musicPlayer.current?.getState() ?? 'none');
+          if (activeMobileTab === 'music' && mobileWebPanel.style.display === 'block') renderMobileWebPanel();
         },
+        openPage: () => screens.open('music'),
       }),
     'el reproductor de música'
   );
@@ -927,6 +929,7 @@ async function bootstrap(): Promise<void> {
     },
     onMapZoom: () => tutorial.notify('zoom'),
     onOpenMedals: () => screens.open('medals'),
+    onToggleMusic: () => musicPlayer.with((m) => m.toggle()),
     getCarriletTravel: (stopId) => {
       const check = checkCarriletTrip(stopId);
       return { activated: carrilet.isActivated(stopId), canTravel: check.ok, reason: check.message };
@@ -3028,6 +3031,7 @@ async function bootstrap(): Promise<void> {
     // Esc: el gestiona ScreenManager (tanca la pantalla oberta o, si no n'hi ha cap, desar i sortir).
     if (e.code === 'KeyN') toggleStreetNamesBtn.click();
     if (e.code === 'KeyR' && !inViewfinder) remindGoal();
+    if (e.code === 'KeyO') musicPlayer.with((m) => m.toggle());
     if (e.code === 'KeyJ' && inViewfinder) toggleSelfie();
     if (e.code === 'Space' && cameraSystem.isSelfieActive()) {
       e.preventDefault(); // l'espai tornaria a prémer l'últim botó

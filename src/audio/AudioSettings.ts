@@ -17,14 +17,14 @@ export interface AudioSettings {
   crickets: boolean;
   /** Volum de l'ambient mentre sona Spotify (0..1 del volum normal). */
   duckWithMusic: number;
-  /** Darrer enllaç o URI de Spotify carregat (playlist, àlbum, cançó...). */
+  /** Darrer enllaç o URI de Spotify que ha posat el jugador. Buit si encara no n'ha posat cap. */
   spotifyLink: string;
 }
 
 const STORAGE_KEY = 'ffc_so_i_musica';
 
-/** Llista per defecte: «Lofi Beats» (llista editorial de Spotify). L'usuari hi pot enganxar la seva. */
-export const DEFAULT_SPOTIFY_LINK = 'https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn';
+/** Llista que el joc posava sola fins al 30-12-2026: es treu de les preferències desades. */
+const RETIRED_DEFAULT_LINK = 'https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn';
 
 export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   version: 1,
@@ -33,7 +33,7 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   categories: { mar: 0.9, ciutat: 0.75, natura: 0.85, clima: 0.8, moviment: 0.7 },
   crickets: true,
   duckWithMusic: 0.3,
-  spotifyLink: DEFAULT_SPOTIFY_LINK,
+  spotifyLink: '',
 };
 
 const clamp01 = (v: unknown, fallback: number): number =>
@@ -67,7 +67,7 @@ export class AudioSettingsStore {
         },
         crickets: typeof p.crickets === 'boolean' ? p.crickets : d.crickets,
         duckWithMusic: clamp01(p.duckWithMusic, d.duckWithMusic),
-        spotifyLink: typeof p.spotifyLink === 'string' && p.spotifyLink ? p.spotifyLink : d.spotifyLink,
+        spotifyLink: typeof p.spotifyLink === 'string' && p.spotifyLink !== RETIRED_DEFAULT_LINK ? p.spotifyLink : d.spotifyLink,
       };
     } catch {
       return structuredClone(d);

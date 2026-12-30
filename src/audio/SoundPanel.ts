@@ -42,7 +42,7 @@ export class SoundPanel {
       ${controlRow({ icon: 'sound', title: 'So de Calella', sub: 'Tots els sons de la ciutat.' }, check('enabled'), 'label')}
       ${controlRow({ icon: 'settings', title: 'Volum general' }, slider('data-k="master"', s.master), 'label')}
       ${rowGroup('so-volums', 'Volum de cada so', '', CATEGORY_ROWS.map((r) => controlRow({ icon: r.icon, title: r.label }, slider(`data-cat="${r.id}"`, s.categories[r.id]), 'label')).join('') + controlRow({ icon: 'moon', title: 'Grills de nit', sub: 'De tant en tant.' }, check('crickets'), 'label'))}
-      ${rowGroup('so-musica', 'Música', '', linkRow('music', { icon: 'music', title: 'Música amb Spotify', sub: 'Opcional. És al Telèfon i continua sonant encara que tanquis el menú.', state: 'Obrir' }) + controlRow({ icon: 'sound', title: 'Ciutat mentre sona la música' }, slider('data-k="duckWithMusic"', s.duckWithMusic), 'label'))}
+      ${rowGroup('so-musica', 'Música', '', linkRow('music', { icon: 'music', title: 'Música amb Spotify', sub: 'Cal estar registrat a Spotify. Hi pots afegir una llista, un àlbum o una cançó.', state: 'Obrir' }) + controlRow({ icon: 'sound', title: 'Ciutat mentre sona la música' }, slider('data-k="duckWithMusic"', s.duckWithMusic), 'label'))}
       <p class="mission-note">Els sons de la ciutat els genera el joc: no són gravacions.</p>
     `;
     bindFolds(el);

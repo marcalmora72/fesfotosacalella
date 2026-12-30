@@ -104,6 +104,8 @@ export interface GameHudOptions {
   isPhotographed?: (placeId: string) => boolean;
   /** Toc a la cel·la de medalles del marcador. */
   onOpenMedals: () => void;
+  /** Toc a la icona de música. */
+  onToggleMusic: () => void;
   /** Ha sortit un bàner de fita (so subtil). */
   onMilestone?: () => void;
   /** Viatge ràpid en Carrilet fins a la parada (el mapa es tanca abans). */
@@ -172,6 +174,7 @@ export class GameHud {
   private readonly rollChip: HTMLElement;
   private readonly cameraChip: HTMLElement;
   private readonly stats: HTMLElement;
+  private readonly musicChip: HTMLButtonElement;
   private readonly objectiveEl: HTMLElement;
   private readonly mmCanvas: HTMLCanvasElement;
   private readonly mmNorth: HTMLElement;
@@ -218,6 +221,7 @@ export class GameHud {
           <span class="hud-chip hud-chip-camera" title="Càmera i objectiu equipats" hidden>${uiIcon('photo')}<span class="txt"></span></span>
           <span class="hud-chip hud-chip-roll" title="Disparos que et queden a la càmera"></span>
           <span class="hud-stats-more"></span>
+          <button type="button" class="hud-chip hud-chip-music" tabindex="-1" hidden></button>
         </div>
       </div>
       <button type="button" class="hud-menu-btn glass" aria-label="Obrir el menú"><span class="bars"><i></i></span><span class="lbl">Menú</span><span class="hud-key">M</span></button>
@@ -249,6 +253,11 @@ export class GameHud {
     this.rollChip = q('.hud-chip-roll');
     this.cameraChip = q('.hud-chip-camera');
     this.stats = q('.hud-stats-more');
+    this.musicChip = q<HTMLButtonElement>('.hud-chip-music');
+    this.musicChip.addEventListener('click', () => {
+      this.musicChip.blur(); // si no, l'espai de saltar el tornaria a prémer
+      opts.onToggleMusic();
+    });
     this.objectiveEl = q('.hud-dest');
     this.mmCanvas = q('.hud-minimap canvas');
     this.mmNorth = q('.hud-mm-north');
@@ -374,6 +383,17 @@ export class GameHud {
       this.stats.innerHTML = html;
       this.lastStatsHtml = html;
     }
+    this.measureStats();
+  }
+
+  /** Icona de música: només surt si el jugador n'ha posat. Un toc l'apaga i l'encén. */
+  setMusic(state: 'none' | 'on' | 'off'): void {
+    const chip = this.musicChip;
+    chip.hidden = state === 'none';
+    chip.classList.toggle('is-off', state === 'off');
+    chip.innerHTML = `${uiIcon(state === 'off' ? 'musicOff' : 'music')}Música<span class="hud-key">O</span>`;
+    chip.title = state === 'off' ? 'Encendre la música (O)' : 'Apagar la música (O)';
+    chip.setAttribute('aria-label', state === 'off' ? 'Encendre la música' : 'Apagar la música');
     this.measureStats();
   }
 

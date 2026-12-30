@@ -182,6 +182,7 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 | Creuar la porta del rètol «Associació» | Entrar a la sala de l'**Associació FFC**, a la Llobet-Guri. Per sortir, tornar a trepitjar el llindar. Cap tecla |
 | `L` (dins l'Associació) | **Catàleg d'articles**, obert a la peça que mires: fletxes per triar, `Tab` canvia de secció, `Enter` compra o equipa, `L` o `Esc` tanca |
 | `U` | **Configuració · So i música** |
+| `O` (al carrer) | Apaga i encén la música de Spotify. Si encara no n’hi ha, obre **Telèfon · Música** |
 | `X` | **Configuració · Estacions i clima** |
 | `M` | **Menú**. La lletra subratllada de cada pestanya de la barra és la seva drecera, i funciona des de qualsevol pantalla |
 | `Esc` | Tanca la pantalla oberta. Sense cap pantalla, obre el **menú de pausa**, amb «Desar o sortir» i «Continuar» |
@@ -194,7 +195,7 @@ npm run build:lamps             # blender/build_street_lamps.py → public/data/
 
 * **Ambient posicional (Three.js `PositionalAudio`)**: el mar segueix la línia de costa real del nivell, gavines sobre la platja (de dia), murmuri, passes i terrasses a les places del nucli antic i al Mercat, el tren R1 (rodolament, «ta-tac» i botzina) lligat al comboi, ocells al Parc Dalmau, Passeig i Capaspre, grills de nit, i pluja, vent (més fort als miradors) i trons amb temporal de llevant. Reacciona a l'hora, el clima i l'estació d'`EnvironmentController`.
 * **Sense mostres externes**: tots els sons es sintetitzen en temps real amb Web Audio (`ProceduralSounds.ts`), de manera que no hi ha llicències de tercers ni pes extra. Si algun dia s'hi afegeixen enregistraments, han de ser CC0 i cal citar-ne l'origen aquí.
-* **Spotify (opcional), app 🎵 Música del mòbil del joc** (`MusicPlayer.ts`): reproductor oficial incrustat (Spotify Embed + IFrame API). Continua sonant amb el mòbil tancat o en una altra pestanya (el reproductor viu en un moll fix que no es mou del DOM). No cal registrar cap app ni Client ID. Amb la sessió de Spotify iniciada al navegador se senten cançons senceres; sense sessió, mostres de 30 s. Mentre sona, l'ambient baixa al volum triat.
+* **Spotify (opcional), app 🎵 Música del mòbil del joc** (`MusicPlayer.ts`): reproductor oficial incrustat (Spotify Embed + IFrame API). Continua sonant amb el mòbil tancat o en una altra pestanya (el reproductor viu en un moll fix que no es mou del DOM). No cal registrar cap app ni Client ID. «Entrar a Spotify» obre la pàgina d'accés de Spotify i, en tornar, el reproductor es refà amb la sessió. La icona de música del marcador (o `O`) l'apaga i l'encén. Amb la sessió de Spotify iniciada al navegador se senten cançons senceres; sense sessió, mostres de 30 s. Mentre sona, l'ambient baixa al volum triat.
 * Les preferències es desen al navegador (`localStorage` `ffc_so_i_musica`).
 
 ---

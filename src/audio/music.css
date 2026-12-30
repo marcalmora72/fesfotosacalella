@@ -1,0 +1,23 @@
+/* Pàgina «Música» del Telèfon (MusicPlayer.ts). El reproductor de Spotify viu al moll, a sobre de la ranura. */
+#ffc-music-dock { position: fixed; z-index: 33; border-radius: 12px; overflow: hidden; }
+#ffc-music-dock iframe { display: block; border-radius: 12px; }
+.ffc-music-app { max-width: 780px; }
+.mus-lead { margin: 0 0 14px; font-size: 15px; line-height: 1.5; }
+.mus-steps { margin: 0 0 12px; padding: 0; list-style: none; counter-reset: pas; }
+.mus-steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 340px); align-items: center; gap: 12px; margin-bottom: 7px; padding: 10px 13px; border: 1px solid var(--ui-line); border-radius: 13px; background: var(--ui-card); counter-increment: pas; }
+.mus-steps li::before { content: counter(pas); display: grid; place-items: center; box-sizing: border-box; width: 34px; height: 34px; border: 2px solid var(--ui-accent); border-radius: 50%; font-size: 15px; font-weight: 800; }
+.mus-steps li > :nth-child(1):last-child { grid-column: 2 / -1; }
+.mus-steps strong { display: block; font-size: 14.5px; }
+.mus-steps small { display: block; margin-top: 2px; color: var(--ui-soft); font-size: 12.5px; line-height: 1.4; }
+.mus-do { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.ffc-panel .mus-do input { flex: 1; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 0 11px; font: inherit; }
+.ffc-panel .mus-btn { flex: none; display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 0 18px; border-radius: 9px; font-size: 13.5px; font-weight: 800; text-decoration: none; cursor: pointer; }
+.ffc-panel .mus-btn.is-spotify { background: #1ed760; color: #0b1a10; }
+.ffc-panel .mus-btn.is-spotify:is(:hover, :focus-visible) { background: #3be477; outline: 2px solid var(--ui-text); outline-offset: 2px; }
+.mus-more { font-size: 13px; }
+.mus-status { min-height: 1.4em; margin: 0 0 8px; color: var(--ui-gold); font-size: 14px; font-weight: 600; }
+.mus-slot { margin-bottom: 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
+@media (max-width: 720px) {
+  .mus-steps li { grid-template-columns: 34px minmax(0, 1fr); }
+  .mus-do { grid-column: 2; justify-content: flex-start; }
+}
