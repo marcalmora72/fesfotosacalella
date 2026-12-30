@@ -21,6 +21,7 @@ import { MemorySites } from './world/MemorySites';
 import { MarketCarPark } from './world/MarketCarPark';
 import { MarketBackHouse } from './world/MarketBackHouse';
 import { MarketMural } from './world/MarketMural';
+import { MarketOchreBlock } from './world/MarketOchreBlock';
 import { clearMarketCarPark } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
 import { ParkInterior } from './world/park/ParkInterior';
@@ -365,6 +366,7 @@ async function bootstrap(): Promise<void> {
     // Bloc de darrere, amb la façana pintada
     colorProgress.registerRoot(new MarketMural(engine.scene, loader).group);
     colorProgress.registerRoot(new MarketBackHouse(engine.scene, loader).group);
+    colorProgress.registerRoot(new MarketOchreBlock(engine.scene, loader).group);
     colorProgress.registerRoot(marketCarPark.group);
     parkedCars.addFixed(marketCarPark.cars, (x, z) => loader.getGroundHeight(x, z));
   }
