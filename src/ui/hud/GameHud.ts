@@ -95,7 +95,7 @@ export interface GameHudOptions {
   /** Estat d'una parada per a la fitxa del mapa gran (viatge ràpid). */
   getCarriletTravel?: (stopId: string) => { activated: boolean; canTravel: boolean; reason: string };
   /** Zones del món que ja s'han recuperat amb fotografies. */
-  getRevealZones?: () => MapRevealZone[];
+  getRevealZones?: () => MapRevealZone[] | undefined;
   /** Llocs on encara falta una foto de la missió en curs (buit si no n'hi ha cap). */
   getMissionPlaces?: () => ReadonlySet<string>;
   /** Trobades del carrer obertes ara mateix. */
