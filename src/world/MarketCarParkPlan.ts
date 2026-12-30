@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { carveGround, type ConvexArea } from '../style/GroundCarving';
-import data from '../data/market_car_park.json';
+import market from '../data/market_car_park.json';
+import miquelCuni from '../data/miquel_cuni_car_park.json';
 
 /**
- * Planta de l'aparcament del mercat. El nivell (blender/street_furniture.py, ParkingLot) hi posa places,
- * cotxes, murets i fanals repartits per norma; aquí es treuen perquè src/world/MarketCarPark.ts hi posi
- * els de debò. Es fa en carregar: no cal regenerar el nivell.
+ * Planta dels dos aparcaments del mercat (el del costat i el de Miquel Cuní). El nivell (blender/street_furniture.py, ParkingLot) hi posa places,
+ * cotxes, murets i fanals repartits per norma; aquí es treuen perquè MarketCarPark.ts i
+ * MiquelCuniCarPark.ts hi posin els de debò. Es fa en carregar: no cal regenerar el nivell.
  */
 
 export type Point = [x: number, z: number];
@@ -13,8 +14,8 @@ export type Point = [x: number, z: number];
 /** Del fitxer de dades (est, nord) al món (x, z). */
 export const toWorld = (p: readonly number[]): Point => [p[0], -p[1]];
 
-const CLEARED: ConvexArea[] = data.cleared.map((polygon) => polygon.map(toWorld));
-const NO_LAMPS: Point[] = data.noLamps.map(toWorld);
+const CLEARED: ConvexArea[] = [...market.cleared, ...miquelCuni.cleared].map((polygon) => polygon.map(toWorld));
+const NO_LAMPS: Point[][] = [market.noLamps, miquelCuni.noLamps].map((area) => area.map(toWorld));
 const INVENTED = /^Calella_(Cotxe_|Vidre_Fosc|Metall_Fosc|Pintura_Blava|Vorada|Asfalt|Paviment$|Facana_Blanc$)/;
 
 export function isInside(polygon: readonly Point[], x: number, z: number): boolean {
@@ -27,13 +28,13 @@ export function isInside(polygon: readonly Point[], x: number, z: number): boole
   return hit;
 }
 
-/** Cert si un fanal del nivell cauria dins de l'aparcament o de la rampa del pas soterrat. */
-export function isInMarketCarPark(x: number, z: number): boolean {
-  return isInside(NO_LAMPS, x, z);
+/** Cert si un fanal del nivell cauria dins d'un dels aparcaments o de la rampa del pas soterrat. */
+export function isInMarketCarParks(x: number, z: number): boolean {
+  return NO_LAMPS.some((area) => isInside(area, x, z));
 }
 
-/** Treu d'una part de la ciutat el que el generador va posar dins de l'aparcament. Cal fer-ho abans que ParkedCars la llegeixi. */
-export function clearMarketCarPark(part: THREE.Object3D): void {
+/** Treu d'una part de la ciutat el que el generador va posar dins dels aparcaments. Cal fer-ho abans que ParkedCars la llegeixi. */
+export function clearMarketCarParks(part: THREE.Object3D): void {
   const meshes: THREE.Mesh[] = [];
   part.traverse((object) => {
     const mesh = object as THREE.Mesh;
