@@ -12,7 +12,7 @@ const PLACES: Record<ZoneId, readonly string[]> = {
   nucli_antic: [
     'esglesia_santa_maria', 'can_salvador_placa', 'can_galceran', 'can_basart', 'hostal_vell_can_saleta', 'capella_sant_elm',
     'can_bartrina', 'finestral_can_llort', 'can_rodona', 'museu_arxiu_calella', 'can_mainegre', 'casa_marre', 'capelleta_can_quadras',
-    'monolit_barri_pequin',
+    'monolit_barri_pequin', 'casa_del_turisme', 'placa_vicenc_ferrer', 'la_quadra',
   ],
   passeig_litoral: [
     'passeig_manuel_puigvert', 'platja_gran_caseta_barques', 'torre_macaya', 'els_filipinos', 'cal_menuts', 'casa_sant_josep_16', 'can_dalmau',
@@ -21,7 +21,7 @@ const PLACES: Record<ZoneId, readonly string[]> = {
   fabrica_eixample: [
     'fabrica_llobet_guri', 'mercat_municipal', 'biblioteca_costa_fornaguera', 'escola_bressol_el_carrilet', 'teatre_orfeo_calellenc',
     'ca_aleix_serra', 'escola_lestonnac', 'convent_sant_agusti', 'parc_dalmau', 'refugi_antiaeri_parc_dalmau', 'lapida_parc_dalmau',
-    'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja',
+    'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja', 'escola_la_minerva', 'pavello_municipal_esports', 'hospital_sant_jaume',
   ],
   far_torretes: [
     'far_de_calella', 'les_torretes', 'platja_les_roques', 'mirador_lluis_companys', 'escorxador_municipal', 'piscina_municipal_dory_strobl',

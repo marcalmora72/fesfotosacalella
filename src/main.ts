@@ -10,6 +10,7 @@ import { getSpecies, isBird } from './nature/species';
 import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
 import { CompanysViewpoint } from './world/CompanysViewpoint';
+import { SchoolStairs } from './world/SchoolStairs';
 import { MunicipalPool } from './world/MunicipalPool';
 import { RieraCanal } from './world/RieraCanal';
 import { Torrents } from './world/Torrents';
@@ -23,6 +24,7 @@ import { ParkedCars } from './world/ParkedCars';
 import { calendarMonth, MONTH_NAMES, SEASON_MONTHS, type Month } from './world/SeasonCalendar';
 import { SeasonalTrees } from './world/SeasonalTrees';
 import { WorldColorProgress } from './world/WorldColorProgress';
+import { loadCityColor, saveCityColor, type CityColor } from './world/CityColorChoice';
 import { registerCityMaterials } from './style/LowPolyStyle';
 import type { LowPolyWorld } from './style/LowPolyWorld';
 import { LandmarkTitle } from './ui/hud/LandmarkTitle';
@@ -59,6 +61,8 @@ import { SpeechBubble } from './ui/hud/SpeechBubble';
 import { ProgressionStore } from './progression/ProgressionStore';
 import { badgeInfo } from './progression/Badges';
 import { countMedals, medalsHtml, missionMedalWhy } from './progression/MedalsPage';
+import { PlayLog } from './stats/PlayLog';
+import { statsHtml } from './stats/StatsPage';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
 import { MissionViewfinderPanel, bindDarkroom, darkroomHtml, bindMissionFolds, missionListHtml, splitMissions } from './missions/MissionUi';
@@ -95,7 +99,7 @@ import { shortName } from './ui/hud/MapRenderer';
 import { AlbumView } from './AlbumView';
 import { PhotoGallery } from './gallery/PhotoGallery';
 import { PhotoMapPage } from './gallery/PhotoMapPage';
-import { PhotoThumbs } from './gallery/PhotoThumbs';
+import { PhotoThumbs, retouchedThumb } from './gallery/PhotoThumbs';
 import { RetouchStore } from './gallery/RetouchStore';
 import { ScreenFade } from './ui/ScreenFade';
 import { ScreenManager } from './ui/ScreenManager';
@@ -246,6 +250,8 @@ async function bootstrap(): Promise<void> {
   const catalog = await loader.loadLocations(import.meta.env.BASE_URL + 'data/locations.json');
   setPreloadProgress(24, 'Carregant els llocs fotogràfics…');
   const colorProgress = new WorldColorProgress(loader.getPlayableBounds());
+  let cityColor = loadCityColor();
+  colorProgress.setWholeCity(cityColor === 'whole', false);
 
   let lowPolyWorld: LowPolyWorld | null = null;
   let cityLampSources: THREE.Vector3[] = [];
@@ -312,6 +318,8 @@ async function bootstrap(): Promise<void> {
   if (loader.getLevelData()) colorProgress.registerRoot(new MunicipalPool(engine.scene, loader).group);
   // Mirador Lluís Companys, amb les escales que hi pugen des de la piscina i la N-II
   if (loader.getLevelData()) colorProgress.registerRoot(new CompanysViewpoint(engine.scene, loader).group);
+  // Escales del lateral de La Minerva cap al Parc Dalmau
+  if (loader.getLevelData()) colorProgress.registerRoot(new SchoolStairs(engine.scene, loader).group);
   // Rotondes de la N-II al carrer de Sant Jaume i el tram de carretera que les uneix
   if (loader.getLevelData()) {
     const roundabouts = new Roundabouts(engine.scene, loader);
@@ -579,7 +587,10 @@ async function bootstrap(): Promise<void> {
     const isFree = isCarriletFree();
     if (cameraSystem.getState().isMounted) cameraSystem.toggleCamera();
     screenFade.setLabel(dest ? `🚌 Carrilet cap a ${dest.name}…` : '');
+    const from = player.position.clone();
     const res = await carrilet.travelTo(player.position, destStopId);
+    const to = carrilet.getStopWorldPosition(destStopId);
+    if (res.ok && to) playLog.addCarriletTrip(Math.hypot(to.x - from.x, to.z - from.z));
     if (res.ok && !isFree) {
       playerProfile.carriletTrips--;
       profileStore.commit();
@@ -753,6 +764,9 @@ async function bootstrap(): Promise<void> {
   const medalsPanel = document.createElement('aside');
   medalsPanel.style.display = 'none';
   document.body.appendChild(medalsPanel);
+  const statsPanel = document.createElement('aside');
+  statsPanel.style.display = 'none';
+  document.body.appendChild(statsPanel);
   const progressPanel = document.createElement('aside');
   progressPanel.style.display = 'none';
   document.body.appendChild(progressPanel);
@@ -820,7 +834,7 @@ async function bootstrap(): Promise<void> {
   };
 
   // ---------------------------------------------------------------- HUD de joc (GPS)
-  for (const [id, panel] of Object.entries({ notebook: notebookPanel, course: coursePanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, medals: medalsPanel, tutorial: tutorialPanel })) {
+  for (const [id, panel] of Object.entries({ notebook: notebookPanel, course: coursePanel, settings: eventsPanel, carrilet: carriletPanel, group: groupPanel, phone: mobileWebPanel, hq: hqPanel, sound: soundPanel.el, nature: naturePanel, progress: progressPanel, medals: medalsPanel, stats: statsPanel, tutorial: tutorialPanel })) {
     panel.classList.add('ffc-panel');
     panel.dataset.panel = id;
   }
@@ -1215,6 +1229,25 @@ async function bootstrap(): Promise<void> {
   };
   const races = new RaceStore();
   const medalSources = () => ({ profile: playerProfile, missions, races, people: progression.stats.people });
+  const playLog = new PlayLog(
+    !progression.isNew ||
+      playerProfile.deliveredPhotosCount > 0 ||
+      playerProfile.tickets !== DEFAULT_PLAYER_PROFILE.tickets ||
+      missions.store.getRoll().length > 0
+  );
+  profileStore.onTicketsChange((_balance, delta) => playLog.addPoints(delta));
+  const renderStatsPanel = () => {
+    statsPanel.innerHTML = statsHtml({
+      ...medalSources(),
+      log: playLog,
+      progression,
+      nature: natureAlbum,
+      archive: archive.getRecords(),
+      pendingPhotos: office.getPendingPhotos().length,
+      places: new Map(catalog.locations.map((l) => [l.id, shortName(l.name)])),
+      stopCount: carrilet.getStops().length,
+    });
+  };
   let raceRun: RaceRun | null = null;
   /** Cursa acabada i fotografiada: s'anuncia i es paga en sortir del visor. */
   let raceDone: RaceRun | null = null;
@@ -1809,7 +1842,23 @@ async function bootstrap(): Promise<void> {
       )
       .join('');
 
+    const colorButtons = (
+      [
+        ['whole', 'Tota a color'],
+        ['photographed', 'Només els llocs fotografiats'],
+      ] as [CityColor, string][]
+    )
+      .map(
+        ([id, label]) =>
+          `<button data-city-color="${id}" class="${cityColor === id ? 'is-active' : ''}" aria-pressed="${cityColor === id}" style="flex:1;">${label}</button>`
+      )
+      .join('');
+
     eventsPanel.innerHTML = `
+      <div style="margin-bottom:8px;">
+        <small style="color:#94a3b8;">Color de la ciutat (les fotos fetes no es perden en canviar-ho):</small>
+        <div style="display:flex;gap:4px;margin-top:4px;">${colorButtons}</div>
+      </div>
       <div style="margin-bottom:8px;">
         <small style="color:#94a3b8;">Mes de l'any (canvia el temps, els arbres i les festes):</small>
         <div class="month-picker">
@@ -1836,6 +1885,15 @@ async function bootstrap(): Promise<void> {
       </div>
     `;
     eventsPanel.querySelector('[data-replay-story]')!.addEventListener('click', () => void replayStory());
+
+    eventsPanel.querySelectorAll<HTMLButtonElement>('[data-city-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cityColor = btn.dataset.cityColor as CityColor;
+        saveCityColor(cityColor);
+        colorProgress.setWholeCity(cityColor === 'whole');
+        renderEventsPanel();
+      });
+    });
 
     eventsPanel.querySelectorAll<HTMLButtonElement>('[data-month]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1970,8 +2028,11 @@ async function bootstrap(): Promise<void> {
   // Inclou també les fotos pendents d'entregar
   const getMapEntries = (): CommunityPhotoEntry[] => [...getOwnEntries(), ...communityGallery.getOtherPlayersEntries()];
   const photoThumbs = new PhotoThumbs((id) => {
-    const entry = getMapEntries().find((e) => e.id === id);
-    return entry?.retouchUrl ?? entry?.dataUrl;
+    for (const e of getMapEntries()) {
+      if (e.id === id) return e.dataUrl;
+      if (retouchedThumb(e.id) === id) return e.retouchUrl;
+    }
+    return undefined;
   });
   const photoEditor = new Lazy(async () => (await import('./gallery/PhotoEditor')).PhotoEditor, 'l’editor de fotos');
   const photoMap = new PhotoMapPage({
@@ -2514,6 +2575,7 @@ async function bootstrap(): Promise<void> {
     { id: 'course', ...panelScreen(coursePanel, () => renderCoursePanel()) },
     { id: 'progress', ...panelScreen(progressPanel, () => renderProgressPanel()) },
     { id: 'medals', ...panelScreen(medalsPanel, () => (medalsPanel.innerHTML = medalsHtml(medalSources()))) },
+    { id: 'stats', ...panelScreen(statsPanel, () => renderStatsPanel()) },
     { id: 'nature', ...panelScreen(naturePanel, () => renderNaturePanel()) },
     avatarScreen('character', 'aparenca'),
     avatarScreen('gear', 'equip'),
@@ -2720,6 +2782,7 @@ async function bootstrap(): Promise<void> {
   };
 
   cameraSystem.setOnPhotoCaptured(async (photo) => {
+    playLog.addShot(!!photo.selfie);
     const wasAlreadyPhotographed = Boolean(photo.locationId && photographedLocationIds.has(photo.locationId));
     if (photo.locationId) {
       photographedLocationIds.add(photo.locationId);
@@ -3205,6 +3268,7 @@ async function bootstrap(): Promise<void> {
     updateTutorialStage();
     updateAutoDelivery(deltaSec);
     updateProgression(deltaSec);
+    playLog.tick(performance.now(), !startScreen.isOpen());
     updateRace(deltaSec);
     updateEncounters(deltaSec);
     guideAccum += deltaSec;
@@ -3278,7 +3342,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

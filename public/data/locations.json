@@ -181,7 +181,7 @@
       "style": "Obra popular",
       "era": "Segle XVIII",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -280,7 +280,7 @@
       "style": "Gòtic tardà",
       "era": "Segle XIV",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -296,7 +296,16 @@
       "specialEvents": [
         "detall_finestral_gotic"
       ],
-      "photoTips": "Fes servir el teleobjectiu per omplir l'enquadrament amb la traceria del finestral gòtic."
+      "photoTips": "Fes servir el teleobjectiu per omplir l'enquadrament amb la traceria del finestral gòtic.",
+      "ownFootprints": [
+        "Heroi_CanLlort"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.612678,
+          "lon": 2.65797
+        }
+      ]
     },
     {
       "id": "can_rodona",
@@ -1568,6 +1577,318 @@
       "sources": [
         "Repsol: CR N-2, 667, Calella",
         "Coordenades publicades per la guia de gasolineres"
+      ]
+    },
+    {
+      "id": "escola_la_minerva",
+      "name": "Escola La Minerva",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Jaume",
+      "lat": 41.615681,
+      "lon": 2.658366,
+      "elevationM": 11,
+      "arrivalRadiusM": 45,
+      "style": "Edifici escolar",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Minerva"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.615744,
+          "lon": 2.65833
+        },
+        {
+          "lat": 41.615556,
+          "lon": 2.658258
+        }
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Amb 24 mm, busca el mural des de l'entrada del Parc Dalmau i deixa que els plàtans l'emmarquin.",
+      "sources": [
+        "Catastro INSPIRE, 1575501DG7017N",
+        "© OpenStreetMap contributors (ODbL)",
+        "LiDAR i ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "pavello_municipal_esports",
+      "name": "Pavelló Municipal d'Esports",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Jaume, entrada del Parc Dalmau",
+      "lat": 41.616184,
+      "lon": 2.658895,
+      "elevationM": 12,
+      "arrivalRadiusM": 45,
+      "style": "Equipament esportiu",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Pavello"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.61596,
+          "lon": 2.658611
+        },
+        {
+          "lat": 41.615843,
+          "lon": 2.658354
+        }
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Els pilars de formigó marquen el ritme de la façana de maó: posa-t'hi de biaix perquè portin la mirada fins a l'escalinata.",
+      "sources": [
+        "Catastro INSPIRE, 1575501DG7017N",
+        "© OpenStreetMap contributors (ODbL)",
+        "LiDAR i ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "hospital_sant_jaume",
+      "name": "Hospital Comarcal Sant Jaume",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Jaume, 209-217",
+      "lat": 41.614846,
+      "lon": 2.656528,
+      "elevationM": 9,
+      "arrivalRadiusM": 50,
+      "style": "Equipament sanitari",
+      "era": "Conjunt de diferents èpoques",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Hospital",
+        "Heroi_Hospital_servei0",
+        "Heroi_Hospital_servei1",
+        "Heroi_Hospital_servei2"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.614774,
+          "lon": 2.657321
+        },
+        {
+          "lat": 41.614864,
+          "lon": 2.657513
+        },
+        {
+          "lat": 41.615097,
+          "lon": 2.656408
+        }
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "La torre de maó i la casa blanca antiga són del mateix conjunt: prova d'encabir-les totes dues amb el gran angular.",
+      "sources": [
+        "Catastro INSPIRE, 1473424DG7017S",
+        "LiDAR i ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "casa_del_turisme",
+      "name": "Casa del Turisme",
+      "circuit": "nucli_antic",
+      "address": "Carrer de Sant Jaume",
+      "lat": 41.615403,
+      "lon": 2.658138,
+      "elevationM": 10,
+      "arrivalRadiusM": 35,
+      "style": "Edifici rehabilitat com a oficina de turisme",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CasaTurisme",
+        "Heroi_CasaTurisme_pas",
+        "Heroi_CasaTurisme_olivera"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Posa't davant la façana i fes servir les línies de la coberta per tancar el quadre.",
+      "sources": [
+        "Catastro INSPIRE, 1575501DG7017N",
+        "LiDAR i ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "placa_vicenc_ferrer",
+      "name": "Plaça de Vicenç Ferrer",
+      "circuit": "nucli_antic",
+      "address": "Carrer de Jovara",
+      "lat": 41.613301,
+      "lon": 2.660168,
+      "elevationM": 7,
+      "arrivalRadiusM": 35,
+      "style": "Plaça amb parc infantil, escenari i mural",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_PlacaFerrer_mur",
+        "Heroi_PlacaFerrer_escenari",
+        "Heroi_PlacaFerrer_plafo0",
+        "Heroi_PlacaFerrer_plafo1",
+        "Heroi_PlacaFerrer_plafo2",
+        "Heroi_PlacaFerrer_plafo3",
+        "Heroi_PlacaFerrer_fanal0",
+        "Heroi_PlacaFerrer_fanal1",
+        "Heroi_PlacaFerrer_fanal2",
+        "Heroi_PlacaFerrer_banc0",
+        "Heroi_PlacaFerrer_banc1",
+        "Heroi_PlacaFerrer_dau0",
+        "Heroi_PlacaFerrer_dau1",
+        "Heroi_PlacaFerrer_arbre40",
+        "Heroi_PlacaFerrer_arbre50",
+        "Heroi_PlacaFerrer_arbre60",
+        "Heroi_PlacaFerrer_jardinera",
+        "Heroi_PlacaFerrer_tanca_nord",
+        "Heroi_PlacaFerrer_mur_a",
+        "Heroi_PlacaFerrer_mur_b",
+        "Heroi_PlacaFerrer_tanca0",
+        "Heroi_PlacaFerrer_tanca1",
+        "Heroi_PlacaFerrer_tanca2",
+        "Heroi_PlacaFerrer_arbre100",
+        "Heroi_PlacaFerrer_arbre110",
+        "Heroi_PlacaFerrer_arbre120",
+        "Heroi_PlacaFerrer_arbre130",
+        "Heroi_PlacaFerrer_arbre140",
+        "Heroi_PlacaFerrer_arbre150",
+        "Heroi_PlacaFerrer_arbre160",
+        "Heroi_PlacaFerrer_arbre170",
+        "Heroi_PlacaFerrer_joc",
+        "Heroi_PlacaFerrer_cupula",
+        "Heroi_PlacaFerrer_balanci",
+        "Heroi_PlacaFerrer_caseta",
+        "Heroi_PlacaFerrer_tub",
+        "Heroi_PlacaFerrer_contenidors",
+        "Heroi_PlacaFerrer_roba"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.61313,
+          "lon": 2.660289
+        },
+        {
+          "lat": 41.613391,
+          "lon": 2.66012
+        }
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "El mural del fons funciona bé amb l'escenari en primer terme: baixa el punt de vista i guanya profunditat.",
+      "sources": [
+        "© OpenStreetMap contributors (ODbL)",
+        "LiDAR i ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "la_quadra",
+      "name": "La Quadra",
+      "circuit": "nucli_antic",
+      "address": "Carrer del Raval, 52",
+      "lat": 41.614936,
+      "lon": 2.658126,
+      "elevationM": 7,
+      "arrivalRadiusM": 35,
+      "style": "Taverna popular",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_LaQuadra"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "El carrer és estret: enganxa't a la paret del davant amb 24 mm, o busca un detall de les gerres i les rajoles amb 50 mm.",
+      "sources": [
+        "Catastro INSPIRE, 1672337DG7017S",
+        "LiDAR i ortofoto de l'ICGC (CC BY 4.0)"
       ]
     }
   ]

@@ -76,11 +76,11 @@ def tex_leaves():       # fullatge amb taques de flor
     return im
 
 
-def tex_brick():
-    im = K.noise_img(256, 256, (178, 128, 104), 6, 6); d = ImageDraw.Draw(im)
+def tex_brick(base=(146, 112, 98), joint=(128, 100, 90)):          # el maó de l'escola és més fosc i terrós que el del pavelló
+    im = K.noise_img(256, 256, base, 6, 6); d = ImageDraw.Draw(im)
     for j in range(16):
-        d.line([0, j * 16, 256, j * 16], fill=(158, 116, 98), width=2)
-        for i in range(9): x = i * 32 + (j % 2) * 16; d.line([x, j * 16, x, j * 16 + 16], fill=(158, 116, 98), width=2)
+        d.line([0, j * 16, 256, j * 16], fill=joint, width=2)
+        for i in range(9): x = i * 32 + (j % 2) * 16; d.line([x, j * 16, x, j * 16 + 16], fill=joint, width=2)
     return im
 
 
