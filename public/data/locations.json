@@ -1394,14 +1394,25 @@
       "name": "Mas Salvador de Capaspre",
       "circuit": "litoral_natura",
       "address": "Carretera d'Hortsavinyà",
-      "lat": 41.6254,
+      "lat": 41.62544,
       "lon": 2.64378,
       "elevationM": 68,
       "arrivalRadiusM": 55,
-      "style": "Masia gòtica",
-      "era": "Segle XVI",
+      "style": "Masia amb torre de defensa medieval",
+      "era": "Segles XIV-XVI",
       "difficulty": 5,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_MasSalvador",
+        "Heroi_MasSalvador_platan0",
+        "Heroi_MasSalvador_platan1",
+        "Heroi_MasSalvador_platan2",
+        "Heroi_MasSalvador_arbre0",
+        "Heroi_MasSalvador_arbre1",
+        "Heroi_MasSalvador_arbre2",
+        "Heroi_MasSalvador_pi0",
+        "Heroi_MasSalvador_pi1"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -1417,7 +1428,19 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Localització perifèrica de màxima recompensa per dificultat d'accés."
+      "photoTips": "Des del camp de sota, a l'angular, la masia i la torre queden retallades contra el cel. Al capvespre el morter de calç es torna daurat.",
+      "history": {
+        "facts": [
+          "És l'única masia que queda de l'antic veïnat de Capaspre, l'origen medieval de Calella.",
+          "Va néixer com a torre de defensa; al segle XVI s'hi va afegir la casa. A la façana de la torre encara hi ha el matacà, per defensar la porta des de dalt.",
+          "L'arxiu de la família, conservat a l'Arxiu Municipal, comença l'any 1341."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxa 08035-7",
+        "Catastro INSPIRE, 08035A00700042",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     },
     {
       "id": "escola_el_far",
