@@ -185,7 +185,53 @@ SOLIDS = []
 
 # Mur de contenció del Pati de l'Ós, amb balustrada
 PATI_WALL = [(630, 412), (637, 392), (638, 366), (635, 338), (646, 314), (664, 294), (682, 272)]
+# El LiDAR pren els contraforts per terreny: davant del mur el terra segueix el del peu, amb un pendent suau
+_pw = LineString(px(*PATI_WALL))
+_front = _pw.buffer(5, single_sided=True, cap_style="flat")
+if not _front.contains(Point(xy(652, 366))):
+    _front = _pw.buffer(-5, single_sided=True, cap_style="flat")
+_foot = _front.difference(unary_union([z for _, _, z in STAIR_ZONES]).buffer(0.4))
+_before = H.copy()
+def _pati(x, y):
+    q = _pw.interpolate(_pw.project(Point(x, y)))
+    d = max(math.hypot(x - q.x, y - q.y), 0.3)
+    k = 6 / d
+    far = float(map_coordinates(_before, [[(q.y + (y - q.y) * k - Y0)], [(q.x + (x - q.x) * k - X0)]], order=1)[0])
+    return min(float(_before[int(round(y - Y0)), int(round(x - X0))]), far + 0.12 * (6 - d))
+burn(_foot, _pati)
+# La malla dibuixada té el tall just a la paret: una filera de punts baixos al davant i una d'alts al darrere
+_side = 1 if _pw.buffer(1, single_sided=True, cap_style="flat").intersects(_front.buffer(-1)) or _front.contains(_pw.offset_curve(1).interpolate(0.5, normalized=True)) else -1
+CUTS = []
+for _s in np.arange(0, _pw.length, 0.5):
+    _q, _r = _pw.interpolate(_s), _pw.interpolate(min(_s + 0.1, _pw.length))
+    _l = _q.distance(_r) or 1
+    _nx, _ny = -(_r.y - _q.y) / _l * _side, (_r.x - _q.x) / _l * _side
+    CUTS.append((_q.x + _nx * 0.2, _q.y + _ny * 0.2, h1(_q.x + _nx * 1.6, _q.y + _ny * 1.6)))
+    CUTS.append((_q.x - _nx * 0.2, _q.y - _ny * 0.2, h1(_q.x - _nx * 1.5, _q.y - _ny * 1.5)))
+# Costats de les escales amb murets: el mateix tall, perquè el terra no hi pugi en dents
+for _st, (_ln, _w, _) in zip(STAIRS, STAIR_ZONES):
+    if not _st["m"]:
+        continue
+    for _s in np.arange(0.4, _ln.length - 0.3, 0.6):
+        _q, _r = _ln.interpolate(_s), _ln.interpolate(_s + 0.1)
+        _nx, _ny = -(_r.y - _q.y) / 0.1, (_r.x - _q.x) / 0.1
+        for _k in (1, -1):
+            _e = Point(_q.x + _nx * _k * (_w / 2 + 0.36), _q.y + _ny * _k * (_w / 2 + 0.36))
+            if all(l is _ln or l.distance(_e) > w / 2 + 0.7 for l, w, _ in STAIR_ZONES) and _pw.distance(_e) > 0.6:
+                CUTS.append((_e.x, _e.y, h1(_q.x + _nx * _k * (_w / 2 + 1.7), _q.y + _ny * _k * (_w / 2 + 1.7))))
+CUT_ZONE = unary_union([_pw.buffer(0.45)] + [l.buffer(w / 2 + 0.75, cap_style="flat").difference(l.buffer(w / 2 + 0.1, cap_style="flat")) for (l, w, _), s in zip(STAIR_ZONES, STAIRS) if s["m"]])
+SOLIDS.append(_pw.buffer(0.85 * _side, single_sided=True, cap_style="flat").difference(unary_union([z for _, _, z in STAIR_ZONES]).buffer(0.3)))
+# Font dels Lleons: replà davant de la pica
+LIONS = (770.5, 738)
+_lx, _ly = xy(*LIONS)
+_la = math.radians(-152)
+Z_LIONS = h1(_lx + math.cos(_la) * 1.8, _ly + math.sin(_la) * 1.8)
+flat(None, Z_LIONS, [(_lx + math.cos(_la) * f - math.sin(_la) * s, _ly + math.sin(_la) * f + math.cos(_la) * s) for f, s in ((0.6, -2.7), (3.4, -2.7), (3.4, 2.7), (0.6, 2.7))])
 wall(PATI_WALL, "pedra", 0.5, 0.05, 1.6, bal=True)
+# Darrere de La Minerva el terreny del nivell queda més amunt: un mur aguanta el desnivell
+_m = [(-20.4, 251.3, 13.7), (-23.7, 252.8, 14.8), (-22.9, 258.0, 16.2), (-22.0, 263.6, 17.5), (-25.2, 268.4, 19.4)]
+WALLS.append({"k": "pedra", "t": 0.4, "p": [[x, y, r2(h1(x + 0.6, y) - 1.2), z] for x, y, z in _m], "b": 0, "c": 1})
+SOLIDS.append(LineString([p[:2] for p in _m]).buffer(0.35, cap_style="flat"))
 # Voltes de l'escenari, grada de dalt i mur entre els jocs i els pins
 wall([(349, 246), (345, 230), (358, 208), (384, 189), (408, 185), (426, 193)], "pedra", 0.45, 0.35, 1.3)
 wall([(268, 183), (300, 178), (330, 152), (358, 124)], "pedra", 0.4, 0.3)
@@ -199,8 +245,10 @@ wall([(764, 893), (796, 879), (832, 860), (868, 846), (898, 826)], "mao", 0.35, 
 wall([(772, 905), (782, 931), (800, 945), (824, 947), (848, 941), (900, 909), (938, 886)], "mao", 0.35, 0.55)
 wall([(772, 760), (758, 800), (748, 838)], "mao", 0.3, 0.4)
 # Jardí de l'Estany
-wall([(812, 777), (830, 770), (860, 745)], "mao", 0.4, 0.9)
-wall([(762, 722), (780, 756)], "pedra", 0.4, 1.3)
+wall([(812, 777), (828, 771)], "mao", 0.4, 0.9)
+wall([(839, 762.5), (860, 745)], "mao", 0.4, 0.9)
+wall([(762, 722), (765.8, 729.2)], "pedra", 0.4, 0.9)
+wall([(775.4, 747.2), (780, 756)], "pedra", 0.4, 0.9)
 # Entrada del passeig: murets clars a banda i banda
 wall([(612, 968), (627, 938), (641, 912)], "mao", 0.35, 0.55)
 wall([(684, 1000), (705, 956), (724, 914), (735, 868)], "mao", 0.3, 0.5)
@@ -316,7 +364,7 @@ item("retol", 610, 972, face(650, 940, 640, 1000), (0.3, 1.0))
 item("retol", 882, 890, face(882, 890, 897, 916), (0.3, 1.0))
 item("retol", 962, 452, face(962, 452, 990, 470), (0.3, 1.0))
 
-item("font_lleons", 768, 726, face(772, 728, 750, 738), (1.2, 4.6))
+item("font_lleons", *LIONS, -152.0, (1.2, 4.6), z=Z_LIONS)
 item("pergola", 739, 980, face(690, 1007, 786, 954), None, l=26.0, w=3.1)
 for i in range(9):      # pilars de la pèrgola
     t = -12.6 + i * 3.15
@@ -334,7 +382,7 @@ item("estany", 843, 703, 0, None)
 SOLIDS.append(Point(xy(843, 703)).buffer(2.9))
 for a in (45, 135, 225, 315):
     item("parterre", 843 + 27 * math.cos(math.radians(a)), 703 - 27 * math.sin(math.radians(a)), a)
-item("font_jordi", 834, 762, face(834, 762, 820, 790), (1.0, 2.2))
+item("font_jordi", 833.5, 767, -122.0, (1.0, 2.2), z=h1(*xy(829, 775)))
 item("fanal", 800, 700, 0, (0.3, 0.3))
 item("fanal", 862, 800, 180, (0.3, 0.3))
 item("bust", 866, 322, face(866, 322, 840, 340), (0.7, 0.7), var=0)
@@ -487,10 +535,16 @@ def tin(max_error=0.11, max_points=9500):
     pts = [(p.x, p.y) for p in edge]
     pts += [(x, y) for x in np.arange(-120, 137, 14.0) for y in np.arange(212, 503, 14.0) if REGION.buffer(-2).contains(Point(x, y))]
     inner = shapely.contains_xy(REGION.buffer(-0.6), GX.ravel(), GY.ravel())
+    cuts = np.array(CUTS)
+    inner &= ~shapely.contains_xy(CUT_ZONE, GX.ravel(), GY.ravel())
     qx, qy, qz = GX.ravel()[inner], GY.ravel()[inner], H.ravel()[inner]
-    pts = np.array(pts)
+    pts = np.vstack([cuts[:, :2], pts])
+    def heights(p):
+        z = h_at(p[:, 0], p[:, 1])
+        z[:len(cuts)] = cuts[:, 2]
+        return z
     while True:
-        z = h_at(pts[:, 0], pts[:, 1])
+        z = heights(pts)
         d = Delaunay(pts)
         s = d.find_simplex(np.c_[qx, qy])
         tr = d.transform[s]
@@ -511,7 +565,13 @@ def tin(max_error=0.11, max_points=9500):
         pts = np.vstack([pts, add])
     keep = [t for t in d.simplices if REGION.buffer(0.02).contains(Point(pts[t].mean(0)))]
     print(f"   terra: {len(pts)} punts, {len(keep)} triangles, error màxim {err.max():.2f} m")
-    return pts, h_at(pts[:, 0], pts[:, 1]), np.array(keep)
+    # Sota els graons el terra dibuixat baixa una mica: si no, treu el cap per cada esglaó
+    z = heights(pts)
+    for line, w, _ in STAIR_ZONES:
+        z[shapely.contains_xy(line.buffer(w / 2 + 0.2, cap_style="flat"), pts[:, 0], pts[:, 1])] -= 0.3
+    # Els graons de La Minerva els posa SchoolStairs.ts, amb un replà: la rampa dibuixada queda per sota
+    z[shapely.contains_xy(MINERVA.buffer(1.3, cap_style="flat"), pts[:, 0], pts[:, 1])] -= 0.7
+    return pts, z, np.array(keep)
 P, PZ, TRIS = tin()
 # totes les cares mirant amunt
 cross = (P[TRIS[:, 1], 0] - P[TRIS[:, 0], 0]) * (P[TRIS[:, 2], 1] - P[TRIS[:, 0], 1]) - (P[TRIS[:, 1], 1] - P[TRIS[:, 0], 1]) * (P[TRIS[:, 2], 0] - P[TRIS[:, 0], 0])
@@ -528,7 +588,8 @@ for g in SOLIDS:
             dr.polygon([cellpt(p) for p in q.exterior.coords], fill=1)
 bits = np.packbits(np.array(im, bool).ravel(), bitorder="little")
 heights = np.round(H * 100).astype("<i2")
-pos = np.c_[np.round(P[:, 0] * 100), np.round(PZ * 100), np.round(-P[:, 1] * 100)].astype("<i2")
+# Des de la cantonada de la graella: en centímetres, 16 bits només arriben a 327 m
+pos = np.c_[np.round((P[:, 0] - X0) * 100), np.round(PZ * 100), np.round((Y0 - P[:, 1]) * 100)].astype("<i2")
 blob = b"".join([heights.tobytes(), pos.tobytes(), TRIS.astype("<u2").tobytes(), bits.tobytes()])
 (ROOT / "public/data/parc_dalmau.bin").write_bytes(blob)
 out = {

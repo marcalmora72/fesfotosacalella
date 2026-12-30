@@ -131,12 +131,24 @@ const names = [''];
 const idx = (list, v) => (list.includes(v) ? list.indexOf(v) : list.push(v) - 1);
 const round = (v) => Math.round(v * 10) / 10;
 const trees = [];
+/** El Parc Dalmau es dibuixa a part (blender/build_parc_dalmau.py): els arbres del nivell que hi cauen no es veuen. */
+const dalmau = JSON.parse(readFileSync(join(ROOT, 'public/data/parc_dalmau.json'), 'utf8'));
+const inPatch = (x, z) => {
+  let hit = false;
+  dalmau.ring.forEach(([bx, by], i) => {
+    const [ax, ay] = dalmau.ring.at(i - 1);
+    if (ay > -z !== by > -z && x < ((bx - ax) * (-z - ay)) / (by - ay) + ax) hit = !hit;
+  });
+  return hit;
+};
+const PATCH_SPECIES = { pi: 'pi_pinyer', platan: 'platan', alzina: 'alzina', olivera: 'olivera', arbre_amor: 'arbre_amor' };
 for (const [material, boxes] of byMaterial) {
   if (material === 'Roca') continue;
   // Trossos solts d'una capçada tallada entre dues zones: no són un arbre
   for (const b of boxes.filter((c) => c.n >= 10)) {
     const x = (b.min[0] + b.max[0]) / 2;
     const z = (b.min[2] + b.max[2]) / 2;
+    if (inPatch(x, z)) continue;
     const near = singulars
       .filter((s) => (SPECIES_MATERIAL[s.species] ?? 'Fulla_Fosca') === material)
       .map((s) => ({ s, d: Math.hypot(s.xz[0] - x, s.xz[1] - z) }))
@@ -153,6 +165,17 @@ for (const [material, boxes] of byMaterial) {
       idx(species, kind), idx(places, place), idx(names, singular?.name ?? ''),
     ]);
   }
+}
+
+for (const [kind, x, y, , base, tip, radius] of dalmau.trees) {
+  const known = PATCH_SPECIES[kind];
+  if (!known) continue;
+  const near = singulars
+    .filter((s) => s.species === known)
+    .map((s) => ({ s, d: Math.hypot(s.xz[0] - x, s.xz[1] + y) }))
+    .sort((p, q) => p.d - q.d)[0];
+  const name = near && near.d < 4 ? near.s.name : '';
+  trees.push([round(x), round(-y), round(base), round(tip), round(radius), idx(species, known), idx(places, places[2]), idx(names, name)]);
 }
 
 // Roques a tocar del mar on es poden posar els corbs marins

@@ -56,7 +56,8 @@ const BUILDING = /^Calella_(Facana_|Terrat|Teula|LOD_Edificis)/;
 export class ParkPatch {
   private readonly heights: Int16Array;
   private readonly solids: Uint8Array;
-  readonly positions: Int16Array;
+  /** Vèrtexs del terra (x, y, z) en metres. */
+  readonly positions: Float32Array;
   readonly triangles: Uint16Array;
   /** Contorn en coordenades (x, z) del món. */
   readonly ring: [number, number][];
@@ -80,7 +81,8 @@ export class ParkPatch {
     let at = 0;
     const take = (bytes: number): ArrayBuffer => buffer.slice(at, (at += bytes));
     this.heights = new Int16Array(take(nx * ny * 2));
-    this.positions = new Int16Array(take(points * 6));
+    const { x0, y0 } = data.grid;
+    this.positions = Float32Array.from(new Int16Array(take(points * 6)), (v, i) => v / 100 + (i % 3 === 0 ? x0 : i % 3 === 2 ? -y0 : 0));
     this.triangles = new Uint16Array(take(triangles * 6));
     this.solids = new Uint8Array(buffer.slice(at));
     this.fineNx = Math.round((nx * cell) / fine);

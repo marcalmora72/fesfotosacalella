@@ -17,6 +17,8 @@ const TUNING = {
   riserM: 0.17,
   cheekHeightM: 0.55,
   cheekWidthM: 0.3,
+  /** Fins on baixa el muret, per tapar el tall del terreny del costat. */
+  cheekDepthM: 3.5,
   copingM: 0.06,
   copingOverhangM: 0.05,
   /** Les peces petites deixen de dibuixar-se a aquesta distància del parc. */
@@ -66,7 +68,7 @@ export class ParkInterior {
   /** Capçades de fulla caduca: van a SeasonalTrees abans de registrar-se enlloc més. */
   readonly foliage = new THREE.Group();
   /** Llums dels fanals del parc. */
-  readonly bulbs: THREE.Vector3[] = [];
+  readonly bulbs: { bulb: THREE.Vector3; groundY: number }[] = [];
   private readonly details = new THREE.Group();
   private readonly centre = new THREE.Vector3();
   private readonly radius: number;
@@ -126,7 +128,7 @@ export class ParkInterior {
     const lower = new Map<number, number>();
     for (const e of rim) for (const v of e) if (!lower.has(v)) lower.set(v, n + lower.size);
     const position = new Float32Array((n + lower.size) * 3);
-    for (let i = 0; i < positions.length; i += 1) position[i] = positions[i] / 100;
+    position.set(positions);
     for (const [v, low] of lower) position.set([position[v * 3], position[v * 3 + 1] - TUNING.skirtM, position[v * 3 + 2]], low * 3);
     const index = Array.from(triangles);
     for (const [a, b] of rim) index.push(a, lower.get(a)!, b, b, lower.get(a)!, lower.get(b)!);
@@ -321,7 +323,7 @@ export class ParkInterior {
         const [bx, by] = edge(i + 1);
         const low = Math.min(a[2], b[2]);
         const top = Math.max(a[2], b[2]) + T.cheekHeightM;
-        this.prism(wallFinish, [ax, ay, low - 0.8], [bx, by, low - 0.8], top, top, T.cheekWidthM / 2);
+        this.prism(wallFinish, [ax, ay, low - T.cheekDepthM], [bx, by, low - T.cheekDepthM], top, top, T.cheekWidthM / 2);
         if (stair.k !== 'blanc') this.prism('maó', [ax, ay, top], [bx, by, top], top + T.copingM, top + T.copingM, T.cheekWidthM / 2 + 0.03);
       }
     }
@@ -416,13 +418,13 @@ function treeGeometry(kind: string, low: number, crown: number, leaf: { colour: 
     add(g.translate(from.x, from.y, from.z), hex);
   };
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const hex = kind === 'pi' ? COLOURS.escorcaPi : kind === 'platan' ? COLOURS.escorcaPlatan : COLOURS.escorca;
+  const hex = kind === 'pi' ? COLOURS.escorcaPi : !leaf && kind !== 'arbre_amor' ? COLOURS.escorcaPlatan : COLOURS.escorca;
   if (kind === 'pi') {
     // Pi pinyer: tronc alt una mica tort, tres braços i capçada de para-sol
     const knee = v(0.07, low * 0.55, 0.03);
     const fork = v(0, low * 0.86, 0);
     limb(v(0, -0.12, 0), knee, 0.085, 0.07, hex);
-    limb(knee, fork, 0.07, 0.055, hex);
+    limb(v(0.066, low * 0.53, 0.028), fork, 0.072, 0.055, hex);
     for (let i = 0; i < 3; i += 1) {
       const a = (i * Math.PI * 2) / 3 + 0.4;
       limb(fork, v(Math.cos(a) * 0.45, low + crown * 0.4, Math.sin(a) * 0.45), 0.045, 0.02, hex);

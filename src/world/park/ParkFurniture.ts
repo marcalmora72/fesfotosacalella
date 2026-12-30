@@ -35,7 +35,9 @@ const C = {
   carbo: 0x35342f,
 };
 
-type Build = (k: ParkKit, i: ParkItem, bulbs: THREE.Vector3[]) => void;
+/** Bombeta d’un fanal i alçada del terra a sota (StreetLamps). */
+type Bulb = { bulb: THREE.Vector3; groundY: number };
+type Build = (k: ParkKit, i: ParkItem, bulbs: Bulb[]) => void;
 
 /** Rotllana de punts. */
 const around = (n: number, r: number, from = 0): [number, number][] =>
@@ -96,7 +98,7 @@ const BUILD: Record<string, Build> = {
     k.cyl(C.acer, 0.12, 0.42, 0.12, 0, 3.94, 0.8, 12);
     k.ball('bombeta', 0.2, 0, 3.8, 0.8);
     const a = THREE.MathUtils.degToRad(i.r);
-    bulbs.push(new THREE.Vector3(i.x + Math.cos(a) * 0.8, i.z + 3.8, -i.y - Math.sin(a) * 0.8));
+    bulbs.push({ bulb: new THREE.Vector3(i.x + Math.cos(a) * 0.8, i.z + 3.8, -i.y - Math.sin(a) * 0.8), groundY: i.z });
   },
   pilona: (k) => {
     k.cyl(C.ferro, 0.08, 0.09, 0.85, 0, 0, 0);
@@ -150,7 +152,7 @@ const BUILD: Record<string, Build> = {
   // ------------------------------------------------------------ fonts i pèrgola
   font_lleons: (k) => {
     // Cos de pedra, dues pilastres dentades, dos lleons, fornícula verda i cornisa clara corbada al mig
-    k.box('pedra', 4.6, 2.3, 0.9, 0, -0.3, -0.1);
+    k.box('pedra', 4.6, 2.7, 0.9, 0, -0.7, -0.1);
     k.plate(C.crema, curvedTop(2.45, 0.3, 0.85).map(([x, y]) => [x, y + 1.95] as [number, number]), 1.1, -0.1);
     k.plate(C.blanc, curvedTop(2.6, 0.1, 0.12).map(([x, y]) => [x, y + 1.93] as [number, number]), 1.25, -0.1);
     for (const x of [-1.35, 1.35]) {
@@ -295,7 +297,7 @@ const BUILD: Record<string, Build> = {
   },
   contrafort: (k, i) => {
     // Contrafort de pedra que s'obre cap avall amb una corba
-    const top = (i.top ?? i.z + 5) - i.z;
+    const top = (i.top ?? i.z + 5) - i.z - 0.1;
     const profile: [number, number][] = [[1.75, -0.6], [1.75, 0.15]];
     for (let n = 0; n <= 10; n += 1) {
       const t = n / 10;
@@ -400,7 +402,6 @@ const BUILD: Record<string, Build> = {
     );
     const tube = new THREE.TubeGeometry(curve, 26, 0.42, 12, false);
     k.add(C.plata, tube);
-    k.add(C.ferro, tube.clone().scale(-1, 1, 1).scale(-1, 1, 1));
     for (let n = 1; n < 12; n += 1) {
       const p = curve.getPoint(n / 12);
       const q = curve.getTangent(n / 12);
@@ -484,7 +485,7 @@ const BUILD: Record<string, Build> = {
 };
 
 /** Dibuixa una peça i apunta'n la bombeta, si és un fanal. */
-export function buildParkItem(kit: ParkKit, item: ParkItem, bulbs: THREE.Vector3[]): void {
+export function buildParkItem(kit: ParkKit, item: ParkItem, bulbs: Bulb[]): void {
   const build = BUILD[item.k];
   if (!build) {
     console.warn(`Peça del parc desconeguda: ${item.k}`);
