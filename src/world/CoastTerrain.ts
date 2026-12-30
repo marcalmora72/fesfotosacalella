@@ -28,7 +28,7 @@ export interface CoastData {
   pins: [number, number, number][];
 }
 
-const BLOCK_ROAD_M = 2.5;
+const BLOCK_ROAD_M = 4;
 /** Capes del nivell que van enganxades a terra: segueixen el relleu punt a punt. */
 const DRAPED = /^Calella_(Paviment|Asfalt|Vorada|Vorera|Cami_Terra|Formigo|Pintura_\w+|Sauló_Passeig)$/;
 const GROUND = /^Calella_(Gespa|Herba_Seca|Sorra|Terra_Urbana|Sauló|Roca)$/;
