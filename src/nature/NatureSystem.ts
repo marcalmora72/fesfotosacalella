@@ -75,9 +75,13 @@ export class NatureSystem {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`nature.json: ${res.status}`);
     const d = (await res.json()) as NatureFile;
-    this.trees = d.trees.map(([x, z, crownBase, top, radius, sp, pl, nm]) => ({
-      x, z, crownBase, top, radius, species: d.species[sp], placeId: d.places[pl] || null, name: d.names[nm] || undefined,
-    }));
+    // El catàleg surt del nivell original: s'hi apliquen el relleu corregit i els arbres trets dels camins
+    this.trees = d.trees.filter(([x, z]) => !this.loader.isTreeCleared(x, z)).map(([x, z, crownBase, top, radius, sp, pl, nm]) => {
+      const lift = this.loader.reliefShift(x, z);
+      return {
+        x, z, crownBase: crownBase + lift, top: top + lift, radius, species: d.species[sp], placeId: d.places[pl] || null, name: d.names[nm] || undefined,
+      };
+    });
     this.scenery = [
       ...d.paths.map(([x, z]) => ({ id: 'cami' as const, x, z })),
       ...d.benches.map(([x, z]) => ({ id: 'banc' as const, x, z })),

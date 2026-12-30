@@ -51,6 +51,12 @@ for line in patch_src.split("REAL_HEIGHTS")[1].split("};")[0].splitlines():
     if head.isdigit():
         for k, v in enumerate(tail.rstrip("],").split(",")):
             GAME[int((int(head) - T["z0"]) / 10), int((-940 + 10 * k - T["x0"]) / 10)] = float(v)
+# ... i amb el relleu real de Puig de Popa i Les Torretes (build_puig_de_popa.py, que s'ha d'executar abans)
+popa = json.loads((OUT / "relleu_popa.json").read_text(encoding="utf-8"))
+cm = np.array([np.nan if v is None else v for v in popa["cm"]], float).reshape(popa["nz"], popa["nx"]) / 100
+r0, c0 = int((popa["z0"] - T["z0"]) / 10), int((popa["x0"] - T["x0"]) / 10)
+part = GAME[r0:r0 + popa["nz"], c0:c0 + popa["nx"]]
+part[:] = np.where(np.isnan(cm), part, cm)
 BITS = np.unpackbits(np.fromfile(MODELS / C["url"], "u1"), bitorder="little")[: C["nx"] * C["nz"]].reshape(C["nz"], C["nx"])
 
 

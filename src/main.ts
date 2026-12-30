@@ -321,6 +321,9 @@ async function bootstrap(): Promise<void> {
     // Avinguda de la Riera de Capaspre: calçades (mateix format que les rotondes) i canal obert
     const avenue = new Roundabouts(engine.scene, loader);
     void avenue.load(import.meta.env.BASE_URL + 'data/riera_capaspre.json').then(() => colorProgress.registerRoot(avenue.group));
+    // Puig de Popa i Les Torretes: carrers de la urbanització, pistes de terra i senders, sobre el relleu real
+    const hill = new Roundabouts(engine.scene, loader);
+    void hill.load(import.meta.env.BASE_URL + 'data/puig_de_popa.json').then(() => colorProgress.registerRoot(hill.group));
     colorProgress.registerRoot(new RieraCanal(engine.scene, loader).group);
     colorProgress.registerRoot(new Torrents(engine.scene, loader).group);
   }
