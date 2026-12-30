@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isInMarketCarPark } from './MarketCarParkPlan';
+import { lodInstances } from '../perf/shadowOnly';
 import { isNearWell } from './UnderpassPlan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CalellaLoader } from '../CalellaLoader';
@@ -72,6 +73,8 @@ const POLE_MAX_OFFSET_M = 6.5;
 const MIN_GAP_M = 11;
 /** Mida dels sectors per al frustum culling. */
 const SECTOR_M = 250;
+/** Distància (m) al centre del sector a què el ferro passa al model senzill: el fanal més proper en queda a uns 60 m. */
+const IRON_LOD_M = SECTOR_M * Math.SQRT1_2 + 60;
 
 const POLE_BULB_Y = 4.17;
 const WALL_ARM_REACH = 0.72;
@@ -349,19 +352,13 @@ export class StreetLamps {
       for (const kind of ['pole', 'wall'] as DrawnKind[]) {
         const items = list.filter((s) => s.kind === kind);
         if (items.length === 0) continue;
-        const iron = new THREE.InstancedMesh(geos[kind].iron, ironMat, items.length);
         const glassMesh = new THREE.InstancedMesh(geos[kind].glass, glass, items.length);
-        items.forEach((s, i) => {
-          q.setFromAxisAngle(up, s.yaw);
-          m.compose(s.base, q, one);
-          iron.setMatrixAt(i, m);
-          glassMesh.setMatrixAt(i, m);
-        });
-        iron.name = `Fanal_${kind}_Ferro`;
+        const matrices = items.map((s) => new THREE.Matrix4().compose(s.base, q.setFromAxisAngle(up, s.yaw), one));
+        matrices.forEach((matrix, i) => glassMesh.setMatrixAt(i, matrix));
         glassMesh.name = `Fanal_${kind}_Vidre`;
-        iron.castShadow = true;
-        iron.computeBoundingSphere();
         glassMesh.computeBoundingSphere();
+        const { iron: near, ironFar: far } = geos[kind];
+        const iron = lodInstances({ name: `Fanal_${kind}_Ferro`, near, far, lodM: IRON_LOD_M, material: ironMat, matrices });
         sector.add(iron, glassMesh);
       }
 
@@ -404,7 +401,7 @@ export class StreetLamps {
   }
 
   /** Geometries de ferro i vidre dels dos models (origen a terra, +Z = cap al carrer). */
-  private static lampGeometries(): Record<DrawnKind, { iron: THREE.BufferGeometry; glass: THREE.BufferGeometry }> {
+  private static lampGeometries(): Record<DrawnKind, { iron: THREE.BufferGeometry; ironFar: THREE.BufferGeometry; glass: THREE.BufferGeometry }> {
     const at = (g: THREE.BufferGeometry, x: number, y: number, z: number) => {
       g.translate(x, y, z);
       return g;
@@ -467,8 +464,8 @@ export class StreetLamps {
       return g;
     };
     return {
-      pole: { iron: merge(poleIron), glass: merge([poleLantern.glass]) },
-      wall: { iron: merge(wallIron), glass: merge([wallLantern.glass]) },
+      pole: { iron: merge(poleIron), ironFar: merge([cyl(0.08, 0.2, 3.74, 0, 4), ...poleLantern.iron.slice(0, 3)]), glass: merge([poleLantern.glass]) },
+      wall: { iron: merge(wallIron), ironFar: merge([wallIron[0], arm, ...wallLantern.iron.slice(0, 3)]), glass: merge([wallLantern.glass]) },
     };
   }
 

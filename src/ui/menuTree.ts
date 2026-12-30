@@ -26,6 +26,7 @@ export const MENU_SECTIONS: readonly MenuSection[] = [
     id: 'game', label: 'Partida', key: 'M', icon: 'menu',
     pages: [
       { id: 'menu', label: 'Resum' },
+      { id: 'stats', label: 'Estadístiques' },
       { id: 'tutorial', label: 'Tutorial' },
     ],
   },
@@ -60,7 +61,9 @@ export const MENU_SECTIONS: readonly MenuSection[] = [
   {
     id: 'hq', label: 'Associació FFC', short: 'Associació', key: 'H', icon: 'hq',
     pages: [
-      { id: 'hq', label: 'Taulell i entregues' },
+      { id: 'hq', label: 'Taulell' },
+      { id: 'lab', label: 'Laboratori de revelat' },
+      { id: 'archive', label: 'Arxiu patrimonial' },
       { id: 'catalog', label: 'Catàleg', key: 'L' },
       { id: 'community', label: 'Fotos de la comunitat' },
     ],

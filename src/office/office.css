@@ -1,0 +1,51 @@
+/* Associació FFC: revelat, entrega i arxiu. Les files són les del Quadern (rows.css). */
+.roll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 9px; margin: 10px 0; }
+.roll-photo { position: relative; margin: 0; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 10px; background: rgba(15, 23, 42, 0.5); }
+.roll-photo.is-off img { opacity: 0.35; filter: grayscale(1); }
+.roll-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.roll-photo > b { position: absolute; top: 6px; left: 6px; padding: 3px 7px; border-radius: 6px; background: #a3e635; color: #14210a; font-size: 10px; }
+.roll-photo figcaption { padding: 6px 8px 0; }
+.roll-photo figcaption strong { display: block; overflow: hidden; color: var(--ui-text); font-size: 11.5px; white-space: nowrap; text-overflow: ellipsis; }
+.roll-photo-actions { display: flex; gap: 5px; padding: 6px 8px 8px; }
+.roll-photo-actions button { flex: 1; min-height: 30px; padding: 0 4px !important; font-size: 11px !important; font-weight: 700; }
+.roll-photo-actions button[aria-pressed='true'] { border-color: #a3e635 !important; color: #d9f99d !important; }
+.roll-photo-actions .is-confirm { border-color: #f87171 !important; background: #991b1b !important; }
+.roll-mission { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--ui-border); border-radius: 10px; }
+.roll-mission > strong { grid-column: 1 / -1; color: var(--ui-gold); font-size: 13px; }
+.roll-slot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ui-text); }
+.roll-slot img, .roll-slot > i { flex: none; display: grid; place-items: center; width: 52px; height: 39px; border: 1px dashed var(--ui-soft); border-radius: 7px; object-fit: cover; font-style: normal; }
+.roll-slot.is-ready img, .roll-slot.is-ready > i { border: 2px solid #a3e635; }
+.roll-slot button { margin-left: auto; padding: 5px 8px !important; font-size: 11px !important; }
+
+/* Resum de l'última entrega */
+.delivery-sum { margin-bottom: 9px; color: var(--ui-soft); font-size: 13.5px; }
+.delivery-sum b { color: var(--ui-text); }
+.mission-body .delivery-notes { margin: 6px 0; padding-left: 18px; }
+
+/* Habilitats: el botó de millorar va a la mateixa fila */
+.mission-row .skill-effect { display: block; margin-top: 3px; color: var(--ui-gold); font-size: 13px; font-weight: 700; }
+.mission-row .row-line > button { flex: none; min-height: 40px; padding: 0 14px; font-weight: 700; }
+
+/* Arxiu: les fotos d'un lloc */
+.arch-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 7px; margin: 10px 0; }
+.arch-photos .thumb-sq { border-radius: 9px; }
+.arch-light { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0; padding: 0; list-style: none; }
+.arch-light li { display: flex; align-items: center; gap: 6px; padding: 4px 11px; border: 1px dashed rgba(196, 202, 212, 0.5); border-radius: 999px; color: var(--ui-soft); font-size: 12.5px; }
+.arch-light li.is-on { border: 1px solid #a3e635; color: #d9f99d; }
+.arch-light .ic { width: 13px; height: 13px; }
+/* Fotos de la comunitat */
+.com-card { padding: 10px 12px 12px; border: 1px solid var(--ui-line); border-radius: 13px; background: var(--ui-card); }
+.com-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; }
+.com-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 9px; }
+.com-card header strong { font-size: 14.5px; }
+.com-card header b { flex: none; color: var(--ui-gold); font-size: 13.5px; }
+.com-card header small, .com-card p { color: var(--ui-soft); font-size: 12.5px; font-weight: 400; line-height: 1.4; }
+.com-card p { margin: 3px 0; }
+.com-vote { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 9px 0; }
+.com-vote button { min-height: 38px; font-weight: 700; }
+.com-card footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; font-size: 12.5px; }
+.com-card footer button { min-height: 36px; padding: 0 12px; font-size: 12.5px; font-weight: 700; }
+@media (max-width: 900px), (pointer: coarse) {
+  .roll-photo-actions button { min-height: 36px; }
+  .mission-row .row-line > button { padding: 0 10px; }
+}

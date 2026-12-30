@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from '../CalellaLoader';
+import { lodInstances } from '../perf/shadowOnly';
 import { canal, quads, stations } from './RieraCanalPlan';
 import type { Point } from './UnderpassPlan';
 import { Soup, type V3 } from './Underpasses';
@@ -17,6 +18,9 @@ const TUNING = {
   handrail: { bottomM: 0.92, widthM: 0.26, heightM: 0.13 },
   pillar: { stepM: 4, widthM: 0.36, heightM: 1.14 },
   baluster: { stepM: 0.34, radiusM: 0.075 },
+  /** Balustres per tros, i distància (m) a què es passa al model senzill. */
+  balusterChunk: 120,
+  lodM: 55,
   /** Boques sota el carrer del Pi i als dos caps. */
   mouth: { widthM: 5.6, heightM: 1.35 },
   /** Fil d'aigua al mig de la llera. */
@@ -134,6 +138,11 @@ export class RieraCanal {
       this.group.add(mesh);
     };
     add('Pilars', box, this.pillars);
-    add('Balustres', turned, this.balusters);
+    // De lluny i a l'ombra, cada balustre és un prisma de quatre cares
+    const plain = new THREE.CylinderGeometry(r * 0.75, r * 0.85, y1 - y0, 4, 1, true).translate(0, (y0 + y1) / 2, 0);
+    for (let i = 0; i < this.balusters.length; i += TUNING.balusterChunk) {
+      const matrices = this.balusters.slice(i, i + TUNING.balusterChunk);
+      this.group.add(lodInstances({ name: 'Calella_Riera_Canal_Balustres', near: turned, far: plain, lodM: TUNING.lodM, material, matrices }));
+    }
   }
 }

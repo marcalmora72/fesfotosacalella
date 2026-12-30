@@ -1,6 +1,7 @@
 /** Retocar una foto de la galeria: ajustos, filtres i retall, amb vista prèvia, com al mòbil. */
 import { DEFAULT_LAB_SETTINGS, PhotoLab, type CropAspectRatio, type PhotoLabSettings } from '../PhotoLab';
 import { GOLDEN_FILTERS } from '../skills/GoldenHour';
+import { uiIcon } from '../ui/icons';
 import type { RetouchResult } from './RetouchStore';
 
 export interface PhotoEditorOptions {
@@ -9,6 +10,8 @@ export interface PhotoEditorOptions {
   name: string;
   /** Retocs que ja tenia, per continuar-los. */
   settings?: PhotoLabSettings;
+  /** Torna a la foto sense desar. */
+  onBack: () => void;
   onChange: (isDirty: boolean) => void;
   /** `null`: s'han tret tots els retocs. */
   onSave: (result: RetouchResult | null) => Promise<void>;
@@ -79,15 +82,15 @@ export class PhotoEditor {
   private renderShell(): void {
     this.root.innerHTML = `
       <div class="edit">
-        <div class="edit-stage"><div class="edit-photo"><canvas aria-label="${this.options.name}"></canvas><div class="edit-crop"></div></div></div>
+        <div class="edit-stage"><div class="edit-photo"><canvas aria-label="${this.options.name}"></canvas><div class="edit-crop"></div></div><button type="button" class="gal-back" data-act="back">${uiIcon('prev')}Tornar a la foto</button></div>
         <div class="edit-side">
           <div class="gal-seg edit-tabs">${TABS.map((t) => `<button type="button" data-tab="${t.id}">${t.label}</button>`).join('')}</div>
           <div class="edit-body"></div>
           <div class="edit-foot">
             <button type="button" data-act="compare">Veure l’original</button>
             <button type="button" data-act="reset">Treure retocs</button>
-            <button type="button" class="is-primary" data-act="save">Desar</button>
-            <small>L’original es conserva i és el que es lliura: els retocs no canvien els punts ni els encàrrecs.</small>
+            <button type="button" class="is-primary" data-act="save">Desar a Favorites</button>
+            <small>A Favorites hi va una còpia. L’original es conserva i és el que es lliura: els retocs no canvien els punts ni els encàrrecs.</small>
           </div>
         </div>
       </div>`;
@@ -102,6 +105,7 @@ export class PhotoEditor {
       this.renderTab();
       this.changed();
     });
+    this.find('[data-act="back"]').addEventListener('click', () => this.options.onBack());
     this.find('[data-act="save"]').addEventListener('click', () => void this.save());
     this.find('[data-act="compare"]').addEventListener('click', () => this.setComparing(!this.isComparing));
     this.bindCropDrag(this.find('.edit-photo'));
