@@ -1,5 +1,6 @@
 /* Pestanya «Progrés» del Quadern: mateixes variables que la resta de menús (screens.css). */
 .prog-rank, .prog-card { padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-card); color: var(--ui-text); text-align: left; }
+.prog-rank + .prog-rank { margin-top: 12px; }
 .prog-rank > small { color: var(--ui-soft); font-size: 12px; }
 .prog-rank h3 { margin: 0 0 12px; color: var(--ui-gold); font-size: 24px; line-height: 1.15; }
 .prog-rank p, .prog-card p { margin: 8px 0; font-size: 13.5px; line-height: 1.4; }

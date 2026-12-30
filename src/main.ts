@@ -54,6 +54,8 @@ import { RaceStore } from './progression/RaceStore';
 import { EncounterDirector } from './encounters/EncounterDirector';
 import { EncounterStore } from './encounters/EncounterStore';
 import type { Encounter } from './encounters/Encounters';
+import { GREETING_TUNING, PEOPLE_EVENT_M, POPULARITY_LEVELS, PORTRAIT_MEDAL_PHOTOS, greetingText, isPhotoOfPeople, popularityLevel } from './progression/Popularity';
+import { SpeechBubble } from './ui/hud/SpeechBubble';
 import { ProgressionStore } from './progression/ProgressionStore';
 import { badgeInfo } from './progression/Badges';
 import { countMedals, medalsHtml, missionMedalWhy } from './progression/MedalsPage';
@@ -1212,7 +1214,7 @@ async function bootstrap(): Promise<void> {
     progressPanel.innerHTML = progressionHtml(progression, races, raceRun?.race.id ?? null);
   };
   const races = new RaceStore();
-  const medalSources = () => ({ profile: playerProfile, missions, races });
+  const medalSources = () => ({ profile: playerProfile, missions, races, people: progression.stats.people });
   let raceRun: RaceRun | null = null;
   /** Cursa acabada i fotografiada: s'anuncia i es paga en sortir del visor. */
   let raceDone: RaceRun | null = null;
@@ -1284,9 +1286,27 @@ async function bootstrap(): Promise<void> {
     else if (event?.type === 'greeted') hud.toast(`«${event.encounter.ask}»`, { kind: 'mission', strong: true });
     else if (event?.type === 'left' && waypoint?.id === event.poi.id) waypoint = null;
   };
+  /** Els vianants que et reconeixen, segons la popularitat. */
+  const speech = new SpeechBubble(hud.root);
+  const updateCrowd = (deltaSec: number, paused: boolean): void => {
+    const isAiming = cameraSystem.isViewfinderActive();
+    const isBusy =
+      isAiming || startScreen.isOpen() || screens.isOpen() || shop.isInside() || screenFade.isActive() || hud.isMapOpen() ||
+      !!tutorial.isActive() || raceRun !== null;
+    const level = popularityLevel(progression.stats.people);
+    const greeter = npcCrowd.update(
+      deltaSec, engine.camera, isAiming && !cameraSystem.isSelfieActive(), paused, POPULARITY_LEVELS[level], isBusy ? null : player.position
+    );
+    if (greeter) {
+      const name = playerProfile.character.photographerName.trim();
+      const known = name === DEFAULT_CHARACTER_CUSTOMIZATION.photographerName ? '' : name;
+      speech.say(greetingText(level, environment.getState().timeOfDay, known, Math.random), greeter, GREETING_TUNING.lastSec);
+    }
+    speech.update(deltaSec, engine.camera, isBusy);
+  };
   /** Paga els rangs de desafiament acabats de superar i anuncia el Rang de Fotògraf nou. */
   const settleProgression = (): void => {
-    const { completed, points, newRank } = progression.settle();
+    const { completed, points, newRank, newPopularity } = progression.settle();
     if (points > 0) playerProfile.tickets += points;
     // Un sol avís encara que se'n superin uns quants alhora: al mòbil, dos ja toquen el bàner
     const names = completed.map((c) => `${c.challenge.title}, rang ${c.rank + 1}`);
@@ -1296,7 +1316,16 @@ async function bootstrap(): Promise<void> {
       const rank = PHOTOGRAPHER_RANKS[newRank];
       hud.milestone({ kicker: 'Nou Rang de Fotògraf', title: rank.name, detail: rank.unlocks && `S’ha obert: ${rank.unlocks}` });
     }
-    if (completed.length || newRank !== null) profileStore.commit();
+    if (newPopularity !== null) {
+      const level = POPULARITY_LEVELS[newPopularity];
+      hud.milestone({ kicker: 'Popularitat', title: level.name, detail: level.effect });
+    }
+    // Com la resta d'insígnies, demana el carnet; en fer-se'n, compten les fotos d'abans
+    const isPortraitist =
+      playerProfile.isMember && progression.stats.people >= PORTRAIT_MEDAL_PHOTOS && !playerProfile.badges.includes('retratista');
+    if (isPortraitist) playerProfile.badges.push('retratista');
+    if (completed.length || newRank !== null || isPortraitist) profileStore.commit();
+    if (isPortraitist) syncUi();
   };
 
   const renderNaturePanel = () => {
@@ -2164,6 +2193,11 @@ async function bootstrap(): Promise<void> {
       if (progression.isNew) {
         progression.addPhotos(photoEvaluator.replayArchive(archive.getRecords()).map((r) => ({ photo: r.photo, verdict: r })));
       }
+      // L'Arxiu no diu si hi havia gent; l'àlbum sí
+      if (progression.lacksPeople) {
+        progression.addOldPeople(album.getPhotos().filter((p) => !p.selfie && ['grup', 'model_retrat'].includes(p.personCategory)).length);
+        progression.save();
+      }
     }
     const motion = player.getMotionState();
     progression.addMotion({ x: player.position.x, z: player.position.z, mode: motion.mode, collisions: motion.collisions });
@@ -2251,6 +2285,7 @@ async function bootstrap(): Promise<void> {
         hud.toast(`${count}: +${res.totalTicketsEarned} punts${archivistNote()}`, { kind: 'points' });
       }
       const byId = new Map(deliveredBatch.map((p) => [p.id, p]));
+      const peopleBefore = progression.stats.people;
       const advanced = progression.addPhotos(
         res.results.flatMap((r) => {
           const photo = byId.get(r.photoId);
@@ -2267,6 +2302,12 @@ async function bootstrap(): Promise<void> {
         });
         if (halfway.length) hud.toast(`${halfway.length > 1 ? 'Desafiaments' : 'Desafiament'}: ${halfway.join(', ')}`, { kind: 'mission' });
         settleProgression();
+      }
+      const people = progression.stats.people;
+      const nextLevel = POPULARITY_LEVELS[popularityLevel(people) + 1];
+      // Si ha pujat de nivell, ja ho diu el bàner
+      if (!tutorial.isActive() && people > peopleBefore && nextLevel && popularityLevel(people) === popularityLevel(peopleBefore)) {
+        hud.toast(`Popularitat: ${people} de ${nextLevel.photos} fotos a persones`, { kind: 'mission' });
       }
       const found = natureAlbum.register(deliveredBatch);
       if (found.fresh.length > 0) {
@@ -2686,6 +2727,13 @@ async function bootstrap(): Promise<void> {
       if (!wasAlreadyPhotographed) pendingColorReveals.add(photo.locationId);
     }
     photo.competition = activeCompetition;
+    // Abans de cap espera: la gent es mou
+    photo.ofPeople = isPhotoOfPeople(npcCrowd.peopleInFrame((p) => cameraSystem.projectToFrame(p), engine.camera.position), {
+      encounterPeople: judgeEncounter() === 'good' ? (encounters.getActive()?.people ?? 0) : 0,
+      isGroupPhoto: photo.isGroupPhoto ?? false,
+      events: livingEvents.detectVisibleSubjects(engine.camera, PEOPLE_EVENT_M),
+      isSelfie: !!photo.selfie,
+    });
     const env = environment.getState();
     photo.moment = {
       isTrainPassing: env.isTrainPassing,
@@ -2748,7 +2796,7 @@ async function bootstrap(): Promise<void> {
       const missionShot = missions.getShotCoveredBy(photo.id);
       const captureState = missionShot
         ? `✓ Missió: ${missions.getActive()?.distinctPlaces ? subject : missionShot.label}`
-        : `${photo.natureSubject ? '✓ Natura' : wasAlreadyPhotographed ? 'Ja hi tenies foto' : photo.locationId ? '✓ Lloc nou' : '✓ Foto feta'}: ${subject}`;
+        : `${photo.natureSubject ? '✓ Natura' : wasAlreadyPhotographed ? 'Ja hi tenies foto' : photo.locationId ? '✓ Lloc nou' : photo.ofPeople ? '✓ Foto a una persona' : '✓ Foto feta'}: ${subject}`;
       // Els punts es cobren en entregar: aquí només un so discret si la foto serveix per a alguna cosa
       if (missionShot || (photo.locationId && !wasAlreadyPhotographed) || (photo.natureSubject && !natureAlbum.has(photo.natureSubject))) soundscape.rewards.photoCounts();
       const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
@@ -3139,7 +3187,7 @@ async function bootstrap(): Promise<void> {
     livingEvents.update(deltaSec, paused);
     nature.update(deltaSec, player.position, player.isCrouched(), environment.getState().timeOfDay, livingEvents.isActive('aus'), paused);
     multiplayerBots.update(deltaSec, player.position, player.avatarGroup.rotation.y, paused);
-    npcCrowd.update(deltaSec, engine.camera, cameraSystem.isViewfinderActive() && !cameraSystem.isSelfieActive(), paused);
+    updateCrowd(deltaSec, paused);
     carrilet.update(player.position);
     const viewfinderOn = cameraSystem.isViewfinderActive();
     // Autofocus i telèmetre del visor (raig al centre, 8 cops per segon).

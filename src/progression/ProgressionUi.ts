@@ -3,6 +3,7 @@ import './progression.css';
 import { CHALLENGES, CHALLENGE_POINTS, PHOTOGRAPHER_RANKS, RANK_TUNING, progressText, type Challenge } from './ProgressionLogic';
 import { BIKE_RACES, MEDAL_POINTS, formatTime, type BikeRace } from './BikeRace';
 import { MEDALS, MEDAL_NAMES } from './Medal';
+import { POPULARITY_LEVELS, popularityLevel } from './Popularity';
 import type { RaceStore } from './RaceStore';
 import type { ProgressionStore } from './ProgressionStore';
 
@@ -29,6 +30,28 @@ function rankHtml(store: ProgressionStore): string {
     <ol>${steps}</ol>
     ${progress}
     <p class="prog-how">Foto inèdita: +${RANK_TUNING.unseenPhoto} · Rang de desafiament: +${RANK_TUNING.challengeRank} · Missió completada: +${RANK_TUNING.mission}. Una foto és inèdita quan l’Arxiu encara no té aquell lloc o aquella espècie, o no el té amb aquella llum.</p>
+  </section>`;
+}
+
+function popularityHtml(people: number): string {
+  const level = popularityLevel(people);
+  const now = POPULARITY_LEVELS[level];
+  const next = POPULARITY_LEVELS[level + 1];
+  const steps = POPULARITY_LEVELS.map(
+    (l, i) => `<li class="${i < level ? 'is-done' : i === level ? 'is-now' : ''}"><i>${i + 1}</i><span>${l.name}</span></li>`
+  ).join('');
+  const left = next ? next.photos - people : 0;
+  const progress = next
+    ? `${bar((people - now.photos) / (next.photos - now.photos), `${people} de ${next.photos} fotos a persones`)}
+       <p>Portes <b>${people} ${people === 1 ? 'foto' : 'fotos'} a persones</b>. ${left === 1 ? 'Te’n falta 1' : `Te’n falten ${left}`} per ser ${next.name}: ${next.effect[0].toLowerCase()}${next.effect.slice(1)}.</p>`
+    : `<p>Portes <b>${people} fotos a persones</b>. Has arribat al nivell més alt.</p>`;
+  return `<section class="prog-rank">
+    <small>Popularitat</small>
+    <h3>${now.name}</h3>
+    <ol>${steps}</ol>
+    <p>${now.effect}.</p>
+    ${progress}
+    <p class="prog-how">Compta una persona que es vegi bé o un grup de tres o més, quan lliures la foto. No compten els selfies, qui passa lluny pel fons ni una foto repetida.</p>
   </section>`;
 }
 
@@ -65,7 +88,7 @@ function raceHtml(races: RaceStore, race: BikeRace, activeId: string | null): st
 }
 
 export function progressionHtml(store: ProgressionStore, races: RaceStore, activeRaceId: string | null): string {
-  return `${rankHtml(store)}<h3 class="prog-title">Desafiaments</h3>
+  return `${rankHtml(store)}${popularityHtml(store.stats.people)}<h3 class="prog-title">Desafiaments</h3>
     <div class="prog-grid">${CHALLENGES.map((c) => challengeHtml(store, c)).join('')}</div>
     <p class="prog-how">Les fotos compten quan les lliures a l’Associació FFC. Una repetició no compta.</p>
     <h3 class="prog-title">Curses de bici</h3>

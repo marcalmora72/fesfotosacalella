@@ -55,6 +55,8 @@ export interface ProgressionStats {
   top: number;
   walkM: number;
   bikeM: number;
+  /** Fotos fetes a persones: la popularitat (Popularity.ts). */
+  people: number;
   /** Tram en patinet sense xocar: l'actual i el millor. */
   scooterM: number;
   scooterBestM: number;
@@ -66,13 +68,13 @@ export interface ProgressionStats {
 }
 
 export const emptyStats = (): ProgressionStats => ({
-  unseen: 0, places: {}, dusk: 0, night: 0, rain: 0, bw: 0, thirds: 0, tele: 0, top: 0,
+  unseen: 0, places: {}, dusk: 0, night: 0, rain: 0, bw: 0, thirds: 0, tele: 0, top: 0, people: 0,
   walkM: 0, bikeM: 0, scooterM: 0, scooterBestM: 0, scooterTotalM: 0, landmarks: [], stops: [],
 });
 
 /** El que se sap d'una foto lliurada. Les de l'Arxiu antic no tenen ni nota ni enquadrament. */
 export type DeliveredPhoto = Pick<PhotoMetadata, 'locationId' | 'lens' | 'timeOfDay' | 'weather'> &
-  Partial<Pick<PhotoMetadata, 'quality' | 'labFilter'>>;
+  Partial<Pick<PhotoMetadata, 'quality' | 'labFilter' | 'ofPeople'>>;
 
 export interface PhotoVerdict {
   isRepeat: boolean;
@@ -103,6 +105,7 @@ export function countPhoto(s: ProgressionStats, p: DeliveredPhoto, v: PhotoVerdi
   if (p.timeOfDay === 'nit') s.night++;
   if (p.weather === 'plujos' || p.weather === 'temporal_llevant') s.rain++;
   if (p.labFilter === 'bw_classic') s.bw++;
+  if (p.ofPeople) s.people++;
   if (isOnThirds(p)) s.thirds++;
   if (parseInt(p.lens, 10) >= TELE_MIN_MM) s.tele++;
   if ((v.mark ?? 0) >= TOP_MARK) s.top++;

@@ -3,13 +3,15 @@ import type { CalellaLoader } from './CalellaLoader';
 import { HAIR_STYLES, SKIN_TONES, DEFAULT_CHARACTER_CUSTOMIZATION, DEFAULT_GEAR_CUSTOMIZATION } from './CustomizationManager';
 import { PhotographerAvatar } from './PhotographerModel';
 import { PASSERBY_POSES, type BodyPose } from './selfie/SelfieMode';
+import { readPerson, type FrameProjector } from './encounters/EncounterDirector';
+import type { PersonInFrame } from './encounters/Encounters';
+import { GREETING_TUNING, POPULARITY_LEVELS, type PopularityLevel } from './progression/Popularity';
 import { hasLineOfSight } from './world/ArrivalZones';
 import type { PersonCategory, PhotoMetadata } from './types';
 
 /** Vianants que posen quan els enfoques. */
 const POSER_TUNING = {
-  /** Fins on es fixen en la càmera (m) i quina part del centre de la pantalla compta. */
-  noticeM: 10,
+  /** Quina part del centre de la pantalla compta. Fins on s'hi fixen depèn de la popularitat (poseM). */
   centerNdc: 0.45,
   /** Temps d'enfocar-los fins que posen, i de deixar-ho fins que continuen (s). */
   noticeSec: 0.4,
@@ -26,6 +28,9 @@ interface Poser {
   aimedSec: number;
   releaseSec: number;
   isPosing: boolean;
+  /** Salutació en curs, i espera fins a la següent (s). */
+  greetSec: number;
+  greetWaitSec: number;
 }
 
 interface NpcAgent {
@@ -45,6 +50,10 @@ export class NpcCrowdSystem {
   private readonly agents: NpcAgent[] = [];
   /** Fora del grup dels vianants: l'autofocus hi mesura el cos senzill, molt més barat. */
   private readonly poserGroup = new THREE.Group();
+  /** Espera fins que un altre vianant pugui saludar (s). */
+  private greetGapSec = 0;
+  /** Més enllà d'això una persona surt massa petita encara que hi hagi zoom (m). */
+  private static readonly PORTRAIT_MAX_M = 90;
   private readonly zonePopularity = new Map<string, number>();
 
   constructor(scene: THREE.Scene, loader: CalellaLoader) {
@@ -112,7 +121,7 @@ export class NpcCrowdSystem {
 
     this.agents.push({
       poser: poses
-        ? { avatar: null, pose: PASSERBY_POSES[this.agents.length % 2], aimedSec: 0, releaseSec: 0, isPosing: false }
+        ? { avatar: null, pose: PASSERBY_POSES[this.agents.length % 2], aimedSec: 0, releaseSec: 0, isPosing: false, greetSec: 0, greetWaitSec: 0 }
         : null,
       mesh: npc,
       homePos: center.clone(),
@@ -186,12 +195,33 @@ export class NpcCrowdSystem {
     return 'cap';
   }
 
-  /** `camera`: la del joc; `aiming`: hi ha el visor obert (els vianants només posen aleshores). */
-  update(deltaSec: number, camera: THREE.PerspectiveCamera, aiming: boolean, isScenePaused = false): void {
-    if (isScenePaused) return;
+  /** Els vianants que hi ha davant de la càmera, tal com surten pel visor. */
+  peopleInFrame(project: FrameProjector, eye: THREE.Vector3): PersonInFrame[] {
+    return this.agents
+      .map((a) => a.mesh.position)
+      .filter((at) => at.distanceTo(eye) < NpcCrowdSystem.PORTRAIT_MAX_M)
+      .map((at) => readPerson(project, at, () => this.sees(eye, at)));
+  }
+
+  /**
+   * `camera`: la del joc; `aiming`: hi ha el visor obert (els vianants només posen aleshores).
+   * `player`: on ets, o null si ara no toca que et saludin. Torna on és qui t'acaba de saludar.
+   */
+  update(
+    deltaSec: number,
+    camera: THREE.PerspectiveCamera,
+    aiming: boolean,
+    isScenePaused = false,
+    level: PopularityLevel = POPULARITY_LEVELS[0],
+    player: THREE.Vector3 | null = null
+  ): THREE.Vector3 | null {
+    if (isScenePaused) return null;
+    this.greetGapSec -= deltaSec;
+    let greeter: THREE.Vector3 | null = null;
 
     for (const agent of this.agents) {
-      if (agent.poser && this.updatePoser(agent, agent.poser, camera, aiming, deltaSec)) continue;
+      if (agent.poser && player && !aiming && this.meet(agent, agent.poser, player, camera, level, deltaSec)) greeter = agent.mesh.position;
+      if (agent.poser && this.updatePoser(agent, agent.poser, camera, aiming, deltaSec, level)) continue;
       const dir = agent.targetPos.clone().sub(agent.mesh.position);
       dir.y = 0;
       const dist = dir.length();
@@ -207,6 +237,37 @@ export class NpcCrowdSystem {
         agent.mesh.rotation.y = Math.atan2(dir.x, dir.z);
       }
     }
+    return greeter;
+  }
+
+  /** Qui et coneix s'acosta o et saluda. Cert quan comença a saludar. */
+  private meet(
+    agent: NpcAgent,
+    poser: Poser,
+    player: THREE.Vector3,
+    camera: THREE.PerspectiveCamera,
+    level: PopularityLevel,
+    deltaSec: number
+  ): boolean {
+    poser.greetWaitSec -= deltaSec;
+    if (level.greetChance === 0 || !poser.avatar || poser.greetWaitSec > 0 || this.greetGapSec > 0) return false;
+    const at = agent.mesh.position;
+    const distance = Math.hypot(player.x - at.x, player.z - at.z);
+    if (distance > Math.max(level.greetM, level.approachM) || !this.sees(player, at)) return false;
+    if (distance > level.greetM) {
+      agent.targetPos.set(player.x, at.y, player.z);
+      return false;
+    }
+    // Si no el tens a la vista, s'espera: no es malgasta la salutació
+    const chest = at.clone().setY(at.y + 1.3).project(camera);
+    if (chest.z > 1 || Math.abs(chest.x) > 0.85 || Math.abs(chest.y) > 0.9) return false;
+    const greets = Math.random() < level.greetChance;
+    poser.greetWaitSec = greets ? GREETING_TUNING.againSec : GREETING_TUNING.retrySec;
+    if (!greets) return false;
+    poser.greetSec = GREETING_TUNING.lastSec;
+    this.greetGapSec = GREETING_TUNING.gapSec;
+    agent.targetPos.copy(this.randomPointNear(agent.homePos, 28));
+    return true;
   }
 
   /** Torna cert mentre el vianant posa (aleshores no camina). */
@@ -215,7 +276,8 @@ export class NpcCrowdSystem {
     poser: Poser,
     camera: THREE.PerspectiveCamera,
     aiming: boolean,
-    deltaSec: number
+    deltaSec: number,
+    level: PopularityLevel
   ): boolean {
     const at = agent.mesh.position;
     const toCamera = camera.position.clone().sub(at).setY(0);
@@ -240,24 +302,28 @@ export class NpcCrowdSystem {
       return false;
     }
 
-    const isAimed = aiming && distance < POSER_TUNING.noticeM && this.isAimedAt(at, camera);
+    const isAimed = aiming && distance < level.poseM && this.isAimedAt(at, camera);
     poser.aimedSec = isAimed ? poser.aimedSec + deltaSec : 0;
     poser.releaseSec = isAimed ? POSER_TUNING.releaseSec : poser.releaseSec - deltaSec;
     if (poser.aimedSec >= POSER_TUNING.noticeSec) poser.isPosing = true;
     else if (poser.releaseSec <= 0) poser.isPosing = false;
 
-    if (poser.isPosing) {
+    poser.greetSec -= deltaSec;
+    const isGreeting = poser.greetSec > 0 && !poser.isPosing;
+    const isStopped = poser.isPosing || isGreeting;
+
+    if (isStopped) {
       const turn = Math.atan2(toCamera.x, toCamera.z) - agent.mesh.rotation.y;
       agent.mesh.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, deltaSec * POSER_TUNING.turnRate);
     }
     avatar.group.position.copy(at);
     avatar.group.rotation.y = agent.mesh.rotation.y + Math.PI; // el model mira cap a -Z
     avatar.group.updateMatrixWorld(true);
-    avatar.setMotion(poser.isPosing ? 'idle' : 'walk', agent.speed);
+    avatar.setMotion(isStopped ? 'idle' : 'walk', agent.speed);
     avatar.setPosed(
-      poser.isPosing
+      isStopped
         ? {
-            pose: poser.pose,
+            pose: isGreeting ? PASSERBY_POSES[0] : poser.pose,
             outerArm: 'R',
             camera: avatar.group.worldToLocal(camera.position.clone()),
             holdsPhone: false,
@@ -265,14 +331,17 @@ export class NpcCrowdSystem {
         : null
     );
     avatar.update(deltaSec);
-    return poser.isPosing;
+    return isStopped;
   }
 
   private isAimedAt(at: THREE.Vector3, camera: THREE.PerspectiveCamera): boolean {
     const chest = at.clone().setY(at.y + 1.3).project(camera);
     if (chest.z > 1 || Math.abs(chest.x) > POSER_TUNING.centerNdc || Math.abs(chest.y) > 0.9) return false;
-    const { x, z } = camera.position;
-    return hasLineOfSight(x, z, at.x, at.z, (bx, bz) => this.loader.isBlocked(bx, bz));
+    return this.sees(camera.position, at);
+  }
+
+  private sees(from: THREE.Vector3, to: THREE.Vector3): boolean {
+    return hasLineOfSight(from.x, from.z, to.x, to.z, (x, z) => this.loader.isBlocked(x, z));
   }
 
   private createPoserAvatar(): PhotographerAvatar {
