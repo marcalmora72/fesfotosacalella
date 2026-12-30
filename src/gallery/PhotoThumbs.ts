@@ -36,6 +36,15 @@ export class PhotoThumbs {
     });
   }
 
+  /** La foto ha canviat (retocs): la miniatura s'ha de tornar a fer. */
+  forget(id: string): void {
+    for (const [key, url] of this.urls) {
+      if (!key.startsWith(`${id}@`)) continue;
+      URL.revokeObjectURL(url);
+      this.urls.delete(key);
+    }
+  }
+
   private enqueue(img: HTMLImageElement): void {
     this.queue = this.queue.then(async () => {
       if (!img.isConnected) return; // la pantalla ja s'ha tornat a pintar o s'ha tancat

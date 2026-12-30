@@ -38,7 +38,7 @@ HEROES = {
     "Ajuntament_Vell": "Ajuntament Vell", "Heroi_CanSalvador": "Can Salvador de la Plaça", "Mercat": "Mercat Municipal",
     "Fabrica": "Fàbrica Llobet-Guri", "Heroi_Biblioteca": "Antiga Biblioteca Costa i Fornaguera",
     "Heroi_Policia": "Policia Local", "Heroi_Caseta": "Caseta de treure barques", "Heroi_Macaya": "Torre Macaya",
-    "Heroi_Filipinos": "Els Filipinos", "Heroi_CanLlort": "Can Llort", "Heroi_Hospital": "Hospital de Calella", "Heroi_Pavello": "Pavelló Municipal d'Esports", "Heroi_Minerva": "Escola La Minerva", "Heroi_CasaTurisme": "Casa del Turisme (oficina de turisme)", "Heroi_SantAgusti": "Convent de Sant Agustí",
+    "Heroi_Filipinos": "Els Filipinos", "Heroi_PlacaFerrer": "Plaça de Vicenç Ferrer", "Heroi_CanLlort": "Can Llort", "Heroi_Hospital": "Hospital de Calella", "Heroi_Pavello": "Pavelló Municipal d'Esports", "Heroi_Minerva": "Escola La Minerva", "Heroi_CasaTurisme": "Casa del Turisme (oficina de turisme)", "Heroi_SantAgusti": "Convent de Sant Agustí",
     "Heroi_Orfeo": "Teatre de l'Orfeó Calellenc", "Heroi_CanSaleta": "Hostal Vell (Can Saleta)",
     "Heroi_SantElm": "Capella de Sant Elm", "Heroi_CanBartrina": "Can Bartrina",
     "Heroi_CanLiro": "Museu-Arxiu Municipal (Can Liro)", "Heroi_Cementiri": "Cementiri Vell",
