@@ -29,6 +29,8 @@ const TUNING = {
   tubeM: 0.045,
   handrail: { height: 0.9, off: 0.07, size: 0.05 },
   lamp: { stepM: 3.2, length: 1.3, width: 0.16, height: 0.06 },
+  /** Senyal d'alçada màxima: radi i separació de la llinda (m). */
+  sign: { radiusM: 0.3, offM: 0.05 },
   step: 0xb9b4a8,
   nosing: 0x6d6a63,
   floor: 0xa8a49a,
@@ -166,6 +168,7 @@ export class Underpasses {
       else {
         this.wellWall(w, s.wall);
         this.railing(w, s.rail);
+        if (w.type === 'lintel' && site.heightSign) this.heightSign(w, site.heightSign);
       }
       if (!site.plain && w.type !== 'lintel' && !w.isEnd && !w.piece.road && w.piece.kind !== 'flat') this.handrail(w, s.rail);
     }
@@ -354,6 +357,17 @@ export class Underpasses {
     }
   }
 
+  /** Senyal rodó d'alçada màxima al mig de la llinda, mirant cap a qui hi entra. */
+  private heightSign(w: Wall, metres: string): void {
+    const { radiusM, offM } = TUNING.sign;
+    const sign = new THREE.Mesh(new THREE.CircleGeometry(radiusM, 28), signMaterial(metres));
+    sign.name = `Calella_Subterrani_Senyal_${w.piece.site.id}`;
+    const y = w.piece.site.ceilingY + radiusM * 0.95;
+    sign.position.set((w.a[0] + w.b[0]) / 2 + w.out[0] * offM, y, (w.a[1] + w.b[1]) / 2 + w.out[1] * offM);
+    sign.rotation.y = Math.atan2(w.out[0], w.out[1]);
+    this.group.add(sign);
+  }
+
   /** Passamà a la paret, al llarg de l'escala, la rampa o el túnel. */
   private handrail(w: Wall, soup: Soup): void {
     const { height, off, size } = TUNING.handrail;
@@ -373,4 +387,34 @@ export class Underpasses {
 
 function mat(name: string, color: number, roughness = 0.9, metalness = 0): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ name, color, roughness, metalness });
+}
+
+/** Senyal R-205 (alçada màxima), dibuixat aquí mateix. */
+function signMaterial(metres: string): THREE.MeshStandardMaterial {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d')!;
+  c.fillStyle = '#c4161c';
+  c.fillRect(0, 0, size, size);
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.arc(size / 2, size / 2, size * 0.39, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#16181b';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `bold ${size * 0.34}px sans-serif`;
+  c.fillText(`${metres} m`, size / 2, size * 0.52);
+  // Triangles de dalt i de baix, que marquen que és l'alçada
+  for (const k of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(size * 0.42, size * (0.5 + 0.35 * k));
+    c.lineTo(size * 0.58, size * (0.5 + 0.35 * k));
+    c.lineTo(size * 0.5, size * (0.5 + 0.24 * k));
+    c.fill();
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ name: 'Calella_Subterrani_Senyal', map, roughness: 0.6 });
 }

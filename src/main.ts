@@ -11,6 +11,7 @@ import { mainNatureSubject, sightingName } from './nature/NatureLogic';
 import { WorldCorrections } from './world/WorldCorrections';
 import { CoastRoad } from './world/CoastRoad';
 import { CompanysViewpoint } from './world/CompanysViewpoint';
+import { CampingElFar } from './world/CampingElFar';
 import { SchoolStairs } from './world/SchoolStairs';
 import { MunicipalPool } from './world/MunicipalPool';
 import { RieraCanal } from './world/RieraCanal';
@@ -320,6 +321,8 @@ async function bootstrap(): Promise<void> {
   if (loader.getLevelData()) colorProgress.registerRoot(new MunicipalPool(engine.scene, loader).group);
   // Mirador Lluís Companys, amb les escales que hi pugen des de la piscina i la N-II
   if (loader.getLevelData()) colorProgress.registerRoot(new CompanysViewpoint(engine.scene, loader).group);
+  // Entrada del càmping El Far i bloc rodó blau, a la rotonda de la N-II
+  if (loader.getLevelData()) colorProgress.registerRoot(new CampingElFar(engine.scene, loader).group);
   // La N-II des del mirador fins passat el far, amb el relleu real de la costa
   const coast = loader.getCoast();
   if (coast) colorProgress.registerRoot(new CoastRoad(engine.scene, loader, coast).group);
@@ -332,6 +335,9 @@ async function bootstrap(): Promise<void> {
     // Avinguda de la Riera de Capaspre: calçades (mateix format que les rotondes) i canal obert
     const avenue = new Roundabouts(engine.scene, loader);
     void avenue.load(import.meta.env.BASE_URL + 'data/riera_capaspre.json').then(() => colorProgress.registerRoot(avenue.group));
+    // Puig de Popa i Les Torretes: carrers de la urbanització, pistes de terra i senders, sobre el relleu real
+    const hill = new Roundabouts(engine.scene, loader);
+    void hill.load(import.meta.env.BASE_URL + 'data/puig_de_popa.json').then(() => colorProgress.registerRoot(hill.group));
     colorProgress.registerRoot(new RieraCanal(engine.scene, loader).group);
     colorProgress.registerRoot(new Torrents(engine.scene, loader).group);
   }

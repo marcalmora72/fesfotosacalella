@@ -21,6 +21,8 @@ const MATERIALS: Record<string, { color: number; roughness: number; casts?: bool
   Gespa: { color: 0x6e8f4e, roughness: 1 },
   Tronc: { color: 0x6b5039, roughness: 0.95, casts: true },
   Pintura_Blanca: { color: 0xf1f1ec, roughness: 0.6 },
+  Cami_Terra: { color: 0xd8c59c, roughness: 1 },
+  Cami_Sender: { color: 0xcdb88c, roughness: 1 },
   Rotonda_Vermell: { color: 0xa9584a, roughness: 0.9 },
   Rotonda_Blanc: { color: 0xe6e3da, roughness: 0.85 },
   Rotonda_Grava: { color: 0xc9bda6, roughness: 0.95 },
