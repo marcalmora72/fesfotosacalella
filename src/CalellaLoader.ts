@@ -24,6 +24,8 @@ import type {
 } from './types';
 
 const EARTH_RADIUS_M = 6_378_137;
+/** Qui és a menys d'aquesta distància per sota del tauler d'una passarel·la, hi puja. */
+const BRIDGE_STEP_M = 0.9;
 
 /** Metadades del nivell generades per blender/build_calella_level.py (public/models/calella_level.json). */
 export interface CalellaLevelData {
@@ -126,6 +128,7 @@ export class CalellaLoader implements WorldQuery {
   private pathClearing: PathClearing | null = null;
   private readonly groundCuts: GroundCut[] = [];
   private readonly walkSurfaces: { area: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
+  private readonly bridges: { outer: PolyBox; deck: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
@@ -561,7 +564,9 @@ export class CalellaLoader implements WorldQuery {
    * Alçada del terreny (m) a la posició local (x, z). Interpola exactament sobre els mateixos
    * triangles que la malla exportada des de Blender (diagonal sud-oest → nord-est de cada cel·la).
    */
-  getGroundHeight(x: number, z: number): number {
+  getGroundHeight(x: number, z: number, y?: number): number {
+    const bridge = this.bridgeAt(x, z, y);
+    if (bridge && inPolyBox(bridge.deck, x, z)) return bridge.heightAt(x, z);
     const ground = this.terrainHeight(x, z);
     let top = ground;
     for (const w of this.walkables) if (inPolyBox(w.box, x, z)) top = Math.max(top, w.heightAt(x, z));
@@ -600,6 +605,19 @@ export class CalellaLoader implements WorldQuery {
   /** Terra construït a sobre del relleu (escales, esplanades): es trepitja a `heightAt` dins de la planta (x, z). */
   addWalkSurface(polygon: [number, number][], heightAt: (x: number, z: number) => number): void {
     this.walkSurfaces.push({ area: polyBox(polygon), heightAt });
+  }
+
+  /**
+   * Passarel·la per on es camina a sobre i també a sota: només compta per a qui ja és a la seva alçada. `outer` és la
+   * planta amb les baranes, que aturen, i `deck` el tauler, que ha de sortir una mica de `outer` pels extrems.
+   */
+  addBridge(outer: [number, number][], deck: [number, number][], heightAt: (x: number, z: number) => number): void {
+    this.bridges.push({ outer: polyBox(outer), deck: polyBox(deck), heightAt });
+  }
+
+  private bridgeAt(x: number, z: number, y: number | undefined): (typeof this.bridges)[number] | undefined {
+    if (y === undefined) return undefined;
+    return this.bridges.find((b) => (inPolyBox(b.deck, x, z) || inPolyBox(b.outer, x, z)) && y > b.heightAt(x, z) - BRIDGE_STEP_M);
   }
 
   /** Rebaixa el relleu (lleres dels torrents): s'hi pot baixar caminant. */
@@ -655,13 +673,15 @@ export class CalellaLoader implements WorldQuery {
    * Cert si (x, z) és dins d'un edifici, del mar o de la via (màscara d'1 m, vegeu calella_level.json).
    * Els edificis singulars de `ignoreHeroes` no compten.
    */
-  isBlocked(x: number, z: number, _y?: number, ignoreHeroes?: readonly string[]): boolean {
+  isBlocked(x: number, z: number, y?: number, ignoreHeroes?: readonly string[]): boolean {
     const c = this.levelData?.collision;
     const bits = this.collisionBits;
     if (!c || !bits) return false;
     const col = Math.floor((x - c.x0) / c.cell);
     const row = Math.floor((z - c.z0) / c.cell);
     if (col < 0 || row < 0 || col >= c.nx || row >= c.nz) return true;
+    const bridge = this.bridgeAt(x, z, y);
+    if (bridge) return !inPolyBox(bridge.deck, x, z);
     for (const solid of this.addedSolids) if (inPolyBox(solid, x, z)) return true;
     for (const w of this.walkables) if (inPolyBox(w.box, x, z)) return false;
     for (const h of this.heroCollision) {

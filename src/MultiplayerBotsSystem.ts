@@ -289,7 +289,8 @@ export class MultiplayerBotsSystem {
   }
 
   private pickNextRoamTarget(bot: BotRuntime): void {
-    const locations = this.loader.getLocations();
+    // La Roca Grossa és dins del mar: no s'hi pot anar a peu
+    const locations = this.loader.getLocations().filter((l) => l.id !== 'roca_grossa');
     if (locations.length === 0) return;
 
     const chosen = locations[Math.floor(Math.random() * locations.length)];
