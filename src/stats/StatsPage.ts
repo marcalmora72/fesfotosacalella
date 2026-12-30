@@ -73,8 +73,6 @@ export function statsHtml(s: StatsSources): string {
   const inLight = (t: ArchiveRecord['timeOfDay']) => num(archive.filter((p) => p.timeOfDay === t).length);
   const photographed = new Set(archive.map((p) => p.locationId).filter((id) => id && s.places.has(id)));
   const allMissions = missions.getMissions();
-  // El compta el fil de la popularitat; les partides d'abans no el tenen
-  const people = (stats as { people?: number }).people;
   const since = s.log.since === null ? '' : `des del ${new Date(s.log.since).toLocaleDateString('ca-ES', { day: 'numeric', month: 'long' })}`;
 
   const tile = (icon: string, value: string, label: string) =>
@@ -85,7 +83,7 @@ export function statsHtml(s: StatsSources): string {
   return `<ul class="stats-top">
       ${tile('distance', formatKm(totalM), 'recorreguts')}
       ${tile('photos', num(profile.deliveredPhotosCount), profile.deliveredPhotosCount === 1 ? 'foto lliurada' : 'fotos lliurades')}
-      ${tile('medal', num(countMedals(s)), 'medalles i insígnies')}
+      ${tile('medal', num(countMedals({ ...s, people: stats.people })), 'medalles i insígnies')}
       ${tile('points', num(profile.tickets), 'punts ara mateix')}
     </ul>
     <div class="stats-grid">
@@ -102,7 +100,7 @@ export function statsHtml(s: StatsSources): string {
         { label: 'Lliurades a l’Associació FFC', value: num(profile.deliveredPhotosCount) },
         { label: 'Per lliurar', value: num(s.pendingPhotos) },
         { label: 'Inèdites', value: num(stats.unseen), note: 'l’Arxiu encara no les tenia' },
-        ...(people === undefined ? [] : [{ label: 'A persones', value: num(people) }]),
+        { label: 'A persones', value: num(stats.people) },
         { label: 'Selfies', value: num(c.selfies), isRecent: true },
         { label: 'Amb nota de 8,5 o més', value: num(stats.top) },
       ])}

@@ -721,7 +721,7 @@ export class GameHud {
       done,
     };
     // Que les fotos tornen el color es descobreix jugant: no es diu fins a la primera.
-    const hasColor = !!this.opts.getRevealZones?.().length;
+    const hasColor = !!this.opts.getRevealZones?.()?.length;
     this.mapOverlay.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((btn) => {
       const id = btn.dataset.layer as MapLayerId;
       btn.setAttribute('aria-checked', String(this.layers.isOn(id)));

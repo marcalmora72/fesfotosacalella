@@ -14,6 +14,7 @@ import {
   type EncounterId,
   type EncounterMoment,
   type EncounterShot,
+  type PersonInFrame,
 } from './Encounters';
 
 /** Fins on es busca un lloc pla i lliure al voltant del punt volgut (m). */
@@ -32,7 +33,15 @@ interface ActiveEncounter {
   greeted: boolean;
 }
 
-type FrameProjector = (point: THREE.Vector3) => { x: number; y: number; sizeOf: (metres: number) => number } | null;
+export type FrameProjector = (point: THREE.Vector3) => { x: number; y: number; sizeOf: (metres: number) => number } | null;
+
+/** Com surt pel visor una persona amb els peus a `at`. */
+export function readPerson(project: FrameProjector, at: THREE.Vector3, sees: () => boolean): PersonInFrame {
+  const f = project(at.clone().setY(at.y + CHEST_M));
+  return f
+    ? { x: f.x, y: f.y, height: f.sizeOf(PERSON_M), isVisible: sees() }
+    : { x: 0, y: 0, height: 0, isVisible: false };
+}
 
 export type EncounterEvent = { type: 'appeared' | 'greeted' | 'left'; encounter: Encounter; poi: MapPoi };
 
@@ -133,14 +142,7 @@ export class EncounterDirector {
   /** Què surt a la foto que es faria ara. */
   judge(project: FrameProjector, eye: THREE.Vector3): EncounterShot {
     if (!this.active) return 'none';
-    return judgeShot(
-      this.cast.getPositions().map((at) => {
-        const f = project(at.clone().setY(at.y + CHEST_M));
-        return f
-          ? { x: f.x, y: f.y, height: f.sizeOf(PERSON_M), isVisible: this.sees(eye, at) }
-          : { x: 0, y: 0, height: 0, isVisible: false };
-      })
-    );
+    return judgeShot(this.cast.getPositions().map((at) => readPerson(project, at, () => this.sees(eye, at))));
   }
 
   /** La gent de la trobada també compta com a persones de la foto. */

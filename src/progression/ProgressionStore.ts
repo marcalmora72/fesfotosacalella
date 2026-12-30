@@ -1,4 +1,5 @@
 /** Porta el recompte del Rang i dels desafiaments, el desa al navegador i diu què s'acaba de guanyar. */
+import { popularityLevel } from './Popularity';
 import {
   CHALLENGES,
   CHALLENGE_POINTS,
@@ -34,6 +35,8 @@ export interface ProgressionReward {
   points: number;
   /** Rang de Fotògraf nou, si ha pujat. */
   newRank: number | null;
+  /** Nivell de popularitat nou, si ha pujat. */
+  newPopularity: number | null;
 }
 
 export class ProgressionStore {
@@ -41,6 +44,10 @@ export class ProgressionStore {
   private ranks: Partial<Record<ChallengeId, number>> = {};
   /** Cert si aquesta partida encara no havia comptat mai. */
   readonly isNew: boolean = true;
+  /** Cert si el desat és d'abans de comptar les fotos a persones. */
+  readonly lacksPeople: boolean = true;
+  /** Últim nivell de popularitat anunciat. */
+  private popularity = 0;
   private last: { x: number; z: number; collisions: number } | null = null;
   private dirty = false;
 
@@ -50,10 +57,12 @@ export class ProgressionStore {
     private readonly rank: { get: () => number; set: (r: number) => void }
   ) {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { stats?: unknown; ranks?: unknown } | null;
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { stats?: unknown; ranks?: unknown; popularity?: unknown } | null;
       if (!raw || typeof raw !== 'object') return;
       this.isNew = false;
       this.readStats(raw.stats);
+      this.lacksPeople = typeof (raw.stats as Record<string, unknown> | undefined)?.people !== 'number';
+      if (typeof raw.popularity === 'number') this.popularity = raw.popularity;
       for (const c of CHALLENGES) {
         const n = (raw.ranks as Record<string, unknown> | undefined)?.[c.id];
         if (typeof n === 'number' && n >= 0) this.ranks[c.id] = Math.min(c.ranks.length, Math.floor(n));
@@ -66,7 +75,7 @@ export class ProgressionStore {
   private readStats(raw: unknown): void {
     if (!raw || typeof raw !== 'object') return;
     const r = raw as Record<string, unknown>;
-    for (const key of ['unseen', 'dusk', 'night', 'rain', 'bw', 'thirds', 'tele', 'top', 'walkM', 'bikeM', 'scooterM', 'scooterBestM', 'scooterTotalM'] as const) {
+    for (const key of ['unseen', 'dusk', 'night', 'rain', 'bw', 'thirds', 'tele', 'top', 'people', 'walkM', 'bikeM', 'scooterM', 'scooterBestM', 'scooterTotalM'] as const) {
       const v = r[key];
       if (typeof v === 'number' && Number.isFinite(v) && v >= 0) this.stats[key] = v;
     }
@@ -113,6 +122,12 @@ export class ProgressionStore {
     return CHALLENGES.filter((c, i) => this.currentValue(c) > before[i]);
   }
 
+  /** Fotos a persones d'abans que es comptessin. */
+  addOldPeople(n: number): void {
+    this.stats.people += n;
+    this.dirty = true;
+  }
+
   private currentValue(c: Challenge): number {
     const done = this.getDone(c.id);
     return done < c.ranks.length ? this.getValue(c, done) : 0;
@@ -154,16 +169,19 @@ export class ProgressionStore {
     const rank = rankFor(this.getMerits());
     const newRank = rank > this.rank.get() ? rank : null;
     if (newRank !== null) this.rank.set(Math.min(newRank, PHOTOGRAPHER_RANKS.length - 1));
-    if (completed.length) this.dirty = true;
-    if (completed.length || newRank !== null) this.save();
-    return { completed, points: completed.reduce((sum, c) => sum + c.points, 0), newRank };
+    const popularity = popularityLevel(this.stats.people);
+    const newPopularity = popularity > this.popularity ? popularity : null;
+    if (newPopularity !== null) this.popularity = newPopularity;
+    if (completed.length || newPopularity !== null) this.dirty = true;
+    if (completed.length || newRank !== null || newPopularity !== null) this.save();
+    return { completed, points: completed.reduce((sum, c) => sum + c.points, 0), newRank, newPopularity };
   }
 
   save(): void {
     if (!this.dirty) return;
     this.dirty = false;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ stats: this.stats, ranks: this.ranks }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ stats: this.stats, ranks: this.ranks, popularity: this.popularity }));
     } catch (err) {
       console.warn('[ProgressionStore] No s’ha pogut desar la progressió.', err);
     }

@@ -10,14 +10,19 @@ export interface QualityLevel {
   /** Màxim de píxels reals per píxel de pantalla. */
   maxPixelRatio: number;
   preset: QualityPreset;
+  /** Cada quants fotogrames es refà el mapa d'ombres del sol. */
+  shadowEvery: number;
 }
 
-/** De més a menys exigent. «low-poly» treu ombres i bloom i fa servir menys fanals reals. */
+/**
+ * De més a menys exigent. Els tres primers graons no canvien cap material: passar de l'un a l'altre no
+ * es nota. «low-poly» treu ombres i bloom i fa servir menys fanals reals.
+ */
 export const QUALITY_LEVELS: readonly QualityLevel[] = [
-  { maxPixelRatio: 2, preset: 'normal' },
-  { maxPixelRatio: 1.5, preset: 'normal' },
-  { maxPixelRatio: 1.25, preset: 'low-poly' },
-  { maxPixelRatio: 1, preset: 'low-poly' },
+  { maxPixelRatio: 2, preset: 'normal', shadowEvery: 2 },
+  { maxPixelRatio: 1.5, preset: 'normal', shadowEvery: 2 },
+  { maxPixelRatio: 0.85, preset: 'normal', shadowEvery: 4 },
+  { maxPixelRatio: 1, preset: 'low-poly', shadowEvery: 4 },
 ];
 
 export const GOVERNOR_TUNING = {
