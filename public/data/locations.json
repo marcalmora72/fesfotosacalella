@@ -683,7 +683,16 @@
       "style": "Noucentisme (Jeroni Martorell)",
       "era": "1927",
       "difficulty": 3,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Escorxador",
+        "Heroi_Escorxador_annex",
+        "Heroi_Escorxador_annex2",
+        "Heroi_Escorxador_pavello",
+        "Heroi_Escorxador_tanca",
+        "Heroi_Escorxador_torre",
+        "Heroi_Escorxador_recinte"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -699,7 +708,23 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Allunyat del centre; la torre vertical funciona molt bé en enquadrament vertical (2:3)."
+      "photoTips": "La torre de maó demana l'enquadrament vertical (2:3), arran de terra perquè es vegin les mènsules. La nau, de cara a la porta, és tota simetria.",
+      "photoPoints": [
+        {
+          "lat": 41.61003,
+          "lon": 2.64798
+        }
+      ],
+      "history": {
+        "facts": [
+          "El va projectar Jeroni Martorell, el mateix arquitecte del Mercat Municipal i de l'antiga biblioteca. Avui la nau és un gimnàs.",
+          "La torre de l'aigua és de maó vist: a dalt, les mènsules dels cantons aguanten un dipòsit rodó de formigó."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxes 08035-46 i 08035-141",
+        "Catastro INSPIRE, 0767001DG7006N"
+      ]
     },
     {
       "id": "torre_macaya",
