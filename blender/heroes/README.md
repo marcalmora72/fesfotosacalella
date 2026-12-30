@@ -28,8 +28,9 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Caseta de treure barques (Platja Gran) | `caseta.py` |
 | La Banda del Mar, antiga Casa del Pescador (1904) | `banda.py` |
 | Can Marrè (c. del Raval, 17-21) | `can_marre.py` |
+| Convent dels Agustins (c. de Balmes, 152) | `sant_agusti.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
-| Can Salvador de la Plaça, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
+| Can Salvador de la Plaça, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
 
@@ -79,6 +80,8 @@ python3 caseta.py
 python3 banda.py
 # mm. Can Marrè (després de patrimoni_heroes.py)
 python3 can_marre.py
+# sa. Convent dels Agustins (després de herois2.py)
+python3 sant_agusti.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -126,6 +129,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Plaça de Vicenç Ferrer (2026-12-25, `placa_ferrer.py`): contorn i ortofoto (OpenStreetMap, ICGC), alçades del LiDAR i mobiliari mesurat amb vistes públiques de Google Maps. El mural és una composició pròpia de siluetes, no la fotografia real. Provisional: forma dels jocs i arbres.
 - La Quadra (2026-12-25, `la_quadra.py`): planta del Catastro (1672337DG7017S), alçades del LiDAR i façana mesurada amb les fotos de l'usuari i vistes públiques de Google Maps. Els plafons de rajoles són dibuix propi. Provisional: darrere, mitgeres, interior de les terrasses, porta de la dreta i textos petits.
 - Caseta de treure barques (2026-12-30, `caseta.py`): any, materials i maquinària de la fitxa 08035-57 dels Mapes de Patrimoni Cultural, coberta mesurada a l'ortofoto de l'ICGC (8,1 x 5,9 m) i façanes amb una foto de l'usuari i vistes públiques, només com a referència. Provisional: alçades (±0,2 m), paret de llevant, i la posició exacta de la pèrgola, el torn, l'àncora i les palmeres. Hi falten els arbres del voltant.
+- Convent dels Agustins (2026-12-30, `sant_agusti.py`, després de `herois2.py`): planta del Catastro 2378001DG7027N, descripció de la fitxa 08035-16 i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: façanes de llevant i de migdia del convent, finestres i posició dels arbres.
 - Can Marrè (2026-12-30, `can_marre.py`, després de `patrimoni_heroes.py`): planta del Catastro 1672713DG7017S, composició de la fitxa 08035-41 i façana mesurada amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: alçades (±0,4 m), façana lateral i del darrere, forja i relleus.
 - La Banda del Mar (2026-12-30, `banda.py`): planta d'OpenStreetMap (via 652166796, «Llar dels pescadors») i façanes de terra i de mar mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Pintura del 2014, sense escrostonar. Provisional: paret de ponent, terrassa coberta, teulada i les paraules sota l'arc del rètol de mar (se n'han caigut lletres; es dedueixen del nom d'OpenStreetMap).
 - Casa del Turisme i Can Saleta (2026-12-25, `casa_turisme.py`): plantes del Catastro (1575501DG7017N, parts 7 a 9, i

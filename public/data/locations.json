@@ -883,17 +883,35 @@
     },
     {
       "id": "convent_sant_agusti",
-      "name": "Convent de Sant Agustí",
+      "name": "Convent dels Agustins (Sant Agustí)",
       "circuit": "modernisme_cultura",
       "address": "Carrer de Balmes, 152",
       "lat": 41.62036,
       "lon": 2.66657,
       "elevationM": 15,
       "arrivalRadiusM": 55,
-      "style": "Barroc",
-      "era": "Segle XVIII",
+      "style": "Barroc popular i convent dels anys seixanta",
+      "era": "1709, reconstruït als anys seixanta del segle XX",
       "difficulty": 3,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_SantAgusti",
+        "Heroi_SantAgusti_annex",
+        "Heroi_SantAgusti_mur_n2",
+        "Heroi_SantAgusti_mur_cantonada",
+        "Heroi_SantAgusti_mur_blanc",
+        "Heroi_SantAgusti_gelosia",
+        "Heroi_SantAgusti_gelosia2",
+        "Heroi_SantAgusti_porta",
+        "Heroi_SantAgusti_porteta",
+        "Heroi_SantAgusti_pi",
+        "Heroi_SantAgusti_palmera",
+        "Heroi_SantAgusti_arbust0",
+        "Heroi_SantAgusti_arbust1",
+        "Heroi_SantAgusti_arbust2",
+        "Heroi_SantAgusti_fanal0",
+        "Heroi_SantAgusti_fanal1"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -909,7 +927,18 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Sector nord-est de Calella; aporta valor de novetat per llunyania."
+      "photoTips": "Des del carrer de Balmes, la torre de maó i la creu fan de vertical: deixa'ls espai a dalt i emmarca l'església amb el pi i la palmera.",
+      "history": {
+        "facts": [
+          "Els frares caputxins hi van inaugurar el convent el 1709. Des del 1868 és dels agustins.",
+          "L'església és l'única part que queda del convent antic: el 1808 el van incendiar les tropes napoleòniques, i el 1936 va tornar a quedar molt malmès."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxa 08035-16",
+        "Catastro INSPIRE, 2378001DG7027N",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     },
     {
       "id": "escola_lestonnac",
