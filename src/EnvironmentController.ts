@@ -226,6 +226,35 @@ const LAMP_LIGHT_INTENSITY = 20;
 const MANUAL_TRANSITION_SEC = 6;
 const AUTO_TRANSITION_SEC = 30;
 
+const CREST_STEP_M = 8;
+
+/**
+ * Línia de costa per a una cresta que passa a `offset` metres: com més endins del mar, més suau. Seguint cada roca de la
+ * vora, les crestes es creuarien entre elles. Les normals miren totes cap al mar.
+ */
+function crestLine(coast: readonly [number, number][], offset: number): { line: [number, number][]; normals: [number, number][] } {
+  let line: [number, number][] = [coast[0]];
+  let left = CREST_STEP_M;
+  for (let i = 1; i < coast.length; i++) {
+    const [a, b] = [coast[i - 1], coast[i]];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let at = left;
+    for (; at <= length; at += CREST_STEP_M) line.push([a[0] + ((b[0] - a[0]) * at) / length, a[1] + ((b[1] - a[1]) * at) / length]);
+    left = at - length;
+  }
+  const last = line.length - 1;
+  for (let pass = 0; pass < 4 + offset; pass++) {
+    line = line.map((p, i) => (i === 0 || i === last ? p : [(line[i - 1][0] + 2 * p[0] + line[i + 1][0]) / 4, (line[i - 1][1] + 2 * p[1] + line[i + 1][1]) / 4]));
+  }
+  const normals = line.map((_, i): [number, number] => {
+    const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(last, i + 1)]];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+  });
+  if (normals.reduce((sum, v) => sum + v[1], 0) < 0) normals.forEach((v) => { v[0] = -v[0]; v[1] = -v[1]; });
+  return { line, normals };
+}
+
 export class EnvironmentController {
   private readonly engine: Engine;
   private readonly loader: CalellaLoader;
@@ -842,20 +871,6 @@ export class EnvironmentController {
    */
   followCoastline(coast: [number, number][], seaLevel: number): void {
     if (coast.length < 2) return;
-    // Normal suavitzada per vèrtex, totes cap al mateix costat (el mar)
-    const n = coast.length;
-    const normals: [number, number][] = [];
-    for (let i = 0; i < n; i++) {
-      const a = coast[Math.max(0, i - 1)];
-      const b = coast[Math.min(n - 1, i + 1)];
-      const tx = b[0] - a[0];
-      const tz = b[1] - a[1];
-      const len = Math.hypot(tx, tz) || 1;
-      normals.push([-tz / len, tx / len]);
-    }
-    const avgZ = normals.reduce((acc, v) => acc + v[1], 0);
-    if (avgZ < 0) normals.forEach((v) => { v[0] = -v[0]; v[1] = -v[1]; });
-
     this.seaWavesGroup.clear();
     this.seaWavesGroup.position.set(0, 0, 0);
     this.seaWavesGroup.rotation.set(0, 0, 0);
@@ -863,10 +878,12 @@ export class EnvironmentController {
     const halfWidth = 0.7;
     for (let c = 0; c < 6; c++) {
       const offset = 6 + c * 12;
+      const { line, normals } = crestLine(coast, offset);
+      const n = line.length;
       const base = new Float32Array(n * 2 * 3);
       const normal = new Float32Array(n * 2 * 2);
       for (let i = 0; i < n; i++) {
-        const [x, z] = coast[i];
+        const [x, z] = line[i];
         const [nx, nz] = normals[i];
         for (let side = 0; side < 2; side++) {
           const w = side === 0 ? -halfWidth : halfWidth;

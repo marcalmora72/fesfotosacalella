@@ -24,6 +24,10 @@ export interface CoastData {
   /** Boques de túnel (x, z). */
   tunels: [number, number][];
   costa: [number, number][];
+  /** Eixos dels camins a peu (x, z, cota), amb la mitja amplada. */
+  camins: { tipus: 'asfalt' | 'llosa' | 'terra' | 'escales' | 'passera' | 'pont' | 'pont_viaducte'; mig: number; punts: [number, number, number][] }[];
+  /** Paviment dels camins: triangles (x, z) en dm, retallats sobre els del terreny. */
+  paviment: Record<'asfalt' | 'llosa' | 'terra', number[]>;
   /** Pins: x, z i mida. */
   pins: [number, number, number][];
 }
@@ -182,8 +186,18 @@ export class CoastTerrain {
     level.railPath = [...via, ...level.railPath.filter(([x]) => x > lastX + 3)];
   }
 
-  /** Cert si aquí hi ha calçada o via i no s'hi pot quedar plantat cap arbre ni cap roca del nivell. */
-  private mustBeClear(x: number, z: number): boolean {
+  /** Cert a menys de `margin` metres de la vora d'un camí; el pont de fusta només compta amb `overBridge`. */
+  isPath(x: number, z: number, margin: number, overBridge = false): boolean {
+    return this.data.camins.some(({ tipus, mig, punts }) => (tipus !== 'pont' || overBridge) && punts.some(([px, pz], k) => {
+      if (k === 0) return false;
+      const [ax, az] = punts[k - 1];
+      const t = THREE.MathUtils.clamp(((x - ax) * (px - ax) + (z - az) * (pz - az)) / ((px - ax) ** 2 + (pz - az) ** 2 || 1), 0, 1);
+      return Math.hypot(ax + (px - ax) * t - x, az + (pz - az) * t - z) < mig + margin;
+    }));
+  }
+
+  /** Cert si una peça d'aquest radi tocaria calçada, camí o via i no s'hi pot quedar plantat cap arbre ni cap roca del nivell. */
+  private mustBeClear(x: number, z: number, radius: number): boolean {
     const near = (ax: number, az: number, bx: number, bz: number, r: number): boolean => {
       const dx = bx - ax;
       const dz = bz - az;
@@ -194,6 +208,7 @@ export class CoastTerrain {
     for (let k = 1; k < road.length; k += 1) {
       if (near(road[k - 1][0], road[k - 1][1], road[k][0], road[k][1], road[k][3] + BLOCK_ROAD_M)) return true;
     }
+    if (this.isPath(x, z, 1 + radius, true)) return true;
     const via = this.data.via;
     for (let k = 1; k < via.length; k += 1) if (near(via[k - 1][0], via[k - 1][2], via[k][0], via[k][2], 4)) return true;
     return false;
@@ -274,7 +289,7 @@ export class CoastTerrain {
           continue;
         }
         const y = next ?? 0;
-        const d = trunk ? trunk.lift : y < 0.2 || this.mustBeClear(x, z) || this.isOldPortal(name, x, z) ? null : y - oldHeight(x, z);
+        const d = trunk ? trunk.lift : y < 0.2 || this.mustBeClear(x, z, Math.min(5, hi.distanceTo(lo) / 2.8)) || this.isOldPortal(name, x, z) ? null : y - oldHeight(x, z);
         if (TRUNK.test(name)) trunks.push({ x, z, lift: d });
         if (d === null) {
           for (const t of piece.triangles) drop[t] = 1;

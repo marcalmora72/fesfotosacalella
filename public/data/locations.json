@@ -1193,6 +1193,38 @@
       "photoTips": "Fes servir velocitat d'obturació lenta (1 s – 4 s) amb Rèflex per suavitzar el moviment de les onades entre les roques."
     },
     {
+      "id": "roca_grossa",
+      "name": "Roca Grossa",
+      "circuit": "litoral_natura",
+      "address": "Cala de la Roca Grossa, carretera de Sant Pol",
+      "lat": 41.604838,
+      "lon": 2.639772,
+      "elevationM": 5,
+      "arrivalRadiusM": 90,
+      "style": "Entorn natural litoral",
+      "era": "Natural",
+      "difficulty": 4,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "capvespre",
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [
+        "llarga_exposicio_aigua"
+      ],
+      "photoTips": "Des del mirador la veus de dalt a baix; des de la cala, retallada contra l'horitzó."
+    },
+    {
       "id": "parc_dalmau",
       "name": "Parc Dalmau",
       "circuit": "litoral_natura",

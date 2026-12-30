@@ -319,15 +319,16 @@ export class UnderpassWorld implements WorldQuery {
 
   getGroundHeight(x: number, z: number, y?: number): number {
     const site = this.siteAt(x, z, 0.1);
-    const p = site && this.pieceAt(site, x, z, y);
-    if (!p && site?.basin?.contains(x, z)) return site.basin.heightAt(x, z);
+    if (!site) return this.surface.getGroundHeight(x, z, y);
+    const p = this.pieceAt(site, x, z, y);
+    if (!p && site.basin?.contains(x, z)) return site.basin.heightAt(x, z);
     if (!p || (p.covered && !this.isUnder(x, z, y))) return this.surface.getGroundHeight(x, z);
     return floorAt(p, x, z);
   }
 
   isBlocked(x: number, z: number, y?: number): boolean {
     const site = this.siteAt(x, z, 1);
-    if (!site) return this.surface.isBlocked(x, z);
+    if (!site) return this.surface.isBlocked(x, z, y);
     const under = this.isUnder(x, z, y);
     const p = this.pieceAt(site, x, z, y);
     for (const w of site.walls) {
