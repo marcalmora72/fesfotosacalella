@@ -30,6 +30,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Can Marrè (c. del Raval, 17-21) | `can_marre.py` |
 | Convent dels Agustins (c. de Balmes, 152) | `sant_agusti.py` |
 | Mas Salvador de Capaspre | `mas_salvador.py` |
+| Club Nàutic Calella | `club_nautic.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
 | Can Salvador de la Plaça, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera | `herois2.py` (usa `edge_info.py`) |
 
@@ -85,6 +86,8 @@ python3 can_marre.py
 python3 sant_agusti.py
 # ms. Mas Salvador (després de herois2.py)
 python3 mas_salvador.py
+# cn. Club Nàutic Calella
+python3 club_nautic.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -132,6 +135,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Plaça de Vicenç Ferrer (2026-12-25, `placa_ferrer.py`): contorn i ortofoto (OpenStreetMap, ICGC), alçades del LiDAR i mobiliari mesurat amb vistes públiques de Google Maps. El mural és una composició pròpia de siluetes, no la fotografia real. Provisional: forma dels jocs i arbres.
 - La Quadra (2026-12-25, `la_quadra.py`): planta del Catastro (1672337DG7017S), alçades del LiDAR i façana mesurada amb les fotos de l'usuari i vistes públiques de Google Maps. Els plafons de rajoles són dibuix propi. Provisional: darrere, mitgeres, interior de les terrasses, porta de la dreta i textos petits.
 - Caseta de treure barques (2026-12-30, `caseta.py`): any, materials i maquinària de la fitxa 08035-57 dels Mapes de Patrimoni Cultural, coberta mesurada a l'ortofoto de l'ICGC (8,1 x 5,9 m) i façanes amb una foto de l'usuari i vistes públiques, només com a referència. Provisional: alçades (±0,2 m), paret de llevant, i la posició exacta de la pèrgola, el torn, l'àncora i les palmeres. Hi falten els arbres del voltant.
+- Club Nàutic Calella (2026-12-30, `club_nautic.py`): planta d'OpenStreetMap, careners, galeria, tendal i barques de l'ortofoto, i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: façanes de ponent i de mar, coberts del costat i nombre de barques.
 - Mas Salvador de Capaspre (2026-12-30, `mas_salvador.py`, després de `herois2.py`): planta del Catastro 08035A00700042, descripció de la fitxa 08035-7, vessants de l'ortofoto i façana principal treta de la foto de l'usuari, només com a referència. Provisional: façanes del darrere i de llevant, alçada de la torre i vegetació.
 - Convent dels Agustins (2026-12-30, `sant_agusti.py`, després de `herois2.py`): planta del Catastro 2378001DG7027N, descripció de la fitxa 08035-16 i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: façanes de llevant i de migdia del convent, finestres i posició dels arbres.
 - Can Marrè (2026-12-30, `can_marre.py`, després de `patrimoni_heroes.py`): planta del Catastro 1672713DG7017S, composició de la fitxa 08035-41 i façana mesurada amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: alçades (±0,4 m), façana lateral i del darrere, forja i relleus.

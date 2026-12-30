@@ -2112,6 +2112,61 @@
         "© OpenStreetMap contributors (ODbL)",
         "Ortofoto de l'ICGC (CC BY 4.0)"
       ]
+    },
+    {
+      "id": "club_nautic",
+      "name": "Club Nàutic Calella",
+      "circuit": "litoral_natura",
+      "address": "Platja Gran, davant del Cementiri Vell",
+      "lat": 41.61448,
+      "lon": 2.66856,
+      "elevationM": 3,
+      "arrivalRadiusM": 35,
+      "style": "Construcció de platja, de fusta blanca i blava",
+      "era": "Segle XX",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_ClubNautic",
+        "Heroi_ClubNautic_tanca",
+        "Heroi_ClubNautic_tanca2",
+        "Heroi_ClubNautic_palmera0",
+        "Heroi_ClubNautic_palmera1",
+        "Heroi_ClubNautic_palmera2",
+        "Heroi_ClubNautic_palmera3",
+        "Heroi_ClubNautic_barca0",
+        "Heroi_ClubNautic_barca1",
+        "Heroi_ClubNautic_barca2",
+        "Heroi_ClubNautic_barca3",
+        "Heroi_ClubNautic_barca4",
+        "Heroi_ClubNautic_barca5",
+        "Heroi_ClubNautic_barca6",
+        "Heroi_ClubNautic_barca7",
+        "Heroi_ClubNautic_cobert0",
+        "Heroi_ClubNautic_cobert1",
+        "Heroi_ClubNautic_cobert2",
+        "Heroi_ClubNautic_recinte"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Des del passeig, el rètol i les palmeres omplen el quadre. Baixa a la sorra i fes entrar les barques en primer terme, amb el mar al fons.",
+      "sources": [
+        "© OpenStreetMap contributors (ODbL)",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     }
   ]
 }
