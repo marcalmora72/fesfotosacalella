@@ -24,7 +24,7 @@ const PLACES: Record<ZoneId, readonly string[]> = {
     'escola_el_far', 'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja', 'escola_la_minerva', 'pavello_municipal_esports', 'hospital_sant_jaume', 'tanatori_municipal', 'guardia_civil',
   ],
   far_torretes: [
-    'far_de_calella', 'les_torretes', 'platja_les_roques', 'roca_grossa', 'mirador_lluis_companys', 'escorxador_municipal', 'piscina_municipal_dory_strobl',
+    'far_de_calella', 'les_torretes', 'platja_les_roques', 'roca_grossa', 'mirador_lluis_companys', 'escorxador_municipal', 'hotels_garbi', 'piscina_municipal_dory_strobl',
     'benzineria_cred_calella', 'mas_salvador_capaspre',
   ],
 };

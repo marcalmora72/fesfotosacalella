@@ -35,6 +35,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Escorxador i Torre de l'Aigua | `escorxador.py` |
 | Caserna de la Guàrdia Civil | `guardia_civil.py` (usa `desa.py`) |
 | Tanatori Municipal | `tanatori.py` (usa `desa.py`) |
+| Hotels de Garbí: Amaika, Les Palmeres, Maritim i Garbí | `hotels_garbi.py` (usa `desa.py`) |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
 | Can Salvador de la Plaça, Antiga Biblioteca Costa i Fornaguera | `herois2.py` (usa `edge_info.py`) |
 
@@ -98,6 +99,8 @@ python3 can_mainegre.py
 python3 escorxador.py
 # gc. Guàrdia Civil i Tanatori
 python3 guardia_civil.py && python3 tanatori.py
+# hg. Hotels de Garbí
+python3 hotels_garbi.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -145,6 +148,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Plaça de Vicenç Ferrer (2026-12-25, `placa_ferrer.py`): contorn i ortofoto (OpenStreetMap, ICGC), alçades del LiDAR i mobiliari mesurat amb vistes públiques de Google Maps. El mural és una composició pròpia de siluetes, no la fotografia real. Provisional: forma dels jocs i arbres.
 - La Quadra (2026-12-25, `la_quadra.py`): planta del Catastro (1672337DG7017S), alçades del LiDAR i façana mesurada amb les fotos de l'usuari i vistes públiques de Google Maps. Els plafons de rajoles són dibuix propi. Provisional: darrere, mitgeres, interior de les terrasses, porta de la dreta i textos petits.
 - Caseta de treure barques (2026-12-30, `caseta.py`): any, materials i maquinària de la fitxa 08035-57 dels Mapes de Patrimoni Cultural, coberta mesurada a l'ortofoto de l'ICGC (8,1 x 5,9 m) i façanes amb una foto de l'usuari i vistes públiques, només com a referència. Provisional: alçades (±0,2 m), paret de llevant, i la posició exacta de la pèrgola, el torn, l'àncora i les palmeres. Hi falten els arbres del voltant.
+- Hotels de Garbí (2026-12-30, `hotels_garbi.py`): plantes del Catastro 1269201, 1269502, 1269503 i 1269504 (DG7016N) i d'OpenStreetMap, piscines i terrats de l'ortofoto, i façanes mesurades amb vistes públiques de Google Maps, només com a referència. Treu els edificis genèrics falsos de damunt de les piscines. Provisional: façanes del darrere, plantes baixes i nombre exacte d'habitacions.
 - Caserna de la Guàrdia Civil i Tanatori Municipal (2026-12-30, `guardia_civil.py` i `tanatori.py`): plantes del Catastro 2378002DG7027N i 1473428DG7017S, ortofoto de l'ICGC i façanes mesurades amb vistes públiques de Google Maps, només com a referència. L'emblema de la caserna és un dibuix propi simplificat. Provisional: façanes del darrere, pati de la caserna i alçada dels murs del tanatori.
 - Escorxador i torre de l'aigua (2026-12-30, `escorxador.py`, després de `herois2.py`): planta del Catastro 0767001DG7006N, ortofoto de l'ICGC i fitxes 08035-46 i 08035-141; façanes mesurades amb les fotos de les fitxes, només com a referència. Provisional: façana de ponent, finestres tapades pels arbres, cossos del fons i alçada de la torre.
 - Can Mainegre (2026-12-30, `can_mainegre.py`, després de `patrimoni_heroes.py`): planta del Catastro 1772601DG7017S, descripció de la fitxa 08035-21 i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: cobertes, façana del darrere i alçades exactes.

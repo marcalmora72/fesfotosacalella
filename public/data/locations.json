@@ -2300,6 +2300,89 @@
         "Catastro INSPIRE, 1473428DG7017S",
         "Ortofoto de l'ICGC (CC BY 4.0)"
       ]
+    },
+    {
+      "id": "hotels_garbi",
+      "name": "Hotels de Garbí",
+      "circuit": "litoral_natura",
+      "address": "Passeig de les Roques i carrer de la Diputació",
+      "lat": 41.611458,
+      "lon": 2.653803,
+      "elevationM": 6,
+      "arrivalRadiusM": 70,
+      "style": "Arquitectura turística, galeries corregudes i piscines",
+      "era": "1963-1969 (Catastro)",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_HotelAmaika",
+        "Heroi_HotelAmaika_podi",
+        "Heroi_HotelAmaika_mur0",
+        "Heroi_HotelAmaika_mur1",
+        "Heroi_HotelAmaika_mur2",
+        "Heroi_HotelAmaika_p_mur0",
+        "Heroi_HotelAmaika_recinte",
+        "Heroi_HotelAmaika_recinte1",
+        "Heroi_HotelPalmeres",
+        "Heroi_HotelPalmeres_cafe",
+        "Heroi_HotelPalmeres_mur0",
+        "Heroi_HotelPalmeres_mur1",
+        "Heroi_HotelPalmeres_mur2",
+        "Heroi_HotelPalmeres_recinte",
+        "Heroi_HotelPalmeres_recinte1",
+        "Heroi_HotelMaritim",
+        "Heroi_HotelMaritim_ascensor",
+        "Heroi_HotelMaritim_baix",
+        "Heroi_HotelMaritim_mur0",
+        "Heroi_HotelMaritim_mur1",
+        "Heroi_HotelMaritim_mur2",
+        "Heroi_HotelMaritim_recinte",
+        "Heroi_HotelMaritim_recinte1",
+        "Heroi_HotelGarbi",
+        "Heroi_HotelGarbi_terrassa",
+        "Heroi_HotelGarbi_tanca",
+        "Heroi_HotelGarbi_recinte",
+        "Heroi_HotelGarbi_recinte1",
+        "Heroi_HotelGarbi_recinte2"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Les galeries són línies principals: posa't arran de façana i deixa que portin la mirada cap al cel. La corba del Maritim demana gran angular.",
+      "photoPoints": [
+        {
+          "lat": 41.612096,
+          "lon": 2.653803
+        },
+        {
+          "lat": 41.611773,
+          "lon": 2.653755
+        },
+        {
+          "lat": 41.611476,
+          "lon": 2.654344
+        },
+        {
+          "lat": 41.611863,
+          "lon": 2.654104
+        }
+      ],
+      "sources": [
+        "Catastro INSPIRE, 1269201, 1269502, 1269503 i 1269504 (DG7016N)",
+        "© OpenStreetMap contributors (ODbL)"
+      ]
     }
   ]
 }
