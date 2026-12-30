@@ -70,6 +70,8 @@ export interface Site {
   colors: { wall: number; rail: number };
   /** Calçada de formigó nua: sense sòcol, llums ni passamà. */
   plain: boolean;
+  /** Alçada màxima (m) que diu el senyal de cada boca; null = sense senyal. */
+  heightSign: string | null;
   /** Llera oberta on desemboca el pas. */
   basin: RieraBasin | null;
   pieces: Piece[];
@@ -162,7 +164,8 @@ export function buildSites(ground: Ground): Site[] {
     const raw = s.pieces as PieceData[];
     const tunnels = raw.filter((p) => p.kind === 'tunnel' && !p.deck);
     const lowest = Math.min(...tunnels.flatMap((p) => [ground(p.a[0], p.a[1]), ground(p.b[0], p.b[1])]));
-    const floorY = lowest - s.slabM - s.clearM;
+    // Si se'n coneix la cota mesurada (LiDAR), mana per damunt del càlcul
+    const floorY = 'floorY' in s && typeof s.floorY === 'number' ? s.floorY : lowest - s.slabM - s.clearM;
     const site: Site = {
       id: s.id,
       name: s.name,
@@ -173,6 +176,7 @@ export function buildSites(ground: Ground): Site[] {
       curbM: s.curbM,
       colors: { wall: Number(s.colors.wall), rail: Number(s.colors.rail) },
       plain: 'plain' in s,
+      heightSign: 'heightSign' in s && typeof s.heightSign === 'string' ? s.heightSign : null,
       basin: null,
       pieces: [],
       walls: [],

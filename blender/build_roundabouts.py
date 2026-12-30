@@ -67,6 +67,11 @@ TWO_WAY_MOUTHS = [("riera_capaspre", 29)]
 CROSSINGS = [(41.611046, 2.647562), (41.613304, 2.653111)]
 
 
+# Passa per sota de la N-II: la calçada és al pas soterrat (src/data/underpasses.json), no al relleu
+UNDERPASS_WAY, UNDERPASS_SITE = "130877647", "puig_de_popa"
+UNDERPASS_ENDS = ("1087081741", "573276328")  # carrers que hi arriben: s'acaben on neix cada rampa
+
+
 def ll2xy(lat, lon):
     return (math.radians(lon - ORIGIN_LON) * EARTH_R * COS0, math.radians(lat - ORIGIN_LAT) * EARTH_R)
 
@@ -216,10 +221,20 @@ def drop_lamps(zone):
         path.write_text(json.dumps(lamps, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def underpass_wells(margin=0.25):
+    """Planta dels pous oberts del pas, eixamplada `margin` metres per cada costat (el gruix dels murs)."""
+    sites = json.loads((ROOT / "src" / "data" / "underpasses.json").read_text(encoding="utf-8"))["sites"]
+    site = next(s for s in sites if s["id"] == UNDERPASS_SITE)
+    axis = lambda p: LineString([(p["a"][0], -p["a"][1]), (p["b"][0], -p["b"][1])])
+    return unary_union([axis(p).buffer(p["w"] / 2 + margin, cap_style="flat") for p in site["pieces"] if p["kind"] != "tunnel"])
+
+
 def main():
     ways = {}
     for w in json.loads((DATA / "rotondes" / "vies_osm.json").read_text(encoding="utf-8"))["vies"]:
         pts = w["punts"]
+        if w["id"] == UNDERPASS_WAY:
+            continue
         if w["id"] in ("210265864", "1092960694", "1092960695"):
             pts = [p for p in pts if p[0] >= SOUTH_LIMIT_LAT]
         if w["id"] == CAMPING_WAY:
@@ -251,6 +266,11 @@ def main():
     # Els carrils nous que toquen l'anell hi entren amb un radi suau, sense escletxes de gespa
     road = unary_union([road, all_discs]).buffer(3, quad_segs=4).buffer(-3, quad_segs=4)
 
+    # Als carrers del pas soterrat la calçada s'acaba on el terra s'obre, també als marges del pou
+    wells = underpass_wells()
+    ends = unary_union([ways[i][0].buffer(ways[i][1] / 2 + 0.1, cap_style="flat") for i in UNDERPASS_ENDS])
+    road = road.difference(underpass_wells(3).intersection(ends)).difference(wells)
+
     # Illots triangulars entre el carril d'entrada i el de sortida
     splitters = []
     for rid, a, b in SPLITTERS:
@@ -270,7 +290,7 @@ def main():
     drape("Asfalt", asphalt, Z_ASPHALT)
 
     whole = unary_union([asphalt, islands, split_u, old])
-    kerb = whole.buffer(0.35, join_style=2).difference(whole).intersection(asphalt.buffer(0.5))
+    kerb = whole.buffer(0.35, join_style=2).difference(whole).intersection(asphalt.buffer(0.5)).difference(wells)
     drape("Vorada", kerb, Z_KERB)
 
     for s in splitters:
