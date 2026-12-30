@@ -2,14 +2,15 @@ import { EMBLEM_PHOTOS } from './progression/Badges';
 import type {
   BadgeId,
   CalellaLocation,
-  CompetitionType,
   LivingSubjectType,
   PhotoMetadata,
   PlayerProfile,
 } from './types';
 import type { ArchiveHistory, ArchiveRecord } from './ArchiveHistory';
 import { ARCHIVIST_BONUS, skillLevel } from './skills/SkillLogic';
-import { getSpecies } from './nature/species';
+import { getSpecies, isBird } from './nature/species';
+import { bonusText, openCompetition, themeText } from './office/Competitions';
+import { albumSpecies } from './nature/NatureLogic';
 import { framingFactor, lightFactor, qualityMark } from './PhotoQuality';
 
 export interface OpportunityContext {
@@ -31,7 +32,7 @@ export interface PhotoEvaluationBreakdown {
   peopleBonus: number;
   livingWorldBonus: number;
   groupBonus: number;
-  /** Suma de foto original, certamen i Arxiver (0,35 = +35 %). */
+  /** Suma de foto original, concurs i Arxiver (0,35 = +35 %). */
   bonusRate: number;
   totalTickets: number;
   ticketsEarned: number;
@@ -40,21 +41,13 @@ export interface PhotoEvaluationBreakdown {
   photoId: string;
   /** Mateix enquadrament i mateixa llum que una d'arxivada. */
   isRepeat: boolean;
+  /** És del tema del concurs que tenia triat. */
+  countsForCompetition: boolean;
   /** L'Arxiu encara no tenia aquell lloc o espècie, o no amb aquella llum. */
   isUnseen: boolean;
 }
 
 export type EvaluationResult = PhotoEvaluationBreakdown;
-
-const COMPETITION_MULTIPLIER: Record<CompetitionType, number> = {
-  arxiu_general: 1.0,
-  lliga_forania: 1.35,
-  concurs_carpinell: 1.45,
-  concurs_torretes: 1.45,
-  la_fira: 1.55,
-  festimatge: 1.7,
-  lliga_social: 1.8,
-};
 
 const LIVING_SUBJECT_LABELS: Record<LivingSubjectType, string> = {
   aus: 'Ocells en llibertat',
@@ -158,11 +151,26 @@ export class PhotoEvaluator {
     const originalBonus = photo.isEdited ? 0 : ORIGINAL_BONUS;
     notes.push(photo.isEdited ? 'Foto retocada' : 'Foto original sense retocar (+35 %)');
 
-    const requestedComp = photo.competition ?? 'arxiu_general';
-    const effectiveComp: CompetitionType =
-      requestedComp === 'lliga_social' && !profile.isMember ? 'arxiu_general' : requestedComp;
-    const competitionBonus = COMPETITION_MULTIPLIER[effectiveComp] - 1;
-    if (competitionBonus > 0) notes.push(`Certamen (+${Math.round(competitionBonus * 100)} %)`);
+    const competition = openCompetition(photo.competition ?? 'arxiu_general', profile.isMember);
+    const countsForCompetition = competition.fits({
+      location,
+      isArchivedPlace: archivedPhotos.some((a) => a.locationId !== null && a.locationId === photo.locationId),
+      ofPeople: !!photo.ofPeople,
+      isEdited: photo.isEdited,
+      isSelfie: !!photo.selfie,
+      hasTree: albumSpecies(photo.nature).some((s) => !isBird(s)),
+      timeOfDay: photo.timeOfDay,
+      lens: photo.lens,
+      takenAt: photo.timestamp,
+    });
+    const competitionBonus = countsForCompetition ? competition.bonus : 0;
+    if (competition.bonus > 0) {
+      notes.push(
+        countsForCompetition
+          ? `${competition.name}: hi compta (${bonusText(competition)})`
+          : `${competition.name}: no hi compta. El tema és ${themeText(competition, photo.timestamp)}`
+      );
+    }
     const archivistBonus = ARCHIVIST_BONUS[skillLevel(profile, 'arxiver')];
     if (archivistBonus > 0) notes.push(`Arxiver de Calella (+${Math.round(archivistBonus * 100)} %)`);
     const bonusRate = originalBonus + competitionBonus + archivistBonus;
@@ -203,6 +211,7 @@ export class PhotoEvaluator {
       newlyUnlockedBadges,
       photoId: photo.id,
       isRepeat,
+      countsForCompetition,
       isUnseen: !isRepeat && noveltyMultiplier >= UNSEEN_NOVELTY,
     };
   }

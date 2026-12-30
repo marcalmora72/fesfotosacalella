@@ -76,6 +76,8 @@ import { statsHtml } from './stats/StatsPage';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
 import { MissionViewfinderPanel, missionListHtml, splitMissions } from './missions/MissionUi';
+import { loadCompetition, openCompetition, saveCompetition } from './office/Competitions';
+import { albumSpecies } from './nature/NatureLogic';
 import { archiveHtml, bindDarkroom, communityHtml, counterHtml, labHtml } from './office/OfficeUi';
 import { bindFolds, buttonRow, foldRow, plainLabel, rowGroup } from './ui/rows';
 import { CAMERA_STORAGE, DELIVERY_LIMIT, deliveryText, storageFullText } from './missions/CameraStorage';
@@ -96,7 +98,6 @@ import { ExhibitionsManager } from './ExhibitionsManager';
 import {
   COURSE_EXERCISES,
   FotofilmHQ,
-  SOCIAL_LEAGUE_THEMES,
 } from './FotofilmHQ';
 import { FotofilmOffice, OFFICE_INTERACTION_RADIUS_M } from './FotofilmOffice';
 import { hasLineOfSight, isWithinArrival } from './world/ArrivalZones';
@@ -551,14 +552,13 @@ async function bootstrap(): Promise<void> {
       .map((e) => ({ ...e, retouchUrl: retouches.get(e.id)?.dataUrl }))
       .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
 
-  let activeCompetition: CompetitionType = 'arxiu_general';
+  let activeCompetition: CompetitionType = loadCompetition();
   let lastOfficeNotice = '';
   /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Associació FFC. */
   let lastDeliveryDetail = '';
   let lastCommunityNotice = '';
   /** Vistes que comparteixen panell: cada una és una pàgina del menú (menuTree.ts). */
   let activeHqTab: 'office' | 'lab' | 'archive' | 'community' = 'office';
-  const leagueTheme = SOCIAL_LEAGUE_THEMES[Math.floor(Math.random() * SOCIAL_LEAGUE_THEMES.length)];
   let activeMobileTab: 'map' | 'messages' | 'mine' | 'music' = 'map';
   /** El jugador ha demanat tornar a baixar l'app de música després d'un error. */
   let musicRetrying = false;
@@ -682,6 +682,8 @@ async function bootstrap(): Promise<void> {
         const group = multiplayerBots.detectGroupPhotoContext(engine.camera);
         if (group.isGroupPhoto) tags.push('👥 Foto de grup!');
         else if (group.groupMemberCount > 0) tags.push(`👥 En grup (${group.groupMemberCount})`);
+        const contest = competitionInFrame();
+        if (contest) tags.unshift(`🏆 ${contest}`);
         return tags;
       },
       onSelectLens: (lens) => selectLensFromViewfinder(lens),
@@ -2420,7 +2422,6 @@ async function bootstrap(): Promise<void> {
             detailHtml: lastDeliveryDetail,
             profile: playerProfile,
             competition: activeCompetition,
-            leagueTheme,
             archived: photographedLocationIds.size,
             places: catalog.locations.length,
             missionsLeft: missionCount.open.length,
@@ -2464,6 +2465,7 @@ async function bootstrap(): Promise<void> {
       hqPanel.querySelectorAll<HTMLButtonElement>('[data-comp]').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeCompetition = btn.dataset.comp as CompetitionType;
+          saveCompetition(activeCompetition);
           renderHqPanel();
         });
       });
@@ -2696,6 +2698,34 @@ async function bootstrap(): Promise<void> {
       scenery: view.scenery,
     };
   };
+  /** La foto que sortiria ara és feta a algú? */
+  const isFrameOfPeople = (isGroupPhoto: boolean, isSelfie: boolean): boolean =>
+    isPhotoOfPeople(npcCrowd.peopleInFrame((p) => cameraSystem.projectToFrame(p), engine.camera.position), {
+      encounterPeople: judgeEncounter() === 'good' ? (encounters.getActive()?.people ?? 0) : 0,
+      isGroupPhoto,
+      events: livingEvents.detectVisibleSubjects(engine.camera, PEOPLE_EVENT_M),
+      isSelfie,
+    });
+  /** Nom del concurs triat si la foto que sortiria ara és del seu tema. */
+  const competitionInFrame = (): string | null => {
+    const competition = openCompetition(activeCompetition, playerProfile.isMember);
+    if (competition.bonus === 0) return null;
+    const frame = getFrameFacts();
+    const isSelfie = cameraSystem.isSelfieActive();
+    const placeId = frame.locationId;
+    const counts = competition.fits({
+      location: catalog.locations.find((l) => l.id === placeId) ?? null,
+      isArchivedPlace: placeId !== null && [...archive.getRecords(), ...office.getPendingPhotos()].some((p) => p.locationId === placeId),
+      ofPeople: isFrameOfPeople(multiplayerBots.detectGroupPhotoContext(engine.camera).isGroupPhoto, isSelfie),
+      isEdited: frame.isEdited,
+      isSelfie,
+      hasTree: albumSpecies(frame.nature).some((s) => !isBird(s)),
+      timeOfDay: frame.timeOfDay,
+      lens: frame.lens,
+      takenAt: Date.now(),
+    });
+    return counts ? `${competition.name}: hi compta` : null;
+  };
   /** Falta a la missió en curs la foto que sortiria ara? */
   const isMissionFrame = (): boolean => {
     const mission = missions.getActive();
@@ -2771,12 +2801,7 @@ async function bootstrap(): Promise<void> {
     }
     photo.competition = activeCompetition;
     // Abans de cap espera: la gent es mou
-    photo.ofPeople = isPhotoOfPeople(npcCrowd.peopleInFrame((p) => cameraSystem.projectToFrame(p), engine.camera.position), {
-      encounterPeople: judgeEncounter() === 'good' ? (encounters.getActive()?.people ?? 0) : 0,
-      isGroupPhoto: photo.isGroupPhoto ?? false,
-      events: livingEvents.detectVisibleSubjects(engine.camera, PEOPLE_EVENT_M),
-      isSelfie: !!photo.selfie,
-    });
+    photo.ofPeople = isFrameOfPeople(photo.isGroupPhoto ?? false, !!photo.selfie);
     const env = environment.getState();
     photo.moment = {
       isTrainPassing: env.isTrainPassing,

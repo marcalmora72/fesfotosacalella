@@ -1,6 +1,5 @@
 import type { BadgeId,
   CameraTierId,
-  CompetitionType,
   CompositionGuide,
   LensId,
   OpticalFilterType,
@@ -27,12 +26,6 @@ export interface CourseExercise {
   unlockGuide?: CompositionGuide;
   unlockFilter?: OpticalFilterType;
   unlockCosmetic?: string;
-}
-
-export interface SocialLeagueTheme {
-  id: number;
-  title: string;
-  rule: string;
 }
 
 export const SHOP_CATALOG: ShopItem[] = [
@@ -255,35 +248,6 @@ export const COURSE_EXERCISES: CourseExercise[] = [
     rewardSummary: '+50 punts, Simetria Dinàmica i Diploma d’Enquadrament',
     unlockGuide: 'dynamic_symmetry',
   },
-];
-
-export const SOCIAL_LEAGUE_THEMES: SocialLeagueTheme[] = [
-  { id: 1, title: 'Accés restringit', rule: 'Només mode manual o un únic objectiu fix (50 mm) en un sol carrer.' },
-  { id: 2, title: 'La dotzena del forner', rule: '13 fotografies diferents des d’un punt fix sense moure els peus.' },
-  { id: 3, title: 'Deu estranys', rule: '10 retrats de vianants desconeguts en espais concorreguts.' },
-  { id: 4, title: 'Deu per una', rule: '10 composicions completament diferents d’un mateix monument.' },
-  { id: 5, title: 'Imitant que és gerundi', rule: 'Recrea una postal històrica de l’arxiu amb la mateixa llum i angle.' },
-  { id: 6, title: 'Autoinclou-te', rule: 'Integra el teu personatge mitjançant reflexos, ombres o temporitzador.' },
-  { id: 7, title: 'Sopa de lletres', rule: 'Captura formes arquitectòniques o rètols que dibuixin lletres.' },
-  { id: 8, title: 'Fotopopurri', rule: 'Tema a l’atzar: reflex, ombra, tren R1, desenfocament o arbre.' },
-  { id: 9, title: 'Pel·lícula virtual', rule: 'Sortida amb carret limitat de 24 o 36 disparos sense esborrar captures.' },
-];
-
-export interface CompetitionInfo {
-  id: CompetitionType;
-  name: string;
-  membersOnly: boolean;
-  venue: string;
-}
-
-export const COMPETITIONS: CompetitionInfo[] = [
-  { id: 'arxiu_general', name: 'Arxiu General', membersOnly: false, venue: 'Fàbrica Llobet-Guri (Seu Foto-Film)' },
-  { id: 'lliga_forania', name: 'Lliga Forània', membersOnly: false, venue: 'Oberta (Socis i No Socis)' },
-  { id: 'concurs_carpinell', name: 'Concurs Carpinell', membersOnly: false, venue: 'Patrimoni i detall urbà' },
-  { id: 'concurs_torretes', name: 'Concurs Torretes', membersOnly: false, venue: 'Litoral, Far i miradors' },
-  { id: 'la_fira', name: 'La Fira (Exposició al carrer)', membersOnly: false, venue: 'Passeig Manuel Puigvert' },
-  { id: 'festimatge', name: 'El Festimatge (Mega Exposició)', membersOnly: false, venue: 'Interior Fàbrica Llobet-Guri' },
-  { id: 'lliga_social', name: 'Lliga Social', membersOnly: true, venue: 'Exclusiva Socis (9 temes obligats)' },
 ];
 
 export class FotofilmHQ {
