@@ -25,8 +25,9 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Can Llort: finestral gòtic i façana (c. Francesc Bartrina, 21) | `can_llort.py` |
 | Plaça de Vicenç Ferrer: parc infantil, escenari i mural | `placa_ferrer.py` |
 | La Quadra (c. del Raval, 52) | `la_quadra.py` |
+| Caseta de treure barques (Platja Gran) | `caseta.py` |
 | Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
-| Caseta de treure barques, Can Salvador de la Plaça, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
+| Can Salvador de la Plaça, Escorxador i Torre de l'Aigua, Antiga Biblioteca Costa i Fornaguera, Convent de Sant Agustí, Mas Salvador de Capaspre | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
 
@@ -70,6 +71,8 @@ python3 can_llort.py
 python3 placa_ferrer.py
 # lq. La Quadra
 python3 la_quadra.py
+# ca. Caseta de treure barques (després de herois2.py, que encara en fa una de provisional)
+python3 caseta.py
 # 5. Textures a JPEG i sense repetits: el joc arrenca abans
 node optimize_heroes.mjs
 # 6. Nivell: retalla els edificis genèrics per les plantes de calella_heroes.json
@@ -116,6 +119,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Can Llort (2026-12-25, `can_llort.py`, després de `patrimoni_heroes.py`): finestral amb relleu segons la fitxa 95566, planta del Catastro 1570015DG7017S, ràfec i carener del LiDAR, i façana (garatge, llosa, arrebossat) amb vistes públiques de Google Maps com a referència visual. Provisional: mitgeres, darrere i les armes de l'escut.
 - Plaça de Vicenç Ferrer (2026-12-25, `placa_ferrer.py`): contorn i ortofoto (OpenStreetMap, ICGC), alçades del LiDAR i mobiliari mesurat amb vistes públiques de Google Maps. El mural és una composició pròpia de siluetes, no la fotografia real. Provisional: forma dels jocs i arbres.
 - La Quadra (2026-12-25, `la_quadra.py`): planta del Catastro (1672337DG7017S), alçades del LiDAR i façana mesurada amb les fotos de l'usuari i vistes públiques de Google Maps. Els plafons de rajoles són dibuix propi. Provisional: darrere, mitgeres, interior de les terrasses, porta de la dreta i textos petits.
+- Caseta de treure barques (2026-12-30, `caseta.py`): any, materials i maquinària de la fitxa 08035-57 dels Mapes de Patrimoni Cultural, coberta mesurada a l'ortofoto de l'ICGC (8,1 x 5,9 m) i façanes amb una foto de l'usuari i vistes públiques, només com a referència. Provisional: alçades (±0,2 m), paret de llevant, i la posició exacta de la pèrgola, el torn, l'àncora i les palmeres. Hi falten els arbres del voltant.
 - Casa del Turisme i Can Saleta (2026-12-25, `casa_turisme.py`): plantes del Catastro (1575501DG7017N, parts 7 a 9, i
   1473401DG7017S, part 2), alçades del LiDAR de l'ICGC i façanes segons dues captures de l'usuari i Street View, que no es desen al
   repositori (mides ±0,3 m). Substitueix la Can Saleta de `polish_heroes.py`. **Provisional**: darrere i cantó de

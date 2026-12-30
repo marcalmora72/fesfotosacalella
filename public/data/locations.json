@@ -1068,6 +1068,24 @@
       "era": "1918",
       "difficulty": 1,
       "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Caseta",
+        "Heroi_Caseta_bardissa",
+        "Heroi_Caseta_pal9-3",
+        "Heroi_Caseta_pal93",
+        "Heroi_Caseta_pal12-3",
+        "Heroi_Caseta_pal123",
+        "Heroi_Caseta_parra",
+        "Heroi_Caseta_bancs",
+        "Heroi_Caseta_torn",
+        "Heroi_Caseta_ancora",
+        "Heroi_Caseta_palma0",
+        "Heroi_Caseta_palma1",
+        "Heroi_Caseta_palma2",
+        "Heroi_Caseta_palma3",
+        "Heroi_Caseta_palma4",
+        "Heroi_Caseta_palma5"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -1086,7 +1104,17 @@
         "banyistes_estiu",
         "reflex_mar"
       ],
-      "photoTips": "Fes servir la Caseta de 1918 per practicar la recerca de l'horitzó i composició minimalista."
+      "photoTips": "Fes servir la Caseta de 1918 per practicar la recerca de l'horitzó i composició minimalista.",
+      "history": {
+        "facts": [
+          "La caseta és del 1918. La va promoure Josep Maria Tarré per treure les barques del mar amb una màquina: fins aleshores s'hi feien servir bous.",
+          "Al jardí del costat encara es conserva part de la maquinària."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxa 08035-57",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     },
     {
       "id": "cementiri_vell",
