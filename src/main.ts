@@ -52,6 +52,7 @@ import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
 import { SELFIE_POSES } from './selfie/SelfieMode';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
+import { LIVING_EVENT_RULES, isEventUnlocked, newlyUnlockedEvents } from './world/LivingEventRules';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
 import { CARRILET_STOP_RADIUS_M, CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
@@ -112,6 +113,7 @@ import { PhotoThumbs, retouchedThumb } from './gallery/PhotoThumbs';
 import { RetouchStore } from './gallery/RetouchStore';
 import { ScreenFade } from './ui/ScreenFade';
 import { ScreenManager } from './ui/ScreenManager';
+import { menuPath } from './ui/menuTree';
 import { ExitScreen } from './ui/ExitScreen';
 import { ShopController } from './shop/ShopController';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
@@ -567,7 +569,7 @@ async function bootstrap(): Promise<void> {
     const env = environment.getState();
     cameraSystem.setEnvironmentState(env.timeOfDay, env.weather, env.season);
     if (seasonalTrees.setMonth(env.month)) engine.renderer.shadowMap.needsUpdate = true;
-    livingEvents.syncWithEnvironment(env.month, env.season, env.timeOfDay, env.weather);
+    livingEvents.syncWithEnvironment(env, playerProfile.deliveredPhotosCount);
   };
   syncWorldWithEnv();
 
@@ -1829,7 +1831,8 @@ async function bootstrap(): Promise<void> {
   const renderEventsPanel = () => {
     const env = environment.getState();
     const events = livingEvents.getEvents();
-    const activeEvents = events.filter((ev) => ev.active).length;
+    const delivered = playerProfile.deliveredPhotosCount;
+    const unlockedEvents = events.filter((ev) => isEventUnlocked(ev.id, delivered)).length;
     const pick = (attr: string, isOn: boolean, label: string): string =>
       `<button type="button" ${attr} class="${isOn ? 'is-active' : ''}" aria-pressed="${isOn}">${label}</button>`;
 
@@ -1849,18 +1852,27 @@ async function bootstrap(): Promise<void> {
       .map((w) => pick(`data-weather="${w}"`, env.weather === w, WEATHER_LABELS[w]))
       .join('');
 
-    const eventRows = events
-      .map((ev) =>
-        foldRow(
+    const eventRows = [...events]
+      .sort((a, b) => LIVING_EVENT_RULES[a.id].photos - LIVING_EVENT_RULES[b.id].photos)
+      .map((ev) => {
+        const { photos, when } = LIVING_EVENT_RULES[ev.id];
+        const title = plainLabel(LIVING_LABELS[ev.id]);
+        if (!isEventUnlocked(ev.id, delivered)) {
+          const left = photos - delivered;
+          return foldRow(
+            `fenomen-${ev.id}`,
+            { icon: 'lock', tone: 'locked', title, sub: ev.description, state: `${delivered} de ${photos} fotos` },
+            `<p class="mission-note">S’activa sol quan hagis entregat ${photos} fotos: ${left === 1 ? 'te’n falta 1' : `te’n falten ${left}`}.</p>`
+          );
+        }
+        return foldRow(
           `fenomen-${ev.id}`,
-          { icon: 'photo', tone: ev.active ? 'done' : 'todo', title: plainLabel(LIVING_LABELS[ev.id]), sub: ev.description, state: ev.active ? 'Ara hi és' : 'Ara no hi és' },
-          `<p class="mission-hint">💡 ${ev.recommendedTip}</p>
-           <div class="page-actions">
-             <button type="button" data-toggle-ev="${ev.id}">${ev.active ? 'Amagar' : 'Fer-ho sortir ara'}</button>
-             <button type="button" data-goto-ev="${ev.id}">Parada del Carrilet</button>
-           </div>`
-        )
-      )
+          { icon: 'photo', tone: ev.active ? 'done' : 'todo', title, sub: ev.description, state: ev.active ? 'Ara hi és' : 'Ara no hi és' },
+          `<p class="mission-note">${when}</p>
+           <p class="mission-hint">💡 ${ev.recommendedTip}</p>
+           <div class="page-actions"><button type="button" data-goto-ev="${ev.id}">Parada del Carrilet</button></div>`
+        );
+      })
       .join('');
 
     const colorButtons = (
@@ -1899,7 +1911,7 @@ async function bootstrap(): Promise<void> {
         `<div class="pick-row">${weatherButtons}</div>`,
         true
       )}
-      ${rowGroup('config-fenomens', 'Animals i festes per fotografiar', `${activeEvents} de ${events.length}`, eventRows)}
+      ${rowGroup('config-fenomens', 'Animals i festes per fotografiar', `${unlockedEvents} de ${events.length}`, `<p class="mission-note">S’activen sols a mesura que entregues fotos.</p>${eventRows}`)}
       ${rowGroup(
         'config-joc',
         'El joc',
@@ -1948,20 +1960,12 @@ async function bootstrap(): Promise<void> {
       });
     });
 
-    eventsPanel.querySelectorAll<HTMLButtonElement>('[data-toggle-ev]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        livingEvents.forceToggleEvent(btn.dataset.toggleEv as LivingSubjectType);
-        renderEventsPanel();
-      });
-    });
-
     eventsPanel.querySelectorAll<HTMLButtonElement>('[data-goto-ev]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const ev = livingEvents.getEvents().find((x) => x.id === btn.dataset.gotoEv);
         if (!ev) return;
-        if (!ev.active) livingEvents.forceToggleEvent(ev.id);
         const nearest = carrilet.getNearestStop(ev.worldPosition);
-        lastCarriletNotice = `Per veure ${LIVING_LABELS[ev.id]}, agafa el Carrilet fins a: ${nearest.stop.name} (a ${nearest.distanceM} m de l’esdeveniment).`;
+        lastCarriletNotice = `Per veure ${LIVING_LABELS[ev.id]}, agafa el Carrilet fins a: ${nearest.stop.name} (a ${nearest.distanceM} m de l’esdeveniment).${ev.active ? '' : ` Ara no hi és. ${LIVING_EVENT_RULES[ev.id].when}`}`;
         screens.open('carrilet', true);
       });
     });
@@ -2257,6 +2261,7 @@ async function bootstrap(): Promise<void> {
     const env = environment.getState();
     const activeMission = missions.getActive();
     const assignment = activeMission ? missions.getAssignment(activeMission) : {};
+    const deliveredBefore = playerProfile.deliveredPhotosCount;
     const res = office.deliverPendingPhotos(
       method,
       player.position,
@@ -2327,6 +2332,13 @@ async function bootstrap(): Promise<void> {
         });
         if (halfway.length) hud.toast(`${halfway.length > 1 ? 'Desafiaments' : 'Desafiament'}: ${halfway.join(', ')}`, { kind: 'mission' });
         settleProgression();
+      }
+      const unlocked = newlyUnlockedEvents(deliveredBefore, playerProfile.deliveredPhotosCount);
+      if (unlocked.length) {
+        syncWorldWithEnv();
+        const names = unlocked.map((id) => plainLabel(LIVING_LABELS[id])).join(', ');
+        missionNotice += `<br/>Ja pots fotografiar: ${names}. Quan surten, a ${menuPath('settings')}.`;
+        if (!tutorial.isActive()) hud.toast(`Nou per fotografiar: ${names}`, { kind: 'mission', strong: true });
       }
       const people = progression.stats.people;
       const nextLevel = POPULARITY_LEVELS[popularityLevel(people) + 1];
@@ -2443,9 +2455,10 @@ async function bootstrap(): Promise<void> {
         refresh: () => renderHqPanel(),
       });
 
-      hqPanel.querySelector('#btn-toggle-member')?.addEventListener('click', () => {
-        hq.toggleMembership(playerProfile);
+      hqPanel.querySelector('#btn-join-member')?.addEventListener('click', () => {
+        hq.joinAssociation(playerProfile);
         renderHqPanel();
+        syncUi();
       });
 
       hqPanel.querySelectorAll<HTMLButtonElement>('[data-comp]').forEach((btn) => {

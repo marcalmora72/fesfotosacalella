@@ -178,8 +178,10 @@ export function counterHtml(ctl: MissionController, ctx: CounterContext, pending
     ${foldRow(
       'carnet',
       { icon: 'card', tone: profile.isMember ? 'done' : 'todo', title: 'Carnet de soci', sub: 'Obre la Lliga Social, els emblemes i les insígnies.', state: profile.isMember ? 'Actiu' : 'No en tens' },
-      `<p>És gratuït. Sense carnet pots fer fotos, entregar-les i comprar equip igualment.</p>
-       <div class="page-actions"><button type="button" id="btn-toggle-member" class="${profile.isMember ? '' : 'is-primary'}">${profile.isMember ? 'Deixar el carnet' : 'Fer-me soci/a'}</button></div>`
+      profile.isMember
+        ? '<p>Ja formes part de l’Associació FFC. El carnet és per sempre: no caduca ni s’ha de renovar.</p>'
+        : `<p>És gratuït i per sempre. Sense carnet pots fer fotos, entregar-les i comprar equip igualment.</p>
+       <div class="page-actions"><button type="button" id="btn-join-member" class="is-primary">Fer-me soci/a</button></div>`
     )}
     ${rowGroup('habilitats', 'Habilitats', '', ctx.skillsHtml)}
     ${rowGroup('concursos', 'Concursos', '', `<p class="mission-note">Les fotos que entreguis van al concurs que triïs aquí.</p>${competitions}`)}`;

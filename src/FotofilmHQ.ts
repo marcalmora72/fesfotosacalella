@@ -287,9 +287,9 @@ export const COMPETITIONS: CompetitionInfo[] = [
 ];
 
 export class FotofilmHQ {
-  toggleMembership(profile: PlayerProfile): boolean {
-    profile.isMember = !profile.isMember;
-    return profile.isMember;
+  /** El carnet no es perd: un cop fet, queda actiu (decisió de l'usuari, 25-12-2026). */
+  joinAssociation(profile: PlayerProfile): void {
+    profile.isMember = true;
   }
 
   buyItem(itemId: string, profile: PlayerProfile): { ok: boolean; message: string } {
