@@ -17,6 +17,8 @@ export interface CommunityPhotoEntry {
   isOwnPhoto: boolean;
   /** Només per a fotos pròpies: pendent d'entregar a la seu o ja entregada a l'arxiu. */
   ownStatus?: 'pendent' | 'entregada';
+  /** Quan s'ha fet; les fotos de mostra no en tenen. */
+  timestamp?: number;
   locationName: string;
   geoCoord: GeoCoord;
   osmUrl: string;
@@ -266,6 +268,7 @@ export class CommunityGallery {
       authorAlias: ownStatus === 'pendent' ? 'Tu' : 'Tu (Anònim a l’Arxiu)',
       isOwnPhoto: true,
       ownStatus,
+      timestamp: photo.timestamp,
       locationName: photo.locationName,
       geoCoord: photo.geoCoord,
       osmUrl: photo.osmUrl,

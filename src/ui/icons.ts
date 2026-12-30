@@ -33,6 +33,8 @@ export const UI_ICONS = {
   medal: svg('<circle cx="12" cy="15" r="5.8"/><path d="M8.6 10.2L5 3h5l2 4.5L14 3h5l-3.6 7.2"/><path d="M12 12.6v4.8"/>'),
   lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
   check: svg('<path d="M4.5 12.5l5 5L19.5 7"/>'),
+  prev: svg('<path d="M15 5l-7 7 7 7"/>'),
+  next: svg('<path d="M9 5l7 7-7 7"/>'),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
 } as const;
 

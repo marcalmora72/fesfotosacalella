@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CalellaLoader } from '../CalellaLoader';
+import { carveGround } from '../style/GroundCarving';
 import { registerWetSurface } from '../style/LowPolyStyle';
 import type { CoastTerrain } from './CoastTerrain';
+import { openAreas } from './UnderpassPlan';
 
 /**
  * La costa del far: el terreny real (CoastTerrain.ts), la N-II del mirador Companys fins al límit oest del mapa i la via del
@@ -158,6 +160,7 @@ export class CoastRoad {
   // --- Terreny -----------------------------------------------------------------------------------------------------------
 
   private addGround(): void {
+    const cuts = openAreas();
     for (const [cls, position] of this.coast.buildGround()) {
       const [name, color] = GROUND_COLORS[cls];
       const geometry = new THREE.BufferGeometry();
@@ -167,6 +170,8 @@ export class CoastRoad {
       mesh.name = `Calella_Costa_${name}`;
       mesh.receiveShadow = true;
       mesh.castShadow = name !== 'Sorra';
+      // Torrents i passos soterrats que hi obren el terra
+      carveGround(mesh, cuts);
       this.group.add(mesh);
     }
   }

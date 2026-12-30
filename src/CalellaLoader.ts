@@ -43,6 +43,15 @@ export interface WorldQuery {
   /** Cert si la càmera no pot ser en aquest punt; null si aquí val la regla general. */
   isCameraBlocked?(x: number, y: number, z: number): boolean | null;
 }
+/** Tros de relleu rebaixat: quants metres s'enfonsa cada punt (0 a fora). */
+export interface GroundCut {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  depthAt(x: number, z: number): number;
+}
+
 /** Capes de terra del nivell que s'obren on hi ha un pou d'un pas soterrat. */
 const GROUND_LAYERS =
   /^Calella_(Asfalt|Paviment|Vorada|Terra_Urbana|Sauló|Sauló_Passeig|Cami_Terra|Balast|Rail|Sorra|Gespa|Herba_Seca|Pintura_Blava|Pintura_Blanca|Roca|Formigo)$/;
@@ -108,12 +117,14 @@ export class CalellaLoader implements WorldQuery {
   private terrainHeights: Int16Array | null = null;
   private terrainPatch: TerrainPatch | null = null;
   private coast: CoastTerrain | null = null;
+  private readonly groundCuts: GroundCut[] = [];
   private readonly walkSurfaces: { area: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
   private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
   /** Plantes afegides pel joc (no surten a la màscara del nivell). */
   private readonly addedSolids: PolyBox[] = [];
+  private readonly openViews: PolyBox[] = [];
   private readonly walkables: { box: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   /** Plantes d'edificis falsos: la màscara del nivell hi diu que hi ha paret i no n'hi ha. */
   private readonly clearedAreas: PolyBox[] = [];
@@ -170,9 +181,10 @@ export class CalellaLoader implements WorldQuery {
     if (!index) return null;
     const zones = new CityZones(this.gltfLoader, zonesUrl, index);
     zones.onPartLoaded((obj) => {
-      this.styleCityMaterials(obj);
+      // Primer el relleu: en acabat, l'estil hi obre els pous i les lleres
       this.terrainPatch?.applyTo(obj);
       this.coast?.applyTo(obj, (x, z) => this.levelHeight(x, z));
+      this.styleCityMaterials(obj);
       if (this.heroHidePolygons.length > 0) this.hideCityBuildingsInside(this.heroHidePolygons, obj);
       onPart(obj);
     });
@@ -494,6 +506,7 @@ export class CalellaLoader implements WorldQuery {
   terrainHeight(x: number, z: number): number {
     if (!this.levelData || !this.terrainHeights) return 0;
     let ground = this.coast?.heightAt(x, z) ?? this.levelHeight(x, z);
+    for (const cut of this.groundCuts) if (x > cut.minX && x < cut.maxX && z > cut.minZ && z < cut.maxZ) ground -= cut.depthAt(x, z);
     for (const surface of this.walkSurfaces) if (inPolyBox(surface.area, x, z)) ground = Math.max(ground, surface.heightAt(x, z));
     return Math.max(ground, this.levelData?.seaLevel ?? 0);
   }
@@ -522,9 +535,45 @@ export class CalellaLoader implements WorldQuery {
     this.walkSurfaces.push({ area: polyBox(polygon), heightAt });
   }
 
+  /** Rebaixa el relleu (lleres dels torrents): s'hi pot baixar caminant. */
+  addGroundCut(cut: GroundCut): void {
+    this.groundCuts.push(cut);
+  }
+
   /** Fa sòlida una planta (x, z) que el joc ha construït a sobre del nivell. */
   addSolidFootprint(polygon: [number, number][]): void {
     this.addedSolids.push(polyBox(polygon));
+  }
+
+  /** Planta on el que atura el jugador (cotxes, motos, una rampa enfonsada) no tapa la vista. */
+  addOpenView(polygon: [number, number][]): void {
+    this.openViews.push(polyBox(polygon));
+  }
+
+  isOpenView(x: number, z: number): boolean {
+    return this.openViews.some((box) => inPolyBox(box, x, z));
+  }
+
+  /** Obre o tanca al pas les cel·les d'1 m de la màscara amb el centre dins de la planta (x, z). */
+  setCollision(polygon: [number, number][], isSolid: boolean): void {
+    const c = this.levelData?.collision;
+    const bits = this.collisionBits;
+    if (!c || !bits) return;
+    const box = polyBox(polygon);
+    const cells = (from: number, to: number, origin: number, count: number): [number, number] => [
+      Math.max(0, Math.floor((from - origin) / c.cell)),
+      Math.min(count - 1, Math.floor((to - origin) / c.cell)),
+    ];
+    const [col0, col1] = cells(box.minX, box.maxX, c.x0, c.nx);
+    const [row0, row1] = cells(box.minZ, box.maxZ, c.z0, c.nz);
+    for (let row = row0; row <= row1; row++) {
+      for (let col = col0; col <= col1; col++) {
+        if (!inPolyBox(box, c.x0 + (col + 0.5) * c.cell, c.z0 + (row + 0.5) * c.cell)) continue;
+        const idx = row * c.nx + col;
+        if (isSolid) bits[idx >> 3] |= 1 << (idx & 7);
+        else bits[idx >> 3] &= ~(1 << (idx & 7));
+      }
+    }
   }
 
   /**

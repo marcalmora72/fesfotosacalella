@@ -48,8 +48,8 @@ const SHADES: Record<string, number[]> = {
 };
 
 interface ParkedCar {
-  /** Part de la ciutat d'on ve: el cotxe només es dibuixa mentre la part és a l'escena. */
-  part: THREE.Object3D;
+  /** Part de la ciutat d'on ve: el cotxe només es dibuixa mentre la part és a l'escena. Null: hi és sempre. */
+  part: THREE.Object3D | null;
   type: CarTypeId;
   color: THREE.Color;
   x: number;
@@ -61,6 +61,19 @@ interface ParkedCar {
   dirZ: number;
   matrix: THREE.Matrix4 | null;
 }
+
+/** Cotxe d'una fila posada a mà (aparcament del mercat): tipus i color surten del lloc si no es diuen. */
+export interface FixedCar {
+  x: number;
+  z: number;
+  /** Direcció del morro, unitària. */
+  dirX: number;
+  dirZ: number;
+  type?: CarTypeId;
+}
+
+/** Quant surt cada color a les files posades a mà. */
+const FIXED_COLORS: [name: string, weight: number][] = [['Blanc', 34], ['Gris', 30], ['Negre', 16], ['Blau', 10], ['Vermell', 7], ['Groc', 3]];
 
 interface BoxPart {
   corners: THREE.Vector3[];
@@ -209,6 +222,26 @@ export class ParkedCars {
     this.timer = Infinity;
   }
 
+  /** Afegeix cotxes que no surten del nivell. */
+  addFixed(cars: readonly FixedCar[], groundHeight: GroundHeight): void {
+    for (const { x, z, dirX, dirZ, type } of cars) {
+      let left = placeRandom(x, z, 3) * 100;
+      const colorName = type === 'furgoneta' ? 'Blanc' : (FIXED_COLORS.find(([, weight]) => (left -= weight) < 0) ?? FIXED_COLORS[0])[0];
+      this.cars.push({
+        part: null,
+        type: type ?? pickType(placeRandom(x, z, 1), colorName),
+        color: this.shadeOf(colorName, x, z),
+        x,
+        z,
+        groundY: groundHeight(x, z),
+        dirX,
+        dirZ,
+        matrix: null,
+      });
+    }
+    this.timer = Infinity;
+  }
+
   /** Cridat cada fotograma. `root` és el grup de la ciutat que hi ha a l'escena. */
   update(deltaSec: number, camera: THREE.PerspectiveCamera, root: THREE.Object3D, groundHeight: GroundHeight): void {
     this.timer += deltaSec;
@@ -230,6 +263,11 @@ export class ParkedCars {
   }
 
   // ---------------------------------------------------------------------------
+
+  private shadeOf(colorName: string, x: number, z: number): THREE.Color {
+    const shades = SHADES[colorName] ?? SHADES.Gris;
+    return new THREE.Color(shades[Math.floor(placeRandom(x, z, 2) * shades.length)]);
+  }
 
   private readCars(mesh: THREE.Mesh, part: THREE.Object3D): ParkedCar[] {
     const colorName = /Cotxe_([^_.]+)/.exec((mesh.material as THREE.Material).name)?.[1] ?? 'Gris';
@@ -254,11 +292,10 @@ export class ParkedCars {
         dirZ = -dirZ;
       }
       const { x, z } = print;
-      const shades = SHADES[colorName] ?? SHADES.Gris;
       cars.push({
         part,
         type: pickType(placeRandom(x, z, 1), colorName),
-        color: new THREE.Color(shades[Math.floor(placeRandom(x, z, 2) * shades.length)]),
+        color: this.shadeOf(colorName, x, z),
         x,
         z,
         groundY: box.minY - BOX.base,
@@ -376,9 +413,11 @@ export class ParkedCars {
     const near: { car: ParkedCar; d: number }[] = [];
     const rest: { car: ParkedCar; d: number }[] = [];
     for (const car of this.cars) {
-      let isShown = parts.get(car.part);
-      if (isShown === undefined) parts.set(car.part, (isShown = isInside(car.part, root)));
-      if (!isShown) continue;
+      if (car.part) {
+        let isShown = parts.get(car.part);
+        if (isShown === undefined) parts.set(car.part, (isShown = isInside(car.part, root)));
+        if (!isShown) continue;
+      }
       const dx = car.x - eye.x;
       const dz = car.z - eye.z;
       const metres = Math.hypot(dx, car.groundY - eye.y, dz);

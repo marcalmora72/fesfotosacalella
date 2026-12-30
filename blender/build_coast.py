@@ -289,6 +289,7 @@ pale = np.where(slope > 0.42, ROCK, np.where(th < 7.5, SAND, URBAN))
 kind = np.select([seen == 0, seen == 4, seen == 1, seen == 2, seen == 3, seen == 5], [GRASS, GRASS, DRY, pale, URBAN, EARTH],
                  np.where((th < 4) & (slope < 0.3), SAND, np.where(slope > 0.6, ROCK, DRY)))
 kind = np.where(th < 0.4, np.where(slope < 0.4, SAND, ROCK), kind)
+kind = np.where((th < 3.2) & np.isin(kind, (GRASS, DRY)), SAND, kind)   # l'ortofoto es confon amb l'aigua
 kind = np.where(slope > 0.95, ROCK, kind)
 classes = kind.astype(np.uint8).tobytes()
 

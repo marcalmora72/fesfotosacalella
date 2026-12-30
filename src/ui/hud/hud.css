@@ -117,10 +117,6 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
 .hud-btn.is-primary { background: var(--ui-primary); border-color: rgba(255,237,213,0.42); color: #fff; }
 .hud-btn.is-primary:hover { filter: brightness(1.08); }
 
-/* Mapa dins el Mòbil */
-.mob-map { position: relative; width: 100%; height: 190px; border-radius: 12px; overflow: hidden; border: 1px solid var(--hud-border); }
-.mob-map canvas { width: 100%; height: 100%; display: block; }
-
 /* ---------- Mòbil / tàctil en horitzontal ---------- */
 @media (max-width: 900px), (pointer: coarse) {
   .hud-loc { top: 8px; padding: 5px 10px 5px 6px; gap: 8px; max-width: 30vw; border-radius: 12px; }
