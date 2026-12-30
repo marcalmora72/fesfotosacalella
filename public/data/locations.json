@@ -405,20 +405,39 @@
     },
     {
       "id": "casa_marre",
-      "name": "Casa Marré",
+      "name": "Can Marrè",
       "circuit": "nucli_antic",
-      "address": "Carrer del Raval, 19",
+      "address": "Carrer del Raval, 17-21",
       "lat": 41.61451,
       "lon": 2.65825,
       "elevationM": 10,
       "arrivalRadiusM": 40,
       "style": "Noucentisme",
-      "era": "1941–1942",
+      "era": "Primera meitat del segle XX",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanMarre",
+        "Heroi_CanMarre_pilar0",
+        "Heroi_CanMarre_pilar4",
+        "Heroi_CanMarre_pilar6",
+        "Heroi_CanMarre_pilar16",
+        "Heroi_CanMarre_costat16",
+        "Heroi_CanMarre_costat0",
+        "Heroi_CanMarre_garatge",
+        "Heroi_CanMarre_porta",
+        "Heroi_CanMarre_mur"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.614553,
+          "lon": 2.658385
+        }
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
+        "24mm",
         "50mm"
       ],
       "recommendedLight": [
@@ -429,7 +448,18 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Detalls noucentistes ben visibles amb llum lateral."
+      "photoTips": "El carrer és estret: amb 24 mm hi cap la façana darrere del mur; amb 50 mm, busca els cinc arcs i la balustrada amb llum lateral.",
+      "history": {
+        "facts": [
+          "La va fer construir Narcís Marrè, fabricant de gènere de punt amb fàbrica a Calella.",
+          "És obra de Jeroni Martorell, l'arquitecte municipal que també va projectar el mercat, l'escorxador i la balustrada del passeig."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxa 08035-41",
+        "Catastro INSPIRE, 1672713DG7017S",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     },
     {
       "id": "teatre_orfeo_calellenc",
