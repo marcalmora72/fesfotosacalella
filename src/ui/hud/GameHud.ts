@@ -7,6 +7,7 @@ import { RouteGuide } from '../../nav/RouteGuide';
 import type { CalellaLoader } from '../../CalellaLoader';
 import type { TimeOfDay, WeatherType } from '../../types';
 import { CIRCUIT_COLORS, CIRCUIT_LABELS, type MapData, type MapPoi } from './MapData';
+import { MAP_LAYER_GROUPS, MapLayers, type MapLayerId } from './MapLayers';
 import {
   MAP_COLORS,
   MapRenderer,
@@ -15,6 +16,7 @@ import {
   drawMarkPreview,
   screenToWorld,
   worldToScreen,
+  type DrawOptions,
   type MapMarker,
   type MapPlayer,
   type MapRevealZone,
@@ -108,7 +110,7 @@ export interface GameHudOptions {
   onTravelCarrilet?: (stopId: string) => void;
 }
 
-/** Filtres del plànol. La seu i el destí es veuen sempre. */
+/** Dreceres del plànol: encenen i apaguen opcions de cop. La seu i el destí es veuen sempre. */
 const MAP_FILTERS: readonly { id: PoiFilter; label: string }[] = [
   { id: 'all', label: 'Tots' },
   { id: 'mission', label: 'Missió' },
@@ -194,7 +196,7 @@ export class GameHud {
   private selectedPoi: MapPoi | null = null;
   /** Últim punt lliure marcat com a destinació: es pot tornar a tocar per treure'l. */
   private mark: MapPoi | null = null;
-  private mapFilter: PoiFilter = 'all';
+  private readonly layers = new MapLayers(() => !!this.opts.getMissionPlaces?.().size);
   private readonly routeGuide = new RouteGuide();
   private lastStatsHtml = '';
   /** Estat visual de l'objectiu: orienta el jugador sense tapar la vista. */
@@ -276,25 +278,24 @@ export class GameHud {
         <div class="map-filters glass" role="group" aria-label="Quins llocs es veuen">
           ${MAP_FILTERS.map((f) => `<button type="button" data-filter="${f.id}">${f.label}</button>`).join('')}
         </div>
+        <button type="button" class="map-btn glass" data-map="layers" aria-controls="ffc-map-layers">${ICON.eye}Què es veu</button>
         <span class="spacer"></span>
         <button type="button" class="map-btn glass" data-map="center">◎ Centra'm</button>
       </div>
       <aside class="map-card glass"></aside>
-      <div class="map-legend glass">
-        <span><i class="arrow"></i>Tu</span>
-        <span><i style="background:#FACC15"></i>Destinació i ruta</span>
-        <span><i class="ring"></i>Missió en curs</span>
-        <span><i style="background:${CIRCUIT_COLORS.nucli_antic}"></i>${CIRCUIT_LABELS.nucli_antic}</span>
-        <span><i style="background:${CIRCUIT_COLORS.modernisme_cultura}"></i>${CIRCUIT_LABELS.modernisme_cultura}</span>
-        <span><i style="background:${CIRCUIT_COLORS.litoral_natura}"></i>${CIRCUIT_LABELS.litoral_natura}</span>
-        <span><i style="background:${CIRCUIT_COLORS.memoria_democratica}"></i>${CIRCUIT_LABELS.memoria_democratica}</span>
-        <span><i style="background:${MAP_COLORS.encounter};border-color:#fff"></i>Trobada (?)</span>
-        <span><i class="sq" style="background:#F59E0B"></i>Parada Carrilet</span>
-        <span><i style="background:#B85A3A;border-color:#fff7ed"></i>Fotofilm Calella</span>
-        <span><i style="background:#7DD3FC"></i>Fotògrafs</span>
-        <span data-reveal hidden><i style="background:#57534E"></i>Zona pendent (gris)</span>
-        <span data-reveal hidden><i style="background:#FB923C"></i>Zona fotografiada (color)</span>
-      </div>
+      <section class="map-layers glass" id="ffc-map-layers" aria-label="Què es veu al plànol">
+        ${MAP_LAYER_GROUPS.map(
+          (g) => `<h3>${g.title}</h3>${g.layers
+            .map(
+              (l) => `<button type="button" role="switch" class="map-layer" data-layer="${l.id}">
+                <span class="mark">${l.swatch}</span><span class="name">${l.label}${l.note ? `<small>${l.note}</small>` : ''}</span><b></b><span class="sw"></span>
+              </button>`
+            )
+            .join('')}`
+        ).join('')}
+        <h3>Sempre es veuen</h3>
+        <p class="map-fixed"><span><i class="arrow"></i>Tu</span><span><i style="background:#FACC15"></i>Destinació i ruta</span><span><i style="background:#B85A3A;border-color:#fff7ed"></i>Seu de Fotofilm Calella</span></p>
+      </section>
       <div class="map-zoom">
         <button type="button" class="map-btn glass" data-map="in" aria-label="Apropar">+</button>
         <button type="button" class="map-btn glass" data-map="out" aria-label="Allunyar">−</button>
@@ -309,11 +310,20 @@ export class GameHud {
     q('[data-map="out"]', this.mapOverlay).addEventListener('click', () => this.zoomMap(1 / 1.4));
     this.mapOverlay.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) =>
       btn.addEventListener('click', () => {
-        this.mapFilter = btn.dataset.filter as PoiFilter;
-        if (this.selectedPoi && !this.isPoiVisible(this.selectedPoi)) this.selectPoi(null);
-        else this.drawBigMap();
+        this.layers.apply(btn.dataset.filter as PoiFilter);
+        this.onLayersChanged();
       })
     );
+    this.mapOverlay.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        this.layers.toggle(btn.dataset.layer as MapLayerId);
+        this.onLayersChanged();
+      })
+    );
+    q('[data-map="layers"]', this.mapOverlay).addEventListener('click', () => {
+      this.layers.setPanelOpen(!this.isLayersPanelOpen());
+      this.syncLayers();
+    });
     this.bindMapGestures();
 
     // Pàgina «Resum» del menú general
@@ -572,12 +582,9 @@ export class GameHud {
       poiRadius: w < 160 ? 3.5 : 5,
       objective: null,
       route: this.getRoute(),
-      hasMission: this.missionTest(),
+      ...this.layerOptions(),
       player,
       skipPlayer: true,
-      companions: this.opts.getCompanions?.(),
-      extraPois: this.opts.getEncounters?.(),
-      revealedZones: this.opts.getRevealZones?.(),
     });
 
     // Destinació: punt groc que batega, dins la pantalla o enganxat a la vora, cap on cau
@@ -663,25 +670,68 @@ export class GameHud {
     return (p) => !!places?.has(p.id);
   }
 
-  private isPoiVisible(p: MapPoi): boolean {
-    if (this.mapFilter === 'all' || p.kind === 'hq' || p.kind === 'mark' || p.id === this.objective?.id) return true;
-    if (this.mapFilter === 'mission') return this.missionTest()(p);
-    return p.kind === 'location' && !this.opts.isPhotographed?.(p.id);
+  private isPoiVisible(p: MapPoi, inMission = this.missionTest()): boolean {
+    return p.id === this.objective?.id || this.layers.isPoiVisible(p, inMission(p), !!this.opts.isPhotographed?.(p.id));
   }
 
-  /** El filtre de missió només té sentit amb una missió en curs. */
-  private syncFilters(): void {
-    const hasMission = !!this.opts.getMissionPlaces?.().size;
-    if (!hasMission && this.mapFilter === 'mission') this.mapFilter = 'all';
+  /** El que el jugador ha triat veure, igual al plànol i al minimapa. */
+  private layerOptions(): Pick<DrawOptions, 'isPoiVisible' | 'hasMission' | 'isDone' | 'companions' | 'extraPois' | 'revealedZones' | 'hideStreetLabels'> {
+    const inMission = this.missionTest();
+    return {
+      isPoiVisible: (p) => this.isPoiVisible(p, inMission),
+      hasMission: this.layers.isOn('mission') ? inMission : undefined,
+      isDone: (p) => !!this.opts.isPhotographed?.(p.id),
+      companions: this.layers.isOn('companions') ? this.opts.getCompanions?.() : undefined,
+      extraPois: this.opts.getEncounters?.(),
+      revealedZones: this.layers.isOn('grey') ? this.opts.getRevealZones?.() : undefined,
+      hideStreetLabels: !this.layers.isOn('streets'),
+    };
+  }
+
+  private onLayersChanged(): void {
+    if (this.selectedPoi && !this.isPoiVisible(this.selectedPoi)) this.selectPoi(null);
+    else this.drawBigMap();
+  }
+
+  /** Al mòbil el quadre taparia mig plànol: comença tancat. */
+  private isLayersPanelOpen(): boolean {
+    return this.layers.isPanelOpen(!window.matchMedia('(max-width: 900px), (max-height: 520px), (pointer: coarse)').matches);
+  }
+
+  /** Posa dreceres i opcions al dia. La de missió només té sentit amb una missió en curs. */
+  private syncLayers(): void {
+    const missionPlaces = this.opts.getMissionPlaces?.();
+    const hasMission = !!missionPlaces?.size;
+    const preset = this.layers.current();
     this.mapOverlay.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.filter === this.mapFilter));
+      btn.setAttribute('aria-pressed', String(btn.dataset.filter === preset));
       btn.disabled = btn.dataset.filter === 'mission' && !hasMission;
       btn.title = btn.disabled ? 'No tens cap missió en curs' : '';
+    });
+
+    const open = this.isLayersPanelOpen();
+    this.mapOverlay.classList.toggle('has-layers', open);
+    this.mapOverlay.querySelector('[data-map="layers"]')?.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const places = this.opts.map.pois.filter((p) => p.kind === 'location');
+    const done = places.filter((p) => this.opts.isPhotographed?.(p.id)).length;
+    const counts: Partial<Record<MapLayerId, number>> = {
+      mission: places.filter((p) => missionPlaces?.has(p.id)).length,
+      pending: places.length - done,
+      done,
+    };
+    // Que les fotos tornen el color es descobreix jugant: no es diu fins a la primera.
+    const hasColor = !!this.opts.getRevealZones?.().length;
+    this.mapOverlay.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((btn) => {
+      const id = btn.dataset.layer as MapLayerId;
+      btn.setAttribute('aria-checked', String(this.layers.isOn(id)));
+      setText(btn.querySelector('b')!, counts[id] === undefined ? '' : String(counts[id]));
+      if (id === 'grey') btn.hidden = !hasColor;
     });
   }
 
   private drawBigMap(): void {
-    this.syncFilters();
+    this.syncLayers();
     const { w, h, ctx } = this.prepareCanvas(this.mapCanvas);
     if (!ctx || w === 0) return;
     this.mapView.cx = w / 2;
@@ -689,21 +739,14 @@ export class GameHud {
     const b = this.opts.loader.getPlayableBounds();
     this.mapView.x = Math.max(b.minX, Math.min(b.maxX, this.mapView.x));
     this.mapView.z = Math.max(b.minZ, Math.min(b.maxZ, this.mapView.z));
-    // Que les fotos tornen el color es descobreix jugant: la llegenda no ho diu fins a la primera.
-    const zones = this.opts.getRevealZones?.();
-    this.mapOverlay.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => (el.hidden = !zones?.length));
     this.renderer.draw(ctx, this.mapView, w, h, {
       labels: true,
       poiRadius: 7,
       selectedPoiId: this.selectedPoi?.id ?? null,
       objective: this.objective,
       route: this.getRoute(),
-      isPoiVisible: (p) => this.isPoiVisible(p),
-      hasMission: this.missionTest(),
+      ...this.layerOptions(),
       player: this.opts.getPlayer(),
-      companions: this.opts.getCompanions?.(),
-      extraPois: this.opts.getEncounters?.(),
-      revealedZones: zones,
     });
     // Punt lliure que s'està mirant i encara no és la destinació
     if (this.selectedPoi?.kind === 'mark' && this.objective?.id !== this.selectedPoi.id) {
