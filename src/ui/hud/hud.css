@@ -91,14 +91,35 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
 .map-btn { pointer-events: auto; height: 40px; min-width: 40px; padding: 0 12px; border-radius: 12px; color: var(--hud-text); font: 600 13px var(--hud-font); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .map-btn:hover { border-color: var(--hud-border-strong); }
 .map-zoom { position: absolute; right: var(--hud-safe-r); bottom: 18px; display: flex; flex-direction: column; gap: 6px; }
-.map-legend { pointer-events: none; position: absolute; left: var(--hud-safe-l); bottom: 18px; padding: 10px 14px; border-radius: var(--hud-radius); font-size: 12px; display: grid; grid-template-columns: auto auto; gap: 5px 16px; }
-.map-legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-.map-legend span[hidden] { display: none; }
-.map-legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid #1b1511; }
-.map-legend i.sq { border-radius: 3px; }
-.map-legend i.ring { background: transparent; border: 2.5px solid #a3e635; }
-.map-legend i.dia { transform: rotate(45deg); border-radius: 1px; }
-.map-legend i.arrow { width: 0; height: 0; border: 6px solid transparent; border-bottom: 11px solid #22C55E; border-top: 0; border-radius: 0; }
+/* Què es veu: la llegenda, amb un interruptor a cada marca */
+.map-btn .ic { width: 18px; height: 18px; }
+.map-btn[aria-expanded='true'] { background: var(--ui-select) !important; color: var(--ui-select-text); }
+.map-layers { position: absolute; left: var(--hud-safe-l); top: 66px; bottom: 14px; height: fit-content; max-height: calc(100% - 80px); box-sizing: border-box; width: 286px; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 10px; border-radius: var(--hud-radius); display: none; }
+.has-layers .map-layers { display: block; animation: hud-in 0.2s ease; }
+.map-layers h3 { margin: 10px 8px 4px; font-size: 13px; font-weight: 800; color: var(--ui-soft); }
+.map-layer { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 3px 8px; border: 0; border-radius: 9px; background: none; color: var(--ui-text); font: 600 13.5px/1.2 var(--hud-font); text-align: left; cursor: pointer; }
+.map-layer[hidden] { display: none; }
+.map-layer:hover { background: var(--hud-hover); }
+.map-layer:focus-visible { outline: 2px solid var(--ui-gold); outline-offset: -2px; }
+.map-layer .mark { flex: none; width: 20px; display: grid; place-items: center; }
+.map-layer .name { flex: 1; min-width: 0; }
+.map-layer small { display: block; font-size: 11.5px; font-weight: 400; color: var(--ui-soft); }
+.map-layer b { color: var(--ui-gold); font-size: 13px; font-variant-numeric: tabular-nums; }
+.map-layer .sw { flex: none; box-sizing: border-box; width: 34px; height: 20px; padding: 2px; border: 1px solid var(--ui-soft); border-radius: 999px; }
+.map-layer .sw::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--ui-soft); transition: transform 0.15s ease; }
+.map-layer[aria-checked='true'] .sw { background: var(--ui-select); border-color: var(--ui-select); }
+.map-layer[aria-checked='true'] .sw::before { background: var(--ui-select-text); transform: translateX(14px); }
+.map-layer[aria-checked='false'] :is(.mark, .name) { opacity: 0.62; }
+.map-layers i { box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1.5px solid #1b1511; font-style: normal; }
+.map-layers i.sq { border-radius: 4px; }
+.map-layers i.ring { background: transparent; border: 2.5px solid #a3e635; }
+.map-layers i.done { position: relative; width: 16px; height: 16px; }
+.map-layers i.done::after { content: ''; position: absolute; left: 4px; top: 1px; width: 3px; height: 7px; border: solid #1b1511; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.map-layers i.enc { width: 17px; height: 17px; border-color: #fff; color: #fff; font: 800 11px/14px var(--hud-font); text-align: center; }
+.map-layers i.txt { width: auto; height: auto; border: 0; font: 700 12px var(--hud-font); }
+.map-layers i.arrow { width: 0; height: 0; border: 6px solid transparent; border-bottom: 11px solid #22C55E; border-top: 0; border-radius: 0; }
+.map-fixed { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 8px; color: var(--ui-soft); font-size: 12.5px; }
+.map-fixed span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .map-attrib { position: absolute; right: calc(var(--hud-safe-r) + 56px); bottom: 20px; font-size: 10px; color: rgba(226,232,240,0.55); }
 .map-card { position: absolute; top: 70px; right: var(--hud-safe-r); width: min(320px, 36vw); max-height: calc(100dvh - 160px); overflow-y: auto; padding: 14px; border-radius: var(--hud-radius); display: none; animation: hud-in 0.25s ease; }
 .map-card.is-on { display: block; }
@@ -132,7 +153,11 @@ body.viewfinder-on .hud-photo-exit { display: inline-flex; }
   .hud-menu-btn .lbl, .hud-menu-btn .hud-key { display: none; }
   .hud-hints { display: none; }
   .hud-photo-exit { top: 14px; }
-  .map-legend { font-size: 10px; padding: 6px 10px; gap: 3px 10px; grid-template-columns: repeat(4, auto); bottom: 8px; }
+  .map-head { top: 8px; gap: 6px; }
+  .map-btn { padding: 0 10px; }
+  .map-filters button { padding: 0 10px; }
+  .map-layers { top: 56px; max-height: calc(100% - 64px); }
+  .map-layer { min-height: 44px; }
   .map-title small { display: none; }
   .map-zoom { bottom: 8px; }
   .hud-mm-street { display: none; }
@@ -577,65 +602,6 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 }
 .ffc-exit-actions button:hover { border-color: #fb923c; background: rgba(124,67,30,.42); }
 .ffc-exit-actions .is-primary { background: linear-gradient(145deg,#c2410c,#9a3412); border-color: rgba(255,237,213,.42); }
-
-/* Associació FFC: composició de tres columnes segons la proposta visual. */
-.ffc-panel:has(.office-layout) { overflow-x: hidden; }
-.office-layout { display:grid; grid-template-columns:minmax(210px,.7fr) minmax(0,1.55fr) minmax(220px,.72fr); gap:13px; align-items:start; }
-.office-layout > section, .office-layout > aside { min-width:0; }
-.office-departments, .office-contracts, .office-summary {
-  padding:15px; border:1px solid rgba(226,232,240,.13); border-radius:15px; background:rgba(15,23,42,.35);
-}
-.office-layout h3 { margin-bottom:5px; color:#fb923c; font-size:13px; letter-spacing:.05em; }
-.office-section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
-.office-section-head p { color:#aeb6c4; font-size:10px; }
-.office-section-kicker { color:#fbbf24; font-size:9px; font-weight:900; letter-spacing:.12em; white-space:nowrap; }
-.office-department-card {
-  position:relative; display:flex; align-items:flex-start; gap:10px; margin-top:8px; padding:12px 10px;
-  border:1px solid rgba(226,232,240,.13); border-radius:12px; background:rgba(51,65,85,.27);
-}
-.office-department-card.is-active { border-color:#fb923c; box-shadow:inset 0 0 0 1px rgba(251,146,60,.26); }
-.office-department-card > span { font-size:22px; filter:grayscale(1) brightness(1.5); }
-.office-department-card strong, .office-department-card small, .office-department-card em { display:block; }
-.office-department-card strong { color:#f8fafc; font-size:12px; }
-.office-department-card small { margin-top:4px; color:#c4cad4; font-size:10px; line-height:1.35; }
-.office-department-card em { margin-top:5px; color:#fb923c; font-size:10px; font-style:normal; font-weight:800; }
-.office-department-card b { position:absolute; top:9px; right:8px; padding:4px 6px; border-radius:6px; color:#111827; background:#fb923c; font-size:9px; }
-.office-member-action { width:100%; margin-top:10px; }
-.office-delivery-section, .office-contract-panel, .office-tool-card, .office-course-card, .office-summary-card {
-  margin-top:10px; padding:11px; border:1px solid rgba(226,232,240,.13); border-radius:12px; background:rgba(51,65,85,.25);
-}
-.office-delivery-section { border-color:rgba(251,146,60,.36); background:rgba(124,67,30,.18); }
-.office-delivery-head { display:flex; justify-content:space-between; gap:8px; color:#f8fafc; }
-.office-delivery-head span { color:#fbbf24; font-size:10px; font-weight:800; }
-.office-delivery-section small, .office-tool-card small, .office-course-card small, .office-summary-card small { display:block; margin-top:5px; color:#c4cad4; font-size:10px; line-height:1.35; }
-.office-delivery-actions { display:flex; gap:7px; flex-wrap:wrap; margin-top:9px; }
-.office-action { margin-top:8px; }
-.office-action.is-primary { background:linear-gradient(145deg,#c2410c,#9a3412) !important; border-color:rgba(255,237,213,.42) !important; }
-.office-notice { margin-top:8px; padding:7px 9px; border:1px solid rgba(251,191,36,.28); border-radius:8px; color:#fde68a; background:rgba(251,191,36,.1); font-size:10px; line-height:1.35; }
-.office-contract-toolbar { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#f8fafc; font-size:11px; }
-.office-competition-btn { margin:2px; padding:5px 8px !important; font-size:10px !important; }
-.office-competition-btn.is-active { color:#fff7ed !important; background:#c2410c !important; border-color:#fbbf24 !important; }
-.office-summary-card b { display:block; margin-top:8px; color:#f8fafc; font-size:13px; }
-.office-progress { display:block; height:7px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(148,163,184,.25); }
-.office-progress i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#fb923c,#fbbf24); }
-.office-muted { color:#fbbf24 !important; }
-@media (max-width: 900px) {
-  .office-layout { grid-template-columns:1fr 1fr; }
-  .office-contracts { grid-column:1 / -1; grid-row:1; }
-  .office-departments { grid-column:1; grid-row:2; }
-  .office-summary { grid-column:2; grid-row:2; }
-}
-@media (max-width: 620px) {
-  .office-layout { grid-template-columns:1fr; }
-  .office-contracts, .office-departments, .office-summary { grid-column:auto; grid-row:auto; }
-}
-
-/* Resum de punts de l'entrega */
-.ffc-delivery-summary { margin-top:8px; padding:9px 10px; border:1px solid rgba(74,222,128,.34); border-radius:9px; background:rgba(22,101,52,.16); }
-.ffc-delivery-summary strong, .ffc-delivery-summary span, .ffc-delivery-summary small { display:block; }
-.ffc-delivery-summary strong { color:#86efac; font-size:11px; letter-spacing:.04em; }
-.ffc-delivery-summary span { margin-top:4px; color:#f8fafc; font-size:11px; }
-.ffc-delivery-summary small { margin-top:3px; color:#c4cad4; font-size:10px; }
 
 /* Destinació del GPS: nom i distància, enganxats al mòbil. El punt groc és el mateix que surt al mapa. */
 #ffc-hud .hud-dest {

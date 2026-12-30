@@ -536,9 +536,9 @@ const NEAR_LIMIT_M = 95;
 export function findDetour(step: TutorialStep, h: TutorialHost, k: KeyText): Detour | null {
   const eye = h.isViewfinderActive();
   if (step.needsFilm && h.isStorageFull()) {
-    return h.getScreen() === 'hq'
-      ? { title: 'Descarta una foto', text: `Prem dues vegades <strong>Descartar</strong> en una foto que no t’agradi i torna amb ${k('Esc', '«Tornar al joc»')}.`, allow: ['hq'], free: '[data-roll-discard]', mark: '[data-roll-discard]' }
-      : { title: 'No hi caben més fotos', text: `${fromMenu('hq')} Allà, descarta’n una.`, allow: ['hq'], mark: `${MENU}, ${nav('hq')}` };
+    return h.getScreen() === 'lab'
+      ? { title: 'Descarta una foto', text: `Prem dues vegades <strong>Descartar</strong> en una foto que no t’agradi i torna amb ${k('Esc', '«Tornar al joc»')}.`, allow: ['lab'], free: '[data-roll-discard]', mark: '[data-roll-discard]' }
+      : { title: 'No hi caben més fotos', text: `${fromMenu('lab')} Allà, descarta’n una.`, allow: ['lab'], mark: `${MENU}, ${nav('lab')}` };
   }
   if (step.world && h.getScreen()) {
     return { title: 'Torna al joc', text: `Prem ${k('Esc', 'el botó de dalt a la dreta')}.`, mark: '.nav-back' };

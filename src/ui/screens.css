@@ -84,7 +84,6 @@ body.panel-open #ffc-screen-backdrop { display: block; }
 body:is([data-screen='settings'], [data-screen='sound']) #ffc-screen-backdrop { background: none; }
 .page-note { margin: 0 0 14px; color: var(--ui-soft); font-size: 14px; }
 .photo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; }
-.photo-cards > div { margin: 0 !important; }
 .photo-cards > .page-note { grid-column: 1 / -1; }
 .ffc-panel button { min-height: 30px; }
 .ffc-panel button.is-active { background: var(--ui-select) !important; border-color: var(--ui-select) !important; color: var(--ui-select-text) !important; }

@@ -11,6 +11,9 @@ const JPEG_QUALITY = 0.86;
 export const thumbHtml = (id: string, alt: string, size: ThumbSize = 'small'): string =>
   `<img class="thumb-sq" data-thumb="${id}" data-thumb-size="${size}" alt="${alt}" />`;
 
+/** Id de la miniatura de la còpia retocada d'una foto: l'original en té una altra. */
+export const retouchedThumb = (photoId: string): string => `${photoId}#retoc`;
+
 export class PhotoThumbs {
   private readonly urls = new Map<string, string>();
   private queue: Promise<void> = Promise.resolve();
@@ -36,7 +39,7 @@ export class PhotoThumbs {
     });
   }
 
-  /** La foto ha canviat (retocs): la miniatura s'ha de tornar a fer. */
+  /** La imatge ha canviat: la miniatura s'ha de tornar a fer. */
   forget(id: string): void {
     for (const [key, url] of this.urls) {
       if (!key.startsWith(`${id}@`)) continue;
