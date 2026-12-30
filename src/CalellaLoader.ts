@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStaticShadows } from './perf/shadowOnly';
 import { applyWorldUv, getCobbleTexture, getPanotTexture, PANOT_TILE_M } from './style/GroundTextures';
 import { buildChurchStreetSections, carveChurchStreet, CHURCH_STREET_MATERIAL } from './style/ChurchStreetPaving';
 import { carveGround, growArea } from './style/GroundCarving';
@@ -233,6 +234,7 @@ export class CalellaLoader implements WorldQuery {
       heroes.name = 'Calella_Hero_Assets';
       this.scene.add(heroes);
       this.heroGroup = heroes;
+      this.scene.add(mergeStaticShadows(heroes));
       // Amaga els volums genèrics de la malla base que queden dins de cada edifici singular
       try {
         const res = await fetch(footprintsUrl);
@@ -261,6 +263,7 @@ export class CalellaLoader implements WorldQuery {
     try {
       const more = this.styleHeroAssets(await this.gltfLoader.loadAsync(glbUrl), glbUrl);
       (this.heroGroup ?? this.scene).add(more);
+      this.scene.add(mergeStaticShadows(more));
       return more;
     } catch (err) {
       console.warn(`No s'han pogut carregar els edificis singulars de ${glbUrl}:`, err);

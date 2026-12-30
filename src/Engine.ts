@@ -7,8 +7,10 @@ import { QUALITY_LEVELS, QualityGovernor, nextQualityLevel } from './perf/Qualit
 
 export type FrameCallback = (deltaSec: number, elapsedSec: number) => void;
 
-/** Cada quants fotogrames es refà el mapa d'ombres del sol: és la meitat o més del que es dibuixa. */
-const SHADOW_FRAME_INTERVAL = 2;
+/** Temps màxim (ms) que s'espera que la gràfica prepari els materials; després es dibuixa igualment. */
+const PREWARM_TIMEOUT_MS = 6000;
+
+const EMPTY_SCENE = new THREE.Scene();
 
 export class Engine {
   public readonly renderer: THREE.WebGLRenderer;
@@ -31,6 +33,8 @@ export class Engine {
   private frameIndex = 0;
   private lastDrawAt = -Infinity;
   private drawIntervalMs: () => number = () => 0;
+  /** Preparacions de tota l'escena en marxa: mentre n'hi hagi, es queda l'última imatge. */
+  private holds = 0;
   private readonly contextCallbacks = new Set<(lost: boolean) => void>();
   private readonly qualityChangeCallbacks = new Set<(preset: QualityPreset) => void>();
 
@@ -44,6 +48,8 @@ export class Engine {
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
     });
+    // Comprovar els errors de cada shader obliga a esperar la gràfica; publicat no serveix de res
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -123,6 +129,45 @@ export class Engine {
     this.lastDrawAt = -Infinity;
   }
 
+  /**
+   * Fa preparar a la gràfica els materials de `root` sense aturar el joc. Si no, cada material es
+   * compila de cop el primer cop que es veu, i la partida s'encalla. Es pot cridar amb `root` amagat.
+   */
+  async prewarm(root: THREE.Object3D = this.scene): Promise<void> {
+    applyLowPolyStyle(root);
+    // El material depèn d'on es dibuixa: ha de ser el mateix tipus de buffer que fa servir el postprocessat
+    const previous = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.postFx.composer.renderTarget2);
+    let pending: THREE.Material[] = [];
+    try {
+      // Dibuix buit: posa al dia els plans de retall, que també canvien els programes
+      this.renderer.render(EMPTY_SCENE, this.camera);
+      pending = [...this.renderer.compile(root, this.camera, this.scene)];
+    } catch (err) {
+      console.warn('No s\'han pogut preparar els materials abans d\'hora:', err);
+    } finally {
+      this.renderer.setRenderTarget(previous);
+    }
+    // `compileAsync` de Three.js no acaba mai si mentrestant s'allibera algun material
+    const isPending = (material: THREE.Material): boolean =>
+      (this.renderer.properties.get(material) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady() === false;
+    const deadline = performance.now() + PREWARM_TIMEOUT_MS;
+    while ((pending = pending.filter(isPending)).length > 0 && performance.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 16));
+    }
+  }
+
+  /** Com `prewarm`, per a tota l'escena i amb la imatge quieta fins que tot és a punt. */
+  async prewarmScene(): Promise<void> {
+    this.holds++;
+    try {
+      await this.prewarm();
+    } finally {
+      this.holds--;
+      this.requestDraw();
+    }
+  }
+
   applyQualityPreset(preset: QualityPreset): void {
     this.quality = preset;
     if (QUALITY_LEVELS[this.qualityLevel].preset !== preset) {
@@ -172,7 +217,10 @@ export class Engine {
     const before = this.quality;
     this.qualityLevel = next;
     this.applyQualityPreset(QUALITY_LEVELS[next].preset);
-    if (this.quality !== before) for (const callback of this.qualityChangeCallbacks) callback(this.quality);
+    if (this.quality === before) return;
+    for (const callback of this.qualityChangeCallbacks) callback(this.quality);
+    // Treure les ombres canvia el programa de tots els materials
+    void this.prewarmScene();
   }
 
   onUpdate(cb: FrameCallback): () => void {
@@ -192,7 +240,7 @@ export class Engine {
         cb(delta, elapsed);
       }
       const now = performance.now();
-      if (now - this.lastDrawAt < this.drawIntervalMs()) {
+      if (this.holds > 0 || now - this.lastDrawAt < this.drawIntervalMs()) {
         this.lastFrameAt = 0;
         return;
       }
@@ -205,7 +253,7 @@ export class Engine {
         applyLowPolyStyle(this.scene);
       }
       this.sky.followCamera(this.camera);
-      if (this.frameIndex++ % SHADOW_FRAME_INTERVAL === 0) this.renderer.shadowMap.needsUpdate = true;
+      if (this.frameIndex++ % QUALITY_LEVELS[this.qualityLevel].shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;
       this.postFx.render(delta, elapsed);
     };
     tick();

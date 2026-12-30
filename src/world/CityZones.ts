@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeStaticShadows } from '../perf/shadowOnly';
 import { applyTextureFallback } from './TextureFallback';
 
 /**
@@ -57,6 +58,8 @@ interface CellRuntime {
   far: THREE.Object3D[];
   /** Ara mateix es mostra el detall (si s'ha carregat). */
   showDetail: boolean;
+  /** Les ombres de les façanes ja són en una sola peça (mergeStaticShadows). */
+  hasMergedShadow: boolean;
 }
 
 /** Distància (m, ja corregida pel zoom) fins on es veuen els edificis detallats. */
@@ -94,6 +97,8 @@ export class CityZones {
   private viewHeight = 0;
   private zoom = 1;
   private onLoadedListeners: ((obj: THREE.Object3D) => void)[] = [];
+  /** Feina que s'espera abans d'ensenyar una part nova (preparar-ne els materials a la gràfica). */
+  beforeShow: ((obj: THREE.Object3D) => Promise<void>) | null = null;
   private loadedBytes = 0;
   private started = false;
   /** Espai del tutorial (vegeu TutorialStage.ts): mentre hi és, substitueix la ciutat. */
@@ -112,7 +117,7 @@ export class CityZones {
       const zone: ZoneRuntime = { info, base: info.base ? 'none' : 'loaded', detail: info.detail ? 'none' : 'loaded' };
       this.zones.push(zone);
       for (const c of info.cells) {
-        this.cells.set(c.id, { id: c.id, rect: c.rect, zone, detail: [], far: [], showDetail: false });
+        this.cells.set(c.id, { id: c.id, rect: c.rect, zone, detail: [], far: [], showDetail: false, hasMergedShadow: false });
       }
     }
   }
@@ -209,6 +214,7 @@ export class CityZones {
     const half = (Math.min(Math.max(camera.fov, 1), 179) * Math.PI) / 360;
     this.zoom = Math.max(1, Math.tan((REFERENCE_FOV_DEG * Math.PI) / 360) / Math.tan(half));
     this.refreshCells(false);
+    this.mergeNextShadow();
     if (this.started) this.requestNearbyDetails();
   }
 
@@ -278,6 +284,8 @@ export class CityZones {
       this.shareMaterials(obj);
       for (const cb of this.onLoadedListeners) cb(obj);
       this.indexCells(obj);
+      // Amb l'espai del tutorial encara posat, ja es prepararà tot junt en obrir la ciutat
+      if (!this.sector) await this.beforeShow?.(obj);
       if (this.sector && zone.info.rect) this.held.push(obj);
       else this.root.add(obj);
       this.loadedBytes += info.bytes;
@@ -325,6 +333,22 @@ export class CityZones {
       if (lod === 'far') cell.far.push(child);
       else cell.detail.push(child);
     });
+  }
+
+  /**
+   * Les façanes d'una cel·la són desenes de malles, una per material, i a l'ombra totes són iguals:
+   * es fusionen d'una cel·la en una. Es fa ja en joc, quan els edificis singulars han tret els genèrics.
+   */
+  private mergeNextShadow(): void {
+    if (this.sector || !this.root.parent) return;
+    for (const cell of this.cells.values()) {
+      if (!cell.showDetail || cell.hasMergedShadow) continue;
+      cell.hasMergedShadow = true;
+      const shadow = mergeStaticShadows(...cell.detail);
+      this.root.parent.add(shadow);
+      cell.detail.push(shadow);
+      return;
+    }
   }
 
   private refreshCells(force: boolean): void {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CalellaLoader } from '../CalellaLoader';
+import { lodInstances } from '../perf/shadowOnly';
 import { registerNightEmissive } from '../style/LowPolyStyle';
 
 /**
@@ -247,24 +248,7 @@ export class PasseigRailings {
     matrices: THREE.Matrix4[]
   ): void {
     if (matrices.length === 0) return;
-    const centre = new THREE.Vector3();
-    for (const m of matrices) centre.add(new THREE.Vector3().setFromMatrixPosition(m));
-    centre.divideScalar(matrices.length);
-    const lod = new THREE.LOD();
-    lod.position.copy(centre);
-    const toLocal = new THREE.Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z);
-    const local = new THREE.Matrix4();
-    const level = (geometry: THREE.BufferGeometry) => {
-      const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);
-      mesh.name = name;
-      matrices.forEach((m, i) => mesh.setMatrixAt(i, local.multiplyMatrices(toLocal, m)));
-      mesh.computeBoundingSphere();
-      mesh.castShadow = mesh.receiveShadow = true;
-      return mesh;
-    };
-    lod.addLevel(level(near), 0);
-    if (far !== near) lod.addLevel(level(far), TUNING.lodM);
-    this.group.add(lod);
+    this.group.add(lodInstances({ name, near, far, lodM: TUNING.lodM, material, matrices }));
   }
 
   /** Perfil rectangular que segueix la línia i el terreny, amb les cantonades a biaix. */
