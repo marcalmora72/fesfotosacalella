@@ -105,3 +105,125 @@ def parapet(ring, z0, z1, t=.22, m="estuc", cap="pedra", inset=0.0):
 
 
 def ground_max(pts): return max(float(K.ground(p)) for p in pts)
+
+
+# ---------------------------------------------------------------- cases de pedra i teulada a dues aigües
+def tex_rubble(c, n=420, seed=3):                 # paredat vell, amb restes d'arrebossat (dibuix propi)
+    rng = np.random.default_rng(seed); im = K.noise_img(512, 512, c, 10, 6); d = ImageDraw.Draw(im)
+    for _ in range(n):
+        x, y, a, b = rng.uniform(0, 512), rng.uniform(0, 512), rng.uniform(6, 26), rng.uniform(4, 12); k = rng.uniform(.84, 1.1); q = tuple(int(np.clip(v * k + rng.uniform(-8, 8), 0, 255)) for v in c)
+        for ox in (-512, 0, 512):
+            for oy in (-512, 0, 512): d.polygon([(x + ox + a * np.cos(t) * r, y + oy + b * np.sin(t) * r) for t, r in zip(np.linspace(0, 6.28, 7)[:-1], (1, .8, .95, 1, .85, .9))], fill=q)
+    return im
+
+
+def tex_bars(c):                                  # finestra de fusta fosca amb vidres petits
+    im = tex_glass(c); d = ImageDraw.Draw(im)
+    for y in (42, 116, 148): d.line([10, y, 118, y], fill=c, width=5)
+    return im
+
+
+class Coberta:
+    """Teulada a dues aigües amb el carener paral·lel a la façana `f`, a `r` metres endins."""
+    def __init__(self, ring, f, r, eave, rise, ov=.4):
+        from shapely.geometry import Polygon
+        self.poly = Polygon(ring); self.f, self.r, self.top, self.rate, self.ov = f, r, eave + rise, rise / r, ov
+    def d(self, p): return -float(np.dot(np.asarray(p[:2]) - self.f.P, self.f.n))
+    def h(self, p): return self.top - self.rate * abs(self.d(p) - self.r)
+    def outline(self, w, z0, u0=0.0, u1=None):
+        """Contorn de la paret `w` de z0 fins sota la teulada."""
+        from shapely.geometry import Polygon
+        u1 = w.L if u1 is None else u1; P = lambda u: w.p(u, 0)[:2]; a, b = self.d(P(u0)) - self.r, self.d(P(u1)) - self.r; pts = [(u0, z0), (u1, z0), (u1, self.h(P(u1)))]
+        if a * b < -1e-6: k = u0 + (u1 - u0) * a / (a - b); pts.append((k, self.h(P(k))))
+        return Polygon(pts + [(u0, self.h(P(u0)))])
+    def emit(self, mat="teulada", lift=.05):
+        from shapely.geometry import Polygon
+        import mapbox_earcut
+        o = self.poly.buffer(self.ov, join_style=2); f = self.f; c = lambda u, d: f.P + f.t * u - f.n * d; F = 200
+        for a, b in ((-F, self.r), (self.r, F)):
+            g = o.intersection(Polygon([c(-F, a), c(F, a), c(F, b), c(-F, b)]))
+            for q in getattr(g, "geoms", [g]):
+                if q.area < .05: continue
+                from shapely.geometry.polygon import orient
+                q = orient(q); pts = np.array(q.exterior.coords)[:-1]; tri = mapbox_earcut.triangulate_float64(pts, np.array([len(pts)], np.uint32)).reshape(-1, 3)
+                cr = lambda t: np.cross(np.append(pts[t[1]] - pts[t[0]], 0), np.append(pts[t[2]] - pts[t[0]], 0))[2]; tri = [t if cr(t) > 0 else t[::-1] for t in tri]
+                P3 = [(x, y, self.h((x, y)) + lift + .12) for x, y in pts]; k = np.hypot(1, self.rate); uv = [(float(np.dot(p - f.P, f.t)) / 3, (self.d(p) if a < 0 else -self.d(p)) * k / 3) for p in pts]
+                K.emit(mat, P3, tri, uv); K.emit("facana_motllura", [(x, y, z - .12) for x, y, z in P3], [t[::-1] for t in tri], [(0, 0)] * len(P3))
+                for i in range(len(P3)): p, r = np.array(P3[i]), np.array(P3[(i + 1) % len(P3)]); quad("teula_cantell", p - (0, 0, .12), r - (0, 0, .12), r, p)
+        g = [c(u, self.r) for u in np.linspace(-F, F, 2)]
+        from shapely.geometry import LineString
+        l = o.intersection(LineString(g))
+        for s in getattr(l, "geoms", [l]):
+            if s.length > .1: a, b = s.coords[0], s.coords[-1]; beam((*a, self.top + lift + .14), (*b, self.top + lift + .14), .24, .14, "teula_cantell")
+
+
+def tile_eave(w, zf, u0=0.0, u1=None, rows=3, m="teula_cantell"):       # ràfec d'imbricacions (filades de teula i rajola)
+    u1 = w.L if u1 is None else u1
+    for i in range(rows): z1 = zf - .1 * (rows - 1 - i); w.bar(u0, u1, z1 - .1, z1 - (.03 if i % 2 else 0), .1 + .1 * i, m if i % 2 else "pedra_clara")
+    for u in np.arange(u0 + .12, u1, .24): w.bar(u - .07, u + .07, zf - .2, zf - .13, .24, m, bottom=True)
+
+
+def holes(w, outline, mat, ops):
+    """Paret amb obertures: [(polígon, fondària, material)], el material del fons estirat a tota l'obertura."""
+    w.wall(outline, mat, [(o, d, None) for o, d, _ in ops])
+    for o, d, m in ops: w.face(o, m, d=-d, uv01=True)
+
+
+def jambs(w, u0, u1, z0, z1, a=.2, b=.34, h=.38, d=.03, m="pedra", lintel=.32, sill=0.0):
+    """Marc de carreus desiguals als dos costats, llinda d'una peça i ampit opcional."""
+    n = max(1, round((z1 - z0) / h)); s = (z1 - z0) / n
+    for i in range(n):
+        t = a if i % 2 else b; w.bar(u0 - t, u0, z0 + i * s, z0 + (i + 1) * s - .015, d, m); w.bar(u1, u1 + t, z0 + i * s, z0 + (i + 1) * s - .015, d, m)
+    if lintel: w.bar(u0 - b, u1 + b, z1, z1 + lintel, d, m)
+    if sill: w.bar(u0 - b, u1 + b, z0 - sill, z0, d + .06, m)
+
+
+def quoins(w, u, side, z0, z1, a=.3, b=.55, h=.42, d=.03, m="pedra"):
+    """Carreus de cantonada: `side` = 1 si la cantonada és a l'inici de la paret, -1 si és al final."""
+    for i, z in enumerate(np.arange(z0, z1 - .1, h)): t = a if i % 2 else b; w.bar(min(u, u + side * t), max(u, u + side * t), z, min(z + h - .015, z1), d, m)
+
+
+def round_door(c, r, z0, zs):
+    from shapely.geometry import Polygon
+    return Polygon([(c - r, z0), (c + r, z0)] + [(c + r * np.cos(a), zs + r * np.sin(a)) for a in np.linspace(0, np.pi, 17)])
+
+
+def voussoirs(w, c, r0, r1, zs, n=15, d=.05, m="pedra", z0=None, jamb=None):
+    """Dovelles d'un arc de mig punt, separades per juntes, i brancals fins a z0."""
+    from shapely.geometry import Polygon
+    e = np.linspace(0, np.pi, n + 1); g = .012
+    for i, (a, b) in enumerate(zip(e, e[1:])): k = [a + g / r1, (a + b) / 2, b - g / r1]; relief(w, Polygon([(c + r0 * np.cos(t), zs + r0 * np.sin(t)) for t in k] + [(c + r1 * np.cos(t), zs + r1 * np.sin(t)) for t in k[::-1]]), 0, d, m)
+    if z0 is not None:
+        j = jamb or (r1 - r0); h = max(1, round((zs - z0) / .45)); s = (zs - z0) / h
+        for i in range(h): t = j if i % 2 else j * .72; w.bar(c - r0 - t, c - r0, z0 + i * s, z0 + (i + 1) * s - .015, d, m); w.bar(c + r0, c + r0 + t, z0 + i * s, z0 + (i + 1) * s - .015, d, m)
+
+
+def ogee(c, r, z0, zs, h):                        # arc conopial
+    from shapely.geometry import Polygon
+    t = np.linspace(0, 1, 9); x = r * (1 - t); y = h * (.62 * np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1)) + .38 * t ** 5)
+    return Polygon([(c - r, z0), (c + r, z0)] + [(c + a, zs + b) for a, b in zip(x, y)] + [(c - a, zs + b) for a, b in zip(x[::-1][1:], y[::-1][1:])])
+
+
+def gothic(w, c, z0, zs, width, twin=True, m="pedra", hood="rect"):
+    """Finestra gòtica: llinda amb un o dos arcs conopials, guardapols i mènsules esculpides. Retorna l'obertura."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    r = width / 2; top = zs + (.42 if twin else .5)
+    o = unary_union([ogee(c + s * r / 2, r / 2 + .001, z0, zs, .42) for s in (-1, 1)]) if twin else ogee(c, r, z0, zs, .5)
+    relief(w, Polygon([(c - r - .22, z0), (c + r + .22, z0), (c + r + .22, top + .2), (c - r - .22, top + .2)]).difference(o.buffer(.001)), 0, .04, m)
+    w.bar(c - r - .34, c + r + .34, z0 - .14, z0, .14, m)
+    if hood == "rect":
+        w.bar(c - r - .36, c + r + .36, top + .2, top + .32, .13, m); [w.bar(c + s * (r + .29) - .07, c + s * (r + .29) + .07, zs - .05, top + .2, .11, m) for s in (-1, 1)]
+    else:
+        a = np.linspace(0, np.pi, 13); R1, R0 = r + .36, r + .24; relief(w, Polygon([(c + R1 * np.cos(t), zs + .1 + .62 * np.sin(t)) for t in a] + [(c + R0 * np.cos(t), zs + .1 + .5 * np.sin(t)) for t in a[::-1]]), 0, .12, m)
+    for s in (-1, 1): w.bar(c + s * (r + .29) - .12, c + s * (r + .29) + .12, zs - .26, zs - .04, .17, m)
+    for u in np.linspace(c - r + .12, c + r - .12, 5 if width > .9 else 4): w.bar(u - .035, u + .035, zs + .02, zs + .16, .03, m, d0=-.12)     # arquets lobulats
+    return o
+
+
+def plain(ring, cob, skip, mat, z0):
+    """Parets llises de tot el contorn menys les dels índexs `skip`, fins sota la teulada."""
+    p = [np.asarray(q, float) for q in ring]
+    for i, (a, b) in enumerate(zip(p, p[1:] + p[:1])):
+        if i in skip: continue
+        w = Wall(a, b); w.face(cob.outline(w, z0) if hasattr(cob, "outline") else R(0, w.L, z0, cob), mat)

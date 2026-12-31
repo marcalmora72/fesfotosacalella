@@ -33,6 +33,8 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Club Nàutic Calella | `club_nautic.py` |
 | Can Mainegre (c. de la Bruguera, 2) | `can_mainegre.py` |
 | Can Quadras (c. del Romaní, 26) | `can_quadras.py` (usa `facana.py` i `desa.py`) |
+| Can Galceran, Can Basart i Can Salvador (pl. de l'Ajuntament) | `placa_ajuntament.py` (usa `facana.py` i `desa.py`) |
+| Capella de Sant Elm, Can Bartrina i Can Rodona (c. de Francesc Bartrina) | `carrer_bartrina.py` (usa `facana.py` i `desa.py`) |
 | Escorxador i Torre de l'Aigua | `escorxador.py` |
 | Caserna de la Guàrdia Civil | `guardia_civil.py` (usa `desa.py`) |
 | Tanatori Municipal | `tanatori.py` (usa `desa.py`) |
@@ -98,6 +100,10 @@ python3 club_nautic.py
 python3 can_mainegre.py
 # cq. Can Quadras (després de patrimoni_heroes.py)
 python3 can_quadras.py
+# pj. Can Galceran, Can Basart i Can Salvador (després de polish_heroes.py i patrimoni_heroes.py)
+python3 placa_ajuntament.py
+# cb. Sant Elm, Can Bartrina i Can Rodona (després de polish_heroes.py i patrimoni_heroes.py)
+python3 carrer_bartrina.py
 # ex. Escorxador i torre de l'aigua (després de herois2.py)
 python3 escorxador.py
 # gc. Guàrdia Civil i Tanatori
@@ -154,6 +160,8 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Hotels de Garbí (2026-12-30, `hotels_garbi.py`): plantes del Catastro 1269201, 1269502, 1269503 i 1269504 (DG7016N) i d'OpenStreetMap, piscines i terrats de l'ortofoto, i façanes mesurades amb vistes públiques de Google Maps, només com a referència. Treu els edificis genèrics falsos de damunt de les piscines. Provisional: façanes del darrere, plantes baixes i nombre exacte d'habitacions.
 - Caserna de la Guàrdia Civil i Tanatori Municipal (2026-12-30, `guardia_civil.py` i `tanatori.py`): plantes del Catastro 2378002DG7027N i 1473428DG7017S, ortofoto de l'ICGC i façanes mesurades amb vistes públiques de Google Maps, només com a referència. L'emblema de la caserna és un dibuix propi simplificat. Provisional: façanes del darrere, pati de la caserna i alçada dels murs del tanatori.
 - Escorxador i torre de l'aigua (2026-12-30, `escorxador.py`, després de `herois2.py`): planta del Catastro 0767001DG7006N, ortofoto de l'ICGC i fitxes 08035-46 i 08035-141; façanes mesurades amb les fotos de les fitxes, només com a referència. Provisional: façana de ponent, finestres tapades pels arbres, cossos del fons i alçada de la torre.
+- Can Galceran, Can Basart i Can Salvador (2026-12-31, `placa_ajuntament.py`): plantes del Catastro 1470438, 1570002 i 1571504 (DG7017S), composició de les fitxes 95564, 96133 i 95563 i façanes mesurades amb les fotos de les fitxes i vistes públiques de Google Maps, només com a referència. Provisional: façanes laterals i del darrere, pendent de les teulades, dibuix de l'esgrafiat i escultures.
+- Capella de Sant Elm, Can Bartrina i Can Rodona (2026-12-31, `carrer_bartrina.py`): plantes del Catastro 1670119, 1670120 i 1670101 (DG7017S), composició de les fitxes 95907, 95565 i 95736 i façanes mesurades amb les fotos de les fitxes i vistes públiques de Google Maps, només com a referència. Deduït: la partió entre la capella i Can Bartrina es posa on es veu a les vistes, a 3 m de la del Catastro. Provisional: façanes del darrere, alçada de la torre i del campanaret, la cara del c. de l'Església de Can Rodona i les escultures.
 - Can Quadras (2026-12-31, `can_quadras.py`, després de `patrimoni_heroes.py`): planta del Catastro 1670321DG7017S, composició de la fitxa 96248 i façanes mesurades amb les fotos de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: alçades del segon pis i de l'ampit, façana del jardí, i l'escut i la imatge, simplificats.
 - Can Mainegre (2026-12-30, `can_mainegre.py`, després de `patrimoni_heroes.py`): planta del Catastro 1772601DG7017S, descripció de la fitxa 08035-21 i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: cobertes, façana del darrere i alçades exactes.
 - Club Nàutic Calella (2026-12-30, `club_nautic.py`): planta d'OpenStreetMap, careners, galeria, tendal i barques de l'ortofoto, i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: façanes de ponent i de mar, coberts del costat i nombre de barques.

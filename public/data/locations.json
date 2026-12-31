@@ -83,19 +83,22 @@
       "name": "Can Salvador de la Plaça (Biblioteca)",
       "circuit": "nucli_antic",
       "address": "Plaça de l'Ajuntament, 30",
-      "lat": 41.61335,
-      "lon": 2.65762,
+      "lat": 41.61339,
+      "lon": 2.657578,
       "elevationM": 8,
       "arrivalRadiusM": 40,
       "style": "Gòtic tardà / Obra popular",
       "era": "Segles XIII–XVI",
       "difficulty": 1,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanSalvador"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
         "24mm",
-        "50mm"
+        "85mm"
       ],
       "recommendedLight": [
         "dia",
@@ -108,26 +111,43 @@
       "specialEvents": [
         "ambient_placa_ajuntament"
       ],
-      "photoTips": "Cerca els finestrals gòtics i la vida quotidiana dels vianants a la plaça."
+      "photoTips": "Cerca els finestrals gòtics i la vida quotidiana dels vianants a la plaça.",
+      "photoPoints": [
+        {
+          "lat": 41.613451,
+          "lon": 2.657536
+        },
+        {
+          "lat": 41.613322,
+          "lon": 2.657612
+        }
+      ],
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 95563",
+        "Catastro INSPIRE, 1571504DG7017S"
+      ]
     },
     {
       "id": "can_galceran",
       "name": "Can Galceran (Can Giol)",
       "circuit": "nucli_antic",
       "address": "Plaça de l'Ajuntament, 16",
-      "lat": 41.61328,
-      "lon": 2.65675,
+      "lat": 41.613336,
+      "lon": 2.656785,
       "elevationM": 8,
       "arrivalRadiusM": 40,
       "style": "Gòtic tardà",
       "era": "Segles XVI–XVII",
       "difficulty": 1,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanGalceran"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
-        "50mm",
-        "85mm"
+        "24mm",
+        "50mm"
       ],
       "recommendedLight": [
         "dia",
@@ -137,21 +157,38 @@
         "assolellat"
       ],
       "specialEvents": [],
-      "photoTips": "Observa la proporció de la façana històrica amb un objectiu de 50 mm."
+      "photoTips": "Des de la plaça, amb 24 mm, hi cap tota la façana; amb el teleobjectiu, busca les finestres gòtiques.",
+      "photoPoints": [
+        {
+          "lat": 41.613294,
+          "lon": 2.656804
+        },
+        {
+          "lat": 41.613379,
+          "lon": 2.656759
+        }
+      ],
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 95564",
+        "Catastro INSPIRE, 1470438DG7017S"
+      ]
     },
     {
       "id": "can_basart",
       "name": "Can Basart",
       "circuit": "nucli_antic",
       "address": "Plaça de l'Ajuntament, 5-6",
-      "lat": 41.6132,
-      "lon": 2.65728,
+      "lat": 41.613273,
+      "lon": 2.657289,
       "elevationM": 8,
       "arrivalRadiusM": 40,
       "style": "Obra popular",
       "era": "Segle XIX",
       "difficulty": 1,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanBasart"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -167,7 +204,11 @@
         "plujos"
       ],
       "specialEvents": [],
-      "photoTips": "Ideal per practicar la regla dels terços combinant façanes i terrasses de la plaça."
+      "photoTips": "Ideal per practicar la regla dels terços combinant la façana i la vida de la plaça.",
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 96133",
+        "Catastro INSPIRE, 1570002DG7017S"
+      ]
     },
     {
       "id": "hostal_vell_can_saleta",
@@ -203,19 +244,21 @@
       "name": "Capella de Sant Elm (Sant Quirze i Santa Julita)",
       "circuit": "nucli_antic",
       "address": "Carrer de Francesc Bartrina, 18",
-      "lat": 41.61258,
-      "lon": 2.65813,
+      "lat": 41.612599,
+      "lon": 2.658071,
       "elevationM": 7,
       "arrivalRadiusM": 35,
       "style": "Gòtic-Renaixement",
       "era": "Segle XV (1476)",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_SantElm"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
-        "24mm",
-        "50mm"
+        "24mm"
       ],
       "recommendedLight": [
         "capvespre",
@@ -228,7 +271,7 @@
       "specialEvents": [
         "silenci_carrer_estret"
       ],
-      "photoTips": "Carrer estret: el gran angular de 24 mm ajuda a captar la portada i l'espadanya sense talls.",
+      "photoTips": "Carrer estret: el gran angular de 24 mm ajuda a captar la portada, la fornícula i l'espadanya sense talls.",
       "history": {
         "facts": [
           "Va ser parròquia de Calella el 1528, quan la vila es va separar de Pineda, i altre cop entre 1747 i 1755.",
@@ -236,7 +279,14 @@
         ]
       },
       "sources": [
-        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-13"
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 95907",
+        "Catastro INSPIRE, 1670119DG7017S"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.612594,
+          "lon": 2.658183
+        }
       ]
     },
     {
@@ -244,14 +294,17 @@
       "name": "Can Bartrina",
       "circuit": "nucli_antic",
       "address": "Carrer de Francesc Bartrina, 18-20",
-      "lat": 41.61266,
-      "lon": 2.65807,
+      "lat": 41.612675,
+      "lon": 2.658023,
       "elevationM": 7,
       "arrivalRadiusM": 35,
       "style": "Gòtic / Obra popular",
       "era": "Segle XIV",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanBartrina"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -266,7 +319,21 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Enquadra els elements medievals jugant amb l'ombra projectada al carrer estret."
+      "photoTips": "Posa't a un extrem del carrer i deixa que el ràfec i les finestres facin línies cap al portal.",
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 95565",
+        "Catastro INSPIRE, 1670120DG7017S"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.612717,
+          "lon": 2.657999
+        },
+        {
+          "lat": 41.612645,
+          "lon": 2.658045
+        }
+      ]
     },
     {
       "id": "finestral_can_llort",
@@ -312,17 +379,21 @@
       "name": "Can Rodona",
       "circuit": "nucli_antic",
       "address": "Carrer de Francesc Bartrina, 44",
-      "lat": 41.61318,
-      "lon": 2.65775,
+      "lat": 41.613215,
+      "lon": 2.657684,
       "elevationM": 8,
       "arrivalRadiusM": 35,
       "style": "Gòtic tardà / Obra popular",
       "era": "Segle XVI",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanRodona"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
+        "24mm",
         "50mm"
       ],
       "recommendedLight": [
@@ -333,7 +404,17 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Bona localització per practicar el contrapicat ajupit des de la vorera."
+      "photoTips": "A la cantonada, busca les tres finestres gòtiques i la galeria d'arcs de dalt.",
+      "photoPoints": [
+        {
+          "lat": 41.61329,
+          "lon": 2.657721
+        }
+      ],
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 95736",
+        "Catastro INSPIRE, 1670101DG7017S"
+      ]
     },
     {
       "id": "museu_arxiu_calella",
@@ -1049,12 +1130,12 @@
       "photoTips": "A la cantonada, amb el teleobjectiu, la imatge de Sant Josep i el dosseret omplen el quadre. Des de la plaça, amb 24 mm, hi caben les dues façanes.",
       "photoPoints": [
         {
-          "lat": 41.61353,
-          "lon": 2.6582
+          "lat": 41.613469,
+          "lon": 2.658314
         },
         {
-          "lat": 41.61351,
-          "lon": 2.65833
+          "lat": 41.613388,
+          "lon": 2.658255
         }
       ],
       "history": {

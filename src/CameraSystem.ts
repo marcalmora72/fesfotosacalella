@@ -313,6 +313,8 @@ export interface GroupCaptureContext {
 
 /** Distància màxima (m) perquè un lloc compti com a motiu sense apuntar-lo exactament. */
 const SUBJECT_MAX_DIST_M = 120;
+/** Diferència de distància (m) per sota de la qual dos llocs visibles es trien per com de centrats són. */
+const FACING_PLACES_M = 5;
 /** Gruix màxim (m) d'un obstacle baix a la màscara de col·lisions: un cotxe de costat, una tanca, una balustrada. */
 const LOW_OBSTACLE_M = 2.5;
 /** Metres entre el marcador d'un lloc (terreny + 14 m) i el mig d'una façana corrent (uns 6 m). */
@@ -1301,10 +1303,20 @@ export class CameraSystem {
     }
     candidates.sort((a, b) => a.distSq - b.distSq);
     const body = this.bodyInFrame();
+    // Dos llocs cara a cara en un carrer estret (Can Bartrina i Can Llort) són gairebé igual de lluny:
+    // entre els que es veuen a pocs metres del primer, guanya el més centrat al quadre.
+    let best: { loc: CalellaLocation; off: number } | null = null;
+    let limit = Infinity;
     for (const c of candidates) {
-      if (this.isPoiVisible(c.poi.position, c.loc) && !this.isHiddenByBody(c.poi.position, body)) return c.loc;
+      const dist = Math.sqrt(c.distSq);
+      if (dist > limit) break;
+      if (!this.isPoiVisible(c.poi.position, c.loc) || this.isHiddenByBody(c.poi.position, body)) continue;
+      if (!best) limit = dist + FACING_PLACES_M;
+      const cam = this.engine.camera;
+      const off = Math.abs(new THREE.Vector3(c.poi.position.x, cam.position.y, c.poi.position.z).project(cam).x);
+      if (!best || off < best.off) best = { loc: c.loc, off };
     }
-    return null;
+    return best?.loc ?? null;
   }
 
   /**
