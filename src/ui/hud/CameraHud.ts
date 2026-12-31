@@ -16,7 +16,7 @@
  *      · Rèflex: línia d'informació verda tipus visor òptic en mode M i fotòmetre −3…+3.
  *
  * Un sol mode actiu (objectiu, obturació, obertura, ISO o enfocament), ressaltat en taronja:
- * el botó dret del ratolí (o R) passa al següent i la rodeta (o − / +) en canvia el valor.
+ * el botó dret del ratolí (o Tab, o R) passa al següent, B, O, I i E van directes a un dial i la rodeta (o − / +) en canvia el valor.
  * En obrir el visor, el mode actiu sempre és l'objectiu, i la roda fa zoom. També es pot
  * tocar tot amb clic (◀ ▶); Z alterna AF/MF.
  */
@@ -80,6 +80,9 @@ const DIAL_NAMES: Record<ModeId, string> = {
   ...GOLDEN_DIAL_NAMES,
 };
 
+/** Drecera de cada dial dins el visor (lletra del nom; la O i la B també separen Obertura d'oBturació). */
+export const DIAL_KEYS: Record<DialId, string> = { shutter: 'B', aperture: 'O', iso: 'I', focus: 'E' };
+
 const AUTO_REASON: Record<CameraTierId, string> = {
   mobil_basic: 'El mòbil ho decideix sol',
   compacta_bridge: 'La compacta ho ajusta sola (mode S)',
@@ -102,6 +105,8 @@ export interface CameraHudDeps {
   onToggleFocusMode: () => void;
   onShutter: () => void;
   onOpenOptions: () => void;
+  /** Gira la càmera entre horitzontal i vertical. */
+  onRotate: () => void;
   onDeliver: () => void;
   onExit: () => void;
   /** Gira el mòbil per sortir a la foto, tria posa i canvia de costat. */
@@ -168,6 +173,17 @@ export class CameraHud {
     this.selectedMode = usable[(usable.indexOf(this.selectedMode) + 1) % usable.length] ?? 'lens';
     if (this.lastState) this.update(this.lastState);
     return this.selectedMode;
+  }
+
+  /** Va directe a un mode. Si la càmera l'ajusta sola, no canvia res i en torna el motiu. */
+  selectMode(mode: DialId): string | null {
+    if (!this.isUsable(mode)) {
+      const tier = this.lastState?.activeCamera ?? 'mobil_basic';
+      return mode === 'focus' ? 'Aquesta càmera enfoca sola (AF)' : `${this.modeName(mode)} en AUTO. ${AUTO_REASON[tier]}`;
+    }
+    this.selectedMode = mode;
+    if (this.lastState) this.update(this.lastState);
+    return null;
   }
 
   /** Mou el valor del mode actiu un pas (rodeta o − / +). */
@@ -385,6 +401,7 @@ export class CameraHud {
       this.selectedMode = el.dataset.dial as DialId | GoldenDial;
       if (this.lastState) this.update(this.lastState);
     } else if (act === 'shutter') this.deps.onShutter();
+    else if (act === 'rotate') this.deps.onRotate();
     else if (act === 'options') this.deps.onOpenOptions();
     else if (act === 'deliver') this.deps.onDeliver();
     else if (act === 'exit') this.deps.onExit();
@@ -421,8 +438,9 @@ export class CameraHud {
       ${tags.length ? `<div class="cam-tags">${tags.map((t) => `<span class="cam-tag">${t}</span>`).join('')}</div>` : ''}
       <div class="cam-keys">
         <button type="button" data-act="selfie" class="${s.selfie ? 'is-on' : ''}" title="${s.selfie ? 'Tornar a la càmera del darrere' : 'Girar el mòbil per sortir a la foto'}">${key('J')} <span class="cam-key-l">Selfie</span><span class="cam-key-i" aria-hidden="true">${uiIcon('selfie')}</span></button>
+        ${this.touchMode ? '' : `<button type="button" data-act="rotate" title="Girar la càmera: horitzontal o vertical">${key('V')} <span class="cam-key-l">Girar</span><span class="cam-key-i" aria-hidden="true">⟳</span></button>`}
         <button type="button" data-act="deliver" title="Anar al taulell a entregar les fotos">${key('H')} <span class="cam-key-l">Entregar</span><span class="cam-key-i" aria-hidden="true">${uiIcon('hq')}</span>${pending ? ` <span class="cam-count">${pending}</span>` : ''}</button>
-        <button type="button" data-act="options" title="Opcions del visor (guia, format, contorn)">${key('Tab')} <span class="cam-key-l">Opcions</span><span class="cam-key-i" aria-hidden="true">${uiIcon('settings')}</span></button>
+        <button type="button" data-act="options" title="Opcions del visor (guia, format, vertical, contorn)">${key('X')} <span class="cam-key-l">Opcions</span><span class="cam-key-i" aria-hidden="true">${uiIcon('settings')}</span></button>
         <button type="button" data-act="exit" title="Desmuntar la càmera">${key('F')} <span class="cam-key-l">Sortir</span><span class="cam-key-i" aria-hidden="true">${uiIcon('close')}</span></button>
       </div>`;
   }
@@ -436,11 +454,11 @@ export class CameraHud {
     const value = `<b data-live="focus">${formatFocus(s.exposure.focusDistanceM)}</b>`;
     const dot = `<span class="cam-af-dot${s.subjectInFocus ? ' is-sharp' : ''}" data-live="focus-state" aria-hidden="true"></span>`;
     if (!manual) {
-      return `<div class="cam-focus is-auto" title="Enfoca sol el que hi ha al centre del visor">${dot}<span class="cam-k">AF</span>${value}</div>`;
+      return `<div class="cam-focus is-auto" title="Enfoca sol el que hi ha al centre del visor">${dot}${this.dialKey('focus')}<span class="cam-k">AF</span>${value}</div>`;
     }
     const sel = this.selectedMode === 'focus' ? ' is-sel' : '';
     return `<div class="cam-focus${sel}" title="Enfocament: AF segueix el centre del visor; MF amb ◀ ▶ (Z alterna)">
-      ${dot}<button type="button" class="cam-af-mode" data-act="focus-mode" aria-label="Alternar AF / MF">${s.focusMode}</button>
+      ${dot}${this.dialKey('focus')}<button type="button" class="cam-af-mode" data-act="focus-mode" aria-label="Alternar AF / MF">${s.focusMode}</button>
       <button type="button" data-act="step" data-dial="focus" data-dir="-1" aria-label="Enfocar més a prop">◀</button>${value}<button type="button" data-act="step" data-dial="focus" data-dir="1" aria-label="Enfocar més lluny">▶</button>
     </div>`;
   }
@@ -456,11 +474,16 @@ export class CameraHud {
     return `${this.drawerOpen ? `<div class="cam-row cam-drawer">${drawerHtml}</div>` : ''}<div class="cam-row cam-primary">${primaryHtml}</div>`;
   }
 
+  /** La drecera, al costat del nom del dial (al mòbil no n'hi ha). */
+  private dialKey(dial: DialId): string {
+    return this.touchMode ? '' : `<kbd class="cam-dial-key">${DIAL_KEYS[dial]}</kbd>`;
+  }
+
   /** Dial genèric: nom, ◀ valor ▶, o «AUTO» si la càmera no el deixa tocar. */
   private dial(s: CameraStateSnapshot, dial: DialId, value: string, label = DIAL_NAMES[dial]): string {
     const manual = dialSteps(s.activeCamera, dial).length > 0;
     if (!manual) {
-      return `<div class="cam-dial is-auto" title="${AUTO_REASON[s.activeCamera]}"><span class="cam-k">${label}</span><b>AUTO</b></div>`;
+      return `<div class="cam-dial is-auto" title="${AUTO_REASON[s.activeCamera]}"><span class="cam-k">${this.dialKey(dial)}${label}</span><b>AUTO</b></div>`;
     }
     return this.stepDial(dial, value, label);
   }
@@ -474,7 +497,7 @@ export class CameraHud {
 
   private stepDial(dial: DialId | GoldenDial, value: string, label: string): string {
     const sel = this.selectedMode === dial ? ' is-sel' : '';
-    return `<div class="cam-dial${sel}"><span class="cam-k" data-act="select-dial" data-dial="${dial}">${label}</span><div class="cam-v"><button type="button" data-act="step" data-dial="${dial}" data-dir="-1" aria-label="${label} menys">◀</button><b data-act="select-dial" data-dial="${dial}">${value}</b><button type="button" data-act="step" data-dial="${dial}" data-dir="1" aria-label="${label} més">▶</button></div></div>`;
+    return `<div class="cam-dial${sel}"><span class="cam-k" data-act="select-dial" data-dial="${dial}">${isGolden(dial) ? '' : this.dialKey(dial)}${label}</span><div class="cam-v"><button type="button" data-act="step" data-dial="${dial}" data-dir="-1" aria-label="${label} menys">◀</button><b data-act="select-dial" data-dial="${dial}">${value}</b><button type="button" data-act="step" data-dial="${dial}" data-dir="1" aria-label="${label} més">▶</button></div></div>`;
   }
 
   private lensButtons(s: CameraStateSnapshot, label: (l: LensId) => string): string {
