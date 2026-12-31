@@ -92,3 +92,27 @@ export function addHouseFront(loader: CalellaLoader, house: HouseFront, solid: F
     }
   }
 }
+
+/**
+ * Cos de darrere d'una façana: costats, fons i teulada de dos vessants (`rise` > 0) o terrat pla. La planta va de la
+ * façana, d'esquerra a dreta vista des de fora, cap endins.
+ */
+export function addHouseShell(loader: CalellaLoader, solid: Faces, [a, b, c, d]: Point[], ground: number, top: number, rise: number, tint: number, roof: number): void {
+  const n = outward(a, b);
+  const y = ground + top;
+  for (const [p, q] of [[b, c], [c, d], [d, a]]) solid.wall(p, q, ground - 1.5, y, tint);
+  loader.addSolidFootprint([a, b, c, d]);
+  if (!rise) {
+    solid.quad([corner(a, y), corner(b, y), corner(c, y), corner(d, y)], undefined, roof);
+    return;
+  }
+  const [ma, mb] = [lerp(a, d, 0.5), lerp(b, c, 0.5)];
+  const over = (p: Point, side: number) => shift(p, n, 0.45 * side);
+  const drop = (0.9 * rise) / distance(a, d);
+  solid.quad([corner(b, y), corner(c, y), corner(mb, y + rise), corner(mb, y + rise)], undefined, tint);
+  solid.quad([corner(d, y), corner(a, y), corner(ma, y + rise), corner(ma, y + rise)], undefined, tint);
+  solid.quad([corner(over(a, 1), y - drop + 0.1), corner(over(b, 1), y - drop + 0.1), corner(mb, y + rise + 0.1), corner(ma, y + rise + 0.1)], undefined, roof);
+  solid.quad([corner(over(c, -1), y - drop + 0.1), corner(over(d, -1), y - drop + 0.1), corner(ma, y + rise + 0.1), corner(mb, y + rise + 0.1)], undefined, roof);
+  solid.wall(over(a, 1), over(b, 1), y - drop - 0.08, y - drop + 0.1, roof);
+  solid.quad([corner(a, y - 0.1), corner(b, y - 0.1), corner(over(b, 1), y - drop - 0.08), corner(over(a, 1), y - drop - 0.08)], undefined, 0xc9a184);
+}

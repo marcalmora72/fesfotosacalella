@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CalellaLoader } from '../CalellaLoader';
 import { masonry } from './CarPark';
 import { offsetRing, corner, distance, Faces, lerp, outward, shift } from './FacadeFaces';
-import { addHouseFront, doors, type Balcony, type HouseFront, type Opening } from './HouseFront';
+import { addHouseFront, addHouseShell, doors, type Balcony, type HouseFront, type Opening } from './HouseFront';
 import { toWorld, type Point } from './MarketCarParkPlan';
 
 /**
@@ -188,29 +188,9 @@ export class MiquelCuniWestHouses {
     }
   }
 
-  /** Cos de darrere d'una façana: costats, fons i teulada de dos vessants o terrat pla. */
   private shell(from: number, to: number, depth: number, ground: number, top: number, rise: number, tint: number, roof: number): void {
-    const { solid } = this;
     const [a, b] = [along(SMALL, from), along(SMALL, to)].map(toWorld);
-    const n = outward(a, b);
-    const [c, d] = [shift(b, INWARD, depth), shift(a, INWARD, depth)];
-    const low = ground - 1.5;
-    const y = ground + top;
-    for (const [p, q] of [[b, c], [c, d], [d, a]]) solid.wall(p, q, low, y, tint);
-    this.loader.addSolidFootprint([a, b, c, d]);
-    if (!rise) {
-      solid.quad([corner(a, y), corner(b, y), corner(c, y), corner(d, y)], undefined, roof);
-      return;
-    }
-    const [ma, mb] = [shift(a, INWARD, depth / 2), shift(b, INWARD, depth / 2)];
-    const over = (p: Point, side: number) => shift(p, n, 0.45 * side);
-    const drop = (0.9 * rise) / depth;
-    solid.quad([corner(b, y), corner(c, y), corner(mb, y + rise), corner(mb, y + rise)], undefined, tint);
-    solid.quad([corner(d, y), corner(a, y), corner(ma, y + rise), corner(ma, y + rise)], undefined, tint);
-    solid.quad([corner(over(a, 1), y - drop + 0.1), corner(over(b, 1), y - drop + 0.1), corner(mb, y + rise + 0.1), corner(ma, y + rise + 0.1)], undefined, roof);
-    solid.quad([corner(over(c, -1), y - drop + 0.1), corner(over(d, -1), y - drop + 0.1), corner(ma, y + rise + 0.1), corner(mb, y + rise + 0.1)], undefined, roof);
-    solid.wall(over(a, 1), over(b, 1), y - drop - 0.08, y - drop + 0.1, roof);
-    solid.quad([corner(a, y - 0.1), corner(b, y - 0.1), corner(over(b, 1), y - drop - 0.08), corner(over(a, 1), y - drop - 0.08)], undefined, 0xc9a184);
+    addHouseShell(this.loader, this.solid, [a, b, shift(b, INWARD, depth), shift(a, INWARD, depth)], ground, top, rise, tint, roof);
   }
 
   private addSmallHouses(): void {
