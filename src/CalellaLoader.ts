@@ -469,7 +469,8 @@ export class CalellaLoader implements WorldQuery {
   private paveStreets(city: THREE.Object3D): void {
     const paved: THREE.Mesh[] = [];
     city.traverse((child) => {
-      if (child instanceof THREE.Mesh && (child.material as THREE.Material).name === 'Calella_Paviment') paved.push(child);
+      // També el terra pla de la vora: aquests carrers no tenen voreres
+      if (child instanceof THREE.Mesh && /^Calella_(Paviment|Terra_Urbana)$/.test((child.material as THREE.Material).name)) paved.push(child);
     });
     if (paved.length === 0) return;
     const toLocal = (lat: number, lon: number) => this.latLonToLocal(lat, lon);

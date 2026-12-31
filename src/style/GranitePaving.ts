@@ -4,16 +4,17 @@ import { buildSections, type PavingSection, type StreetPaving } from './ChurchSt
 /**
  * Lloses de granit dels carrers de Sant Joan (de Sant Jaume a Jovara) i de Sant Antoni (de Sant Joan a Sant Pere).
  *
- * FONT: les lloses grans de granit es van veure a Google Street View a la cruïlla de Sant Joan amb l'Església (2016-2017).
- * PROVISIONAL: que el mateix terra segueixi pels dos carrers, la mida de la llosa (90 × 45 cm) i el to exacte.
+ * FONT: vistes de carrer de Sant Joan (2018) i Sant Antoni (2022), només mirades. Filades de 40-50 cm al llarg del carrer,
+ * amb el junt longitudinal seguit i els altres a trencajunt, de façana a façana, sense vorera ni canal.
+ * PROVISIONAL: la llargada de la llosa (90 cm) i el to. No hi ha les tapes ni les filades estretes del mig de Sant Antoni.
  */
 
 export const GRANITE_MATERIAL = 'Calella_Paviment_Granit';
 
 const PERIOD_M = 3.6;
-/** Lloses de 90 cm a través del carrer i 45 cm al llarg, a trencajunt. */
-const COLUMNS = 4;
-const ROWS = 8;
+/** Vuit filades de 45 cm d'ample, amb lloses de 90 cm al llarg del carrer. */
+const COLUMNS = 8;
+const ROWS = 4;
 
 /** Eixos (lat, lon): vies 1160883879, 1177248448, 297840692, 297840689 i 1177247282, © OpenStreetMap contributors (ODbL). */
 const AXES: readonly (readonly [number, number])[][] = [
@@ -33,10 +34,11 @@ const AXES: readonly (readonly [number, number])[][] = [
     [41.6157643, 2.6608827],
     [41.6160489, 2.6615801],
     [41.6161937, 2.661935],
+    [41.6162131, 2.6619825], // 4,5 m més, on acaba el paviment del nivell
   ],
 ];
-/** Com a l'Església: 7 m de carrer i un marge per a les restes de la vora. */
-const HALF_WIDTH_M = 4.2;
+/** Fins a sota de les façanes: el carrer fa uns 8 m i no té voreres. */
+const HALF_WIDTH_M = 5.5;
 
 function buildTexture(): THREE.CanvasTexture {
   const size = window.matchMedia('(pointer: coarse)').matches ? 512 : 1024;
@@ -53,10 +55,10 @@ function buildTexture(): THREE.CanvasTexture {
     for (let col = 0; col < COLUMNS; col++) {
       const tone = 0.93 + rnd() * 0.12;
       const warm = rnd() * 6;
-      const x = (col + (row % 2) * 0.5) * w;
+      const y = (row + (col % 2) * 0.5) * h;
       g.fillStyle = `rgb(${Math.round(196 * tone + warm)}, ${Math.round(193 * tone + warm * 0.6)}, ${Math.round(187 * tone)})`;
-      // La llosa que surt per la dreta torna a entrar per l'esquerra
-      for (const ox of [0, -size]) g.fillRect(x + ox + joint / 2, row * h + joint / 2, w - joint, h - joint);
+      // La llosa que surt per baix torna a entrar per dalt; el junt longitudinal és el més marcat
+      for (const oy of [0, -size]) g.fillRect(col * w + joint * 0.75, y + oy + joint / 2, w - joint * 1.5, h - joint);
     }
   }
   // Gra del granit: quars clar i mica fosca
