@@ -32,11 +32,21 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Mas Salvador de Capaspre | `mas_salvador.py` |
 | Club Nàutic Calella | `club_nautic.py` |
 | Can Mainegre (c. de la Bruguera, 2) | `can_mainegre.py` |
+| Can Quadras (c. del Romaní, 26) | `can_quadras.py` (usa `facana.py` i `desa.py`) |
+| Can Galceran, Can Basart i Can Salvador (pl. de l'Ajuntament) | `placa_ajuntament.py` (usa `facana.py` i `desa.py`) |
+| Capella de Sant Elm, Can Bartrina i Can Rodona (c. de Francesc Bartrina) | `carrer_bartrina.py` (usa `facana.py` i `desa.py`) |
+| Ca l'Aleix Serra (c. de l'Església, 139) | `aleix_serra.py` (usa `facana.py` i `desa.py`) |
+| Cal Menuts (c. de Jovara, 156) i c. de Sant Josep, 16 | `modernistes.py` (usa `facana.py` i `desa.py`) |
+| Can Dalmau, jardí i pavelló d'estiu (c. de Sant Pere) | `can_dalmau.py` (usa `facana.py` i `desa.py`) |
 | Escorxador i Torre de l'Aigua | `escorxador.py` |
 | Caserna de la Guàrdia Civil | `guardia_civil.py` (usa `desa.py`) |
 | Tanatori Municipal | `tanatori.py` (usa `desa.py`) |
 | Hotels de Garbí: Amaika, Les Palmeres, Maritim i Garbí | `hotels_garbi.py` (usa `desa.py`) |
-| Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
+| Antiga Biblioteca Costa i Fornaguera i Escola Bressol El Carrilet | `carrilet.py` (usa `facana.py` i `desa.py`; substitueix les tres peces de `patrimoni_heroes.py`) |
+| Benzinera de la N-II (ctra. N-II, 667) | `benzinera.py` (usa `facana.py` i `desa.py`; substitueix la de `WorldCorrections.ts`) |
+| Hotel htop Jadhe (c. de Maria Cardona) | `hotel_jadhe.py` (usa `hotels_garbi.py` i `desa.py`) |
+| Policia Local (Av. del Parc, 22) | `policia.py` (usa `facana.py` i `desa.py`; substitueix `policia` d'`herois2.py`) |
+| Entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`fabrica_entrada`) |
 | Can Salvador de la Plaça, Antiga Biblioteca Costa i Fornaguera | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
@@ -95,6 +105,22 @@ python3 mas_salvador.py
 python3 club_nautic.py
 # mg. Can Mainegre (després de patrimoni_heroes.py)
 python3 can_mainegre.py
+# cq. Can Quadras (després de patrimoni_heroes.py)
+python3 can_quadras.py
+# pj. Can Galceran, Can Basart i Can Salvador (després de polish_heroes.py i patrimoni_heroes.py)
+python3 placa_ajuntament.py
+# cb. Sant Elm, Can Bartrina i Can Rodona (després de polish_heroes.py i patrimoni_heroes.py)
+python3 carrer_bartrina.py
+# mo. Ca l'Aleix Serra, Cal Menuts, c. Sant Josep 16 i Can Dalmau (després de patrimoni_heroes.py)
+python3 aleix_serra.py && python3 modernistes.py && python3 can_dalmau.py
+# mp. Policia Local (després de herois2.py)
+python3 policia.py
+# mq. El Carrilet i antiga biblioteca (després de patrimoni_heroes.py)
+python3 carrilet.py
+# mr. Benzinera de la N-II
+python3 benzinera.py
+# ms. Hotel htop Jadhe (després de hotels_garbi.py)
+python3 hotel_jadhe.py
 # ex. Escorxador i torre de l'aigua (després de herois2.py)
 python3 escorxador.py
 # gc. Guàrdia Civil i Tanatori
@@ -151,6 +177,12 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Hotels de Garbí (2026-12-30, `hotels_garbi.py`): plantes del Catastro 1269201, 1269502, 1269503 i 1269504 (DG7016N) i d'OpenStreetMap, piscines i terrats de l'ortofoto, i façanes mesurades amb vistes públiques de Google Maps, només com a referència. Treu els edificis genèrics falsos de damunt de les piscines. Provisional: façanes del darrere, plantes baixes i nombre exacte d'habitacions.
 - Caserna de la Guàrdia Civil i Tanatori Municipal (2026-12-30, `guardia_civil.py` i `tanatori.py`): plantes del Catastro 2378002DG7027N i 1473428DG7017S, ortofoto de l'ICGC i façanes mesurades amb vistes públiques de Google Maps, només com a referència. L'emblema de la caserna és un dibuix propi simplificat. Provisional: façanes del darrere, pati de la caserna i alçada dels murs del tanatori.
 - Escorxador i torre de l'aigua (2026-12-30, `escorxador.py`, després de `herois2.py`): planta del Catastro 0767001DG7006N, ortofoto de l'ICGC i fitxes 08035-46 i 08035-141; façanes mesurades amb les fotos de les fitxes, només com a referència. Provisional: façana de ponent, finestres tapades pels arbres, cossos del fons i alçada de la torre.
+- Ca l'Aleix Serra (2026-12-31, `aleix_serra.py`): planta del Catastro 1972225DG7017S, composició de la fitxa 96398 i façana mesurada amb les fotos de la fitxa i vistes públiques de Google Maps, només com a referència. El plafó de Sant Antoni és un dibuix propi. Provisional: alçades (±0,5 m), darrere i coberta.
+- Cal Menuts i c. de Sant Josep, 16 (2026-12-31, `modernistes.py`): plantes del Catastro 1870209 i 1871319 (DG7017S) i composició i proporcions de les fitxes 96517 i 96340; una vista pública de Google Maps del c. de Jovara, només com a referència. Provisional: alçades (±0,4 m), darreres, ordre dels baixos i finestretes del c. de Jovara, relleus i forja.
+- Can Dalmau (2026-12-31, `can_dalmau.py`): plantes del Catastro 2071122 i 2071101 (DG7027S) i composició i proporcions de la fitxa 96399, només com a referència. Deduït: el pavelló d'estiu és la parcel·la 2071101, perquè a les fotos la tanca del jardí uneix els dos edificis. Provisional: alçades (±0,4 m), façanes de l'interior, columnes i jardí.
+- Can Galceran, Can Basart i Can Salvador (2026-12-31, `placa_ajuntament.py`): plantes del Catastro 1470438, 1570002 i 1571504 (DG7017S), composició de les fitxes 95564, 96133 i 95563 i façanes mesurades amb les fotos de les fitxes i vistes públiques de Google Maps, només com a referència. Provisional: façanes laterals i del darrere, pendent de les teulades, dibuix de l'esgrafiat i escultures.
+- Capella de Sant Elm, Can Bartrina i Can Rodona (2026-12-31, `carrer_bartrina.py`): plantes del Catastro 1670119, 1670120 i 1670101 (DG7017S), composició de les fitxes 95907, 95565 i 95736 i façanes mesurades amb les fotos de les fitxes i vistes públiques de Google Maps, només com a referència. Deduït: la partió entre la capella i Can Bartrina es posa on es veu a les vistes, a 3 m de la del Catastro. Provisional: façanes del darrere, alçada de la torre i del campanaret, la cara del c. de l'Església de Can Rodona i les escultures.
+- Can Quadras (2026-12-31, `can_quadras.py`, després de `patrimoni_heroes.py`): planta del Catastro 1670321DG7017S, composició de la fitxa 96248 i façanes mesurades amb les fotos de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: alçades del segon pis i de l'ampit, façana del jardí, i l'escut i la imatge, simplificats.
 - Can Mainegre (2026-12-30, `can_mainegre.py`, després de `patrimoni_heroes.py`): planta del Catastro 1772601DG7017S, descripció de la fitxa 08035-21 i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: cobertes, façana del darrere i alçades exactes.
 - Club Nàutic Calella (2026-12-30, `club_nautic.py`): planta d'OpenStreetMap, careners, galeria, tendal i barques de l'ortofoto, i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: façanes de ponent i de mar, coberts del costat i nombre de barques.
 - Mas Salvador de Capaspre (2026-12-30, `mas_salvador.py`, després de `herois2.py`): planta del Catastro 08035A00700042, descripció de la fitxa 08035-7, vessants de l'ortofoto i façana principal treta de la foto de l'usuari, només com a referència. Provisional: façanes del darrere i de llevant, alçada de la torre i vegetació.
@@ -164,7 +196,11 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Can Saleta i Can Salvador de la Plaça (2026-12-17, `polish_heroes.py`): descripcions de les fitxes de
   patrimoni de la Diputació (patrimonicultural.diba.cat: Can Saleta, node 96129; Can Salvador, node 95563)
   i plantes d'OSM. Colors i proporcions aproximats: **provisional** fins tenir fotos frontals.
-- Policia Local i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
+- Antiga Biblioteca Costa i Fornaguera i Escola Bressol El Carrilet (2026-12-31, `carrilet.py`): planta del Catastro 1976601DG7017N, composició de la fitxa 96402 i façanes mesurades amb vistes públiques de Google Maps (c. de Sant Jaume, de Llobet i Guri i de Valeri Saleta), només com a referència. El cos central fa uns 12 m fins al ràfec; el model antic en feia 9,4. Deduït: els cossos baixos del darrere, que es veuen des del carrer però no surten al Catastro. Provisional: façanes del pati, límit de llevant del pati, escut, retolació i alçades (±0,4 m).
+- Hotel htop Jadhe (2026-12-31, `hotel_jadhe.py`): planta del Catastro 1273301DG7017S, piscina i carrers d'OpenStreetMap i composició de vistes públiques de Google Maps (2025), només com a referència. El Catastro i OpenStreetMap el col·loquen amb uns 11 m de diferència: la posició (al mig) és deduïda. Provisional: alçades (±1 m), planta baixa, terrassa, coberta i cos de serveis.
+- Benzinera de la N-II (2026-12-31, `benzinera.py`): plantes del Catastro 1170702DG7017S i mides de vistes públiques de Google Maps (2023 i 2025), només com a referència. Rètols amb text propi, sense logotips, i preus inventats. Provisional: túnel de rentat, casa del darrere i cantó de llevant de la marquesina.
+- Policia Local (2026-12-31, `policia.py`): planta d'OpenStreetMap (via 297844480) i composició i proporcions de quatre fotos de l'usuari (`policia*`, `comissaria-policia-local-web`), només com a referència. L'escut del rètol no es reprodueix i el text del plafó informatiu són ratlles. Provisional: alçades (±0,4 m), darrere, façana de ponent i coberta.
+- Policia Local (model antic) i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
   `policia*.jpg/png` i la captura de mapa `policia local mapa.png` (no s'han copiat píxels). Model **provisional**:
   proporcions i colors aproximats; l'escala metàl·lica exterior encara no hi és.
 - Capella de Sant Elm (Sant Quirze i Santa Julita) i Can Bartrina (2026-12-17, `polish_heroes.py`, secció 5):

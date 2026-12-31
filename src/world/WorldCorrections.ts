@@ -3,9 +3,6 @@ import type { CalellaLoader } from '../CalellaLoader';
 
 type GeoPoint = readonly [number, number];
 
-/** Direcció de la N-II davant de la benzinera (rad). */
-const GAS_STATION_YAW = 0.45;
-
 const CAPASPRE_LANE: GeoPoint[] = [
   [41.613327, 2.653666],
   [41.612817, 2.654013],
@@ -21,8 +18,6 @@ const ROAD_MATERIAL = new THREE.MeshStandardMaterial({
 const LANE_MARKING = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.78 });
 const WOOD = new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.92 });
 const ROOF = new THREE.MeshStandardMaterial({ color: 0x3f2a1d, roughness: 0.95 });
-const WALL = new THREE.MeshStandardMaterial({ color: 0xe7c59f, roughness: 0.82 });
-const SERVICE_RED = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.68 });
 
 /**
  * Correccions lleugeres de la ciutat que no depenen de regenerar els GLB grans.
@@ -40,7 +35,6 @@ export class WorldCorrections {
     this.scene.add(this.group);
     this.addRoadPatches();
     this.addBungalows();
-    this.addGasStation();
   }
 
   private local(point: GeoPoint, yOffset = 0): THREE.Vector3 {
@@ -105,31 +99,5 @@ export class WorldCorrections {
       roof.rotation.y = Math.PI / 4;
       this.group.add(cabin, roof);
     }
-  }
-
-  private addGasStation(): void {
-    // Marquesina real a la vorera de mar de la N-II (node d'OSM i ortofoto de l'ICGC), girada com la carretera
-    const p = new THREE.Vector3();
-    const station = new THREE.Group();
-    station.position.copy(this.local([41.612634, 2.652145], 0.06));
-    station.rotation.y = GAS_STATION_YAW;
-    this.group.add(station);
-    const forecourt = new THREE.Mesh(new THREE.BoxGeometry(21, 0.12, 16), ROAD_MATERIAL);
-    forecourt.name = 'WorldCorrection_Benzinera_Repsol_Forecourt';
-    forecourt.position.copy(p);
-    const shop = new THREE.Mesh(new THREE.BoxGeometry(7, 4, 5), WALL);
-    shop.name = 'WorldCorrection_Benzinera_Repsol_Building';
-    shop.position.set(p.x + 7, p.y + 2, p.z + 2);
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(12, 0.35, 7), SERVICE_RED);
-    canopy.name = 'WorldCorrection_Benzinera_Repsol_Canopy';
-    canopy.position.set(p.x - 2, p.y + 4.3, p.z);
-    const columnMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
-    for (const x of [-6.5, 2.5]) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.1, 0.35), columnMat);
-      col.position.set(p.x + x, p.y + 2.1, p.z - 2.8);
-      col.name = 'WorldCorrection_Benzinera_Repsol_Column';
-      station.add(col);
-    }
-    station.add(forecourt, shop, canopy);
   }
 }
