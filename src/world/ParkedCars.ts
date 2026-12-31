@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildCarGeometry, buildFarCarGeometry, CAR_TYPES, carSize, type CarTypeId } from './cars/CarModels';
+import carDirections from '../data/sentit_cotxes.json';
 
 /**
  * Cotxes aparcats amb model propi (src/world/cars/CarModels.ts).
@@ -25,6 +26,8 @@ const TUNING = {
   referenceFovDeg: 60,
   /** L'asfalt es dibuixa una mica per damunt del relleu (m). */
   roadLiftM: 0.1,
+  /** Un cotxe és d'un carrer amb sentit fix si n'és a menys d'aquesta distància de l'eix (m). */
+  directedStreetM: 6,
   /** Pendent màxim que segueix un cotxe. */
   maxSlope: 0.3,
 };
@@ -100,6 +103,24 @@ function pickType(random: number, colorName: string): CarTypeId {
     if (left < 0) return id;
   }
   return 'compacte';
+}
+
+/** Trams dels carrers on tots els cotxes miren cap al mateix costat (blender/build_car_directions.py). */
+const DIRECTED = carDirections.carrers.flatMap((street) =>
+  street.trams.map(([fromEast, fromNorth, toEast, toNorth]) => {
+    const length = Math.hypot(toEast - fromEast, toNorth - fromNorth);
+    return { x: fromEast, z: -fromNorth, dirX: (toEast - fromEast) / length, dirZ: (fromNorth - toNorth) / length, length };
+  }),
+);
+
+/** Cert si el cotxe és en un carrer amb sentit fix i hi mira al revés. */
+function facesWrongWay(x: number, z: number, dirX: number, dirZ: number): boolean {
+  return DIRECTED.some((s) => {
+    const along = (x - s.x) * s.dirX + (z - s.z) * s.dirZ;
+    const across = Math.abs((x - s.x) * s.dirZ - (z - s.z) * s.dirX);
+    if (along < 0 || along > s.length || across > TUNING.directedStreetM) return false;
+    return dirX * s.dirX + dirZ * s.dirZ < -0.8; // els de carrers que creuen no hi compten
+  });
 }
 
 /** Parteix una malla en caixes: triangles que comparteixen cantonades. */
@@ -292,6 +313,10 @@ export class ParkedCars {
         dirZ = -dirZ;
       }
       const { x, z } = print;
+      if (facesWrongWay(x, z, dirX, dirZ)) {
+        dirX = -dirX;
+        dirZ = -dirZ;
+      }
       cars.push({
         part,
         type: pickType(placeRandom(x, z, 1), colorName),
