@@ -21,7 +21,7 @@ const PLACES: Record<ZoneId, readonly string[]> = {
   fabrica_eixample: [
     'fabrica_llobet_guri', 'mercat_municipal', 'biblioteca_costa_fornaguera', 'escola_bressol_el_carrilet', 'teatre_orfeo_calellenc',
     'ca_aleix_serra', 'escola_lestonnac', 'convent_sant_agusti', 'parc_dalmau', 'refugi_antiaeri_parc_dalmau', 'lapida_parc_dalmau',
-    'escola_el_far', 'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja', 'escola_la_minerva', 'pavello_municipal_esports', 'hospital_sant_jaume', 'tanatori_municipal', 'guardia_civil', 'policia_local',
+    'escola_el_far', 'museu_del_turisme', 'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja', 'escola_la_minerva', 'pavello_municipal_esports', 'hospital_sant_jaume', 'tanatori_municipal', 'guardia_civil', 'policia_local',
   ],
   far_torretes: [
     'far_de_calella', 'les_torretes', 'platja_les_roques', 'roca_grossa', 'mirador_lluis_companys', 'escorxador_municipal', 'hotels_garbi', 'piscina_municipal_dory_strobl',
