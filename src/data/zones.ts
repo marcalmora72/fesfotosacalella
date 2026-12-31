@@ -16,15 +16,15 @@ const PLACES: Record<ZoneId, readonly string[]> = {
   ],
   passeig_litoral: [
     'passeig_manuel_puigvert', 'platja_gran_caseta_barques', 'torre_macaya', 'els_filipinos', 'cal_menuts', 'casa_sant_josep_16', 'can_dalmau',
-    'cementiri_vell', 'la_banda_del_mar',
+    'cementiri_vell', 'la_banda_del_mar', 'club_nautic',
   ],
   fabrica_eixample: [
     'fabrica_llobet_guri', 'mercat_municipal', 'biblioteca_costa_fornaguera', 'escola_bressol_el_carrilet', 'teatre_orfeo_calellenc',
     'ca_aleix_serra', 'escola_lestonnac', 'convent_sant_agusti', 'parc_dalmau', 'refugi_antiaeri_parc_dalmau', 'lapida_parc_dalmau',
-    'escola_el_far', 'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja', 'escola_la_minerva', 'pavello_municipal_esports', 'hospital_sant_jaume',
+    'escola_el_far', 'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja', 'escola_la_minerva', 'pavello_municipal_esports', 'hospital_sant_jaume', 'tanatori_municipal', 'guardia_civil',
   ],
   far_torretes: [
-    'far_de_calella', 'les_torretes', 'platja_les_roques', 'roca_grossa', 'mirador_lluis_companys', 'escorxador_municipal', 'piscina_municipal_dory_strobl',
+    'far_de_calella', 'les_torretes', 'platja_les_roques', 'roca_grossa', 'mirador_lluis_companys', 'escorxador_municipal', 'hotels_garbi', 'piscina_municipal_dory_strobl',
     'benzineria_cred_calella', 'mas_salvador_capaspre',
   ],
 };

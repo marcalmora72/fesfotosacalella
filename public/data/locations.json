@@ -378,15 +378,24 @@
       "id": "can_mainegre",
       "name": "Can Mainegre (Can Garriga)",
       "circuit": "nucli_antic",
-      "address": "Carrer de la Bruguera, 2",
-      "lat": 41.614075,
-      "lon": 2.658867,
+      "address": "Carrer de la Bruguera, 2, i carrer del Raval, 10",
+      "lat": 41.614029,
+      "lon": 2.658961,
       "elevationM": 9,
       "arrivalRadiusM": 40,
       "style": "Obra popular",
-      "era": "Segles XVI–XVII",
+      "era": "Segles XVI-XVII, reformada",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanMainegre",
+        "Heroi_CanMainegre_xiprer0",
+        "Heroi_CanMainegre_xiprer1",
+        "Heroi_CanMainegre_bola0",
+        "Heroi_CanMainegre_bola1",
+        "Heroi_CanMainegre_bola2",
+        "Heroi_CanMainegre_bola3"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -401,7 +410,17 @@
         "assolellat"
       ],
       "specialEvents": [],
-      "photoTips": "Cantonada històrica ideal per a jocs de línies principals cap a un punt fort."
+      "photoTips": "Des de la cantonada entren les dues façanes: la groga, amb el portal de carros, i la del Raval, amb el gran arc de pedra. Els carreus de l'angle fan de línia vertical.",
+      "history": {
+        "facts": [
+          "Va ser una de les primeres cases del nucli de Calella, al segle XVI, a redós de l'església.",
+          "L'entrada original és el portal adovellat del carrer del Raval. Pel portal de la Bruguera hi entraven els carros: les pedres de baix protegien els brancals de les rodes."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxa 08035-21",
+        "Catastro INSPIRE, 1772601DG7017S"
+      ]
     },
     {
       "id": "casa_marre",
@@ -664,7 +683,16 @@
       "style": "Noucentisme (Jeroni Martorell)",
       "era": "1927",
       "difficulty": 3,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Escorxador",
+        "Heroi_Escorxador_annex",
+        "Heroi_Escorxador_annex2",
+        "Heroi_Escorxador_pavello",
+        "Heroi_Escorxador_tanca",
+        "Heroi_Escorxador_torre",
+        "Heroi_Escorxador_recinte"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -680,7 +708,23 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Allunyat del centre; la torre vertical funciona molt bé en enquadrament vertical (2:3)."
+      "photoTips": "La torre de maó demana l'enquadrament vertical (2:3), arran de terra perquè es vegin les mènsules. La nau, de cara a la porta, és tota simetria.",
+      "photoPoints": [
+        {
+          "lat": 41.61003,
+          "lon": 2.64798
+        }
+      ],
+      "history": {
+        "facts": [
+          "El va projectar Jeroni Martorell, el mateix arquitecte del Mercat Municipal i de l'antiga biblioteca. Avui la nau és un gimnàs.",
+          "La torre de l'aigua és de maó vist: a dalt, les mènsules dels cantons aguanten un dipòsit rodó de formigó."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxes 08035-46 i 08035-141",
+        "Catastro INSPIRE, 0767001DG7006N"
+      ]
     },
     {
       "id": "torre_macaya",
@@ -883,17 +927,35 @@
     },
     {
       "id": "convent_sant_agusti",
-      "name": "Convent de Sant Agustí",
+      "name": "Convent dels Agustins (Sant Agustí)",
       "circuit": "modernisme_cultura",
       "address": "Carrer de Balmes, 152",
       "lat": 41.62036,
       "lon": 2.66657,
       "elevationM": 15,
       "arrivalRadiusM": 55,
-      "style": "Barroc",
-      "era": "Segle XVIII",
+      "style": "Barroc popular i convent dels anys seixanta",
+      "era": "1709, reconstruït als anys seixanta del segle XX",
       "difficulty": 3,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_SantAgusti",
+        "Heroi_SantAgusti_annex",
+        "Heroi_SantAgusti_mur_n2",
+        "Heroi_SantAgusti_mur_cantonada",
+        "Heroi_SantAgusti_mur_blanc",
+        "Heroi_SantAgusti_gelosia",
+        "Heroi_SantAgusti_gelosia2",
+        "Heroi_SantAgusti_porta",
+        "Heroi_SantAgusti_porteta",
+        "Heroi_SantAgusti_pi",
+        "Heroi_SantAgusti_palmera",
+        "Heroi_SantAgusti_arbust0",
+        "Heroi_SantAgusti_arbust1",
+        "Heroi_SantAgusti_arbust2",
+        "Heroi_SantAgusti_fanal0",
+        "Heroi_SantAgusti_fanal1"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -909,7 +971,18 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Sector nord-est de Calella; aporta valor de novetat per llunyania."
+      "photoTips": "Des del carrer de Balmes, la torre de maó i la creu fan de vertical: deixa'ls espai a dalt i emmarca l'església amb el pi i la palmera.",
+      "history": {
+        "facts": [
+          "Els frares caputxins hi van inaugurar el convent el 1709. Des del 1868 és dels agustins.",
+          "L'església és l'única part que queda del convent antic: el 1808 el van incendiar les tropes napoleòniques, i el 1936 va tornar a quedar molt malmès."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxa 08035-16",
+        "Catastro INSPIRE, 2378001DG7027N",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     },
     {
       "id": "escola_lestonnac",
@@ -1365,14 +1438,25 @@
       "name": "Mas Salvador de Capaspre",
       "circuit": "litoral_natura",
       "address": "Carretera d'Hortsavinyà",
-      "lat": 41.6254,
+      "lat": 41.62544,
       "lon": 2.64378,
       "elevationM": 68,
       "arrivalRadiusM": 55,
-      "style": "Masia gòtica",
-      "era": "Segle XVI",
+      "style": "Masia amb torre de defensa medieval",
+      "era": "Segles XIV-XVI",
       "difficulty": 5,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_MasSalvador",
+        "Heroi_MasSalvador_platan0",
+        "Heroi_MasSalvador_platan1",
+        "Heroi_MasSalvador_platan2",
+        "Heroi_MasSalvador_arbre0",
+        "Heroi_MasSalvador_arbre1",
+        "Heroi_MasSalvador_arbre2",
+        "Heroi_MasSalvador_pi0",
+        "Heroi_MasSalvador_pi1"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -1388,7 +1472,19 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Localització perifèrica de màxima recompensa per dificultat d'accés."
+      "photoTips": "Des del camp de sota, a l'angular, la masia i la torre queden retallades contra el cel. Al capvespre el morter de calç es torna daurat.",
+      "history": {
+        "facts": [
+          "És l'única masia que queda de l'antic veïnat de Capaspre, l'origen medieval de Calella.",
+          "Va néixer com a torre de defensa; al segle XVI s'hi va afegir la casa. A la façana de la torre encara hi ha el matacà, per defensar la porta des de dalt.",
+          "L'arxiu de la família, conservat a l'Arxiu Municipal, comença l'any 1341."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, fitxa 08035-7",
+        "Catastro INSPIRE, 08035A00700042",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
     },
     {
       "id": "escola_el_far",
@@ -2059,6 +2155,233 @@
       "sources": [
         "© OpenStreetMap contributors (ODbL)",
         "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "club_nautic",
+      "name": "Club Nàutic Calella",
+      "circuit": "litoral_natura",
+      "address": "Platja Gran, davant del Cementiri Vell",
+      "lat": 41.61448,
+      "lon": 2.66856,
+      "elevationM": 3,
+      "arrivalRadiusM": 35,
+      "style": "Construcció de platja, de fusta blanca i blava",
+      "era": "Segle XX",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_ClubNautic",
+        "Heroi_ClubNautic_tanca",
+        "Heroi_ClubNautic_tanca2",
+        "Heroi_ClubNautic_palmera0",
+        "Heroi_ClubNautic_palmera1",
+        "Heroi_ClubNautic_palmera2",
+        "Heroi_ClubNautic_palmera3",
+        "Heroi_ClubNautic_barca0",
+        "Heroi_ClubNautic_barca1",
+        "Heroi_ClubNautic_barca2",
+        "Heroi_ClubNautic_barca3",
+        "Heroi_ClubNautic_barca4",
+        "Heroi_ClubNautic_barca5",
+        "Heroi_ClubNautic_barca6",
+        "Heroi_ClubNautic_barca7",
+        "Heroi_ClubNautic_cobert0",
+        "Heroi_ClubNautic_cobert1",
+        "Heroi_ClubNautic_cobert2",
+        "Heroi_ClubNautic_recinte"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Des del passeig, el rètol i les palmeres omplen el quadre. Baixa a la sorra i fes entrar les barques en primer terme, amb el mar al fons.",
+      "sources": [
+        "© OpenStreetMap contributors (ODbL)",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "guardia_civil",
+      "name": "Caserna de la Guàrdia Civil",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Jaume, 494",
+      "lat": 41.6205,
+      "lon": 2.66694,
+      "elevationM": 14,
+      "arrivalRadiusM": 35,
+      "style": "Arquitectura institucional, maó vist",
+      "era": "1985 (Catastro)",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_GuardiaCivil",
+        "Heroi_GuardiaCivil_entrada",
+        "Heroi_GuardiaCivil_tanca0",
+        "Heroi_GuardiaCivil_tanca1",
+        "Heroi_GuardiaCivil_tanca2",
+        "Heroi_GuardiaCivil_tanca3",
+        "Heroi_GuardiaCivil_tanca4",
+        "Heroi_GuardiaCivil_recinte"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Des de la vorera de Sant Jaume, el cos blanc de l'entrada queda davant de les franges verticals del bloc de maó.",
+      "sources": [
+        "Catastro INSPIRE, 2378002DG7027N",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "tanatori_municipal",
+      "name": "Tanatori Municipal",
+      "circuit": "modernisme_cultura",
+      "address": "Carretera d'Hortsavinyà",
+      "lat": 41.61511,
+      "lon": 2.65556,
+      "elevationM": 20,
+      "arrivalRadiusM": 35,
+      "style": "Arquitectura contemporània, planxa metàl·lica i maó",
+      "era": "1998 (Catastro)",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Tanatori",
+        "Heroi_Tanatori_llevant",
+        "Heroi_Tanatori_ponent",
+        "Heroi_Tanatori_mur0",
+        "Heroi_Tanatori_mur1",
+        "Heroi_Tanatori_murp0",
+        "Heroi_Tanatori_murp1",
+        "Heroi_Tanatori_olivera",
+        "Heroi_Tanatori_recinte"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Amb el gran angular entren la caixa grisa i el porxo blanc. L'olivera fa de primer terme.",
+      "sources": [
+        "Catastro INSPIRE, 1473428DG7017S",
+        "Ortofoto de l'ICGC (CC BY 4.0)"
+      ]
+    },
+    {
+      "id": "hotels_garbi",
+      "name": "Hotels de Garbí",
+      "circuit": "litoral_natura",
+      "address": "Passeig de les Roques i carrer de la Diputació",
+      "lat": 41.611458,
+      "lon": 2.653803,
+      "elevationM": 6,
+      "arrivalRadiusM": 70,
+      "style": "Arquitectura turística, galeries corregudes i piscines",
+      "era": "1963-1969 (Catastro)",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_HotelAmaika",
+        "Heroi_HotelAmaika_podi",
+        "Heroi_HotelAmaika_mur0",
+        "Heroi_HotelAmaika_mur1",
+        "Heroi_HotelAmaika_mur2",
+        "Heroi_HotelAmaika_p_mur0",
+        "Heroi_HotelAmaika_recinte",
+        "Heroi_HotelAmaika_recinte1",
+        "Heroi_HotelPalmeres",
+        "Heroi_HotelPalmeres_cafe",
+        "Heroi_HotelPalmeres_mur0",
+        "Heroi_HotelPalmeres_mur1",
+        "Heroi_HotelPalmeres_mur2",
+        "Heroi_HotelPalmeres_recinte",
+        "Heroi_HotelPalmeres_recinte1",
+        "Heroi_HotelMaritim",
+        "Heroi_HotelMaritim_ascensor",
+        "Heroi_HotelMaritim_baix",
+        "Heroi_HotelMaritim_mur0",
+        "Heroi_HotelMaritim_mur1",
+        "Heroi_HotelMaritim_mur2",
+        "Heroi_HotelMaritim_recinte",
+        "Heroi_HotelMaritim_recinte1",
+        "Heroi_HotelGarbi",
+        "Heroi_HotelGarbi_terrassa",
+        "Heroi_HotelGarbi_tanca",
+        "Heroi_HotelGarbi_recinte",
+        "Heroi_HotelGarbi_recinte1",
+        "Heroi_HotelGarbi_recinte2"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Les galeries són línies principals: posa't arran de façana i deixa que portin la mirada cap al cel. La corba del Maritim demana gran angular.",
+      "photoPoints": [
+        {
+          "lat": 41.612096,
+          "lon": 2.653803
+        },
+        {
+          "lat": 41.611773,
+          "lon": 2.653755
+        },
+        {
+          "lat": 41.611476,
+          "lon": 2.654344
+        },
+        {
+          "lat": 41.611863,
+          "lon": 2.654104
+        }
+      ],
+      "sources": [
+        "Catastro INSPIRE, 1269201, 1269502, 1269503 i 1269504 (DG7016N)",
+        "© OpenStreetMap contributors (ODbL)"
       ]
     }
   ]
