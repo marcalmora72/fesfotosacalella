@@ -26,6 +26,7 @@ import { MarketEastHouses } from './world/MarketEastHouses';
 import { MarketMural } from './world/MarketMural';
 import { MarketOchreBlock } from './world/MarketOchreBlock';
 import { MiquelCuniCarPark } from './world/MiquelCuniCarPark';
+import { MiquelCuniHouses } from './world/MiquelCuniHouses';
 import { clearMarketCarParks } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
 import { ParkInterior } from './world/park/ParkInterior';
@@ -380,6 +381,7 @@ async function bootstrap(): Promise<void> {
     colorProgress.registerRoot(new MarketEastHouses(engine.scene, loader).group);
   }
   const miquelCuniCarPark = loader.getLevelData() ? new MiquelCuniCarPark(engine.scene, loader) : null;
+  if (miquelCuniCarPark) colorProgress.registerRoot(new MiquelCuniHouses(engine.scene, loader).group);
   const carParks = [marketCarPark, miquelCuniCarPark].filter((carPark) => carPark !== null);
   carParks.forEach((carPark) => colorProgress.registerRoot(carPark.group));
   parkedCars.addFixed(carParks.flatMap((carPark) => carPark.cars), (x, z) => loader.getGroundHeight(x, z));
