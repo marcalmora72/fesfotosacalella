@@ -43,7 +43,7 @@ Els costats són `mar`, `muntanya`, `llevant` (cap a Pineda) i `garbí` (cap a S
 - **Doctor Vivas i nord**, de Sant Jaume a Joan Corominas. Zona blava a Doctor Vivas, plaça de Conrad Prat, Llobet i Guri, Joan Fuster i el primer tros de la Indústria; zona verda a banda i banda dels carrers de dalt (Bisbe Plàcid Crous, Claudi Salom, Enric Teixidor, F. Saula Pujals, Santos de Maimona i Veracruz), amb la calçada a 8 m (estimada). Valeri Saleta i Joan Corominas hi surten sense places, i a Street View tampoc no se'n veuen.
 - Fora del límit del barri, però també amb norma: l'avinguda del Parc fins a Sant Joan i Sant Joan fins a Sant Jaume.
 - Per confirmar: Amadeu, de Valeri Saleta a Sant Jaume. El plànol no hi marca zona i s'ha deixat buit, però a Street View s'hi veuen dos cotxes a garbí.
-- Aparcaments tancats: es fan en carregar, sense regenerar el nivell (`src/world/WalledCarPark.ts` i un fitxer de `src/data` per aparcament). Fets: El Roser (`el_roser_car_park.json`) i Bartrina (`bartrina_car_park.json`). Pendent: Minerva. Els barris de més enllà no surten al plànol com a zona regulada i segueixen simulats.
+- Aparcaments tancats: es fan en carregar, sense regenerar el nivell (`src/world/WalledCarPark.ts` i un fitxer de `src/data` per aparcament). Fets: El Roser (`el_roser_car_park.json`), Bartrina (`bartrina_car_park.json`) i La Minerva (`minerva_car_park.json`, a l'esplanada de davant del pavelló). Els barris de més enllà no surten al plànol com a zona regulada i segueixen simulats.
 
 ## Carrers amb cotxes aparcats (26-12-2026)
 

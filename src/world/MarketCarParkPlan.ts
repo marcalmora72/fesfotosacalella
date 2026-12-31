@@ -4,9 +4,10 @@ import market from '../data/market_car_park.json';
 import miquelCuni from '../data/miquel_cuni_car_park.json';
 import elRoser from '../data/el_roser_car_park.json';
 import bartrina from '../data/bartrina_car_park.json';
+import minerva from '../data/minerva_car_park.json';
 
 /**
- * Planta dels aparcaments fets amb dades: els dos del mercat, El Roser i Bartrina. El nivell (blender/street_furniture.py, ParkingLot) hi posa places,
+ * Planta dels aparcaments fets amb dades: els dos del mercat, El Roser, Bartrina i La Minerva. El nivell (blender/street_furniture.py, ParkingLot) hi posa places,
  * cotxes, murets i fanals repartits per norma; aquí es treuen perquè MarketCarPark.ts,
  * MiquelCuniCarPark.ts i WalledCarPark.ts hi posin els de debò. Es fa en carregar: no cal regenerar el nivell.
  */
@@ -16,7 +17,7 @@ export type Point = [x: number, z: number];
 /** Del fitxer de dades (est, nord) al món (x, z). */
 export const toWorld = (p: readonly number[]): Point => [p[0], -p[1]];
 
-const PLANS: { cleared: number[][][]; noLamps: number[][] }[] = [market, miquelCuni, elRoser, bartrina];
+const PLANS: { cleared: number[][][]; noLamps: number[][] }[] = [market, miquelCuni, elRoser, bartrina, minerva];
 const CLEARED: ConvexArea[] = PLANS.flatMap((plan) => plan.cleared.map((polygon) => polygon.map(toWorld)));
 const NO_LAMPS: Point[][] = PLANS.map((plan) => plan.noLamps.map(toWorld));
 const INVENTED = /^Calella_(Cotxe_|Vidre_Fosc|Metall_Fosc|Pintura_Blava|Vorada|Asfalt|Paviment$|Facana_Blanc$)/;

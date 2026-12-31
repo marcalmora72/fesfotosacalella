@@ -1,0 +1,32 @@
+{
+  "_nota": "Aparcament La Minerva, a l'esplanada de davant del pavelló del Parc Dalmau. Punts [est, nord] en metres locals (origen 41.61375, 2.65833). Contorn: OpenStreetMap way 1092807241 (© OpenStreetMap contributors, ODbL) i plànol de zones blaves de Gestvia, ajustat a l'esplanada del joc (ParkPatch). Pas blau de l'escola i cotxes de la façana: ortofoto ICGC 2025 (CC BY 4.0), ±0,5 m. PROVISIONAL: els plàtans tapen la resta a l'ortofoto; la fila de mar i el nombre de places es dedueixen de l'amplada i de fotos esfèriques de 2022, només mirades.",
+  "ground": [[3.9, 231.4], [28.1, 247.9], [32.2, 241.5], [31.4, 238.6], [30.4, 230], [22.1, 221.6], [15.2, 220.6], [10.5, 223.6]],
+  "cleared": [],
+  "noLamps": [[3.9, 231.4], [28.1, 247.9], [32.2, 241.5], [30.4, 230], [22.1, 221.6], [10.5, 223.6]],
+  "rows": [
+    {"id": "façana del pavelló", "from": [7.5, 230.9], "to": [27.8, 244.8], "bays": 11, "nose": [-0.564, 0.826]},
+    {"id": "mur de mar", "from": [13.8, 222.6], "to": [26.0, 230.9], "bays": 7, "nose": [0.564, -0.826]}
+  ],
+  "parked": [],
+  "arrows": [
+    {"at": [18.0, 231.8], "to": [0.826, 0.564]}
+  ],
+  "crosses": [],
+  "yields": [],
+  "motorbikes": {"from": [29.2, 240.2], "to": [30.2, 242.4], "count": 3, "nose": [0.9, -0.43]},
+  "lamps": [],
+  "signs": [
+    {"kind": "meter", "at": [31.2, 243.4], "face": [-0.826, -0.564]}
+  ],
+  "islands": [],
+  "walls": [],
+  "roadside": [],
+  "bodies": [],
+  "bushes": [],
+  "containers": [],
+  "yellowBoxes": [],
+  "bands": [
+    {"from": [-1.4, 230.3], "to": [2.6, 225.1], "width": 4.2, "color": "#3f8fc9"},
+    {"from": [2.6, 225.7], "to": [7.2, 214.6], "width": 2.1, "color": "#3f8fc9"}
+  ]
+}

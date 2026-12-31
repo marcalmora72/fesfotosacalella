@@ -4,7 +4,7 @@ import { CarPark, COLOR, placeRandom, rectangle, type CarParkPlan, type Containe
 import { toWorld, type Point } from './MarketCarParkPlan';
 
 /**
- * Aparcament tancat entre les parets de les cases (El Roser i Bartrina): trossos de paret vella de
+ * Aparcament tancat (El Roser, Bartrina i La Minerva), sovint entre les parets de les cases: trossos de paret vella de
  * materials diferents, cossos baixos dels patis, illot, paret de la carretera amb barana i verd que
  * treu el cap per sobre.
  *
@@ -56,6 +56,8 @@ export interface WalledPlan extends CarParkPlan {
   containers: ContainerRow[];
   /** Requadres grocs de càrrega i de contenidors, amb una creu a dins si no s'hi pot parar. */
   yellowBoxes: { corners: number[][]; crossed: boolean }[];
+  /** Franges pintades a terra, com el pas de vianants blau de La Minerva. */
+  bands: { from: number[]; to: number[]; width: number; color: string }[];
 }
 
 export class WalledCarPark extends CarPark {
@@ -69,6 +71,7 @@ export class WalledCarPark extends CarPark {
     plan.roadside.forEach((wall) => this.addRoadside(wall));
     plan.containers.forEach((row) => this.addContainers(row));
     plan.yellowBoxes.forEach((box) => this.addYellowBox(box.corners.map(toWorld), box.crossed));
+    plan.bands.forEach((band) => this.line(toWorld(band.from), toWorld(band.to), band.width, new THREE.Color(band.color).getHex()));
     this.addBushes(plan.bushes);
     this.flush();
     scene.add(this.group);
