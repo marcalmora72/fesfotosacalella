@@ -685,14 +685,18 @@
       "name": "Antiga Biblioteca Popular Costa i Fornaguera",
       "circuit": "modernisme_cultura",
       "address": "Carrer de Sant Jaume, 341",
-      "lat": 41.61779,
-      "lon": 2.66217,
+      "lat": 41.617724,
+      "lon": 2.662273,
       "elevationM": 14,
       "arrivalRadiusM": 45,
       "style": "Noucentisme (Jeroni Martorell)",
       "era": "Segle XX",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Biblioteca",
+        "Heroi_Biblioteca_absis"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -706,7 +710,21 @@
         "assolellat"
       ],
       "specialEvents": [],
-      "photoTips": "Busca la simetria noucentista: els tres arcs del pòrtic, l'escut de Calella i les finestres mixtilínies amb l'ampit de ceràmica verda. Avui és l'Escola Bressol El Carrilet."
+      "photoTips": "Busca la simetria noucentista: els tres arcs del pòrtic, l'escut de Calella i les finestres mixtilínies amb l'ampit de ceràmica verda. Avui és l'Escola Bressol El Carrilet.",
+      "photoPoints": [
+        {
+          "lat": 41.617692,
+          "lon": 2.662225
+        },
+        {
+          "lat": 41.617756,
+          "lon": 2.662322
+        }
+      ],
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 96402",
+        "Catastro INSPIRE, 1976601DG7017N"
+      ]
     },
     {
       "id": "piscina_municipal_dory_strobl",
@@ -1934,14 +1952,26 @@
       "name": "Escola Bressol Municipal El Carrilet",
       "circuit": "modernisme_cultura",
       "address": "Carrer de Sant Jaume, 341",
-      "lat": 41.617902,
-      "lon": 2.662295,
+      "lat": 41.617827,
+      "lon": 2.662416,
       "elevationM": 14,
       "arrivalRadiusM": 45,
       "style": "Noucentisme (Jeroni Martorell), antic grup escolar",
       "era": "Segle XX",
       "difficulty": 1,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_BibliotecaAlaO",
+        "Heroi_BibliotecaAlaO_darrere",
+        "Heroi_BibliotecaAlaO_porta",
+        "Heroi_BibliotecaAlaO_tanca0",
+        "Heroi_BibliotecaAlaO_tanca1",
+        "Heroi_BibliotecaAlaO_tanca2",
+        "Heroi_BibliotecaAlaO_recinte",
+        "Heroi_BibliotecaAlaE",
+        "Heroi_BibliotecaAlaE_darrere",
+        "Heroi_BibliotecaAlaE_galeria"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -1962,7 +1992,42 @@
         "Ajuntament de Calella, inventari d'equipaments municipals",
         "Carrer de Sant Jaume, 341",
         "Inventari del Patrimoni Arquitectònic de la Diputació de Barcelona, fitxa 96402",
-        "OpenStreetMap: Escola Bressol El Carrilet (way 411515879)"
+        "OpenStreetMap: Escola Bressol El Carrilet (way 411515879)",
+        "Catastro INSPIRE, 1976601DG7017N"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.617784,
+          "lon": 2.662354
+        },
+        {
+          "lat": 41.617836,
+          "lon": 2.662494
+        },
+        {
+          "lat": 41.617636,
+          "lon": 2.662132
+        },
+        {
+          "lat": 41.617666,
+          "lon": 2.662177
+        },
+        {
+          "lat": 41.617651,
+          "lon": 2.662062
+        },
+        {
+          "lat": 41.617719,
+          "lon": 2.661983
+        },
+        {
+          "lat": 41.617787,
+          "lon": 2.661905
+        },
+        {
+          "lat": 41.617856,
+          "lon": 2.661827
+        }
       ]
     },
     {
