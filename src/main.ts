@@ -915,7 +915,7 @@ async function bootstrap(): Promise<void> {
     const location = catalog.locations.find((candidate) => candidate.id === locationId);
     if (!location) return;
     const point = loader.latLonToGround(location.lat, location.lon, location.elevationM);
-    const radius = Math.max(34, (location.arrivalRadiusM ?? 35) * 0.9);
+    const radius = location.revealRadiusM ?? Math.max(34, (location.arrivalRadiusM ?? 35) * 0.9);
     const worldPoint = new THREE.Vector3(point.x, point.y, point.z);
     if (animate) colorProgress.beginReveal(worldPoint, radius);
     else colorProgress.revealLocation(worldPoint, radius);

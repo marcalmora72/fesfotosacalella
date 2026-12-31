@@ -1575,6 +1575,7 @@
       "lon": 2.6588,
       "elevationM": 28,
       "arrivalRadiusM": 100,
+      "revealRadiusM": 30,
       "style": "Noucentisme / Bosc mediterrani (18 ha)",
       "era": "1925",
       "difficulty": 3,
@@ -1599,6 +1600,320 @@
       "photoTips": "Ideal per a l'exercici d'emmarcar escenes entre pins i branques i buscar profunditat."
     },
     {
+      "id": "pati_de_los_parc_dalmau",
+      "name": "Pati de l’Ós",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, esplanada de dalt",
+      "lat": 41.617548,
+      "lon": 2.658037,
+      "elevationM": 35,
+      "arrivalRadiusM": 40,
+      "revealRadiusM": 30,
+      "style": "Amfiteatre entre pins",
+      "era": "Segle XX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Des de les grades, amb 24 mm, deixa que els pins emmarquin el porxo. De prop, repeteix els pilars en línia.",
+      "sources": [
+        "Pla director del Parc Dalmau (Ajuntament de Calella, 2015)",
+        "APHIC, «El Parc Dalmau»"
+      ]
+    },
+    {
+      "id": "font_dels_lleons",
+      "name": "Font dels Lleons",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, al peu del Pla de l’Ós",
+      "lat": 41.617414,
+      "lon": 2.659248,
+      "elevationM": 22,
+      "arrivalRadiusM": 30,
+      "revealRadiusM": 20,
+      "style": "Font ornamental",
+      "era": "1929",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Posa't al mig de la placeta i busca la simetria: els dos lleons, les jardineres i els murs que s'obren.",
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), node 97367",
+        "APHIC, «El Parc Dalmau»"
+      ]
+    },
+    {
+      "id": "escultures_pati_de_los",
+      "name": "Escultures del Pati de l’Ós",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, camí de la pedrera",
+      "lat": 41.61726,
+      "lon": 2.65789,
+      "elevationM": 37,
+      "arrivalRadiusM": 30,
+      "revealRadiusM": 18,
+      "style": "Pedra tallada, formes orgàniques",
+      "era": "2000–2006",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Són de pedra i de formes rodones: una llum de costat en marca el volum. Amb 85 mm, separa-les dels pins del fons.",
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), node 97682",
+        "Rondaller, «Parc Dalmau de Calella» (2016)"
+      ]
+    },
+    {
+      "id": "bassa_de_la_pedrera",
+      "name": "Bassa de la Pedrera",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, antiga pedrera",
+      "lat": 41.617141,
+      "lon": 2.657177,
+      "elevationM": 38,
+      "arrivalRadiusM": 35,
+      "revealRadiusM": 25,
+      "style": "Antiga pedrera",
+      "era": "Segle XX",
+      "difficulty": 3,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "La passera porta la mirada cap a l'aigua. Ajup-te una mica i busca el reflex de la paret de roca.",
+      "sources": [
+        "Pla director del Parc Dalmau (Ajuntament de Calella, 2015)",
+        "APHIC, «El Parc Dalmau»"
+      ]
+    },
+    {
+      "id": "placa_del_brollador",
+      "name": "Plaça del Brollador (font de Pepita Bonet)",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, entrada de baix",
+      "lat": 41.616205,
+      "lon": 2.659208,
+      "elevationM": 11,
+      "arrivalRadiusM": 30,
+      "revealRadiusM": 20,
+      "style": "Font ornamental de pedra",
+      "era": "1945",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Els arbres fan rotllana al voltant de la font: fes-ne el marc. Amb una obturació lenta, l'aigua queda de seda.",
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), node 97690",
+        "APHIC, «El Parc Dalmau»"
+      ]
+    },
+    {
+      "id": "monument_jaume_dalmau",
+      "name": "Monument a Jaume Dalmau",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, entrada de baix",
+      "lat": 41.616024,
+      "lon": 2.659223,
+      "elevationM": 10,
+      "arrivalRadiusM": 30,
+      "revealRadiusM": 14,
+      "style": "Bust commemoratiu",
+      "era": "1975",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "És un retrat: posa els ulls del bust al terç de dalt i desenfoca els jardins del darrere.",
+      "sources": [
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), node 97745"
+      ]
+    },
+    {
+      "id": "jardi_de_lestany",
+      "name": "Jardí de l’Estany",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, plaça de Concepció Organ i Valverde",
+      "lat": 41.61649,
+      "lon": 2.659389,
+      "elevationM": 12,
+      "arrivalRadiusM": 30,
+      "revealRadiusM": 20,
+      "style": "Jardí amb plafons de rajola",
+      "era": "Segle XX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Alinea l'estany rodó amb la façaneta de rajoles del fons: tens primer terme, mig i final.",
+      "sources": [
+        "Pla director del Parc Dalmau (Ajuntament de Calella, 2015)",
+        "APHIC, «El Parc Dalmau»"
+      ]
+    },
+    {
+      "id": "pergola_parc_dalmau",
+      "name": "Pèrgola i roserar del Parc Dalmau",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, porta del carrer de Sant Jaume",
+      "lat": 41.615877,
+      "lon": 2.659082,
+      "elevationM": 10,
+      "arrivalRadiusM": 35,
+      "revealRadiusM": 20,
+      "style": "Pèrgola de jardí",
+      "era": "Segle XX",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Posa't en un cap de la pèrgola: els pilars fan línies que es troben al fons. A la primavera hi ha glicines.",
+      "sources": [
+        "Pla director del Parc Dalmau (Ajuntament de Calella, 2015)",
+        "Rondaller, «Parc Dalmau de Calella» (2016)"
+      ]
+    },
+    {
+      "id": "escales_del_laberint",
+      "name": "Escales del Laberint",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, pujada al Pati de l’Ós",
+      "lat": 41.617249,
+      "lon": 2.659088,
+      "elevationM": 22,
+      "arrivalRadiusM": 35,
+      "revealRadiusM": 20,
+      "style": "Escales amb contraforts de pedra",
+      "era": "Segle XX",
+      "difficulty": 2,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Les escales giren i es creuen: busca diagonals des de baix i deixa que els contraforts tallin el quadre.",
+      "sources": [
+        "Pla director del Parc Dalmau (Ajuntament de Calella, 2015)",
+        "APHIC, «El Parc Dalmau»"
+      ]
+    },
+    {
       "id": "refugi_antiaeri_parc_dalmau",
       "name": "Refugi Antiaeri del Parc Dalmau",
       "circuit": "memoria_democratica",
@@ -1607,6 +1922,7 @@
       "lon": 2.6594047,
       "elevationM": 22,
       "arrivalRadiusM": 45,
+      "revealRadiusM": 20,
       "style": "Patrimoni històric (Guerra Civil)",
       "era": "1936–1937",
       "difficulty": 3,

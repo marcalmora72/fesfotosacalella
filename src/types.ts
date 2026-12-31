@@ -203,6 +203,11 @@ export interface CalellaLocation {
    * És un paràmetre de joc (no una dada geogràfica). Si falta, vegeu world/ArrivalZones.ts.
    */
   arrivalRadiusM?: number;
+  /**
+   * Radi (m) que recupera el color amb una foto del lloc. Si falta, surt del radi d'arribada.
+   * Cal quan hi ha molts llocs junts, com al Parc Dalmau: cadascun ha de tornar el color al seu racó.
+   */
+  revealRadiusM?: number;
   style: string;
   era: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
