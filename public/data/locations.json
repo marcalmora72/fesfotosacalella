@@ -898,99 +898,18 @@
       "name": "Cal Menuts",
       "circuit": "modernisme_cultura",
       "address": "Carrer de Jovara, 156",
-      "lat": 41.61334,
-      "lon": 2.66073,
+      "lat": 41.6134,
+      "lon": 2.660706,
       "elevationM": 7,
       "arrivalRadiusM": 40,
       "style": "Modernisme",
       "era": "Final segle XIX",
       "difficulty": 2,
-      "isHeroAsset": false,
-      "isHQ": false,
-      "exhibitionType": null,
-      "recommendedLenses": [
-        "50mm"
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CalMenuts",
+        "Heroi_CalMenuts_pavello"
       ],
-      "recommendedLight": [
-        "dia"
-      ],
-      "recommendedWeather": [
-        "assolellat"
-      ],
-      "specialEvents": [],
-      "photoTips": "Façana estreta apta per a enquadrament vertical."
-    },
-    {
-      "id": "casa_sant_josep_16",
-      "name": "Casa del carrer Sant Josep, 16",
-      "circuit": "modernisme_cultura",
-      "address": "Carrer de Sant Josep, 16",
-      "lat": 41.61364,
-      "lon": 2.66129,
-      "elevationM": 7,
-      "arrivalRadiusM": 35,
-      "style": "Modernisme",
-      "era": "1900",
-      "difficulty": 2,
-      "isHeroAsset": false,
-      "isHQ": false,
-      "exhibitionType": null,
-      "recommendedLenses": [
-        "50mm",
-        "85mm"
-      ],
-      "recommendedLight": [
-        "dia",
-        "capvespre"
-      ],
-      "recommendedWeather": [
-        "assolellat"
-      ],
-      "specialEvents": [],
-      "photoTips": "Detalls modernistes del 1900 en un eix residencial tranquil."
-    },
-    {
-      "id": "ca_aleix_serra",
-      "name": "Ca l'Aleix Serra",
-      "circuit": "modernisme_cultura",
-      "address": "Carrer de l'Església, 139",
-      "lat": 41.6147,
-      "lon": 2.66208,
-      "elevationM": 8,
-      "arrivalRadiusM": 40,
-      "style": "Modernisme",
-      "era": "Final segle XIX",
-      "difficulty": 2,
-      "isHeroAsset": false,
-      "isHQ": false,
-      "exhibitionType": null,
-      "recommendedLenses": [
-        "50mm"
-      ],
-      "recommendedLight": [
-        "dia",
-        "nit"
-      ],
-      "recommendedWeather": [
-        "assolellat",
-        "plujos"
-      ],
-      "specialEvents": [],
-      "photoTips": "Eix comercial animat; busca reflexos d'aparadors per a la prova Autoinclou-te."
-    },
-    {
-      "id": "can_dalmau",
-      "name": "Can Dalmau",
-      "circuit": "modernisme_cultura",
-      "address": "Carrer de Sant Pere, 1-15",
-      "lat": 41.61413,
-      "lon": 2.66313,
-      "elevationM": 6,
-      "arrivalRadiusM": 45,
-      "style": "Noucentisme",
-      "era": "1920",
-      "difficulty": 2,
-      "isHeroAsset": false,
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -1004,7 +923,173 @@
         "assolellat"
       ],
       "specialEvents": [],
-      "photoTips": "Edifici cantoner prop del front marítim."
+      "photoTips": "Façana estreta apta per a enquadrament vertical. El pavelló de mar, al carrer d'Anselm Clavé, té una porta verda entre dues finestres arrodonides.",
+      "photoPoints": [
+        {
+          "lat": 41.612991,
+          "lon": 2.660985
+        }
+      ],
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 96517",
+        "Catastro INSPIRE, 1870209DG7017S"
+      ]
+    },
+    {
+      "id": "casa_sant_josep_16",
+      "name": "Casa del carrer Sant Josep, 16",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Josep, 16",
+      "lat": 41.613644,
+      "lon": 2.661276,
+      "elevationM": 7,
+      "arrivalRadiusM": 35,
+      "style": "Modernisme",
+      "era": "1900",
+      "difficulty": 2,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanPedemonte",
+        "Heroi_CanPedemonte_garatges"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Des de la cantonada, un contrapicat del balcó de vuit costats i de la columna que l'aguanta.",
+      "photoPoints": [
+        {
+          "lat": 41.613672,
+          "lon": 2.661256
+        },
+        {
+          "lat": 41.613652,
+          "lon": 2.661343
+        },
+        {
+          "lat": 41.613677,
+          "lon": 2.66142
+        }
+      ],
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 96340",
+        "Catastro INSPIRE, 1871319DG7017S"
+      ]
+    },
+    {
+      "id": "ca_aleix_serra",
+      "name": "Ca l'Aleix Serra",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de l'Església, 139",
+      "lat": 41.614736,
+      "lon": 2.662074,
+      "elevationM": 8,
+      "arrivalRadiusM": 40,
+      "style": "Modernisme",
+      "era": "Final segle XIX",
+      "difficulty": 2,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_AleixSerra"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "nit"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "plujos"
+      ],
+      "specialEvents": [],
+      "photoTips": "Ajup-te davant la porta: el balcó de rajola blava i blanca queda just a sobre i el plafó de Sant Antoni, al mig.",
+      "photoPoints": [
+        {
+          "lat": 41.614724,
+          "lon": 2.662039
+        },
+        {
+          "lat": 41.614747,
+          "lon": 2.662109
+        }
+      ],
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 96398",
+        "Catastro INSPIRE, 1972225DG7017S"
+      ]
+    },
+    {
+      "id": "can_dalmau",
+      "name": "Can Dalmau",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Pere, 1-15",
+      "lat": 41.614206,
+      "lon": 2.663129,
+      "elevationM": 6,
+      "arrivalRadiusM": 45,
+      "style": "Noucentisme",
+      "era": "1920",
+      "difficulty": 2,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanDalmau",
+        "Heroi_CanDalmau_terrassa",
+        "Heroi_CanDalmau_pavello",
+        "Heroi_CanDalmau_tanca",
+        "Heroi_CanDalmau_recinte"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia"
+      ],
+      "recommendedWeather": [
+        "assolellat"
+      ],
+      "specialEvents": [],
+      "photoTips": "Casa a una cantonada i pavelló d'estiu a l'altra: des de la via, amb 24 mm, hi caben tots dos amb el jardí al mig.",
+      "photoPoints": [
+        {
+          "lat": 41.6141,
+          "lon": 2.663216
+        },
+        {
+          "lat": 41.614165,
+          "lon": 2.663175
+        },
+        {
+          "lat": 41.613968,
+          "lon": 2.663301
+        },
+        {
+          "lat": 41.613814,
+          "lon": 2.663389
+        }
+      ],
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 96399",
+        "Catastro INSPIRE, 2071122DG7027S",
+        "Catastro INSPIRE, 2071101DG7027S"
+      ]
     },
     {
       "id": "convent_sant_agusti",
