@@ -43,6 +43,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Tanatori Municipal | `tanatori.py` (usa `desa.py`) |
 | Hotels de Garbí: Amaika, Les Palmeres, Maritim i Garbí | `hotels_garbi.py` (usa `desa.py`) |
 | Antiga Biblioteca Costa i Fornaguera i Escola Bressol El Carrilet | `carrilet.py` (usa `facana.py` i `desa.py`; substitueix les tres peces de `patrimoni_heroes.py`) |
+| Benzinera de la N-II (ctra. N-II, 667) | `benzinera.py` (usa `facana.py` i `desa.py`; substitueix la de `WorldCorrections.ts`) |
 | Policia Local (Av. del Parc, 22) | `policia.py` (usa `facana.py` i `desa.py`; substitueix `policia` d'`herois2.py`) |
 | Entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`fabrica_entrada`) |
 | Can Salvador de la Plaça, Antiga Biblioteca Costa i Fornaguera | `herois2.py` (usa `edge_info.py`) |
@@ -115,6 +116,8 @@ python3 aleix_serra.py && python3 modernistes.py && python3 can_dalmau.py
 python3 policia.py
 # mq. El Carrilet i antiga biblioteca (després de patrimoni_heroes.py)
 python3 carrilet.py
+# mr. Benzinera de la N-II
+python3 benzinera.py
 # ex. Escorxador i torre de l'aigua (després de herois2.py)
 python3 escorxador.py
 # gc. Guàrdia Civil i Tanatori
@@ -191,6 +194,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   patrimoni de la Diputació (patrimonicultural.diba.cat: Can Saleta, node 96129; Can Salvador, node 95563)
   i plantes d'OSM. Colors i proporcions aproximats: **provisional** fins tenir fotos frontals.
 - Antiga Biblioteca Costa i Fornaguera i Escola Bressol El Carrilet (2026-12-31, `carrilet.py`): planta del Catastro 1976601DG7017N, composició de la fitxa 96402 i façanes mesurades amb vistes públiques de Google Maps (c. de Sant Jaume, de Llobet i Guri i de Valeri Saleta), només com a referència. El cos central fa uns 12 m fins al ràfec; el model antic en feia 9,4. Deduït: els cossos baixos del darrere, que es veuen des del carrer però no surten al Catastro. Provisional: façanes del pati, límit de llevant del pati, escut, retolació i alçades (±0,4 m).
+- Benzinera de la N-II (2026-12-31, `benzinera.py`): plantes del Catastro 1170702DG7017S i mides de vistes públiques de Google Maps (2023 i 2025), només com a referència. Rètols amb text propi, sense logotips, i preus inventats. Provisional: túnel de rentat, casa del darrere i cantó de llevant de la marquesina.
 - Policia Local (2026-12-31, `policia.py`): planta d'OpenStreetMap (via 297844480) i composició i proporcions de quatre fotos de l'usuari (`policia*`, `comissaria-policia-local-web`), només com a referència. L'escut del rètol no es reprodueix i el text del plafó informatiu són ratlles. Provisional: alçades (±0,4 m), darrere, façana de ponent i coberta.
 - Policia Local (model antic) i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
   `policia*.jpg/png` i la captura de mapa `policia local mapa.png` (no s'han copiat píxels). Model **provisional**:

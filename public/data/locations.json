@@ -2035,14 +2035,24 @@
       "name": "Benzinera CRED Calella · Repsol",
       "circuit": "litoral_natura",
       "address": "Carretera N-II, 667",
-      "lat": 41.612634,
-      "lon": 2.652145,
+      "lat": 41.612641,
+      "lon": 2.652148,
       "elevationM": 6,
       "arrivalRadiusM": 50,
       "style": "Estació de servei",
       "era": "Contemporani",
       "difficulty": 1,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Benzinera",
+        "Heroi_Benzinera_casa",
+        "Heroi_Benzinera_bugaderia",
+        "Heroi_Benzinera_rentat",
+        "Heroi_Benzinera_illa0",
+        "Heroi_Benzinera_illa1",
+        "Heroi_Benzinera_totem",
+        "Heroi_Benzinera_recinte"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -2060,10 +2070,29 @@
         "plujos"
       ],
       "specialEvents": [],
-      "photoTips": "Fotografia la marquesina i la línia de la carretera sense entrar a la calçada.",
+      "photoTips": "Fotografia la marquesina i la línia de la carretera sense entrar a la calçada. Des de ponent, l'angle de la L i el tòtem de preus donen profunditat.",
       "sources": [
         "Repsol: CR N-2, 667, Calella",
-        "Coordenades publicades per la guia de gasolineres"
+        "Coordenades publicades per la guia de gasolineres",
+        "Catastro INSPIRE, 1170702DG7017S"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.612614,
+          "lon": 2.652018
+        },
+        {
+          "lat": 41.612697,
+          "lon": 2.652234
+        },
+        {
+          "lat": 41.612701,
+          "lon": 2.652364
+        },
+        {
+          "lat": 41.612597,
+          "lon": 2.65218
+        }
       ]
     },
     {
