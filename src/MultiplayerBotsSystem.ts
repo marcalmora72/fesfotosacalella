@@ -568,7 +568,7 @@ export class MultiplayerBotsSystem {
 
     return {
       ok: true,
-      message: `Grup de ${groupBots.length} fotògrafs alineat davant teu! Obre el Modo Foto (F) i dispara.`,
+      message: `${groupBots.length === 1 ? 'El teu company posa' : `Els teus ${groupBots.length} companys posen`} davant teu! Obre el Modo Foto (F) i dispara.`,
     };
   }
 
