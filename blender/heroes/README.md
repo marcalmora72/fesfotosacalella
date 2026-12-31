@@ -45,6 +45,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Antiga Biblioteca Costa i Fornaguera i Escola Bressol El Carrilet | `carrilet.py` (usa `facana.py` i `desa.py`; substitueix les tres peces de `patrimoni_heroes.py`) |
 | Benzinera de la N-II (ctra. N-II, 667) | `benzinera.py` (usa `facana.py` i `desa.py`; substitueix la de `WorldCorrections.ts`) |
 | Hotel htop Jadhe (c. de Maria Cardona) | `hotel_jadhe.py` (usa `hotels_garbi.py` i `desa.py`) |
+| Refugi antiaeri de la Granja (c. del Doctor Vivas) | `refugi_granja.py` (usa `desa.py`) |
 | Policia Local (Av. del Parc, 22) | `policia.py` (usa `facana.py` i `desa.py`; substitueix `policia` d'`herois2.py`) |
 | Entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`fabrica_entrada`) |
 | Can Salvador de la Plaça, Antiga Biblioteca Costa i Fornaguera | `herois2.py` (usa `edge_info.py`) |
@@ -121,6 +122,8 @@ python3 carrilet.py
 python3 benzinera.py
 # ms. Hotel htop Jadhe (després de hotels_garbi.py)
 python3 hotel_jadhe.py
+# mt. Refugi antiaeri de la Granja
+python3 refugi_granja.py
 # ex. Escorxador i torre de l'aigua (després de herois2.py)
 python3 escorxador.py
 # gc. Guàrdia Civil i Tanatori
@@ -197,6 +200,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
   patrimoni de la Diputació (patrimonicultural.diba.cat: Can Saleta, node 96129; Can Salvador, node 95563)
   i plantes d'OSM. Colors i proporcions aproximats: **provisional** fins tenir fotos frontals.
 - Antiga Biblioteca Costa i Fornaguera i Escola Bressol El Carrilet (2026-12-31, `carrilet.py`): planta del Catastro 1976601DG7017N, composició de la fitxa 96402 i façanes mesurades amb vistes públiques de Google Maps (c. de Sant Jaume, de Llobet i Guri i de Valeri Saleta), només com a referència. El cos central fa uns 12 m fins al ràfec; el model antic en feia 9,4. Deduït: els cossos baixos del darrere, que es veuen des del carrer però no surten al Catastro. Provisional: façanes del pati, límit de llevant del pati, escut, retolació i alçades (±0,4 m).
+- Refugi antiaeri de la Granja (2026-12-31, `refugi_granja.py`): lloc i descripció de la fitxa 08035-185 de la Diputació; composició i mides de vistes públiques de Google Maps (febrer de 2025), només com a referència. Provisional: mides (±0,4 m), fons del marge, vegetació i text del faristol. L'interior no s'ha modelat. El relleu del joc no té el tall del marge: la roca s'hi afegeix a sobre.
 - Hotel htop Jadhe (2026-12-31, `hotel_jadhe.py`): planta del Catastro 1273301DG7017S, piscina i carrers d'OpenStreetMap i composició de vistes públiques de Google Maps (2025), només com a referència. El Catastro i OpenStreetMap el col·loquen amb uns 11 m de diferència: la posició (al mig) és deduïda. Provisional: alçades (±1 m), planta baixa, terrassa, coberta i cos de serveis.
 - Benzinera de la N-II (2026-12-31, `benzinera.py`): plantes del Catastro 1170702DG7017S i mides de vistes públiques de Google Maps (2023 i 2025), només com a referència. Rètols amb text propi, sense logotips, i preus inventats. Provisional: túnel de rentat, casa del darrere i cantó de llevant de la marquesina.
 - Policia Local (2026-12-31, `policia.py`): planta d'OpenStreetMap (via 297844480) i composició i proporcions de quatre fotos de l'usuari (`policia*`, `comissaria-policia-local-web`), només com a referència. L'escut del rètol no es reprodueix i el text del plafó informatiu són ratlles. Provisional: alçades (±0,4 m), darrere, façana de ponent i coberta.
