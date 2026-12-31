@@ -22,6 +22,8 @@ export const UI_ICONS = {
   view: svg('<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   restart: svg('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>'),
   exit: svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
+  walk: svg('<circle cx="12.5" cy="4" r="1.9"/><path d="M12 8.5l-.8 5.5 3 3 .8 4.5M11.2 14l-1.4 4-2.3 3.5M12 8.5l-3.2 1.8-.8 3M12 8.5l2.4 3 2.6 1"/>'),
+  wheel: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3v5.6M12 15.4V21M3 12h5.6M15.4 12H21"/>'),
   run: svg('<circle cx="15" cy="4" r="1.9"/><path d="M13.5 8.5l-3 5 3.5 2.5-1 5.5M10.5 13.5l-2 3.5H4M13.5 8.5l-4-.5-2.5 3M13.5 8.5l2.5 3 3.5-.5"/>'),
   crouch: svg('<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>'),
   jump: svg('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),

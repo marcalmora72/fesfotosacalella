@@ -88,6 +88,7 @@ export interface GameHudOptions {
   getPlayer: () => MapPlayer;
   getCompanions?: () => MapMarker[];
   onPhotoMode: () => void;
+  onGearWheel: () => void;
   onSetWaypoint: (poi: MapPoi | null) => void;
   /** El jugador ha ampliat o reduït el plànol de manera visible. */
   onMapZoom?: () => void;
@@ -235,6 +236,7 @@ export class GameHud {
         <button type="button" class="hud-hint is-primary" data-hint="photo">${ICON.photo}<span class="lbl"><span class="hud-key">F</span>Foto</span></button>
         <button type="button" class="hud-hint" data-hint="map">${ICON.map}<span class="lbl"><span class="hud-key">P</span>Plànol</span></button>
         <button type="button" class="hud-hint" data-hint="ride">${ICON.bike}<span class="lbl"><span class="hud-key">B</span>Bici</span></button>
+        <button type="button" class="hud-hint" data-hint="wheel" title="Càmeres i vehicles">${uiIcon('wheel')}<span class="lbl"><span class="hud-key">Tab</span>Roda</span></button>
         <button type="button" class="hud-hint" data-hint="view">${ICON.eye}<span class="lbl"><span class="hud-key">V</span>Vista</span></button>
         <button type="button" class="hud-hint" data-hint="menu">${ICON.menu}<span class="lbl"><span class="hud-key">M</span>Menú</span></button>
       </div>
@@ -272,6 +274,7 @@ export class GameHud {
     q('[data-hint="view"]').addEventListener('click', () => this.runMenuItem('view'));
     q('[data-hint="photo"]').addEventListener('click', () => opts.onPhotoMode());
     q('[data-hint="ride"]').addEventListener('click', () => this.runMenuItem('mobility'));
+    q('[data-hint="wheel"]').addEventListener('click', () => opts.onGearWheel());
     q('[data-hint="menu"]').addEventListener('click', () => this.toggleMenu());
     q('.hud-photo-exit').addEventListener('click', () => opts.onPhotoMode());
 

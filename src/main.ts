@@ -132,6 +132,13 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import type { SheetTab } from './ui/CharacterSheet';
 import { MobilityPicker } from './mobility/MobilityPicker';
+import { VEHICLE_MODELS, ownsVehiclePart, vehicleArt, vehicleColorHex, vehicleModelLabel } from './mobility/VehicleCatalog';
+import { EQUIPMENT_SHEETS } from './shop/ShopData';
+import { illustrationSvg } from './shop/ShopIllustrations';
+import { GearWheel, type WheelItem } from './ui/hud/GearWheel';
+import { CAMERA_INFO } from './ui/gearInfo';
+import { uiIcon } from './ui/icons';
+import type { CameraTierId } from './types';
 import { MOBILITY_MODES, formatKm } from './mobility/MobilityModes';
 import { DEFAULT_VEHICLES } from './mobility/VehicleCatalog';
 import { CARRILET_PACKS, CARRILET_WELCOME_TRIPS, tripsLeftText, tripsText } from './mobility/CarriletTickets';
@@ -728,6 +735,7 @@ async function bootstrap(): Promise<void> {
   // seva captura de la tecla Esc sigui la primera; les pantalles s'hi registren més avall.
   const screens = new ScreenManager(() => {
     if (exitScreen.isOpen()) exitScreen.close();
+    else if (gearWheel.isOpen()) gearWheel.close();
     else if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
     else if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
     else if (!screenFade.isActive()) screens.open('menu'); // porta «Desar o sortir» i «Continuar»
@@ -942,6 +950,7 @@ async function bootstrap(): Promise<void> {
     getMissionPlaces: () => missionPlaces,
     isPhotographed: (id) => photographedLocationIds.has(id),
     onPhotoMode: () => togglePhotoMode(),
+    onGearWheel: () => gearWheel.toggle(),
     onSetWaypoint: (poi) => {
       waypoint = poi;
       if (poi) {
@@ -2802,6 +2811,56 @@ async function bootstrap(): Promise<void> {
     );
   };
 
+  // ---------------------------------------------------------------- Roda ràpida (Tab, al carrer)
+  // Només el que el jugador té ara. Dins el visor, Tab és de la càmera; al tutorial, la roda espera.
+  const CAMERA_SHORT: Record<CameraTierId, string> = {
+    mobil_basic: 'Mòbil',
+    compacta_bridge: 'Compacta',
+    reflex_mirrorless: 'Full frame',
+    reflex_4_3: 'Micro 4/3',
+    reflex_medium_format: 'Mig format',
+  };
+  const wheelCameras = (): WheelItem[] =>
+    EQUIPMENT_SHEETS.filter((s) => s.item.kind === 'camera' && playerProfile.unlockedCameras.includes(s.item.targetId as CameraTierId)).map((s) => {
+      const id = s.item.targetId as CameraTierId;
+      return {
+        pick: { kind: 'camera', id },
+        short: CAMERA_SHORT[id],
+        label: CAMERA_INFO[id].label,
+        detail: s.tagline,
+        art: illustrationSvg(s.illustration),
+        active: cameraSystem.getState().activeCamera === id,
+      };
+    });
+  const wheelRides = (): WheelItem[] => {
+    const riding = mobilityPicker.riding();
+    const blocked = shop.isInside() ? 'Els vehicles es queden al carrer' : undefined;
+    return [
+      { pick: { kind: 'ride', id: 'a_peu' }, short: 'A peu', label: 'A peu', detail: 'Baixes del vehicle', art: uiIcon('walk'), active: riding === null },
+      ...VEHICLE_MODELS.filter((m) => ownsVehiclePart(playerProfile, m)).map((m): WheelItem => {
+        const setup = playerProfile.vehicles[m.family];
+        const label = vehicleModelLabel(m.id);
+        return {
+          pick: { kind: 'ride', id: m.id }, short: label, label, detail: m.tagline, active: riding === m.id, blocked,
+          art: vehicleArt(m.id, vehicleColorHex(setup.color), setup.wheels),
+        };
+      }),
+    ];
+  };
+  const gearWheel = new GearWheel({
+    getItems: () => ({ cameras: wheelCameras(), rides: wheelRides() }),
+    canOpen: () =>
+      !tutorial.isActive() && !startScreen.isOpen() && !screens.isOpen() && !exitScreen.isOpen() && !screenFade.isActive() && !cameraSystem.isViewfinderActive(),
+    onPick: (pick) => {
+      if (pick.kind === 'camera') {
+        if (!cameraSystem.selectCameraTier(pick.id, playerProfile)) return;
+        hud.toast(`Portes: ${CAMERA_INFO[pick.id].label}`);
+      } else if (pick.id === 'a_peu') player.setMobilityMode('a_peu');
+      else mobilityPicker.ride(pick.id);
+      syncUi();
+    },
+  });
+
   const touchMode = isTouchDevice();
   document.body.classList.toggle('is-touch', touchMode);
   const touchControls = touchMode
@@ -2809,6 +2868,11 @@ async function bootstrap(): Promise<void> {
         onToggleCamera: () => togglePhotoMode(),
         onToggleView: () => player.toggleViewMode(),
         onShutter: () => triggerCapture(),
+        onGearWheel: () => {
+          if (tutorial.isActive()) return false;
+          gearWheel.toggle();
+          return true;
+        },
         canCycleMobility: () => tutorial.allows('vehicle'),
       })
     : null;
@@ -3127,6 +3191,7 @@ async function bootstrap(): Promise<void> {
       quiet: !!tutorial.isActive() || shop.isInside(),
       covered: cameraSystem.isViewfinderActive() || screens.isOpen() || startScreen.isOpen(),
     });
+    gearWheel.update();
     shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);
     nature.update(deltaSec, player.position, player.isCrouched(), environment.getState().timeOfDay, livingEvents.isActive('aus'), paused);
@@ -3223,7 +3288,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, multiplayerBots, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, multiplayerBots, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, gearWheel, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

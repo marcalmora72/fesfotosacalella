@@ -1,0 +1,29 @@
+/* Roda ràpida de càmera i vehicle (GearWheel.ts), amb els colors dels menús */
+#ffc-gear-wheel {
+  position: fixed; inset: 0; z-index: 66; display: none; place-items: center; color: var(--ui-text); font-family: var(--hud-font);
+  background: radial-gradient(circle at center, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.22) 70%); user-select: none; -webkit-user-select: none; touch-action: none;
+}
+#ffc-gear-wheel.is-open { display: grid; }
+.gw-dial { position: relative; width: min(500px, 88vh, 88vw); aspect-ratio: 1; font-size: clamp(9.5px, 2.5vh, 13px); }
+.gw-dial svg { display: block; }
+.gw-dial > svg { width: 100%; height: 100%; filter: drop-shadow(0 14px 34px rgba(0, 0, 0, 0.45)); }
+.gw-sector { fill: rgba(28, 32, 38, 0.93); stroke: var(--ui-line); stroke-width: 1.5; }
+.gw-sector.is-active { fill: rgba(94, 50, 24, 0.95); stroke: var(--ui-accent); stroke-width: 2.5; }
+.gw-sector.is-hover { fill: var(--ui-select); stroke: var(--ui-select); }
+.gw-sector.is-blocked.is-hover { fill: rgba(71, 78, 90, 0.95); stroke: var(--ui-line); }
+.gw-item { position: absolute; width: 19%; display: grid; justify-items: center; gap: 4px; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+.gw-item b { font-weight: 700; line-height: 1.1; }
+.gw-item.is-hover:not(.is-blocked) b { color: var(--ui-select-text); }
+.gw-item.is-blocked { opacity: 0.45; }
+.gw-art { display: grid; place-items: center; width: 74%; aspect-ratio: 1.45; overflow: hidden; border-radius: 9px; background: #e9dcc0; color: #3b2a1a; }
+.gw-art svg { width: 100%; height: 100%; }
+.gw-art .ic { width: 62%; height: 74%; }
+.gw-center {
+  position: absolute; left: 50%; top: 50%; width: 35%; aspect-ratio: 1; box-sizing: border-box; padding: 0 3%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; justify-content: center; gap: 5px; border-radius: 50%; background: rgba(20, 23, 28, 0.94); border: 1px solid var(--ui-border); text-align: center; pointer-events: none;
+}
+.gw-center strong { font-size: 1.15em; line-height: 1.15; }
+.gw-center span { color: var(--ui-soft); font-size: 0.92em; line-height: 1.25; }
+.gw-side { position: absolute; top: 2%; padding: 5px 12px; border-radius: 999px; background: rgba(20, 23, 28, 0.94); font-weight: 700; }
+.gw-side.is-left { left: 0; }
+.gw-side.is-right { right: 0; }

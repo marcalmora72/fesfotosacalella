@@ -82,7 +82,7 @@ export class MobilityPicker {
   }
 
   /** Model damunt del qual es va ara, o null si es va a peu. */
-  private riding(): VehicleModelId | null {
+  riding(): VehicleModelId | null {
     const mode = this.opts.player.getMobilityMode();
     return mode === 'patinet' || mode === 'bici' ? this.opts.getProfile().vehicles[mode].model : null;
   }
@@ -94,15 +94,19 @@ export class MobilityPicker {
       player.setMobilityMode('a_peu');
       return this.opts.onClose();
     }
-    const model = vehicleModel(id);
-    if (ownsVehiclePart(this.opts.getProfile(), model)) {
-      if (this.riding() === id) return this.opts.onClose(); // ja hi anava: tornar-lo a tocar és sortir
-      this.customize(model.family, { model: id });
-      player.setMobilityMode(model.family);
-    }
+    if (this.riding() === id) return this.opts.onClose(); // ja hi anava: tornar-lo a tocar és sortir
+    this.ride(id);
     this.selected = id;
     this.render();
     this.root.querySelector<HTMLButtonElement>(`[data-choice="${id}"]`)?.focus();
+  }
+
+  /** Puja al vehicle, si és teu. També ho fa servir la roda ràpida. */
+  ride(id: VehicleModelId): boolean {
+    const model = vehicleModel(id);
+    if (!ownsVehiclePart(this.opts.getProfile(), model)) return false;
+    this.customize(model.family, { model: id });
+    return this.opts.player.setMobilityMode(model.family);
   }
 
   /** Canvia el model, les rodes o el color i ho aplica al moment. */

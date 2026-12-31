@@ -30,6 +30,15 @@ export interface CourseExercise {
 
 export const SHOP_CATALOG: ShopItem[] = [
   {
+    // La càmera amb què es comença: no es compra, però es pot tornar a equipar des del catàleg
+    id: 'cam_mobil',
+    kind: 'camera',
+    targetId: 'mobil_basic',
+    name: 'Mòbil bàsic',
+    description: 'El teu mòbil de sempre: sempre a punt i suficient per a totes les pràctiques del curs.',
+    costTickets: 0,
+  },
+  {
     id: 'cam_compacta',
     kind: 'camera',
     targetId: 'compacta_bridge',
