@@ -86,3 +86,23 @@ export function asTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   texture.anisotropy = 8;
   return texture;
 }
+
+/** Polígon engrandit `margin` metres (negatiu, encongit) amb les cantonades a biaix; serveix en tots dos sentits de gir. */
+export function offsetRing(polygon: Point[], margin: number): Point[] {
+  const count = polygon.length;
+  let area = 0;
+  for (let i = 0; i < count; i += 1) {
+    const [p, q] = [polygon[i], polygon[(i + 1) % count]];
+    area += p[0] * q[1] - q[0] * p[1];
+  }
+  const side = Math.sign(area);
+  const normal = (p: Point, q: Point): Point => {
+    const length = distance(p, q);
+    return [((q[1] - p[1]) / length) * side, (-(q[0] - p[0]) / length) * side];
+  };
+  return polygon.map((p, i) => {
+    const [n1, n2] = [normal(polygon[(i + count - 1) % count], p), normal(p, polygon[(i + 1) % count])];
+    const k = margin / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
+    return [p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k];
+  });
+}
