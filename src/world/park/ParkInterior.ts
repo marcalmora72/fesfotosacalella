@@ -28,7 +28,9 @@ const TUNING = {
 const COLOURS = {
   crema: 0xe6d5b4,
   blanc: 0xefece2,
-  vermell: 0xa8412f,
+  vermell: 0xb5636a,
+  clar: 0xc9c5ba,
+  gris: 0x9c988c,
   formigo: 0xbdb6a6,
   escorcaPi: 0x8a5a41,
   escorca: 0x7a6250,
@@ -124,7 +126,9 @@ export class ParkInterior {
         else count.set(key, [a, b]);
       }
     }
-    const rim = [...count.values()];
+    // La boca del refugi és un forat de debò: allà no hi va faldó
+    const { shelter } = this.patch.data;
+    const rim = [...count.values()].filter(([a]) => Math.hypot(positions[a * 3] - shelter.x, positions[a * 3 + 2] + shelter.y) > 3);
     const lower = new Map<number, number>();
     for (const e of rim) for (const v of e) if (!lower.has(v)) lower.set(v, n + lower.size);
     const position = new Float32Array((n + lower.size) * 3);
@@ -241,14 +245,14 @@ export class ParkInterior {
 
   private addWall(wall: ParkData['walls'][number]): void {
     const T = TUNING;
-    const finish: Finish = wall.k === 'pedra' ? 'pedra' : wall.k === 'blanc' ? COLOURS.blanc : wall.k === 'vermell' ? COLOURS.vermell : COLOURS.crema;
+    const finish: Finish = wall.k === 'pedra' ? 'pedra' : wall.k === 'blanc' ? COLOURS.blanc : wall.k === 'vermell' ? COLOURS.vermell : wall.k === 'clar' ? COLOURS.clar : COLOURS.crema;
     this.kit.place(0, 0, 0);
     let s = 0;
     for (let i = 0; i + 1 < wall.p.length; i += 1) {
       const [ax, ay, az, at] = wall.p[i];
       const [bx, by, bz, bt] = wall.p[i + 1];
       this.prism(finish, [ax, ay, az], [bx, by, bz], at, bt, wall.t / 2, s);
-      if (wall.c) this.prism('maó', [ax, ay, at], [bx, by, bt], at + T.copingM, bt + T.copingM, wall.t / 2 + T.copingOverhangM, s);
+      if (wall.c) this.prism(wall.c === 2 ? COLOURS.gris : 'maó', [ax, ay, at], [bx, by, bt], at + T.copingM, bt + T.copingM, wall.t / 2 + T.copingOverhangM, s);
       s += Math.hypot(bx - ax, by - ay);
     }
     if (wall.b) this.addBalustrade(wall.p);
@@ -280,7 +284,7 @@ export class ParkInterior {
 
   private addStair(stair: ParkData['stairs'][number]): void {
     const T = TUNING;
-    const tread: Finish = stair.k === 'blanc' ? COLOURS.blanc : 'maó';
+    const tread: Finish = stair.k === 'blanc' ? COLOURS.blanc : stair.k === 'gris' ? COLOURS.gris : 'maó';
     const wallFinish = stair.k === 'blanc' ? COLOURS.blanc : COLOURS.crema;
     const pts = stair.p;
     const lengths = [0];
