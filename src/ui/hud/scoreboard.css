@@ -24,6 +24,11 @@ button.score-cell:hover i { background: var(--ui-select); color: var(--ui-select
 .hud-chip .ic { width: 16px; height: 16px; }
 .hud-chip span.ic { width: auto; height: auto; }
 .hud-chip-pending, .hud-chip-stop { color: var(--hud-accent); }
+/* Música de Spotify: verda si sona, apagada i ratllada si no */
+button.hud-chip-music { position: relative; padding: 0; border: 0; background: none; color: #4ade80; font-family: inherit; pointer-events: auto; cursor: pointer; }
+button.hud-chip-music.is-off { color: var(--hud-muted); }
+button.hud-chip-music:hover { color: var(--hud-text); }
+.hud-chip-music .hud-key { min-width: 17px; height: 17px; padding: 0 3px; }
 /* Les dades que canvien (hora, parada, entregues…) compten com si pengessin de .hud-gear */
 .hud-stats-more { display: contents; }
 
@@ -41,6 +46,8 @@ button.score-cell:hover i { background: var(--ui-select); color: var(--ui-select
   button.score-cell { position: relative; }
   button.score-cell::after { content: ''; position: absolute; inset: -12px -10px; }
   .hud-gear { justify-content: flex-start; gap: 2px 10px; margin-top: 4px; padding: 4px 0 0; }
+  .hud-chip-music .hud-key { display: none; }
+  button.hud-chip-music::after { content: ''; position: absolute; inset: -12px -10px; }
   .hud-chip { font-size: 11px; gap: 4px; }
   .hud-chip .ic { width: 13px; height: 13px; }
 }

@@ -46,6 +46,7 @@ export const UI_ICONS = {
   waves: svg('<path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>'),
   leaf: svg('<path d="M5 19C4 10 9 4.5 20 4c.5 10-5 15.5-13 13.5"/><path d="M5 19c2-5 5-8 9-10"/>'),
   moon: svg('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'),
+  musicOff: svg('<circle cx="7" cy="17.5" r="2.8"/><circle cx="17" cy="15.5" r="2.8"/><path d="M9.8 17.5V6l10-2v11.5M3.5 3.5l17 17"/>'),
   music: svg('<circle cx="7" cy="17.5" r="2.8"/><circle cx="17" cy="15.5" r="2.8"/><path d="M9.8 17.5V6l10-2v11.5"/>'),
 } as const;
 
