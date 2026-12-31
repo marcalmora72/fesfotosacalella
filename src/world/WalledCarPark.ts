@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from '../CalellaLoader';
-import { CarPark, COLOR, placeRandom, rectangle, type CarParkPlan, type Key, type UV, type V3 } from './CarPark';
+import { CarPark, COLOR, placeRandom, rectangle, type CarParkPlan, type ContainerRow, type Key, type UV, type V3 } from './CarPark';
 import { toWorld, type Point } from './MarketCarParkPlan';
 
 /**
- * Aparcament tancat entre les parets del darrere de les cases (El Roser): trossos de paret vella de
+ * Aparcament tancat entre les parets de les cases (El Roser i Bartrina): trossos de paret vella de
  * materials diferents, cossos baixos dels patis, illot, paret de la carretera amb barana i verd que
  * treu el cap per sobre.
  *
@@ -28,6 +28,10 @@ const STYLES: Record<string, { key: Key; color: number }> = {
   rubble: { key: 'brick', color: 0xcdb9a0 },
   peach: { key: 'worn', color: 0xf3cdb4 },
   ochre: { key: 'worn', color: 0xe6cfa6 },
+  smoothCream: { key: 'plain', color: 0xefe6cf },
+  // Mitgeres arrebossades de nou, llises
+  smoothPink: { key: 'plain', color: 0xeec0ae },
+  smoothTan: { key: 'plain', color: 0xf0ddc4 },
   mud: { key: 'worn', color: 0xbfae98 },
   white: { key: 'worn', color: 0xf6f2ea },
   sheet: { key: 'plain', color: 0xb9bdbb },
@@ -49,6 +53,9 @@ export interface WalledPlan extends CarParkPlan {
   /** Cossos d'una planta dels patis: substitueixen les cases que hi posava el generador. */
   bodies: { corners: number[][]; removed: number[][]; height: number; wall: string; roof: string }[];
   bushes: number[][];
+  containers: ContainerRow[];
+  /** Requadres grocs de càrrega i de contenidors, amb una creu a dins si no s'hi pot parar. */
+  yellowBoxes: { corners: number[][]; crossed: boolean }[];
 }
 
 export class WalledCarPark extends CarPark {
@@ -60,6 +67,8 @@ export class WalledCarPark extends CarPark {
     plan.bodies.forEach((body) => this.addBody(body));
     plan.walls.forEach((wall) => this.addWall(wall));
     plan.roadside.forEach((wall) => this.addRoadside(wall));
+    plan.containers.forEach((row) => this.addContainers(row));
+    plan.yellowBoxes.forEach((box) => this.addYellowBox(box.corners.map(toWorld), box.crossed));
     this.addBushes(plan.bushes);
     this.flush();
     scene.add(this.group);
@@ -79,6 +88,13 @@ export class WalledCarPark extends CarPark {
     this.line(tip, left, 0.16, COLOR.white);
     this.line(left, right, 0.3, COLOR.white);
     this.line(right, tip, 0.16, COLOR.white);
+  }
+
+  private addYellowBox(c: Point[], isCrossed: boolean): void {
+    c.forEach((p, i) => this.line(p, c[(i + 1) % c.length], 0.12, COLOR.yellow));
+    if (!isCrossed) return;
+    this.line(c[0], c[2], 0.12, COLOR.yellow);
+    this.line(c[1], c[3], 0.12, COLOR.yellow);
   }
 
   /** Superfície plana per triangles, amb la cara amunt. */

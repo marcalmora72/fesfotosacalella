@@ -65,35 +65,6 @@ export class MiquelCuniCarPark extends CarPark {
     this.shape('plain').quad([v(c[0], top), v(c[1], top), v(c[2], top), v(c[3], top)], [zero, zero, zero, zero], new THREE.Color(COLOR.terracotta));
   }
 
-  private addContainers(row: (typeof data.containers)[number]): void {
-    const [from, to, face] = [toWorld(row.from), toWorld(row.to), toWorld(row.face)];
-    const yaw = Math.atan2(face[0], face[1]);
-    const dark = new THREE.Color(COLOR.dark);
-    row.colors.forEach((value, i) => {
-      const t = i / (row.colors.length - 1);
-      const p: Point = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-      const place = new THREE.Matrix4().makeRotationY(yaw).setPosition(p[0], this.y(p, 0.1), p[1]);
-      const part = (g: THREE.BufferGeometry, x: number, y: number, z: number, color: THREE.Color, tilt = 0) =>
-        this.shape('plain').add(g, place.clone().multiply(new THREE.Matrix4().makeRotationX(tilt).setPosition(x, y, z)), color);
-      const color = new THREE.Color(value);
-      if (row.kind === 'bin') {
-        // Contenidor de càrrega lateral: cos fosc, més estret de baix, i tapa corba
-        const body = new THREE.CylinderGeometry(1.24, 1.06, 1.05, 4, 1).rotateY(Math.PI / 4).scale(1.08, 1, 0.68);
-        part(body, 0, 0.7, 0, new THREE.Color(0x4c5557));
-        part(new THREE.CylinderGeometry(0.62, 0.62, 1.9, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 0.55, 0.98), 0, 1.22, 0, color);
-        for (const x of [-0.7, 0.7]) part(new THREE.BoxGeometry(0.12, 0.2, 1), x, 0.1, 0, dark);
-      } else {
-        // Iglú de recollida selectiva: vuit cares, la tapa més estreta i les boques
-        part(new THREE.CylinderGeometry(0.86, 0.94, 1.15, 8), 0, 0.62, 0, color);
-        part(new THREE.CylinderGeometry(0.42, 0.86, 0.5, 8), 0, 1.44, 0, color.clone().multiplyScalar(1.1));
-        part(new THREE.BoxGeometry(0.42, 0.2, 0.08), 0, 1.4, 0.64, dark, -0.7);
-      }
-    });
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const footprint = rectangle([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], [(to[0] - from[0]) / length, (to[1] - from[1]) / length], length / 2 + 0.95, 0.8);
-    this.loader.setCollision(footprint, true);
-  }
-
   /** Araucària de Norfolk: pisos de branques gairebé horitzontals, amb les puntes una mica amunt. */
   private addAraucaria(): void {
     const { at, height } = data.araucaria;
