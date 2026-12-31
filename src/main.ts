@@ -25,7 +25,9 @@ import { MarketBackHouse } from './world/MarketBackHouse';
 import { MarketEastHouses } from './world/MarketEastHouses';
 import { MarketMural } from './world/MarketMural';
 import { MarketOchreBlock } from './world/MarketOchreBlock';
-import { clearMarketCarPark } from './world/MarketCarParkPlan';
+import { MiquelCuniCarPark } from './world/MiquelCuniCarPark';
+import { MiquelCuniHouses } from './world/MiquelCuniHouses';
+import { clearMarketCarParks } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
 import { ParkInterior } from './world/park/ParkInterior';
 import { Underpasses } from './world/Underpasses';
@@ -274,8 +276,8 @@ async function bootstrap(): Promise<void> {
     (mesh) => colorProgress.unregisterRoot(mesh)
   );
   const onCityPart = (part: THREE.Object3D): void => {
-    // El generador hi posa places i murets per norma: src/world/MarketCarPark.ts hi fa els reals
-    clearMarketCarPark(part);
+    // El generador hi posa places i murets per norma: MarketCarPark.ts i MiquelCuniCarPark.ts hi fan els reals
+    clearMarketCarParks(part);
     // Abans que res: canvia les caixes dels cotxes aparcats pels models
     parkedCars.absorb(part);
     seasonalTrees.addPart(part);
@@ -377,9 +379,12 @@ async function bootstrap(): Promise<void> {
     colorProgress.registerRoot(new MarketBackHouse(engine.scene, loader).group);
     colorProgress.registerRoot(new MarketOchreBlock(engine.scene, loader).group);
     colorProgress.registerRoot(new MarketEastHouses(engine.scene, loader).group);
-    colorProgress.registerRoot(marketCarPark.group);
-    parkedCars.addFixed(marketCarPark.cars, (x, z) => loader.getGroundHeight(x, z));
   }
+  const miquelCuniCarPark = loader.getLevelData() ? new MiquelCuniCarPark(engine.scene, loader) : null;
+  if (miquelCuniCarPark) colorProgress.registerRoot(new MiquelCuniHouses(engine.scene, loader).group);
+  const carParks = [marketCarPark, miquelCuniCarPark].filter((carPark) => carPark !== null);
+  carParks.forEach((carPark) => colorProgress.registerRoot(carPark.group));
+  parkedCars.addFixed(carParks.flatMap((carPark) => carPark.cars), (x, z) => loader.getGroundHeight(x, z));
   // Passos soterrats de la via: el jugador es mou pel seu món de dos nivells
   const underpasses = loader.getLevelData() ? new Underpasses(engine.scene, loader) : null;
   if (underpasses) colorProgress.registerRoot(underpasses.group);
@@ -437,7 +442,7 @@ async function bootstrap(): Promise<void> {
       .catch((err) => console.warn("No s'ha pogut crear l'estació:", err));
   }
   railingsReady
-    .then(() => streetLamps.load(cityLampSources, [...railings.bulbs, ...(marketCarPark?.bulbs ?? []), ...(parkInterior?.bulbs ?? [])]))
+    .then(() => streetLamps.load(cityLampSources, [...railings.bulbs, ...carParks.flatMap((carPark) => carPark.bulbs), ...(parkInterior?.bulbs ?? [])]))
     .then(() => environment.attachStreetLamps(streetLamps))
     .catch((err) => console.warn('No s\'han pogut crear els fanals dels carrers:', err));
   // Escocells, gelosies, bancs i parterre del Passeig (el sauló i els arbres són al nivell)
