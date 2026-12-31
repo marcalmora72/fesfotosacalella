@@ -5,7 +5,8 @@
  * toca, amb prioritat baixa perquè no freni la ciutat. Si una falla, es prova la següent; si
  * fallen totes, queda el fons fosc de sempre.
  *
- * Són captures del mateix joc. Per afegir-ne: un .webp de 1280×720 a public/images/historia/ i
+ * Són captures del mateix joc: si canvia el model d'un d'aquests llocs, cal refer-les amb
+ * blender/capture_story_photos.mjs. Per afegir-ne: un .webp de 1280×720 a public/images/historia/ i
  * el nom aquí. El repositori és públic: només fotos pròpies o amb llicència lliure i crèdit.
  */
 const PHOTOS: readonly string[] = [
