@@ -2725,6 +2725,93 @@
         "OpenStreetMap, via 297844480 (amenity=police)",
         "Catastro INSPIRE, 1876603DG7017N"
       ]
+    },
+    {
+      "id": "hotel_htop_jadhe",
+      "name": "Hotel htop Jadhe",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Maria Cardona",
+      "lat": 41.615511,
+      "lon": 2.653989,
+      "elevationM": 19,
+      "arrivalRadiusM": 35,
+      "style": "Bloc turístic de galeries",
+      "era": "Segle XX (1971)",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_HotelJadhe",
+        "Heroi_HotelJadhe_nord",
+        "Heroi_HotelJadhe_serveis",
+        "Heroi_HotelJadhe_migdia",
+        "Heroi_HotelJadhe_terrassa",
+        "Heroi_HotelJadhe_tanca",
+        "Heroi_HotelJadhe_recinte",
+        "Heroi_HotelJadhe_recinte1",
+        "Heroi_HotelJadhe_recinte2",
+        "Heroi_HotelJadhe_recinte3",
+        "Heroi_HotelJadhe_recinte4",
+        "Heroi_HotelJadhe_recinte5"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoPoints": [
+        {
+          "lat": 41.615594,
+          "lon": 2.654035
+        },
+        {
+          "lat": 41.615411,
+          "lon": 2.653933
+        },
+        {
+          "lat": 41.615311,
+          "lon": 2.653878
+        },
+        {
+          "lat": 41.615756,
+          "lon": 2.653914
+        },
+        {
+          "lat": 41.615245,
+          "lon": 2.653951
+        },
+        {
+          "lat": 41.615286,
+          "lon": 2.654085
+        },
+        {
+          "lat": 41.615485,
+          "lon": 2.654195
+        },
+        {
+          "lat": 41.615685,
+          "lon": 2.654305
+        },
+        {
+          "lat": 41.615897,
+          "lon": 2.654313
+        }
+      ],
+      "photoTips": "Des del carrer de Maria Cardona, les galeries blaves fan línies que fugen cap al racó. A la carretera d'Hortsavinyà, apropa't a la tanca per exagerar la perspectiva.",
+      "sources": [
+        "Catastro INSPIRE, 1273301DG7017S (1971)",
+        "OpenStreetMap, via 490173625"
+      ],
+      "elev": 19
     }
   ]
 }
