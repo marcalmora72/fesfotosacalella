@@ -13,7 +13,8 @@ Fonts:
     digitalitzat a blender/data/parc_dalmau/planol.json;
   * camins de fora del plànol i límit del parc: © OpenStreetMap contributors (ODbL);
   * aspecte de cada element: fotografies públiques, només com a referència visual.
-PROVISIONAL: mides del mobiliari (± 0,3 m), bosc de fora del plànol (posició dels arbres) i detall dels jocs nous.
+  * lloc de la font dels Lleons: fitxa del Mapa de Patrimoni Cultural (Diputació de Barcelona, node 97367).
+PROVISIONAL: mides del mobiliari (± 0,3 m) i bosc de fora del plànol (posició dels arbres).
 
 Tot el que hi ha en `px` són píxels del plànol: així es pot comprovar o corregir mirant-lo.
 """
@@ -28,6 +29,7 @@ from scipy.sparse import lil_matrix
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import Delaunay
 import shapely
+import shapely.affinity
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
 
@@ -140,7 +142,8 @@ stair([(720, 365), (694, 376), (668, 384), (646, 395), (626, 406)], 2.8, z=(zl, 
 # Escenari i grades
 Z_STAGE = 35.45
 flat([(346, 232), (362, 206), (386, 190), (424, 192), (436, 226), (418, 246), (382, 268)], Z_STAGE)
-stair([(414, 247), (396, 270)], 3.6, z=(Z_STAGE, 33.6))
+stair([(414, 247), (396, 270)], 5.0, z=(Z_STAGE, 33.6))
+stair([(373.5, 200), (363, 186)], 2.6, "gris", z=(Z_STAGE, 38.0), cheeks=False)
 stair([(378, 337), (408, 350)], 4.0, z=(36.1, 33.3))
 # La Miranda: terrasses blanques que baixen cap al passeig dels Plàtans
 MIRANDA = Polygon(px((500, 487), (528, 497), (593, 449), (652, 520), (618, 562), (566, 588)))
@@ -178,7 +181,7 @@ def wall(pts, k="mao", t=0.35, up=0.45, d=1.15, bal=False, solid=True, local=Fal
             l = math.hypot(nx, ny) or 1
             ha, hb = h1(p.x + nx / l * d, p.y + ny / l * d), h1(p.x - nx / l * d, p.y - ny / l * d)
             out.append([r2(p.x), r2(p.y), r2(min(ha, hb) - 0.5), r2(max(ha, hb) + up)])
-        WALLS.append({"k": k, "t": t, "p": out, "b": int(bal), "c": int(k in ("mao", "pedra") if cap is None else cap)})
+        WALLS.append({"k": k, "t": t, "p": out, "b": int(bal), "c": 2 if cap == "clar" else int(k in ("mao", "pedra") if cap is None else cap)})
         if solid:
             SOLIDS.append(part.buffer(t / 2 + 0.12, cap_style="flat"))
 SOLIDS = []
@@ -227,24 +230,77 @@ for _s in np.arange(0.2, MINERVA.length, 0.8):
         CUTS.append((_q.x + 0.901 * _o, _q.y + 0.433 * _o, h1(_q.x + 0.901 * _o * 1.5, _q.y + 0.433 * _o * 1.5) if abs(_o) > 1 else _z - 0.7))
 CUT_ZONE = unary_union([MINERVA.buffer(1.5, cap_style="flat")] + [_pw.buffer(0.45)] + [l.buffer(w / 2 + 0.75, cap_style="flat").difference(l.buffer(w / 2 + 0.1, cap_style="flat")) for (l, w, _), s in zip(STAIR_ZONES, STAIRS) if s["m"]])
 SOLIDS.append(_pw.buffer(0.85 * _side, single_sided=True, cap_style="flat").difference(unary_union([z for _, _, z in STAIR_ZONES]).buffer(0.3)))
-# Font dels Lleons: replà davant de la pica
-LIONS = (770.5, 738)
-_lx, _ly = xy(*LIONS)
-_la = math.radians(-152)
-Z_LIONS = h1(_lx + math.cos(_la) * 1.8, _ly + math.sin(_la) * 1.8)
-flat(None, Z_LIONS, [(_lx + math.cos(_la) * f - math.sin(_la) * s, _ly + math.sin(_la) * f + math.cos(_la) * s) for f, s in ((0.6, -2.7), (3.4, -2.7), (3.4, 2.7), (0.6, 2.7))])
+# Entrada del refugi: passadís enfonsat entre dos murs, amb la porta al fons (el plànol en dona el rectangle)
+def frame(x, y, deg):
+    """Punt a `f` metres cap on mira i `s` cap a l'esquerra (vist des de dins)."""
+    c_, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return lambda f, s: (x + c_ * f - s_ * s, y + s_ * f + c_ * s)
+def sunk(at, half, length, z, back, clear):
+    """Passadís horitzontal a cota z amb els costats tallats en vertical; darrere, el terreny puja fins a `back`."""
+    outer = {(k, n): h1(*at(0.4 + n * 0.5, k * (half + 1.2))) for k in (1, -1) for n in range(int(length / 0.5) + 1)}
+    strip = Polygon([at(0, half + 0.4), at(length, half + 0.4), at(length, -half - 0.4), at(0, -half - 0.4)])
+    burn(strip, lambda x, y: z)
+    behind = Polygon([at(-0.3, half + 1.4), at(-0.3, -half - 1.4), at(-3.5, -half - 1.4), at(-3.5, half + 1.4)])
+    burn(behind, lambda x, y: max(h1(x, y), back))
+    for (k, n), h in outer.items():
+        f = 0.1 + n * 0.5
+        if f < length - 0.2:
+            CUTS.append((*at(f, k * (half + 0.08)), z - 0.05))
+            CUTS.append((*at(f, k * (half + 0.3)), max(z, h)))
+    for t in np.linspace(-1, 1, 9):
+        CUTS.append((*at(0.05, t * (half + 0.08)), z - 0.05))
+        CUTS.append((*at(-0.35, t * (half + 0.3)), back))
+    return Polygon([at(-0.6, half + 0.5), at(length, half + 0.5), at(length, -half - 0.5), at(-0.6, -half - 0.5)])
+SHELTER_R, SHELTER_Z, SHELTER_HALF, SHELTER_LEN = -95.7, 17.25, 1.05, 4.6
+SHELTER = (90.1, 389.9)
+_sh = frame(*SHELTER, SHELTER_R)
+CUT_ZONE = unary_union([CUT_ZONE, sunk(_sh, SHELTER_HALF, SHELTER_LEN, SHELTER_Z, SHELTER_Z + 2.75, 0)])
+for _k in (1, -1):
+    SOLIDS.append(LineString([_sh(0, _k * (SHELTER_HALF + 0.15)), _sh(SHELTER_LEN, _k * (SHELTER_HALF + 0.15))]).buffer(0.25, cap_style="flat"))
+SOLIDS.append(Polygon([_sh(0.15, SHELTER_HALF), _sh(0.15, -SHELTER_HALF), _sh(-2.5, -SHELTER_HALF), _sh(-2.5, SHELTER_HALF)]))
+# Font dels Lleons: raconada al peu del Pla de l'Ós, amb els murs oberts cap a la plaça
+LIONS, LIONS_R = xy(796, 285), -51.0
+_li = frame(*LIONS, LIONS_R)
+Z_LIONS = h1(*_li(3.2, 0))
+flat(None, Z_LIONS, [_li(-0.2, 3.3), _li(3.4, 4.6), _li(5.6, 4.6), _li(5.6, -4.6), _li(3.4, -4.6), _li(-0.2, -3.3)])
+LIONS_WALL = [_li(3.6, 4.9), _li(1.2, 3.9), _li(0.1, 3.1), _li(-0.2, 1.3), _li(-0.2, -1.3), _li(0.1, -3.1), _li(1.2, -3.9), _li(3.6, -4.9)]
+_lw = LineString(LIONS_WALL)
+_zl = {}
+for _s in np.arange(0, _lw.length, 0.5):
+    _q, _r = _lw.interpolate(_s), _lw.interpolate(min(_s + 0.1, _lw.length))
+    _l = _q.distance(_r) or 1
+    _nx, _ny = -(_r.y - _q.y) / _l, (_r.x - _q.x) / _l
+    if Point(_q.x + _nx, _q.y + _ny).distance(Point(_li(3, 0))) > _q.distance(Point(_li(3, 0))):
+        _nx, _ny = -_nx, -_ny
+    CUTS.append((_q.x + _nx * 0.28, _q.y + _ny * 0.28, Z_LIONS - 0.05))
+    CUTS.append((_q.x - _nx * 0.18, _q.y - _ny * 0.18, min(max(h1(_q.x - _nx * 1.3, _q.y - _ny * 1.3), Z_LIONS), Z_LIONS + 2.0)))
+CUT_ZONE = CUT_ZONE.union(_lw.buffer(0.45))
 wall(PATI_WALL, "pedra", 0.5, 0.05, 1.6, bal=True)
+for _part in (LIONS_WALL[:4], LIONS_WALL[4:]):      # el tram de darrere de la font és recte i alt; els costats baixen
+    _n = len(_part)
+    _ends = [0.0, 0.55, 0.9, 1.0] if _part is LIONS_WALL[:4] or _part[0] == LIONS_WALL[0] else [1.0, 0.9, 0.55, 0.0]
+    WALLS.append({"k": "pedra", "t": 0.4, "p": [[r2(x), r2(y), r2(Z_LIONS - 0.6), r2(Z_LIONS + 1.25 + 0.75 * e)] for (x, y), e in zip(_part, _ends)], "b": 0, "c": 1})
+SOLIDS.append(_lw.buffer(0.35, cap_style="flat"))
 # Darrere de La Minerva el terreny del nivell queda més amunt: un mur aguanta el desnivell
 _m = [(-20.4, 251.3, 13.7), (-23.7, 252.8, 14.8), (-22.9, 258.0, 16.2), (-22.0, 263.6, 17.5), (-25.2, 268.4, 19.4)]
 WALLS.append({"k": "pedra", "t": 0.4, "p": [[x, y, r2(h1(x + 0.6, y) - 1.2), z] for x, y, z in _m], "b": 0, "c": 1})
 SOLIDS.append(LineString([p[:2] for p in _m]).buffer(0.35, cap_style="flat"))
 # Voltes de l'escenari, grada de dalt i mur entre els jocs i els pins
-wall([(349, 246), (345, 230), (358, 208), (384, 189), (408, 185), (426, 193)], "pedra", 0.45, 0.35, 1.3)
+STAGE_WALL = [(349, 246), (345, 230), (358, 208), (384, 189), (408, 185), (426, 193)]
+wall(STAGE_WALL, "vermell", 0.35, 0.25, 1.3, cap="clar")
+wall([(436, 226), (446, 219)], "pedra", 0.4, 0.5)
 wall([(268, 183), (300, 178), (330, 152), (358, 124)], "pedra", 0.4, 0.3)
 # Terrasses de joc
 wall([(742, 562), (788, 527), (830, 494), (905, 436)], "mao", 0.35, 0.35)
-wall([(748, 500), (768, 460), (789, 417), (822, 384), (838, 372)], "pedra", 0.4, 0.3)
-wall([(872, 372), (880, 402), (896, 434), (935, 452), (962, 462)], "pedra", 0.4, 0.3)
+wall([(64.6, 355), (69.5, 364.9), (74.4, 374.6)], "pedra", 0.4, 0.3, local=True)
+# Peu del talús a banda i banda del refugi: mur vermell amb un banc corregut
+SHELTER_WALLS = [[(74.4, 374.6), (76.2, 376.8), (79.6, 380.3), (82.6, 382.5), (85.6, 384.8), _sh(SHELTER_LEN, SHELTER_HALF + 0.35)[:2]],
+                 [_sh(SHELTER_LEN, -SHELTER_HALF - 0.35)[:2], (92.4, 382.2), (93.4, 379.6), (94.8, 377), (96.4, 374.6), (98.6, 372.4)]]
+if Point(SHELTER_WALLS[0][-1]).distance(Point(85.6, 384.8)) > Point(SHELTER_WALLS[1][0]).distance(Point(85.6, 384.8)):
+    SHELTER_WALLS[0][-1], SHELTER_WALLS[1][0] = SHELTER_WALLS[1][0], SHELTER_WALLS[0][-1]
+for _w in SHELTER_WALLS:
+    wall(_w, "vermell", 0.35, 0.2, local=True, cap="clar")
+wall([*px((896, 434)), *px((935, 452), (962, 462))], "pedra", 0.4, 0.3, local=True)
 wall([(775, 640), (850, 575), (930, 508), (970, 480)], "mao", 0.3, 0.5)
 # Plaça del Brollador i de les oliveres
 wall([(764, 893), (796, 879), (832, 860), (868, 846), (898, 826)], "mao", 0.35, 0.45)
@@ -253,8 +309,6 @@ wall([(772, 760), (758, 800), (748, 838)], "mao", 0.3, 0.4)
 # Jardí de l'Estany
 wall([(812, 777), (828, 771)], "mao", 0.4, 0.9)
 wall([(839, 762.5), (860, 745)], "mao", 0.4, 0.9)
-wall([(762, 722), (765.8, 729.2)], "pedra", 0.4, 0.9)
-wall([(775.4, 747.2), (780, 756)], "pedra", 0.4, 0.9)
 # Entrada del passeig: murets clars a banda i banda
 wall([(612, 968), (627, 938), (641, 912)], "mao", 0.35, 0.55)
 wall([(684, 1000), (705, 956), (724, 914), (735, 868)], "mao", 0.3, 0.5)
@@ -320,9 +374,8 @@ hedge([(850, 647), (876, 676), (897, 704)], 0.8, 1.6)
 hedge([(782, 694), (788, 710)], 0.8, 1.4)
 hedge([(822, 762), (812, 738), (808, 728)], 0.7, 1.2)
 hedge([(764, 888), (790, 876)], 0.6, 0.8)
-hedge([(166, 128), (182, 106), (236, 62), (292, 28), (322, 28)], 0.6, 0.9)
-hedge([(345, 60), (352, 82), (340, 98), (290, 134), (244, 174), (226, 176)], 0.6, 0.9)
-hedge([(797, 306), (790, 292), (806, 276), (822, 283), (838, 270)], 0.7, 1.3)
+hedge([_li(3.6, 5.8), _li(1.0, 4.9), _li(-0.9, 4.0), _li(-1.3, 1.5), _li(-1.3, -1.5), _li(-0.9, -4.0), _li(1.0, -4.9), _li(3.6, -5.8)], 1.0, 1.0, local=True)
+hedge([(818, 283), (838, 270)], 0.7, 1.3)
 hedge([(720, 412), (706, 398), (728, 380), (752, 370)], 0.6, 0.9, solid=False)
 
 # El Laberint: triangle de tanques retallades, amb passos
@@ -370,11 +423,40 @@ item("retol", 610, 972, face(650, 940, 640, 1000), (0.3, 1.0))
 item("retol", 882, 890, face(882, 890, 897, 916), (0.3, 1.0))
 item("retol", 962, 452, face(962, 452, 990, 470), (0.3, 1.0))
 
-# Cap banc de la doble filera no tapa la font
-for _i in [i for i in ITEMS if i["k"] == "banc" and math.hypot(i["x"] - _lx, i["y"] - _ly) < 6]:
-    ITEMS.remove(_i)
-    SOLIDS[:] = [g for g in SOLIDS if not (g.area < 2 and g.contains(Point(_i["x"], _i["y"])))]
-item("font_lleons", *LIONS, -152.0, (1.2, 4.6), z=Z_LIONS)
+def put(k, at, f, s, r=0.0, size=None, z=None, **extra):
+    """Com `item`, amb la posició en el marc local d'una peça."""
+    x, y = at(f, s)
+    ITEMS.append({"k": k, "x": r2(x), "y": r2(y), "z": r2(h1(x, y) if z is None else z), "r": r2(r), **extra})
+    if size:
+        SOLIDS.append(shapely.affinity.rotate(shapely.geometry.box(x - size[0] / 2, y - size[1] / 2, x + size[0] / 2, y + size[1] / 2), r, origin=(x, y)))
+def ledge(pts, w=0.42, h=0.45, off=0.36, side=1, k="vermell"):
+    """Banc corregut arrambat a un mur: `side` és el costat on és el banc."""
+    line = LineString(pts).offset_curve(off * side)
+    n = max(1, round(line.length / 1.5))
+    p = [line.interpolate(i / n, normalized=True) for i in range(n + 1)]
+    ITEMS.append({"k": "pedris", "x": 0, "y": 0, "z": 0, "r": 0, "w": w, "s": h, "var": int(k == "vermell"), "p": [[r2(q.x), r2(q.y), r2(h1(q.x, q.y))] for q in p]})
+    SOLIDS.append(line.buffer(w / 2, cap_style="flat"))
+def rail(pts, local=False, k="barana", up=0.0):
+    """Barana de quatre llistons de fusta (o tanca d'estaques de castanyer, si k és "castanyer")."""
+    line = LineString(pts if local else px(*pts))
+    for zone_line, w, _ in STAIR_ZONES:
+        line = line.difference(zone_line.buffer(w / 2 + 0.1, cap_style="flat"))
+    for part in getattr(line, "geoms", [line]):
+        n = max(1, round(part.length / 1.8))
+        ITEMS.append({"k": k, "x": 0, "y": 0, "z": 0, "r": 0, "p": [[r2(q.x), r2(q.y), r2(h1(q.x, q.y) + up)] for q in (part.interpolate(i / n, normalized=True) for i in range(n + 1))]})
+        SOLIDS.append(part.buffer(0.15, cap_style="flat"))
+
+put("font_lleons", _li, 0.1, 0, LIONS_R, (0.9, 2.9), Z_LIONS)
+for _s in (-2.35, 2.35):
+    put("jardinera", _li, 0.75, _s, LIONS_R, (0.8, 1.2), Z_LIONS)
+for _s in (-1.0, 1.0):
+    put("escocell", _li, 4.3, _s * 3.0, 0, (1.3, 1.3), Z_LIONS)
+    ledge([_li(1.0, _s * 3.75), _li(3.5, _s * 4.8)], side=1 if _s < 0 else -1, k="pedra", off=0.42)
+# Banc del gerro i columna blanca, al sud-oest de la font
+_end = min((_li(3.6, 4.9), _li(3.6, -4.9)))
+_be = lambda d, f: (_end[0] - math.cos(math.radians(LIONS_R + 90)) * d + math.cos(math.radians(LIONS_R)) * f, _end[1] - math.sin(math.radians(LIONS_R + 90)) * d + math.sin(math.radians(LIONS_R)) * f)
+put("banc_gerro", _be, 2.75, 0.1, LIONS_R, (1.4, 5.0), h1(*_be(2.75, 1.4)))
+put("columna", _be, 6.4, -0.2, LIONS_R, (0.5, 0.5))
 item("pergola", 739, 980, face(690, 1007, 786, 954), None, l=26.0, w=3.1)
 for i in range(9):      # pilars de la pèrgola
     t = -12.6 + i * 3.15
@@ -390,14 +472,27 @@ for u, v in ((806, 806), (812, 856), (758, 806)):
     item("banc", u, v, face(u, v, 782, 832), (0.6, 1.9))
 item("estany", 843, 703, 0, None)
 SOLIDS.append(Point(xy(843, 703)).buffer(2.9))
-for a in (45, 135, 225, 315):
-    item("parterre", 843 + 27 * math.cos(math.radians(a)), 703 - 27 * math.sin(math.radians(a)), a)
+# Quatre parterres de gespa amb vora de maó, com al plànol, i la façana amb plafons de rajola al fons
+BEDS = [[(829, 677.5), (839, 669), (849.5, 662.5), (854, 670), (864.5, 683), (863, 685.5), (857, 685), (851, 679), (842, 676.5), (833, 681)],
+        [(804, 700), (809, 689), (819, 686), (826.5, 688), (825, 697), (820, 705), (821, 713), (816, 715.5), (810, 712)],
+        [(870, 691), (878, 694), (882, 703), (878, 712), (868, 715.5), (865.5, 712), (871, 703)],
+        [(819, 725), (826, 723.5), (838, 726), (850, 723), (852, 727), (846, 739), (832, 744.5), (826, 739)]]
+for b in BEDS:
+    ring = px(*b)
+    ITEMS.append({"k": "parterre", "x": 0, "y": 0, "z": 0, "r": 0, "p": [[r2(x), r2(y), r2(h1(x, y))] for x, y in ring]})
+    SOLIDS.append(Polygon(ring))
+_ga = face(877, 726.5, 843, 703)
+item("facana_rajoles", 877, 726.5, _ga, (0.5, 6.6))
+_gf = frame(*xy(877, 726.5), _ga)
+for _s in (-1, 1):
+    put("banc", _gf, 3.2, _s * 4.4, _ga + 180 - _s * 20, (0.6, 1.8), var=1)
+    put("fanal", _gf, 3.4, _s * 5.6, _ga, (0.3, 0.3), var=1)
+put("paperera", _gf, 9.5, 5.0, 0, (0.5, 0.5))
 item("font_jordi", 833.5, 767, -122.0, (1.0, 2.2), z=h1(*xy(829, 775)))
-item("fanal", 800, 700, 0, (0.3, 0.3))
 item("fanal", 862, 800, 180, (0.3, 0.3))
-item("bust", 866, 322, face(866, 322, 840, 340), (0.7, 0.7), var=0)
-item("bust", 744, 706, face(744, 706, 726, 712), (0.7, 0.7), var=1)
-item("capelleta", 806, 262, face(806, 262, 800, 300), (0.6, 0.9))
+item("bust", 863, 291, face(863, 291, 830, 296), (0.7, 0.7), var=0)
+item("dalmau", 787, 914, face(787, 914, 855, 878), (1.3, 1.3))
+put("capelleta", _li, 4.4, 6.0, LIONS_R, (0.9, 0.9))
 item("torxa", 768, 560, face(768, 560, 745, 560), (0.9, 0.9))
 item("serveis", 588, 662, face(588, 662, 640, 690), (4.2, 15.0))
 item("casa", 640, 588, face(640, 588, 668, 610), (4.0, 7.0))
@@ -416,9 +511,10 @@ item("molla", 838, 552, 30, (0.4, 0.9), c=0)
 item("molla", 828, 562, 80, (0.4, 0.9), c=1)
 item("balanci", 896, 505, 20, (0.6, 2.6))
 item("cistella", 794, 480, face(794, 480, 810, 500), None)
-item("gronxador", 300, 88, 60, None)
-item("dinosaure", 262, 108, face(262, 108, 300, 130), (2.4, 5.0))
-item("molla", 226, 130, 10, (0.4, 0.9), c=2)
+item("castell", 292, 84, face(292, 84, 300, 118), (4.4, 9.4))
+item("gronxador", 214, 122, 60, None, var=1)
+item("dinosaure", 250, 118, face(250, 118, 290, 140), (2.4, 5.0))
+item("molla", 236, 144, 10, (0.4, 0.9), c=2)
 item("font", 300, 128, 200, (0.5, 0.5))
 for u, v, r in ((880, 560, 130), (840, 590, 130), (800, 610, 130), (788, 440, 330), (900, 470, 140), (330, 118, 230), (200, 150, 30)):
     item("banc", u, v, r, (0.6, 1.9))
@@ -430,17 +526,20 @@ def pickets(pts):
 pickets([(767, 492), (790, 428), (825, 398)])
 pickets([(768, 600), (752, 568)])
 pickets([(790, 600), (930, 484)])
-pickets([(890, 432), (872, 400)])
+pickets([(168, 128), (182, 106), (236, 62), (292, 28), (322, 28), (345, 60), (352, 82), (340, 98), (296, 130)])
+pickets([(284, 139), (244, 174), (226, 176), (200, 156), (176, 146)])
 
 # Pati de l'Ós
 item("porxo", 387, 224, face(370, 209, 402, 236), None)
 _c = xy(387, 224); _a = math.radians(face(370, 209, 402, 236))
 _loc = lambda f, s: (_c[0] + math.cos(_a) * f - math.sin(_a) * s, _c[1] + math.sin(_a) * f + math.cos(_a) * s)
-for s in (-4.4, 0, 4.4):
-    SOLIDS.append(Point(_loc(3.0, s)).buffer(0.3))
-SOLIDS.append(LineString([_loc(-3.0, -5.2), _loc(-3.0, 5.2)]).buffer(0.25))
-item("escultura", 440, 268, 0, (1.1, 1.1), var=0)
-item("escultura", 462, 262, 20, (1.1, 1.1), var=1)
+for s in (-4.5, -2.7, -0.9, 0.9, 2.7, 4.5):
+    SOLIDS.append(Point(_loc(-0.6, s)).buffer(0.3))
+rail([(347, 226), (358, 205), (384, 186), (408, 182), (428, 191)])
+item("escultura", 332, 346, face(332, 346, 350, 330), (1.4, 1.4), var=1)
+item("escultura", 342, 363, face(342, 363, 330, 385), (1.4, 1.4), var=0)
+for u, v in ((352, 262), (372, 152), (620, 330)):
+    item("paperera", u, v, 0, (0.5, 0.5))
 for u, v in ((646, 344), (646, 370)):
     item("contrafort", u, v, 0.0, (3.4, 1.3), top=r2(h1(*xy(626, v)) - 0.6))
 for u, v, r in ((470, 420, 40), (520, 330, 200), (560, 410, 60), (600, 300, 250), (500, 280, 270)):
@@ -452,9 +551,26 @@ for u, v in ((330, 170), (360, 160), (400, 160), (350, 190)):
 item("retol", 746, 388, face(746, 388, 775, 395), (0.3, 1.0))
 # La Pedrera: estany al fons de l'antiga pedrera
 POND = Polygon(px((106, 372), (76, 373), (56, 384), (46, 404), (50, 428), (66, 442), (111, 444), (102, 410)))
-flat(None, 38.2, list(POND.buffer(-0.4).exterior.coords))
+flat(None, 38.2, list(POND.buffer(0.6, join_style="mitre").exterior.coords))
 ITEMS.append({"k": "bassa", "x": 0, "y": 0, "z": 38.75, "r": 0, "p": [[r2(x), r2(y)] for x, y in POND.exterior.coords[:-1]], "i": [r2(v) for v in xy(84, 408)]})
 SOLIDS.append(POND)
+# Obra del 2025: mur clar al fons, tanca de castanyer i passera de fusta amb tres graons
+_back = LineString(px((112, 369), (75, 370), (53, 381.5), (42.5, 403), (46.5, 430), (64.5, 446), (113, 448)))
+for _s in np.arange(0, _back.length, 0.7):
+    _q, _r = _back.interpolate(_s), _back.interpolate(min(_s + 0.1, _back.length))
+    _l = _q.distance(_r) or 1
+    _nx, _ny = -(_r.y - _q.y) / _l, (_r.x - _q.x) / _l
+    if Point(_q.x + _nx, _q.y + _ny).distance(POND) > Point(_q.x - _nx, _q.y - _ny).distance(POND):
+        _nx, _ny = -_nx, -_ny
+    CUTS.append((_q.x + _nx * 0.25, _q.y + _ny * 0.25, 38.2))
+    CUTS.append((_q.x - _nx * 0.2, _q.y - _ny * 0.2, min(max(h1(_q.x - _nx * 1.2, _q.y - _ny * 1.2), 38.4), 39.8)))
+CUT_ZONE = CUT_ZONE.union(_back.buffer(0.45))
+WALLS.append({"k": "clar", "t": 0.3, "p": [[r2(q.x), r2(q.y), 37.6, 39.95] for q in (_back.interpolate(i / 22, normalized=True) for i in range(23))], "b": 0, "c": 0})
+SOLIDS.append(_back.buffer(0.3))
+_pa = frame(*xy(112, 408), 0)
+rail([_pa(0, 9.2), _pa(0, 1.2)], True, "castanyer"); rail([_pa(0, -1.2), _pa(0, -9.2)], True, "castanyer")
+put("passera", _pa, 0, 0, 0, None)
+SOLIDS.append(Polygon([_pa(0.3, 1.2), _pa(0.3, -1.2), _pa(-0.5, -1.2), _pa(-0.5, 1.2)]))
 for i in range(16):
     a = math.radians(100 + i * 11)
     item("roca", 84 + 47 * math.cos(a) + rng.uniform(-3, 3), 408 - 44 * math.sin(a) + rng.uniform(-3, 3), rng.uniform(0, 360), None, s=r2(rng.uniform(0.9, 1.9)))
@@ -464,6 +580,12 @@ item("pilar", 978, 452, 0, (0.7, 0.7)); item("pilar", 1000, 474, 0, (0.7, 0.7))
 
 # Làpida del Pati de l'Ós: al mur de contenció, de cara a les escales
 _p = xy(637.6, 380)
+SHELTER_OUT = {"x": SHELTER[0], "y": SHELTER[1], "z": SHELTER_Z, "r": SHELTER_R, "half": SHELTER_HALF, "len": SHELTER_LEN,
+               "boards": [[r2(x), r2(y), r2(h1(x, y)), r] for x, y, r in ((90.9, 382.3, -112), (86.4, 380.6, -75))]}
+for x, y, _, r in SHELTER_OUT["boards"]:
+    SOLIDS.append(Point(x, y).buffer(0.35))
+for _i, _w in enumerate(SHELTER_WALLS):
+    ledge(_w[1:-1] + [LineString(_w).interpolate(LineString(_w).length - 0.5).coords[0]] if _i == 0 else [LineString(_w).interpolate(0.5).coords[0]] + _w[1:], side=-1)
 SLAB = {"x": r2(_p[0] + 0.27), "y": r2(_p[1]), "z": r2(h1(_p[0] + 1.8, _p[1]))}
 
 # ---------------------------------------------------------------- terra pintat
@@ -491,6 +613,7 @@ SAULO = unary_union([plan_poly("cami"), wild, LineString([(-20, 261), (-18.5, 27
 HARD = unary_union([Polygon(px((612, 968), (693, 1003), (700, 1035), (560, 1100), (490, 1130), (470, 990), (600, 912), (640, 905))),
                     Polygon(px(*LANDING)), Polygon(px((346, 232), (362, 206), (386, 190), (424, 192), (436, 226), (418, 246), (382, 268))),
                     Polygon(px((362, 345), (388, 332), (402, 352), (378, 364))), Polygon(px((900, 905), (945, 888), (840, 950), (825, 948))),
+                    Polygon([_li(-0.2, 3.2), _li(3.4, 4.7), _li(5.6, 4.7), _li(5.6, -4.7), _li(3.4, -4.7), _li(-0.2, -3.2)]),
                     Polygon([(-24, 252.5), (-20.6, 251), (1.2, 218.6), (8, 210.5), (30, 214), (22, 246), (-12, 262)])])
 PLAY = [Polygon(px((762, 490), (842, 432), (826, 414), (841, 405), (868, 428), (780, 501))), Polygon(px((775, 585), (912, 470), (922, 482), (784, 598))),
         Polygon(px((170, 128), (186, 106), (240, 62), (296, 27), (338, 40), (354, 80), (340, 100), (292, 134), (244, 174), (224, 176)))]
@@ -540,7 +663,7 @@ while tries < 20000 and WILD_TREES:
     WILD_TREES -= 1
 
 # ---------------------------------------------------------------- malla del terra
-def tin(max_error=0.11, max_points=9500):
+def tin(max_error=0.11, max_points=15000):
     edge = [REGION.exterior.interpolate(d) for d in np.arange(0, REGION.exterior.length, 2.0)] + [Point(p) for p in RING]
     pts = [(p.x, p.y) for p in edge]
     pts += [(x, y) for x in np.arange(-120, 137, 14.0) for y in np.arange(212, 503, 14.0) if REGION.buffer(-2).contains(Point(x, y))]
@@ -573,7 +696,9 @@ def tin(max_error=0.11, max_points=9500):
             seen.add(s[i])
             add.append((qx[i], qy[i]))
         pts = np.vstack([pts, add])
-    keep = [t for t in d.simplices if REGION.buffer(0.02).contains(Point(pts[t].mean(0)))]
+    # La boca del refugi queda oberta: sense triangles entre el terra del passadís i el talús de sobre
+    mouth = Polygon([_sh(0.12, SHELTER_HALF + 0.12), _sh(0.12, -SHELTER_HALF - 0.12), _sh(-0.36, -SHELTER_HALF - 0.12), _sh(-0.36, SHELTER_HALF + 0.12)])
+    keep = [t for t in d.simplices if REGION.buffer(0.02).contains(Point(pts[t].mean(0))) and not mouth.contains(Point(pts[t].mean(0)))]
     print(f"   terra: {len(pts)} punts, {len(keep)} triangles, error màxim {err.max():.2f} m")
     # Sota els graons el terra dibuixat baixa una mica: si no, treu el cap per cada esglaó
     z = heights(pts)
@@ -606,7 +731,7 @@ out = {
     "ring": [[r2(x), r2(y)] for x, y in RING],
     "grid": {"x0": X0, "y0": Y0, "cell": CELL, "nx": NX, "ny": NY, "fine": FINE},
     "counts": {"points": len(P), "triangles": len(TRIS)},
-    "paint": PAINT, "stairs": STAIRS, "walls": WALLS, "tiers": TIERS, "hedges": HEDGES, "items": ITEMS, "trees": TREES, "slab": SLAB,
+    "paint": PAINT, "stairs": STAIRS, "walls": WALLS, "tiers": TIERS, "hedges": HEDGES, "items": ITEMS, "trees": TREES, "slab": SLAB, "shelter": SHELTER_OUT,
     "paths": [[[r2(x), r2(y)] for x, y in g.simplify(0.5).coords] for w in ways for g in getattr(w.intersection(REGION), "geoms", [w.intersection(REGION)]) if g.geom_type == "LineString" and g.length > 1],
 }
 f = ROOT / "public/data/parc_dalmau.json"

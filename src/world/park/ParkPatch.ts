@@ -39,7 +39,7 @@ export interface ParkData {
   /** Capes de color del terra: cada polígon és [contorn, ...forats], amb x i y seguits. */
   paint: [string, number[][][]][];
   stairs: { k: string; w: number; p: XYZ[]; m: number }[];
-  /** `p`: x, y, base i capdamunt de cada punt. `b`: porta balustrada. `c`: porta coronament. */
+  /** `p`: x, y, base i capdamunt de cada punt. `b`: porta balustrada. `c`: coronament (1, de maó; 2, de pedra grisa). */
   walls: { k: string; t: number; p: [number, number, number, number][]; b: number; c: number }[];
   tiers: { w: number; z: number; p: XY[] }[];
   hedges: { w: number; h: number; p: XYZ[] }[];
@@ -47,6 +47,8 @@ export interface ParkData {
   /** Espècie, x, y, terra, base de la capçada, punta i radi. */
   trees: [string, number, number, number, number, number, number][];
   slab: { x: number; y: number; z: number };
+  /** Porta del refugi: `r` és cap on mira, `half` i `len` són el passadís de davant i `boards` els plafons. */
+  shelter: { x: number; y: number; z: number; r: number; half: number; len: number; boards: [number, number, number, number][] };
 }
 
 /** Capes planes del nivell: es retallen amb precisió. La resta es treu peça a peça. */
