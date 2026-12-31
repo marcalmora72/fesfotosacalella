@@ -35,7 +35,8 @@
     { "kind": "prohibit", "at": [55.3, 195.6], "face": [-0.5, 0.86] },
     { "kind": "motos", "at": [57.4, 191.2], "face": [0.5, 0.86] },
     { "kind": "adaptat", "at": [110, 227.6], "face": [0.49, -0.87] },
-    { "kind": "mercat2", "at": [114.4, 212.5], "face": [-0.47, 0.88] }
+    { "kind": "mercat2", "at": [114.4, 212.5], "face": [-0.47, 0.88] },
+    { "kind": "mercat2", "at": [86.2, 171.1], "face": [-0.555, 0.832] }
   ],
   "walls": [
     { "id": "blocs de Sant Jaume", "style": "blocks", "from": [80.8, 222.4], "to": [50.9, 206.7], "height": 0.8 },
@@ -43,12 +44,13 @@
     { "id": "blocs de Miquel Cuní", "style": "blocks", "from": [54.6, 194.6], "to": [67.4, 173.1], "height": 0.8 },
     { "id": "jardí, cara de ponent", "style": "red", "from": [81.1, 222.7], "to": [85.1, 214.4], "height": 2.7, "board": [0.5, 5.6] },
     { "id": "jardí, cara del carrer", "style": "cream", "from": [91, 228], "to": [81.1, 222.7], "height": 2.6 },
-    { "id": "jardí, cara de mar", "style": "cream", "from": [85.1, 214.4], "to": [92.9, 218.7], "height": 2.7 },
+    { "id": "jardí, cara de mar", "style": "cream", "from": [85.1, 214.4], "to": [93.1, 218.2], "height": 3 },
     { "id": "eixida, cara de muntanya", "style": "red", "from": [105.7, 207.1], "to": [92.4, 200.1], "height": 4 },
-    { "id": "eixida, pilar", "style": "red", "from": [92.4, 200.1], "to": [93.1, 199], "height": 4.4 },
-    { "id": "eixida, primer tram", "style": "cream", "from": [93.1, 199], "to": [96.4, 193.4], "height": 4.2 },
-    { "id": "eixida, segon tram", "style": "cream", "from": [96.4, 193.4], "to": [103.3, 181.7], "height": 3.4 },
-    { "id": "fons granat", "style": "red", "from": [103.3, 181.7], "to": [95.4, 176.6], "height": 3.2 }
+    { "id": "eixida, pilar", "style": "red", "from": [92.4, 200.1], "to": [92.9, 199.3], "height": 5.2 },
+    { "id": "eixida, primer tram", "style": "cream", "from": [92.9, 199.3], "to": [93.7, 198], "height": 5.2 },
+    { "id": "eixida, segon tram", "style": "cream", "from": [93.7, 198], "to": [95.2, 195.4], "height": 4.6 },
+    { "id": "eixida, tercer tram", "style": "cream", "from": [95.2, 195.4], "to": [103.3, 181.7], "height": 3.6 },
+    { "id": "fons granat", "style": "red", "from": [103.3, 181.7], "to": [93.35, 175.1], "height": 3.4 }
   ],
   "removed": [
     [[91.2, 216.1], [86.5, 213.3], [84.2, 212.0], [81.5, 216.8], [83.8, 218.1], [88.4, 220.8]],

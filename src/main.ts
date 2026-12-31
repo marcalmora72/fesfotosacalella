@@ -30,6 +30,7 @@ import { WalledCarPark } from './world/WalledCarPark';
 import elRoserPlan from './data/el_roser_car_park.json';
 import bartrinaPlan from './data/bartrina_car_park.json';
 import minervaPlan from './data/minerva_car_park.json';
+import { MiquelCuniHouses } from './world/MiquelCuniHouses';
 import { clearMarketCarParks } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
 import { ParkInterior } from './world/park/ParkInterior';
@@ -384,6 +385,7 @@ async function bootstrap(): Promise<void> {
     colorProgress.registerRoot(new MarketEastHouses(engine.scene, loader).group);
   }
   const miquelCuniCarPark = loader.getLevelData() ? new MiquelCuniCarPark(engine.scene, loader) : null;
+  if (miquelCuniCarPark) colorProgress.registerRoot(new MiquelCuniHouses(engine.scene, loader).group);
   // El Roser i Bartrina, tancats entre les parets de les cases, i La Minerva, davant del pavelló
   const elRoser = loader.getLevelData() ? new WalledCarPark('Calella_Aparcament_El_Roser', engine.scene, elRoserPlan, loader) : null;
   const bartrina = loader.getLevelData() ? new WalledCarPark('Calella_Aparcament_Bartrina', engine.scene, bartrinaPlan, loader) : null;

@@ -144,7 +144,7 @@ function wornAsphalt(): THREE.CanvasTexture {
 }
 
 /** Filades de peces a trencajunt. */
-function masonry(widthM: number, rows: number, pieceM: number, tones: string[], joint: string, relief = 0): THREE.CanvasTexture {
+export function masonry(widthM: number, rows: number, pieceM: number, tones: string[], joint: string, relief = 0): THREE.CanvasTexture {
   const columns = Math.round(widthM / pieceM);
   const texture = canvasTexture(512, 512, (ctx) => {
     ctx.fillStyle = joint;
@@ -167,17 +167,17 @@ function masonry(widthM: number, rows: number, pieceM: number, tones: string[], 
 }
 
 /** Arrebossat vell, clar per tenyir-lo: crostes caigudes, regalims i brutícia arran de terra; 8 × 4 m. */
-function wornRender(): THREE.CanvasTexture {
+export function wornRender(): THREE.CanvasTexture {
   const texture = canvasTexture(512, 256, (ctx) => {
     ctx.fillStyle = '#e4ded3';
     ctx.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 90; i += 1) {
       const [x, y, r] = [placeRandom(i, 1, 21) * 512, placeRandom(i, 2, 21) * 256, 8 + placeRandom(i, 3, 21) * 34];
-      const tone = ['252,249,242', '160,144,124', '196,184,168'][i % 3];
+      const [tone, strength] = ([['252,249,242', 0.46], ['168,152,132', 0.17], ['200,188,172', 0.32]] as const)[i % 3];
       for (const ox of [-512, 0, 512]) {
         const blot = ctx.createRadialGradient(x + ox, y, 0, x + ox, y, r);
-        blot.addColorStop(0, `rgba(${tone},0.4)`);
-        blot.addColorStop(0.6, `rgba(${tone},0.26)`);
+        blot.addColorStop(0, `rgba(${tone},${strength})`);
+        blot.addColorStop(0.6, `rgba(${tone},${strength * 0.65})`);
         blot.addColorStop(1, `rgba(${tone},0)`);
         ctx.fillStyle = blot;
         ctx.fillRect(x + ox - r, y - r, r * 2, r * 2);
@@ -193,7 +193,7 @@ function wornRender(): THREE.CanvasTexture {
       ctx.fillRect(x, 30 + placeRandom(nest, 9, 24) * 196 + Math.sin(angle) * spread * 0.8, 1 + placeRandom(i, 4, 24) * 6, 1 + placeRandom(i, 5, 24) * 5);
     }
     for (let i = 0; i < 26; i += 1) {
-      ctx.fillStyle = 'rgba(130,116,100,0.09)';
+      ctx.fillStyle = 'rgba(130,116,100,0.05)';
       ctx.fillRect(placeRandom(i, 3, 23) * 508, 0, 2 + placeRandom(i, 4, 23) * 4, 40 + placeRandom(i, 5, 23) * 150);
     }
   });
