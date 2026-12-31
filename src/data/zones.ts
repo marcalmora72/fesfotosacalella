@@ -19,7 +19,8 @@ const PLACES: Record<ZoneId, readonly string[]> = {
     'cementiri_vell', 'la_banda_del_mar', 'club_nautic',
   ],
   fabrica_eixample: [
-    'fabrica_llobet_guri', 'museu_del_turisme', 'mercat_municipal', 'biblioteca_costa_fornaguera', 'escola_bressol_el_carrilet', 'teatre_orfeo_calellenc',
+    'museu_del_turisme',
+    'fabrica_llobet_guri', 'mercat_municipal', 'biblioteca_costa_fornaguera', 'escola_bressol_el_carrilet', 'teatre_orfeo_calellenc',
     'ca_aleix_serra', 'escola_lestonnac', 'convent_sant_agusti', 'parc_dalmau', 'refugi_antiaeri_parc_dalmau', 'lapida_parc_dalmau',
     'escola_el_far', 'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja', 'escola_la_minerva', 'pavello_municipal_esports', 'hospital_sant_jaume', 'tanatori_municipal', 'guardia_civil', 'policia_local',
   ],
