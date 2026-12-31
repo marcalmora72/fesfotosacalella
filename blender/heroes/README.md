@@ -32,6 +32,7 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Mas Salvador de Capaspre | `mas_salvador.py` |
 | Club Nàutic Calella | `club_nautic.py` |
 | Can Mainegre (c. de la Bruguera, 2) | `can_mainegre.py` |
+| Can Quadras (c. del Romaní, 26) | `can_quadras.py` (usa `facana.py` i `desa.py`) |
 | Escorxador i Torre de l'Aigua | `escorxador.py` |
 | Caserna de la Guàrdia Civil | `guardia_civil.py` (usa `desa.py`) |
 | Tanatori Municipal | `tanatori.py` (usa `desa.py`) |
@@ -95,6 +96,8 @@ python3 mas_salvador.py
 python3 club_nautic.py
 # mg. Can Mainegre (després de patrimoni_heroes.py)
 python3 can_mainegre.py
+# cq. Can Quadras (després de patrimoni_heroes.py)
+python3 can_quadras.py
 # ex. Escorxador i torre de l'aigua (després de herois2.py)
 python3 escorxador.py
 # gc. Guàrdia Civil i Tanatori
@@ -151,6 +154,7 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Hotels de Garbí (2026-12-30, `hotels_garbi.py`): plantes del Catastro 1269201, 1269502, 1269503 i 1269504 (DG7016N) i d'OpenStreetMap, piscines i terrats de l'ortofoto, i façanes mesurades amb vistes públiques de Google Maps, només com a referència. Treu els edificis genèrics falsos de damunt de les piscines. Provisional: façanes del darrere, plantes baixes i nombre exacte d'habitacions.
 - Caserna de la Guàrdia Civil i Tanatori Municipal (2026-12-30, `guardia_civil.py` i `tanatori.py`): plantes del Catastro 2378002DG7027N i 1473428DG7017S, ortofoto de l'ICGC i façanes mesurades amb vistes públiques de Google Maps, només com a referència. L'emblema de la caserna és un dibuix propi simplificat. Provisional: façanes del darrere, pati de la caserna i alçada dels murs del tanatori.
 - Escorxador i torre de l'aigua (2026-12-30, `escorxador.py`, després de `herois2.py`): planta del Catastro 0767001DG7006N, ortofoto de l'ICGC i fitxes 08035-46 i 08035-141; façanes mesurades amb les fotos de les fitxes, només com a referència. Provisional: façana de ponent, finestres tapades pels arbres, cossos del fons i alçada de la torre.
+- Can Quadras (2026-12-31, `can_quadras.py`, després de `patrimoni_heroes.py`): planta del Catastro 1670321DG7017S, composició de la fitxa 96248 i façanes mesurades amb les fotos de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: alçades del segon pis i de l'ampit, façana del jardí, i l'escut i la imatge, simplificats.
 - Can Mainegre (2026-12-30, `can_mainegre.py`, després de `patrimoni_heroes.py`): planta del Catastro 1772601DG7017S, descripció de la fitxa 08035-21 i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: cobertes, façana del darrere i alçades exactes.
 - Club Nàutic Calella (2026-12-30, `club_nautic.py`): planta d'OpenStreetMap, careners, galeria, tendal i barques de l'ortofoto, i façanes mesurades amb la foto de l'usuari i vistes públiques de Google Maps, només com a referència. Provisional: façanes de ponent i de mar, coberts del costat i nombre de barques.
 - Mas Salvador de Capaspre (2026-12-30, `mas_salvador.py`, després de `herois2.py`): planta del Catastro 08035A00700042, descripció de la fitxa 08035-7, vessants de l'ortofoto i façana principal treta de la foto de l'usuari, només com a referència. Provisional: façanes del darrere i de llevant, alçada de la torre i vegetació.

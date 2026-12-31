@@ -1014,20 +1014,27 @@
     },
     {
       "id": "capelleta_can_quadras",
-      "name": "Capelleta neogòtica de Can Quadras",
+      "name": "Can Quadras i la imatge de Sant Josep",
       "circuit": "modernisme_cultura",
       "address": "Carrer Romaní, 26 - Carrer de l'Església, 20",
-      "lat": 41.61339,
-      "lon": 2.65825,
+      "lat": 41.61343,
+      "lon": 2.65824,
       "elevationM": 8,
       "arrivalRadiusM": 35,
-      "style": "Modernisme / Neogòtic",
+      "style": "Historicisme",
       "era": "Segle XIX",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_CanQuadras",
+        "Heroi_CanQuadras_annex",
+        "Heroi_CanQuadras_mur",
+        "Heroi_CanQuadras_mur2"
+      ],
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
+        "24mm",
         "85mm"
       ],
       "recommendedLight": [
@@ -1039,7 +1046,27 @@
         "nuvol"
       ],
       "specialEvents": [],
-      "photoTips": "Element petit de façana: exigeix acostar-s'hi o fer servir el teleobjectiu per omplir el quadre."
+      "photoTips": "A la cantonada, amb el teleobjectiu, la imatge de Sant Josep i el dosseret omplen el quadre. Des de la plaça, amb 24 mm, hi caben les dues façanes.",
+      "photoPoints": [
+        {
+          "lat": 41.61353,
+          "lon": 2.6582
+        },
+        {
+          "lat": 41.61351,
+          "lon": 2.65833
+        }
+      ],
+      "history": {
+        "facts": [
+          "La cantonada és rodona i porta, sobre una mènsula amb un escut, la imatge de Sant Josep amb el Nen.",
+          "La fitxa de patrimoni data la imatge del 1952."
+        ]
+      },
+      "sources": [
+        "Mapes de Patrimoni Cultural, Diputació de Barcelona, node 96248",
+        "Catastro INSPIRE, 1670321DG7017S"
+      ]
     },
     {
       "id": "far_de_calella",
