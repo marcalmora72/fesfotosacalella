@@ -104,6 +104,8 @@ import { skillShopHtml } from './skills/SkillUi';
 import { ArchiveHistory } from './ArchiveHistory';
 import { PhotoEvaluator, type EvaluationResult } from './PhotoEvaluator';
 import { NpcCrowdSystem } from './NpcCrowdSystem';
+import { PeopleRenderer } from './people/PeopleRenderer';
+import type { NavPoint } from './nav/StreetRouter';
 import { ExhibitionsManager } from './ExhibitionsManager';
 import {
   COURSE_EXERCISES,
@@ -485,8 +487,11 @@ async function bootstrap(): Promise<void> {
     const far = loader.latLonToLocal(41.60807, 2.64642, 0);
     environment.setLighthouseHeight(world.heightAt(far.x, far.z) + 13.3);
   }
-  const livingEvents = new LivingWorldEvents(engine.scene, loader);
-  const multiplayerBots = new MultiplayerBotsSystem(engine.scene, loader);
+  const people = new PeopleRenderer(engine.scene, (root) => engine.prewarm(root));
+  const livingEvents = new LivingWorldEvents(engine.scene, loader, people);
+  /** El plànol dels carrers arriba més tard (mapData): fins aleshores, els fotògrafs s'esperen. */
+  let streetRoute: (from: NavPoint, to: NavPoint) => NavPoint[] | null = () => null;
+  const multiplayerBots = new MultiplayerBotsSystem(engine.scene, loader, people, (from, to) => streetRoute(from, to));
   const carrilet = new CarriletSystem(engine.scene, loader);
   if (lowPolyWorld) {
     const world = lowPolyWorld;
@@ -523,7 +528,7 @@ async function bootstrap(): Promise<void> {
     profileStore.commit();
   };
 
-  const npcCrowd = new NpcCrowdSystem(engine.scene, loader);
+  const npcCrowd = new NpcCrowdSystem(engine.scene, loader, people);
   const exhibitions = new ExhibitionsManager(engine.scene, loader);
   // Laboratori de revelat: només es baixa quan cal processar la primera foto
   const photoLab = new Lazy(async () => new (await import('./PhotoLab')).PhotoLab(), 'el laboratori');
@@ -901,7 +906,8 @@ async function bootstrap(): Promise<void> {
 
   const mapData = new MapData(loader);
   mapData.setArea(tutorialStage?.info.outline ?? null);
-  const encounters = new EncounterDirector(engine.scene, loader, mapData);
+  streetRoute = (from, to) => mapData.getRouter()?.route(from, to) ?? null;
+  const encounters = new EncounterDirector(engine.scene, loader, mapData, people);
   // Localitzacions amb una foto pròpia ja feta. Es reconstrueix des de l'àlbum i les pendents.
   const photographedLocationIds = new Set<string>();
   /** Llocs on encara falta una foto de la missió en curs (anella verda del plànol). */
@@ -3152,6 +3158,7 @@ async function bootstrap(): Promise<void> {
     playLog.tick(performance.now(), !startScreen.isOpen());
     updateRace(deltaSec);
     updateEncounters(deltaSec);
+    people.update(deltaSec, engine.camera, paused);
     guideAccum += deltaSec;
     if (guideAccum > GUIDE_REFRESH_SEC) {
       guideAccum = 0;
@@ -3223,7 +3230,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, multiplayerBots, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, people, livingEvents, THREE, engine, player, environment, loader, carrilet, multiplayerBots, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

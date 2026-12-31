@@ -1,12 +1,14 @@
 /** Els personatges de les trobades: aspecte, postura i el que porten a les mans. */
 import * as THREE from 'three';
-import { DEFAULT_CHARACTER_CUSTOMIZATION, DEFAULT_GEAR_CUSTOMIZATION, HAIR_STYLES, SKIN_TONES } from '../CustomizationManager';
+import { DEFAULT_GEAR_CUSTOMIZATION, SKIN_TONES } from '../CustomizationManager';
+import { SARDANA } from '../people/GroupPoses';
+import { STREET_MODELS, dressed, pickOne as pick, randomColors, type PersonModel } from '../people/PeopleLooks';
+import type { PeopleRenderer, Person } from '../people/PeopleRenderer';
 import { PhotographerAvatar } from '../PhotographerModel';
 import { SELFIE_POSES, type BodyPose } from '../selfie/SelfieMode';
-import type { CharacterCustomization } from '../types';
 import type { EncounterId } from './Encounters';
 
-/** Més enllà es veuen com la resta de vianants, que costa molt menys de dibuixar (m). */
+/** Més enllà, el mateix personatge es dibuixa com la resta de vianants, que costa molt menys (m). */
 const DETAIL_M = 45;
 /** Radi de la rotllana de la colla (m). */
 export const RING_RADIUS_M = 1.05;
@@ -41,30 +43,21 @@ const GUITAR: BodyPose = {
   otherArm: () => ({ hand: [0.4, 1.19, 0.24], elbow: [0.5, 0.95, 0], fingers: [0.1, 0.8, 0.5], palm: [-0.2, 0.3, -1] }),
 };
 
-const SARDANA: BodyPose = {
-  id: 'sardana',
-  propped: true,
-  mouth: 'rialla',
-  gestureArm: 'fora',
-  headTiltDeg: 0,
-  arm: (t) => ({
-    hand: [0.5, 1.5 + 0.03 * Math.sin(t * 5), 0.16],
-    elbow: [0.5, 1.1, 0.02],
-    fingers: [0.3, 1, 0],
-    palm: [0, 0, 1],
-  }),
-};
-
 const POSES: Record<EncounterId, BodyPose> = { pescador: FISHING, artista: GUITAR, colla: SARDANA, vei: SELFIE_POSES[1] };
 
-const LOOKS: Record<EncounterId, Partial<CharacterCustomization>> = {
-  pescador: { gender: 'masculi', hairColor: '#9a9a9a', hat: 'barret_sol', topStyle: 'armilla', jacketColor: '#6b7a4b', pantsColor: '#5b6b7d', shoes: 'botes' },
-  artista: { hat: 'boina', topStyle: 'jaqueta', jacketColor: '#7c2d12', pantsColor: '#334155' },
-  colla: { hat: 'cap', topStyle: 'dessuadora', jacketColor: '#b91c1c', pantsColor: '#f1ede2' },
-  vei: { hat: 'cap', topStyle: 'dessuadora', jacketColor: '#2563eb', pantsColor: '#7a6a55' },
+const PESCADOR: PersonModel = {
+  id: 'pescador',
+  character: { ...STREET_MODELS[5].character, jacketColor: '#6b7a4b', shoes: 'botes' },
 };
+const ARTISTA: PersonModel = { id: 'artista', character: { ...STREET_MODELS[1].character, hat: 'boina' } };
 
-const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+/** Model i colors fixos de cada trobada; sense model, qualsevol vianant. */
+const LOOKS: Record<EncounterId, { model?: PersonModel; top: string; pants: string; hair?: string }> = {
+  pescador: { model: PESCADOR, hair: '#9a9a9a', top: '#6b7a4b', pants: '#5b6b7d' },
+  artista: { model: ARTISTA, top: '#7c2d12', pants: '#334155' },
+  colla: { top: '#b91c1c', pants: '#f1ede2' },
+  vei: { top: '#2563eb', pants: '#7a6a55' },
+};
 
 function cylinder(from: THREE.Vector3, to: THREE.Vector3, r0: number, r1: number, material: THREE.Material): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, from.distanceTo(to), 8), material);
@@ -126,40 +119,28 @@ function buildProp(id: EncounterId): THREE.Group | null {
 
 class CastMember {
   readonly root = new THREE.Group();
-  /** Cos senzill: és el que es veu de lluny i on mesura l'autofocus. */
-  readonly simple = new THREE.Group();
+  /** El mateix personatge vist de lluny; de prop, hi queda el cos on mesura l'autofocus. */
+  private person: Person | null = null;
   private avatar: PhotographerAvatar | null = null;
   private prop: THREE.Group | null = null;
-  private look: Partial<CharacterCustomization> = {};
   private pose: BodyPose = FISHING;
   private needsLook = true;
-  private readonly shirt = new THREE.MeshStandardMaterial({ roughness: 0.75 });
-  private readonly skin = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 });
 
-  constructor() {
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.72, 4, 8), this.shirt);
-    body.position.y = 0.9;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), this.skin);
-    head.position.y = 1.54;
-    this.simple.add(body, head);
+  constructor(private readonly people: PeopleRenderer) {}
+
+  leave(): void {
+    this.root.removeFromParent();
+    if (this.person) this.people.remove(this.person);
+    this.person = null;
   }
 
   cast(id: EncounterId): void {
-    this.look = {
-      gender: pick(['masculi', 'femeni', 'neutre'] as const),
-      skinTone: pick(SKIN_TONES).id,
-      hairStyle: pick(HAIR_STYLES).id,
-      hairColor: pick(['#2b1b12', '#5b3a1e', '#8a5a2b', '#c9a063']),
-      pantsStyle: 'llargs',
-      shoes: 'vambes',
-      glasses: 'cap',
-      bag: 'cap',
-      pose: 'neutre',
-      ...LOOKS[id],
-    };
+    const { model, ...fixed } = LOOKS[id];
+    if (this.person) this.people.remove(this.person);
+    this.person = this.people.add(model ?? pick(STREET_MODELS), { ...randomColors(), skin: pick(SKIN_TONES).id, ...fixed });
+    this.person.motion = id === 'colla' ? 'sardana' : 'idle';
     this.pose = POSES[id];
     this.needsLook = true;
-    this.shirt.color.set(this.look.jacketColor ?? '#475569');
     if (this.prop) {
       this.prop.traverse((o) => {
         const mesh = o as THREE.Mesh;
@@ -174,27 +155,24 @@ class CastMember {
   }
 
   update(deltaSec: number, camera: THREE.Vector3): void {
-    this.simple.position.copy(this.root.position);
-    this.simple.rotation.copy(this.root.rotation);
+    const person = this.person;
+    if (!person) return;
+    person.position.copy(this.root.position);
+    person.yaw = this.root.rotation.y + Math.PI;
     const isDetailed = camera.distanceTo(this.root.position) < DETAIL_M;
     if (isDetailed && !this.avatar) {
       this.avatar = new PhotographerAvatar();
       this.avatar.group.name = 'NPC_Encounter';
       this.root.add(this.avatar.group);
     }
-    for (const o of this.simple.children) {
-      const mesh = o as THREE.Mesh;
-      const material = mesh.material as THREE.Material;
-      material.colorWrite = material.depthWrite = !isDetailed;
-      mesh.castShadow = !isDetailed;
-    }
+    person.isReplaced = isDetailed;
     const avatar = this.avatar;
     if (!avatar) return;
     avatar.group.visible = isDetailed;
     if (!isDetailed) return;
     if (this.needsLook) {
       this.needsLook = false;
-      avatar.setLook({ ...DEFAULT_CHARACTER_CUSTOMIZATION, ...this.look }, DEFAULT_GEAR_CUSTOMIZATION, 'mobil_basic', '24mm');
+      avatar.setLook(dressed(person.model, person.colors), DEFAULT_GEAR_CUSTOMIZATION, 'mobil_basic', '24mm');
     }
     this.root.updateMatrixWorld(true);
     avatar.setMotion('idle');
@@ -210,21 +188,18 @@ class CastMember {
 export class EncounterCast {
   private readonly members: CastMember[] = [];
   private active: CastMember[] = [];
-  /** A part del grup dels cossos senzills, que és el que mira l'autofocus. */
   private readonly figures = new THREE.Group();
-  private readonly bodies = new THREE.Group();
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene, private readonly people: PeopleRenderer) {
     this.figures.name = 'Calella_Encounter_Figures';
-    this.bodies.name = 'Calella_Encounters';
-    scene.add(this.figures, this.bodies);
+    scene.add(this.figures);
   }
 
   /** `yaw`: cap on miren (en una colla no es fa servir: miren al centre). */
   show(id: EncounterId, people: number, center: THREE.Vector3, yaw: number, groundAt: (x: number, z: number) => number): void {
     this.hide();
     for (let i = 0; i < people; i++) {
-      const member = (this.members[i] ??= new CastMember());
+      const member = (this.members[i] ??= new CastMember(this.people));
       member.cast(id);
       const angle = (i / people) * Math.PI * 2 + 0.4;
       const r = people > 1 ? RING_RADIUS_M : 0;
@@ -233,16 +208,12 @@ export class EncounterCast {
       member.root.position.set(x, groundAt(x, z), z);
       member.root.rotation.y = people > 1 ? angle : yaw;
       this.figures.add(member.root);
-      this.bodies.add(member.simple);
       this.active.push(member);
     }
   }
 
   hide(): void {
-    for (const m of this.active) {
-      m.root.removeFromParent();
-      m.simple.removeFromParent();
-    }
+    for (const m of this.active) m.leave();
     this.active = [];
   }
 

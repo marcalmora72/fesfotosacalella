@@ -23,7 +23,7 @@ function shadowMaterial(side: THREE.Side): THREE.Material {
 }
 
 /** Fa que una malla només compti per a les ombres. La geometria no pot ser compartida amb cap de visible. */
-function makeShadowOnly(mesh: THREE.Mesh): void {
+export function makeShadowOnly(mesh: THREE.Mesh): void {
   mesh.castShadow = true;
   mesh.receiveShadow = false;
   mesh.raycast = () => {}; // ni l'enfocament ni els clics hi han de topar

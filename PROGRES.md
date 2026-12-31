@@ -332,7 +332,7 @@ Implementat:
 - La pràctica 3 del curs demana un selfie amb un lloc al fons i la cara fora del centre. La pràctica 4 (sense ningú) no accepta selfies.
 - Dos vianants per zona tenen cara i braços. Si els enfoques a menys de 10 m, s'aturen, es giren i posen; quan deixes d'enfocar-los, continuen caminant. Valors a `POSER_TUNING` (`src/NpcCrowdSystem.ts`).
 
-Limitacions: la cara només té dues expressions (neutra i somriure) i les mans no poden tancar els dits. La resta de vianants encara són figures senzilles.
+Limitacions: la cara només té dues expressions (neutra i somriure) i les mans no poden tancar els dits.
 
 Pendent de verificar: tacte i rendiment en un ordinador i un mòbil reals (cada vianant detallat afegeix unes 22 malles i 13.000 triangles).
 
@@ -352,3 +352,14 @@ Implementat:
 - A la cruïlla amb Sant Joan la greca s'interromp, com a la realitat, i hi continuen les llambordes genèriques.
 
 Pendent: provar-ho en un mòbil real. No hi ha registres ni embornals.
+
+## Persones de debò a tota la ciutat (2026-12-31)
+
+Implementat:
+
+- Vianants, altres fotògrafs, trobades i gent de festes i esports tenen model de persona, també de lluny. Ja no queda cap figura en forma de càpsula.
+- `src/people/`: `PeopleRenderer.ts` dibuixa tothom alhora (una peça per model), amb versió simplificada de lluny. Per afegir algú: `people.add(new Person(...))`. Valors a `PEOPLE_TUNING`.
+- Ningú travessa parets: `WalkPaths.ts` comprova el pas abans de caminar, i els fotògrafs van pels carrers del plànol.
+- Les cinc fotos d'exemple de «Fotos de la comunitat» són captures del joc. Per refer-les: `node blender/capture_story_photos.mjs arxiu-far` (o `arxiu-esglesia`, `arxiu-passeig`, `arxiu-fabrica`, `arxiu-torretes`).
+
+Pendent de verificar: fluïdesa en un ordinador i un mòbil reals.

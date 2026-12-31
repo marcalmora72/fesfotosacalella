@@ -1,5 +1,6 @@
 /**
  * Fotos en blanc i negre de l'inici (càrrega i història) → public/images/historia/*.webp
+ * i les cinc fotos de mostra de l'Arxiu («Fotògraf/a Anònim»), en color → public/images/arxiu/*.webp
  *
  * Són captures del mateix joc. Cal tornar-lo a executar quan canvia el model d'un d'aquests llocs,
  * o l'inici ensenyarà una Calella que ja no existeix:
@@ -8,7 +9,8 @@
  *   node blender/capture_story_photos.mjs [nom ...]
  *
  * Sense noms les refà totes. Necessita Playwright amb Chromium. Un nom nou també s'ha d'afegir a
- * PHOTOS, a src/story/StoryBackdrop.ts.
+ * PHOTOS, a src/story/StoryBackdrop.ts; les de l'Arxiu, a src/CommunityGallery.ts (hora, temps i objectiu
+ * han de ser els de la fitxa).
  */
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -16,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '../public/images/historia');
+const IMAGES = join(dirname(fileURLToPath(import.meta.url)), '../public/images');
 /** Al maig els arbres tenen fulla, com a les fotos de sempre. */
 const URL = process.env.FFC_URL ?? 'http://localhost:5199/?mes=5';
 const WIDTH = 1280;
@@ -36,8 +38,16 @@ const SHOTS = {
   far: { x: -1032, z: 658, y: 53, look: [-990, 47, 628], fov: 60 },
   torretes: { x: -1376, z: 695, eye: 1.7, look: [-1367, 93.5, 661], fov: 32 },
 };
+/** `people`: [x, z, cap on mira, moviment] de la gent que hi surt; `fov`: el de l'objectiu de la fitxa. */
+const ARCHIVE_SHOTS = {
+  'arxiu-far': { x: -1062, z: 706, y: 55, look: [-992, 50, 628], fov: 23.9, time: 'capvespre', weather: 'assolellat', people: [] },
+  'arxiu-esglesia': { x: -27, z: 13, eye: 1.6, look: [-8, 11, -8], fov: 73.7, exposure: 2.6, time: 'nit', weather: 'plujos', people: [[-22.5, 6.5, 2.3, 'walk'], [-21, 9, 2.3, 'walk']] },
+  'arxiu-passeig': { x: 420, z: 40, eye: 1.6, look: [300, 4, 110], fov: 39.6, time: 'dia', weather: 'nuvol', people: [[408, 46, 1.9, 'walk'], [404, 50.5, -1, 'walk'], [398, 51, -1, 'idle']] },
+  'arxiu-fabrica': { x: 258, z: -425, eye: 1.6, look: [220, 12, -470], fov: 73.7, time: 'capvespre', weather: 'assolellat', people: [[247, -436, 2.4, 'photo']] },
+  'arxiu-torretes': { x: -1400, z: 787, y: 88, look: [-1367, 92, 661], fov: 10.3, time: 'capvespre', weather: 'assolellat', people: [] },
+};
 /** Coses del joc que no han de sortir a la foto. */
-const HIDDEN = ['NomsCarrers', 'Calella_POI_Markers', 'Player_Photographer_Avatar', 'Player_Vehicle', 'Calella_Multiplayer_Bots', 'Calella_NPC_Crowd', 'Calella_NPC_Posers', 'Calella_Encounters', 'Calella_Encounter_Figures'];
+const HIDDEN = ['NomsCarrers', 'Calella_POI_Markers', 'Player_Photographer_Avatar', 'Player_Vehicle', 'Calella_Multiplayer_Bots', 'Calella_NPC_Posers', 'Calella_Encounter_Figures'];
 
 /** Blanc i negre contrastat amb gra de pel·lícula (la vinyeta ja la posa el joc). */
 async function develop(png, file) {
@@ -56,8 +66,8 @@ async function develop(png, file) {
   await sharp(data, { raw: { width: WIDTH, height: HEIGHT, channels: 1 } }).webp({ quality: 40 }).toFile(file);
 }
 
-const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(SHOTS);
-const unknown = names.filter((name) => !SHOTS[name]);
+const names = process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(SHOTS), ...Object.keys(ARCHIVE_SHOTS)];
+const unknown = names.filter((name) => !SHOTS[name] && !ARCHIVE_SHOTS[name]);
 if (unknown.length) throw new Error(`No hi ha cap foto que es digui: ${unknown.join(', ')}`);
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -84,8 +94,22 @@ try {
   }, HIDDEN);
 
   for (const name of names) {
+    const archive = ARCHIVE_SHOTS[name];
     const dataUrl = await page.evaluate((shot) => {
-      const { engine, loader, cityZones, parkedCars, environment, THREE } = window.__ffc;
+      const { engine, loader, cityZones, parkedCars, environment, people, npcCrowd, multiplayerBots, THREE } = window.__ffc;
+      environment.setTimeOfDay(shot.time ?? 'dia', 0.1);
+      environment.setWeather(shot.weather ?? 'assolellat');
+      // Només hi surt la gent que demana la foto
+      const extras = (window.__extras ??= [...multiplayerBots.bots, ...npcCrowd.agents].map((a) => a.person));
+      extras.forEach((person, i) => {
+        const at = shot.people?.[i];
+        person.visible = !!at;
+        if (!at) return;
+        person.position.set(at[0], loader.getGroundHeight(at[0], at[1]), at[1]);
+        person.yaw = at[2];
+        person.motion = at[3];
+        person.speed = 1.5;
+      });
       const camera = engine.camera;
       const ground = (x, z) => loader.getGroundHeight(x, z);
       camera.position.set(shot.x, shot.y ?? ground(shot.x, shot.z) + shot.eye, shot.z);
@@ -98,11 +122,16 @@ try {
         cityZones.update(1, camera);
         parkedCars.update(1, camera, cityZones.root, ground);
         environment.update(3, new THREE.Vector3(...shot.look), false);
+        for (let k = 0; k < 20; k += 1) people.update(0.016, camera);
       }
+      // La mateixa exposició que posaria el visor amb l'ISO i l'obturació de la fitxa
+      engine.renderer.toneMappingExposure = shot.exposure ?? 1;
       engine.captureCanvasDataUrl();
       return engine.captureCanvasDataUrl();
-    }, SHOTS[name]);
-    await develop(Buffer.from(dataUrl.split(',')[1], 'base64'), join(OUT, `${name}.webp`));
+    }, SHOTS[name] ?? archive);
+    const png = Buffer.from(dataUrl.split(',')[1], 'base64');
+    if (archive) await sharp(png).resize(960, 600, { fit: 'cover' }).webp({ quality: 72 }).toFile(join(IMAGES, 'arxiu', `${name.slice(6)}.webp`));
+    else await develop(png, join(IMAGES, 'historia', `${name}.webp`));
     console.log(name);
   }
 } finally {

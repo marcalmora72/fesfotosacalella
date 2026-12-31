@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from './CalellaLoader';
+import type { PersonMotion } from './people/bakePeople';
+import { bicycleGeometry } from './people/bicycle';
+import { STREET_MODELS, randomColors } from './people/PeopleLooks';
+import type { PeopleRenderer, Person } from './people/PeopleRenderer';
+import { alongStretch, longestStretch, nearestStand, type WalkGround, type WalkPoint } from './people/WalkPaths';
+import { walkGroundOf } from './people/walkGround';
 import type { LivingSubjectType } from './types';
 import { LIVING_EVENT_RULES, isEventUnlocked, type LivingConditions } from './world/LivingEventRules';
 
@@ -13,13 +19,56 @@ export interface LivingEventInfo {
   active: boolean;
 }
 
+/** Algú que surt en un esdeveniment, i on és respecte del centre. */
+interface Performer {
+  person: Person;
+  /** Metres des del centre; en una comitiva, `x` és de costat i `z` quant va enrere. */
+  x: number;
+  z: number;
+  /** Cos que porta a sobre o a sota (bici, faldilla del gegant). */
+  prop?: THREE.Object3D;
+}
+
+/** Tram recte de carrer, sense parets, per on va i ve una comitiva. */
+interface Parade {
+  from: WalkPoint;
+  dirX: number;
+  dirZ: number;
+  lengthM: number;
+  speed: number;
+}
+
 interface EventNode {
   info: LivingEventInfo;
   group: THREE.Group;
   phase: number;
+  performers: Performer[];
+  parade: Parade | null;
+  /** Peces que segueixen la comitiva (la carrossa). */
+  float: THREE.Object3D | null;
+}
+
+/** Què necessita un esdeveniment per posar-hi gent. */
+interface Stage {
+  group: THREE.Group;
+  /** `x` i `z` són metres des del centre; `faces`: cap on mira (0 = +Z). */
+  addPerson: (x: number, z: number, motion: PersonMotion, top: string, faces?: number) => Performer;
+}
+
+interface EventPlace {
+  /** Metres lliures que cal al voltant del centre. */
+  clearM?: number;
+  /** Va i ve per un tram de carrer: amplada lliure (m) per banda, fins on (m) i velocitat (m/s). */
+  parade?: { halfWidthM: number; reachM: number; speed: number };
 }
 
 const FIREWORK_PARTICLE_COUNT = 160;
+/** Fins on es busca lloc (m): algunes coordenades cauen a l'aigua. */
+const SPOT_SEARCH_M = 200;
+/** Amb deu balladors, a aquesta distància les mans es toquen. */
+const SARDANA_RADIUS_M = 1.75;
+/** Els gegants són el mateix model, més de dues vegades més gros. */
+const GIANT_SCALE = 2.1;
 
 /**
  * Gestiona la vida dinàmica i fotografiable de Calella:
@@ -31,18 +80,21 @@ const FIREWORK_PARTICLE_COUNT = 160;
 export class LivingWorldEvents {
   private readonly scene: THREE.Scene;
   private readonly loader: CalellaLoader;
+  private readonly ground: WalkGround;
   private readonly rootGroup = new THREE.Group();
   private readonly events: EventNode[] = [];
   private readonly frustum = new THREE.Frustum();
   private readonly projMatrix = new THREE.Matrix4();
+  private readonly tmpVec = new THREE.Vector3();
 
   private fireworkPoints: THREE.Points | null = null;
   private fireworkVelocity: Float32Array = new Float32Array(FIREWORK_PARTICLE_COUNT * 3);
   private fireworkTimer = 0;
 
-  constructor(scene: THREE.Scene, loader: CalellaLoader) {
+  constructor(scene: THREE.Scene, loader: CalellaLoader, private readonly people: PeopleRenderer) {
     this.scene = scene;
     this.loader = loader;
+    this.ground = walkGroundOf(loader);
     this.rootGroup.name = 'Calella_Living_World_Events';
     this.scene.add(this.rootGroup);
 
@@ -58,14 +110,34 @@ export class LivingWorldEvents {
     lat: number,
     lon: number,
     elevationM: number,
-    builder: (g: THREE.Group) => void
+    builder: (g: THREE.Group, stage: Stage) => void,
+    place?: EventPlace
   ): void {
     const pos = this.loader.latLonToLocal(lat, lon, elevationM);
+    // La gent toca de peus a terra i en un lloc on hi càpiga, mai dins d'un edifici
+    const spot = place && nearestStand(this.ground, pos.x, pos.z, place.clearM ?? place.parade?.halfWidthM, SPOT_SEARCH_M);
+    if (spot) {
+      pos.x = spot.x;
+      pos.z = spot.z;
+      pos.y = this.loader.getGroundHeight(spot.x, spot.z);
+    }
+    const performers: Performer[] = [];
     const group = new THREE.Group();
     group.name = `Event_${id}`;
     group.position.set(pos.x, pos.y, pos.z);
     group.userData = { livingSubject: id, label };
-    builder(group);
+    const addPerson: Stage['addPerson'] = (x, z, motion, top, faces = 0) => {
+      const person = this.people.add(STREET_MODELS[performers.length % STREET_MODELS.length], randomColors(top));
+      person.motion = motion;
+      person.yaw = faces;
+      person.visible = false;
+      person.position.set(pos.x + x, 0, pos.z + z);
+      person.position.y = this.loader.getGroundHeight(person.position.x, person.position.z);
+      const performer: Performer = { person, x, z };
+      performers.push(performer);
+      return performer;
+    };
+    builder(group, { group, addPerson });
     this.rootGroup.add(group);
 
     this.events.push({
@@ -80,7 +152,41 @@ export class LivingWorldEvents {
       },
       group,
       phase: Math.random() * Math.PI * 2,
+      performers,
+      parade: place?.parade ? this.findParade(pos, place.parade) : null,
+      float: group.getObjectByName('Carrossa') ?? null,
     });
+  }
+
+  private findParade(at: WalkPoint, { halfWidthM, reachM, speed }: NonNullable<EventPlace['parade']>): Parade {
+    const { from, to, lengthM } = longestStretch(this.ground, at, halfWidthM, reachM);
+    const length = lengthM || 1;
+    return { from, dirX: (to.x - from.x) / length, dirZ: (to.z - from.z) / length, lengthM, speed };
+  }
+
+  /** Porta la comitiva on toca: cadascú gira cua quan arriba al final del tram. */
+  private moveParade(ev: EventNode, parade: Parade): void {
+    const travelled = ev.phase * parade.speed;
+    const put = (behindM: number, sideM: number, to: THREE.Vector3): number => {
+      const { at, dir } = alongStretch(parade.lengthM, travelled - behindM);
+      to.x = parade.from.x + parade.dirX * at - parade.dirZ * sideM;
+      to.z = parade.from.z + parade.dirZ * at + parade.dirX * sideM;
+      to.y = this.loader.getGroundHeight(to.x, to.z);
+      return Math.atan2(parade.dirX * dir, parade.dirZ * dir);
+    };
+    for (const p of ev.performers) {
+      p.person.yaw = put(p.z, p.x, p.person.position);
+      p.person.speed = parade.speed;
+      if (!p.prop) continue;
+      p.prop.position.copy(p.person.position).sub(ev.group.position);
+      p.prop.rotation.y = p.person.yaw + Math.PI;
+    }
+    const lead = ev.float ? ev.float.position : this.tmpVec;
+    const yaw = put(0, 0, lead);
+    ev.info.worldPosition.copy(lead);
+    if (!ev.float) return;
+    ev.float.position.sub(ev.group.position);
+    ev.float.rotation.y = yaw - Math.PI / 2; // la carrossa és llarga en X
   }
 
   private buildAllEvents(): void {
@@ -128,25 +234,18 @@ export class LivingWorldEvents {
       41.6152,
       2.6602,
       1.0,
-      (g) => {
-        const jerseyColors = [0xef4444, 0xfacc15, 0x3b82f6, 0x10b981, 0xf97316];
-        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+      (g, { addPerson }) => {
+        const jerseyColors = ['#ef4444', '#facc15', '#3b82f6', '#10b981', '#f97316'];
+        const bike = bicycleGeometry();
+        const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, flatShading: true });
         for (let i = 0; i < 6; i++) {
-          const rider = new THREE.Group();
-          const w1 = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.06, 6, 12), wheelMat);
-          w1.position.set(-0.6, 0.35, 0);
-          const w2 = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.06, 6, 12), wheelMat);
-          w2.position.set(0.6, 0.35, 0);
-          const torso = new THREE.Mesh(
-            new THREE.BoxGeometry(0.45, 0.65, 0.35),
-            new THREE.MeshStandardMaterial({ color: jerseyColors[i % jerseyColors.length] })
-          );
-          torso.position.set(0, 1.05, 0);
-          rider.add(w1, w2, torso);
-          rider.position.set((i % 3) * 2.6 - 2.6, 0, Math.floor(i / 3) * 1.8);
-          g.add(rider);
+          const rider = addPerson((i % 2) * 1.2 - 0.6, i * 1.9, 'ride', jerseyColors[i % jerseyColors.length]);
+          rider.prop = new THREE.Mesh(bike, material);
+          rider.prop.castShadow = true;
+          g.add(rider.prop);
         }
-      }
+      },
+      { parade: { halfWidthM: 1.3, reachM: 110, speed: 7 } }
     );
 
     // 4. Triatló: Natació + Corredors a la Platja Gran i Passeig
@@ -159,20 +258,16 @@ export class LivingWorldEvents {
       41.6114,
       2.6595,
       0.5,
-      (g) => {
+      (g, { addPerson }) => {
         const buoyMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412 });
-        const runnerMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.5 });
         for (let i = 0; i < 3; i++) {
           const buoy = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.5, 8), buoyMat);
           buoy.position.set(i * 12 - 12, 0.75, 16);
           g.add(buoy);
         }
-        for (let i = 0; i < 5; i++) {
-          const athlete = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.85, 4, 8), runnerMat);
-          athlete.position.set(i * 3.2 - 6, 0.9, -4 + (i % 2) * 2);
-          g.add(athlete);
-        }
-      }
+        for (let i = 0; i < 5; i++) addPerson((i % 2) * 1.2 - 0.6, i * 2.6, 'run', '#06b6d4');
+      },
+      { parade: { halfWidthM: 1.3, reachM: 45, speed: 3.6 } }
     );
 
     // 5. Esports de Platja (Vòlei platja / Caiac)
@@ -185,7 +280,7 @@ export class LivingWorldEvents {
       41.6098,
       2.6562,
       0.5,
-      (g) => {
+      (g, { addPerson }) => {
         // Xarxa de vòlei: banda semitransparent entre dos pals (abans era una caixa en
         // filferro, que en alguns renderitzadors enfosquia tota la pantalla en mirar cap al mar)
         const net = new THREE.Mesh(
@@ -204,14 +299,13 @@ export class LivingWorldEvents {
           new THREE.MeshStandardMaterial({ color: 0xfacc15 })
         );
         ball.position.set(0, 2.8, 0.4);
-        const playerMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e });
         for (let i = 0; i < 4; i++) {
-          const p = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.75, 4, 8), playerMat);
-          p.position.set((i % 2 === 0 ? -1.8 : 1.8), 0.85, i < 2 ? -2.2 : 2.2);
-          g.add(p);
+          const side = i < 2 ? -2.2 : 2.2;
+          addPerson(i % 2 === 0 ? -1.8 : 1.8, side, 'volley', i < 2 ? '#f43f5e' : '#0ea5e9', side < 0 ? 0 : Math.PI);
         }
         g.add(net, ball);
-      }
+      },
+      { clearM: 5 }
     );
 
     // 6. Sardanes a la Plaça de l'Església
@@ -224,19 +318,16 @@ export class LivingWorldEvents {
       41.61375,
       2.65833,
       0.5,
-      (g) => {
-        const radius = 4.2;
+      (_g, { addPerson }) => {
+        const radius = SARDANA_RADIUS_M;
         const count = 10;
         for (let i = 0; i < count; i++) {
           const angle = (i / count) * Math.PI * 2;
-          const dancer = new THREE.Mesh(
-            new THREE.CapsuleGeometry(0.22, 0.8, 4, 8),
-            new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xdc2626 : 0xfbbf24 })
-          );
-          dancer.position.set(Math.cos(angle) * radius, 0.9, Math.sin(angle) * radius);
-          g.add(dancer);
+          const [x, z] = [Math.cos(angle) * radius, Math.sin(angle) * radius];
+          addPerson(x, z, 'sardana', i % 2 === 0 ? '#dc2626' : '#fbbf24', Math.atan2(-x, -z));
         }
-      }
+      },
+      { clearM: 3 }
     );
 
     // 7. Geganters de Calella al Nucli Antic
@@ -249,30 +340,28 @@ export class LivingWorldEvents {
       41.6134,
       2.6578,
       0.5,
-      (g) => {
-        const colors = [0x991b1b, 0x1d4ed8];
-        for (let i = 0; i < 2; i++) {
-          const giant = new THREE.Group();
-          const skirt = new THREE.Mesh(
-            new THREE.ConeGeometry(0.95, 2.8, 12),
-            new THREE.MeshStandardMaterial({ color: colors[i] })
-          );
-          skirt.position.y = 1.4;
-          const torso = new THREE.Mesh(
-            new THREE.BoxGeometry(0.9, 1.1, 0.6),
-            new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
-          );
-          torso.position.y = 3.1;
-          const head = new THREE.Mesh(
-            new THREE.SphereGeometry(0.35, 10, 10),
-            new THREE.MeshStandardMaterial({ color: 0xf1c27d })
-          );
-          head.position.y = 4.0;
-          giant.add(skirt, torso, head);
-          giant.position.set(i * 3.0 - 1.5, 0, 0);
-          g.add(giant);
-        }
-      }
+      (g, { addPerson }) => {
+        const colors = ['#991b1b', '#1d4ed8'];
+        colors.forEach((color, i) => {
+          const giant = addPerson(i * 1.6 - 0.8, 0, 'idle', color);
+          giant.person.scale = GIANT_SCALE;
+          // La faldilla tapa qui el porta i arriba gairebé a terra
+          const skirt = new THREE.Group();
+          const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.85, 2.1, 14), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+          cloth.position.y = 1.2;
+          const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.14, 14), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 }));
+          hem.position.y = 0.2;
+          cloth.castShadow = true;
+          const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.23, 0.2, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.4, side: THREE.DoubleSide }));
+          crown.position.y = 1.83 * GIANT_SCALE;
+          skirt.add(cloth, hem, crown);
+          giant.prop = skirt;
+          g.add(skirt);
+        });
+        // Els geganters i la gent que els acompanya
+        for (let i = 0; i < 4; i++) addPerson(i % 2 ? 0.9 : -0.9, 2.4 + Math.floor(i / 2) * 1.6, 'walk', '#f1ede2');
+      },
+      { parade: { halfWidthM: 1.7, reachM: 35, speed: 0.9 } }
     );
 
     // 8. Rua de Carnaval (Hivern / Carnestoltes)
@@ -285,7 +374,7 @@ export class LivingWorldEvents {
       41.6145,
       2.659,
       0.5,
-      (g) => {
+      (g, { addPerson }) => {
         const floatBase = new THREE.Mesh(
           new THREE.BoxGeometry(6.5, 1.4, 3.2),
           new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x3b0764 })
@@ -296,17 +385,16 @@ export class LivingWorldEvents {
           new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e })
         );
         arch.position.y = 1.6;
-        g.add(floatBase, arch);
-        const compColors = [0xec4899, 0x22d3ee, 0x4ade80, 0xfbbf24];
-        for (let i = 0; i < 6; i++) {
-          const dancer = new THREE.Mesh(
-            new THREE.CapsuleGeometry(0.22, 0.8, 4, 8),
-            new THREE.MeshStandardMaterial({ color: compColors[i % compColors.length] })
-          );
-          dancer.position.set(-5.5 - i * 1.4, 0.9, (i % 2 === 0 ? -1.2 : 1.2));
-          g.add(dancer);
+        const float = new THREE.Group();
+        float.name = 'Carrossa';
+        float.add(floatBase, arch);
+        g.add(float);
+        const compColors = ['#ec4899', '#22d3ee', '#4ade80', '#fbbf24'];
+        for (let i = 0; i < 8; i++) {
+          addPerson(i % 2 === 0 ? -0.8 : 0.8, 4.8 + Math.floor(i / 2) * 1.6, 'dance', compColors[i % compColors.length]);
         }
-      }
+      },
+      { parade: { halfWidthM: 1.9, reachM: 45, speed: 0.8 } }
     );
 
     // 9. Tirada de Xarxa / Pesca Tradicional (vora la Caseta de treure barques)
@@ -319,7 +407,7 @@ export class LivingWorldEvents {
       41.61305,
       2.6642,
       0.5,
-      (g) => {
+      (g, { addPerson }) => {
         const boat = new THREE.Mesh(
           new THREE.BoxGeometry(4.2, 0.9, 1.7),
           new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.7 })
@@ -336,14 +424,13 @@ export class LivingWorldEvents {
         );
         net.rotation.x = -Math.PI / 2;
         net.position.set(2.5, 0.15, 0);
-        const fisherMat = new THREE.MeshStandardMaterial({ color: 0xfacc15 });
         for (let i = 0; i < 4; i++) {
-          const fisher = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.78, 4, 8), fisherMat);
-          fisher.position.set(0.5 + i * 1.6, 0.85, i % 2 === 0 ? -1.5 : 1.5);
-          g.add(fisher);
+          const side = i % 2 === 0 ? -1.5 : 1.5;
+          addPerson(0.5 + i * 1.6, side, 'haul', '#facc15', side < 0 ? 0 : Math.PI);
         }
         g.add(boat, net);
-      }
+      },
+      { clearM: 5 }
     );
 
     // 10. Focs Artificials (Nit a la Platja Gran)
@@ -427,6 +514,7 @@ export class LivingWorldEvents {
       const isOn = isEventUnlocked(ev.info.id, deliveredPhotos) && LIVING_EVENT_RULES[ev.info.id].isOn(conditions);
       ev.info.active = isOn;
       ev.group.visible = isOn;
+      for (const { person } of ev.performers) person.visible = isOn;
     }
   }
 
@@ -444,6 +532,7 @@ export class LivingWorldEvents {
     for (const ev of this.events) {
       if (!ev.group.visible) continue;
       ev.phase += deltaSec;
+      if (ev.parade) this.moveParade(ev, ev.parade);
 
       switch (ev.info.id) {
         case 'animals_marins':
@@ -451,18 +540,16 @@ export class LivingWorldEvents {
             d.position.y = Math.max(-0.5, Math.sin(ev.phase * 2.4 + idx * 0.9) * 2.2);
           });
           break;
-        case 'cursa_ciclista':
-          ev.group.position.x = ev.info.worldPosition.x + Math.sin(ev.phase * 0.35) * 80;
-          break;
         case 'sardanes':
-          ev.group.rotation.y += deltaSec * 0.45;
-          break;
-        case 'geganters':
-          ev.group.position.z = ev.info.worldPosition.z + Math.sin(ev.phase * 0.4) * 18;
-          ev.group.rotation.y = Math.sin(ev.phase * 3) * 0.08;
-          break;
-        case 'rua_carnaval':
-          ev.group.position.x = ev.info.worldPosition.x + Math.sin(ev.phase * 0.3) * 35;
+          for (const { person, x, z } of ev.performers) {
+            // La rotllana gira a poc a poc, sempre de cara al centre
+            const angle = Math.atan2(z, x) + ev.phase * 0.12;
+            person.position.x = ev.group.position.x + Math.cos(angle) * SARDANA_RADIUS_M;
+            person.position.z = ev.group.position.z + Math.sin(angle) * SARDANA_RADIUS_M;
+            person.position.y =
+              this.loader.getGroundHeight(person.position.x, person.position.z) + Math.abs(Math.sin(ev.phase * 5)) * 0.05;
+            person.yaw = Math.atan2(-Math.cos(angle), -Math.sin(angle));
+          }
           break;
         case 'focs_artificials':
           this.updateFireworks(deltaSec);
@@ -510,9 +597,9 @@ export class LivingWorldEvents {
     for (const ev of this.events) {
       // Les aus les reconeix src/nature/, que sap quin ocell es veu
       if (!ev.group.visible || ev.info.id === 'aus') continue;
-      const dist = camera.position.distanceTo(ev.group.position);
+      const dist = camera.position.distanceTo(ev.info.worldPosition);
       if (dist > maxDistanceM) continue;
-      if (this.frustum.containsPoint(ev.group.position)) {
+      if (this.frustum.containsPoint(ev.info.worldPosition)) {
         detected.push(ev.info.id);
       }
     }
