@@ -1,0 +1,53 @@
+{
+  "_nota": "Aparcament Bartrina, entre els carrers de Francesc Bartrina i de Romaní. Punts [est, nord] en metres locals (origen 41.61375, 2.65833). No és a OpenStreetMap: contorn de les parets del Catastro INSPIRE; files i contenidors, sobre l'ortofoto de l'ICGC 2025 (CC BY 4.0), ±0,5 m. Material i alçada de les parets: a ull, de vistes de carrer de 2025 (±0,5 m les baixes, ±1 m les mitgeres, que s'ajusten a les cases del joc).",
+  "ground": [[-48.2, -70.7], [-5.4, -53.1], [1.3, -67.9], [-41, -84.3]],
+  "cleared": [[[-48.6, -70.7], [-5.2, -52.9], [1.5, -67.9], [-41.2, -84.5]]],
+  "noLamps": [[-48.2, -70.7], [-5.4, -53.1], [1.3, -67.9], [-41, -84.3]],
+  "rows": [
+    {"id": "muntanya", "from": [-41.8, -70.7], "to": [-8, -57.1], "bays": 16, "nose": [-0.38, 0.925]},
+    {"id": "mar", "from": [-27.6, -76], "to": [-0.7, -65], "bays": 13, "nose": [0.38, -0.925]}
+  ],
+  "parked": [
+    {"at": [-44.2, -71.7], "dir": [0.93, 0.37]}
+  ],
+  "arrows": [],
+  "crosses": [],
+  "yields": [],
+  "motorbikes": {"from": [-41, -81.4], "to": [-38.2, -80.4], "count": 4, "nose": [0.38, -0.925]},
+  "lamps": [],
+  "signs": [
+    {"kind": "meter", "at": [-12.7, -57.2], "face": [0.38, -0.925]},
+    {"kind": "meter", "at": [-4.4, -53.6], "face": [0.925, 0.38]},
+    {"kind": "adaptat", "at": [-6.6, -54.8], "face": [0.38, -0.925]},
+    {"kind": "motos", "at": [-41.3, -83.3], "face": [-0.38, 0.925]}
+  ],
+  "islands": [],
+  "walls": [
+    {"id": "muntanya, mitgera crema", "style": "smoothCream", "from": [-33, -64.2], "to": [-48.9, -70.7], "height": 9.8},
+    {"id": "muntanya, mitgera crema, tornada", "style": "smoothCream", "from": [-48.9, -70.7], "to": [-48.7, -70.1], "height": 9.8},
+    {"id": "muntanya, mitgera crema, tornada de llevant", "style": "smoothCream", "from": [-33.2, -63.6], "to": [-33, -64.2], "height": 9.8},
+    {"id": "muntanya, paret blanca", "style": "white", "from": [-24.9, -60.8], "to": [-33, -64.2], "height": 3.1},
+    {"id": "muntanya, paret vella baixa", "style": "mud", "from": [-18.6, -58.3], "to": [-24.9, -60.8], "height": 6.2},
+    {"id": "muntanya, mitgera de dalt", "style": "ochre", "from": [-18.9, -56.7], "to": [-25.1, -59.1], "height": 9.8},
+    {"id": "muntanya, paret vella alta", "style": "ochre", "from": [-4.6, -52.5], "to": [-18.6, -58.3], "height": 9.7},
+    {"id": "muntanya, paret vella, tornada", "style": "ochre", "from": [-4.7, -52], "to": [-4.6, -52.5], "height": 9.7},
+    {"id": "mar, mitgera crema", "style": "smoothTan", "from": [-41.2, -84.5], "to": [-25.5, -78.4], "height": 7},
+    {"id": "mar, mitgera crema, tornada", "style": "smoothTan", "from": [-41.3, -85.1], "to": [-41.2, -84.5], "height": 7},
+    {"id": "mar, paret vella", "style": "mud", "from": [-25.5, -78.4], "to": [-14.6, -74.1], "height": 4.4},
+    {"id": "mar, paret rosada", "style": "smoothPink", "from": [-14.6, -74.1], "to": [-10.8, -72.6], "height": 3.1},
+    {"id": "mar, casa rosada", "style": "smoothPink", "from": [-10.8, -72.6], "to": [2.6, -67.3], "height": 6.9},
+    {"id": "mar, casa rosada, tornada", "style": "smoothPink", "from": [2.6, -67.3], "to": [2.7, -67.9], "height": 6.9}
+  ],
+  "roadside": [],
+  "bodies": [],
+  "bushes": [[-20.6, -79.6, 2.2], [-13, -76.4, 1.9], [-7.5, -80.2, 3]],
+  "containers": [
+    {"kind": "igloo", "from": [-35.7, -77.7], "to": [-31.6, -76], "face": [-0.38, 0.925], "colors": ["#e0b23a", "#2f6fa8", "#2f7d4a"]},
+    {"kind": "bin", "from": [-34.4, -80.4], "to": [-31.9, -79.4], "face": [-0.38, 0.925], "colors": ["#2c3032", "#2f7d4a"]}
+  ],
+  "yellowBoxes": [
+    {"corners": [[-27.9, -78.7], [-30.1, -79.6], [-31.9, -75.2], [-29.7, -74.3]], "crossed": true},
+    {"corners": [[-46.3, -70.0], [-43.9, -69.0], [-42.1, -73.4], [-44.5, -74.4]], "crossed": false}
+  ],
+  "bands": []
+}

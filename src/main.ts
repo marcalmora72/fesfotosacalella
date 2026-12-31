@@ -26,6 +26,10 @@ import { MarketEastHouses } from './world/MarketEastHouses';
 import { MarketMural } from './world/MarketMural';
 import { MarketOchreBlock } from './world/MarketOchreBlock';
 import { MiquelCuniCarPark } from './world/MiquelCuniCarPark';
+import { WalledCarPark } from './world/WalledCarPark';
+import elRoserPlan from './data/el_roser_car_park.json';
+import bartrinaPlan from './data/bartrina_car_park.json';
+import minervaPlan from './data/minerva_car_park.json';
 import { MiquelCuniHouses } from './world/MiquelCuniHouses';
 import { clearMarketCarParks } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
@@ -387,7 +391,11 @@ async function bootstrap(): Promise<void> {
   }
   const miquelCuniCarPark = loader.getLevelData() ? new MiquelCuniCarPark(engine.scene, loader) : null;
   if (miquelCuniCarPark) colorProgress.registerRoot(new MiquelCuniHouses(engine.scene, loader).group);
-  const carParks = [marketCarPark, miquelCuniCarPark].filter((carPark) => carPark !== null);
+  // El Roser i Bartrina, tancats entre les parets de les cases, i La Minerva, davant del pavelló
+  const elRoser = loader.getLevelData() ? new WalledCarPark('Calella_Aparcament_El_Roser', engine.scene, elRoserPlan, loader) : null;
+  const bartrina = loader.getLevelData() ? new WalledCarPark('Calella_Aparcament_Bartrina', engine.scene, bartrinaPlan, loader) : null;
+  const minerva = loader.getLevelData() ? new WalledCarPark('Calella_Aparcament_Minerva', engine.scene, minervaPlan, loader) : null;
+  const carParks = [marketCarPark, miquelCuniCarPark, elRoser, bartrina, minerva].filter((carPark) => carPark !== null);
   carParks.forEach((carPark) => colorProgress.registerRoot(carPark.group));
   parkedCars.addFixed(carParks.flatMap((carPark) => carPark.cars), (x, z) => loader.getGroundHeight(x, z));
   // Passos soterrats de la via: el jugador es mou pel seu món de dos nivells

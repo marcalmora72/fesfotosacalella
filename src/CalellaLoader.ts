@@ -144,6 +144,8 @@ export class CalellaLoader implements WorldQuery {
   private cityZones: CityZones | null = null;
   /** Plantes dels edificis singulars: les parts de ciutat que arriben després també s'hi retallen. */
   private heroHidePolygons: [number, number][][] = [];
+  /** Sostre (m) dels volums falsos: el que passa de l'alçada és del veí i es queda. */
+  private readonly falseTops = new Map<[number, number][], number>();
   private heroFootprints: { name: string; polygon: [number, number][] }[] = [];
   private readonly styledCityMaterials = new WeakSet<THREE.Material>();
 
@@ -342,11 +344,11 @@ export class CalellaLoader implements WorldQuery {
     const boxes = polygons.map((poly) => {
       const xs = poly.map((p) => p[0]);
       const zs = poly.map((p) => p[1]);
-      return { poly, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+      return { poly, top: this.falseTops.get(poly) ?? Infinity, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
     });
-    const inside = (x: number, z: number): boolean => {
+    const inside = (x: number, z: number, y: number): boolean => {
       for (const b of boxes) {
-        if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
+        if (y > b.top || x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
         let hit = false;
         const p = b.poly;
         for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -357,7 +359,6 @@ export class CalellaLoader implements WorldQuery {
       return false;
     };
     root.updateMatrixWorld(true);
-    const v = new THREE.Vector3();
     const c = new THREE.Vector3();
     root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
@@ -372,16 +373,14 @@ export class CalellaLoader implements WorldQuery {
       for (let t = 0; t < triCount; t++) {
         c.set(0, 0, 0);
         const ids = [0, 1, 2].map((k) => (index ? index.getX(t * 3 + k) : t * 3 + k));
-        let allInside = true;
-        for (const id of ids) {
-          v.fromBufferAttribute(pos, id).applyMatrix4(child.matrixWorld);
-          if (!inside(v.x, v.z)) allInside = false;
-          c.add(v);
-        }
+        const corners = ids.map((id) => new THREE.Vector3().fromBufferAttribute(pos, id).applyMatrix4(child.matrixWorld));
+        const top = Math.max(...corners.map((corner) => corner.y));
+        const allInside = corners.every((corner) => inside(corner.x, corner.z, top));
+        corners.forEach((corner) => c.add(corner));
         c.multiplyScalar(1 / 3);
         // Només el que queda sencer dins la planta del hero. Els veïns ja surten retallats del
         // generador (build_calella_level.py): si se'n treien triangles, quedaven cases sense parets.
-        if (allInside && inside(c.x, c.z)) removed++;
+        if (allInside && inside(c.x, c.z, top)) removed++;
         else keep.push(...ids);
       }
       if (removed > 0) geom.setIndex(keep);
@@ -595,8 +594,12 @@ export class CalellaLoader implements WorldQuery {
     return this.coast;
   }
 
-  /** Treu de la vista i de les col·lisions un volum del nivell que a la realitat no hi és. */
-  removeFalseBuilding(polygon: [number, number][]): void {
+  /**
+   * Treu de la vista i de les col·lisions un volum del nivell que a la realitat no hi és. Amb `top` (m, alçada
+   * del món) es respecten les parets d'un veí més alt que hi comparteixi mitgera.
+   */
+  removeFalseBuilding(polygon: [number, number][], top = Infinity): void {
+    this.falseTops.set(polygon, top);
     this.heroHidePolygons.push(polygon);
     this.clearedAreas.push(polyBox(polygon));
     if (this.cityMesh) this.hideCityBuildingsInside([polygon], this.cityMesh);
