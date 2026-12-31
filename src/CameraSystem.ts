@@ -366,6 +366,7 @@ export class CameraSystem {
   private readonly tmpSphere = new THREE.Sphere();
   private readonly tmpVec = new THREE.Vector3();
   private focusTargetsAge = Infinity;
+  private withShotLook: (shoot: () => string) => string = (shoot) => shoot();
   private focusProbe: (() => number | null) | null = null;
 
   private locations: CalellaLocation[] = [];
@@ -919,6 +920,11 @@ export class CameraSystem {
     return loc;
   }
 
+  /** Com s'ha de veure el món mentre es dibuixa la foto (la ciutat pot ser grisa al visor). */
+  setShotLook(withLook: (shoot: () => string) => string): void {
+    this.withShotLook = withLook;
+  }
+
   capturePhoto(
     personCategory: PersonCategory = 'cap',
     hideOverlayFn?: () => void,
@@ -930,7 +936,7 @@ export class CameraSystem {
     if (!this.isMounted) return null;
 
     hideOverlayFn?.();
-    const dataUrl = this.engine.captureCanvasRegionDataUrl(this.viewfinderRect, 'image/png', 0.95);
+    const dataUrl = this.withShotLook(() => this.engine.captureCanvasRegionDataUrl(this.viewfinderRect, 'image/png', 0.95));
     restoreOverlayFn?.();
 
     const targetLoc = this.findTargetedOrNearestLocation();

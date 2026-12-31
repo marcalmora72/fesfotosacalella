@@ -495,6 +495,7 @@ async function bootstrap(): Promise<void> {
   const screenFade = new ScreenFade();
   carrilet.setTransition(screenFade);
   const cameraSystem = new CameraSystem(engine, player, playerProfile.gear, loader);
+  cameraSystem.setShotLook((shoot) => colorProgress.inFullColor(shoot));
   const nature = new NatureSystem(engine.scene, loader, cameraSystem);
   nature.load().catch((err) => console.warn('No s\'han pogut carregar els arbres i els ocells:', err));
   nature.onScared = () => hud.toast('Els ocells s’han espantat. Espera’t una mica i acosta-t’hi a poc a poc o ajup-te.', { kind: 'hint' });
@@ -2690,16 +2691,25 @@ async function bootstrap(): Promise<void> {
     }
 
     const golden = cameraSystem.getGolden(); // abans de cap espera: després podria haver canviat
-    const labSettings = { ...DEFAULT_LAB_SETTINGS, filter: golden.filter, filterIntensity: golden.intensity };
+    const labSettings = { ...DEFAULT_LAB_SETTINGS };
     if (photo.opticalFilter === 'polaritzador_cpl') {
       labSettings.contrast = 1.12;
       labSettings.saturation = 1.15;
     }
 
-    photo.dataUrl = (await (await photoLab.load()).processPhoto(photo, labSettings)).dataUrl;
-    // El polaritzador és una peça de l'equip; un filtre de color sí que és un retoc
+    const lab = await photoLab.load();
+    photo.dataUrl = (await lab.processPhoto(photo, labSettings)).dataUrl;
+    // El polaritzador és una peça de l'equip; un filtre de color sí que és un retoc. L'original es
+    // desa sempre en color i la versió amb filtre és una còpia a Favorites, que es pot treure.
     photo.isEdited = golden.filter !== 'none';
-    if (photo.isEdited) photo.labFilter = golden.filter;
+    let shownUrl = photo.dataUrl;
+    if (photo.isEdited) {
+      photo.labFilter = golden.filter;
+      photo.hasCleanOriginal = true;
+      const settings = { ...DEFAULT_LAB_SETTINGS, filter: golden.filter, filterIntensity: golden.intensity };
+      shownUrl = lab.render(await lab.loadImage(photo.dataUrl), settings).toDataURL('image/jpeg', 0.92);
+      void retouches.set(photo.id, { settings, dataUrl: shownUrl });
+    }
 
     await Promise.all([ownPhotosReady, cameraSystem.whenMeasured(photo)]);
     const estimate = estimatePoints(photo);
@@ -2736,10 +2746,10 @@ async function bootstrap(): Promise<void> {
       if (missionShot || (photo.locationId && !wasAlreadyPhotographed) || (photo.natureSubject && !natureAlbum.has(photo.natureSubject))) soundscape.rewards.photoCounts();
       const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
       const count = `${deliveryText(pending)}${touchMode ? '' : ' (H)'}`;
-      if (tutorial.isActive()) viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${count}\n${captureState}`);
+      if (tutorial.isActive()) viewfinder.showCaptureThumb(shownUrl, `${value} · ${count}\n${captureState}`);
       else {
         // Els punts i la missió van als avisos; la miniatura només confirma la foto
-        viewfinder.showCaptureThumb(photo.dataUrl, `${captureState}\n${count}`);
+        viewfinder.showCaptureThumb(shownUrl, `${captureState}\n${count}`);
         hud.toast(estimate > 0 ? `${value} en lliurar-la${archivistNote()}` : value, { kind: 'points' });
         const active = missions.getActive();
         if (!syncMissionReady() && missionShot && active) {
