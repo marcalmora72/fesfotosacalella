@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeStaticShadows } from './perf/shadowOnly';
 import { applyWorldUv, getCobbleTexture, getPanotTexture, PANOT_TILE_M } from './style/GroundTextures';
-import { buildChurchStreetSections, carveChurchStreet, CHURCH_STREET_MATERIAL } from './style/ChurchStreetPaving';
+import { buildChurchStreetSections, carveStreet, CHURCH_STREET_MATERIAL, CHURCH_STREET_PAVING } from './style/ChurchStreetPaving';
+import { buildGraniteSections, GRANITE_MATERIAL, GRANITE_PAVING } from './style/GranitePaving';
 import { carveGround, growArea } from './style/GroundCarving';
 import { squareAreas } from './world/MurielCasalsPlan';
 import { closedTracks, openAreas } from './world/UnderpassPlan';
@@ -395,10 +396,10 @@ export class CalellaLoader implements WorldQuery {
    * ombres només als volums (les superfícies planes no projecten ombra).
    */
   private styleCityMaterials(city: THREE.Object3D): void {
-    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Paviment_Esglesia|Sauló_Passeig|Cami_Terra|Balast|Terra_Urbana|Pintura_Blava|Pintura_Verda|Vorada|Vorera)$/;
+    const FLAT_NO_SHADOW = /Calella_(Mar|Escuma|Sorra|Asfalt|Paviment|Paviment_Esglesia|Paviment_Granit|Sauló_Passeig|Cami_Terra|Balast|Terra_Urbana|Pintura_Blava|Pintura_Verda|Vorada|Vorera)$/;
     const seen = this.styledCityMaterials;
     this.openUnderpasses(city);
-    this.paveChurchStreet(city);
+    this.paveStreets(city);
     city.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
       const mat = child.material as THREE.MeshStandardMaterial;
@@ -421,7 +422,7 @@ export class CalellaLoader implements WorldQuery {
         mat.emissiveMap.anisotropy = 8;
       } else if (mat.name === 'Calella_Llum_Calida') {
         registerNightEmissive(mat, { day: 0.3, dusk: 2.0, night: 2.5 });
-      } else if (mat.name === CHURCH_STREET_MATERIAL) {
+      } else if (mat.name === CHURCH_STREET_MATERIAL || mat.name === GRANITE_MATERIAL) {
         registerWetSurface(mat);
       } else if (/Calella_(Asfalt|Paviment|Vorera)$/.test(mat.name)) {
         if (mat.name === 'Calella_Paviment') {
@@ -464,17 +465,20 @@ export class CalellaLoader implements WorldQuery {
     }
   }
 
-  /** Dona al carrer de l'Església el seu paviment real (rajola clara amb greca granat). */
-  private paveChurchStreet(city: THREE.Object3D): void {
+  /** Terra propi de l'Església, Sant Joan i Sant Antoni. L'Església va primer: a les cruïlles mana el seu. */
+  private paveStreets(city: THREE.Object3D): void {
     const paved: THREE.Mesh[] = [];
     city.traverse((child) => {
       if (child instanceof THREE.Mesh && (child.material as THREE.Material).name === 'Calella_Paviment') paved.push(child);
     });
     if (paved.length === 0) return;
-    const sections = buildChurchStreetSections((lat, lon) => this.latLonToLocal(lat, lon));
+    const toLocal = (lat: number, lon: number) => this.latLonToLocal(lat, lon);
+    const church = buildChurchStreetSections(toLocal);
+    const granite = buildGraniteSections(toLocal);
     for (const mesh of paved) {
-      const street = carveChurchStreet(mesh, sections);
-      if (street) mesh.parent?.add(street);
+      for (const street of [carveStreet(mesh, church, CHURCH_STREET_PAVING), carveStreet(mesh, granite, GRANITE_PAVING)]) {
+        if (street) mesh.parent?.add(street);
+      }
     }
   }
 
