@@ -8,6 +8,7 @@ import { closedTracks, openAreas } from './world/UnderpassPlan';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { applyLowPolyStyle, registerNightEmissive, registerWetSurface } from './style/LowPolyStyle';
+import { lightHeroMaterial } from './style/HeroNightLights';
 import { CityZones } from './world/CityZones';
 import { ParkPatch } from './world/park/ParkPatch';
 import { CoastTerrain } from './world/CoastTerrain';
@@ -322,6 +323,7 @@ export class CalellaLoader implements WorldQuery {
         mat.emissive.set(0xfdba74);
         registerNightEmissive(mat, { day: 0, dusk: 1.5, night: 2.2 });
       }
+      if (mat instanceof THREE.MeshStandardMaterial) lightHeroMaterial(mat);
       // Els projectors de l'Orfeó banyen la façana: llum pròpia molt suau, sense afegir cap focus a l'escena
       if (mat instanceof THREE.MeshStandardMaterial && /Orfeo_(salmo|crema|gris|motllura|pedra|socol|retol|finestral|tram)/.test(mat.name)) {
         mat.emissive.copy(mat.color).multiply(new THREE.Color(0xffd6a0));
