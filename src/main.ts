@@ -26,6 +26,10 @@ import { MarketEastHouses } from './world/MarketEastHouses';
 import { MarketMural } from './world/MarketMural';
 import { MarketOchreBlock } from './world/MarketOchreBlock';
 import { MiquelCuniCarPark } from './world/MiquelCuniCarPark';
+import { WalledCarPark } from './world/WalledCarPark';
+import elRoserPlan from './data/el_roser_car_park.json';
+import bartrinaPlan from './data/bartrina_car_park.json';
+import minervaPlan from './data/minerva_car_park.json';
 import { MiquelCuniHouses } from './world/MiquelCuniHouses';
 import { MiquelCuniWestHouses } from './world/MiquelCuniWestHouses';
 import { clearMarketCarParks } from './world/MarketCarParkPlan';
@@ -55,6 +59,7 @@ import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
 import { SELFIE_POSES } from './selfie/SelfieMode';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
+import { LIVING_EVENT_RULES, isEventUnlocked, newlyUnlockedEvents } from './world/LivingEventRules';
 import { MultiplayerBotsSystem } from './MultiplayerBotsSystem';
 import { CARRILET_STOP_RADIUS_M, CarriletSystem } from './CarriletSystem';
 import { DEFAULT_LAB_SETTINGS } from './PhotoLabSettings';
@@ -78,7 +83,11 @@ import { statsHtml } from './stats/StatsPage';
 import { progressionHtml } from './progression/ProgressionUi';
 import { missionStep, toPlace } from './missions/MissionGuide';
 import { MissionViewfinderPanel, missionListHtml, splitMissions } from './missions/MissionUi';
+import { loadCompetition, openCompetition, saveCompetition } from './office/Competitions';
+import { albumSpecies } from './nature/NatureLogic';
 import { archiveHtml, bindDarkroom, communityHtml, counterHtml, labHtml } from './office/OfficeUi';
+import { groupHtml, messagesHtml } from './group/GroupUi';
+import { carriletHtml } from './mobility/CarriletUi';
 import { bindFolds, buttonRow, foldRow, plainLabel, rowGroup } from './ui/rows';
 import { CAMERA_STORAGE, DELIVERY_LIMIT, deliveryText, storageFullText } from './missions/CameraStorage';
 import { type Mission, type PhotoFacts } from './missions/MissionLogic';
@@ -98,7 +107,6 @@ import { ExhibitionsManager } from './ExhibitionsManager';
 import {
   COURSE_EXERCISES,
   FotofilmHQ,
-  SOCIAL_LEAGUE_THEMES,
 } from './FotofilmHQ';
 import { FotofilmOffice, OFFICE_INTERACTION_RADIUS_M } from './FotofilmOffice';
 import { hasLineOfSight, isWithinArrival } from './world/ArrivalZones';
@@ -115,6 +123,7 @@ import { PhotoThumbs, retouchedThumb } from './gallery/PhotoThumbs';
 import { RetouchStore } from './gallery/RetouchStore';
 import { ScreenFade } from './ui/ScreenFade';
 import { ScreenManager } from './ui/ScreenManager';
+import { menuPath } from './ui/menuTree';
 import { ExitScreen } from './ui/ExitScreen';
 import { ShopController } from './shop/ShopController';
 import { loadPhotoList, savePhotoList } from './PhotoStore';
@@ -385,7 +394,11 @@ async function bootstrap(): Promise<void> {
   if (miquelCuniCarPark) {
     for (const houses of [new MiquelCuniHouses(engine.scene, loader), new MiquelCuniWestHouses(engine.scene, loader)]) colorProgress.registerRoot(houses.group);
   }
-  const carParks = [marketCarPark, miquelCuniCarPark].filter((carPark) => carPark !== null);
+  // El Roser i Bartrina, tancats entre les parets de les cases, i La Minerva, davant del pavelló
+  const elRoser = loader.getLevelData() ? new WalledCarPark('Calella_Aparcament_El_Roser', engine.scene, elRoserPlan, loader) : null;
+  const bartrina = loader.getLevelData() ? new WalledCarPark('Calella_Aparcament_Bartrina', engine.scene, bartrinaPlan, loader) : null;
+  const minerva = loader.getLevelData() ? new WalledCarPark('Calella_Aparcament_Minerva', engine.scene, minervaPlan, loader) : null;
+  const carParks = [marketCarPark, miquelCuniCarPark, elRoser, bartrina, minerva].filter((carPark) => carPark !== null);
   carParks.forEach((carPark) => colorProgress.registerRoot(carPark.group));
   parkedCars.addFixed(carParks.flatMap((carPark) => carPark.cars), (x, z) => loader.getGroundHeight(x, z));
   // Passos soterrats de la via: el jugador es mou pel seu món de dos nivells
@@ -557,14 +570,13 @@ async function bootstrap(): Promise<void> {
       .map((e) => ({ ...e, retouchUrl: retouches.get(e.id)?.dataUrl }))
       .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
 
-  let activeCompetition: CompetitionType = 'arxiu_general';
+  let activeCompetition: CompetitionType = loadCompetition();
   let lastOfficeNotice = '';
   /** Desglossament de l'última entrega (HTML ja escapat), sota l'avís de l'Associació FFC. */
   let lastDeliveryDetail = '';
   let lastCommunityNotice = '';
   /** Vistes que comparteixen panell: cada una és una pàgina del menú (menuTree.ts). */
   let activeHqTab: 'office' | 'lab' | 'archive' | 'community' = 'office';
-  const leagueTheme = SOCIAL_LEAGUE_THEMES[Math.floor(Math.random() * SOCIAL_LEAGUE_THEMES.length)];
   let activeMobileTab: 'map' | 'messages' | 'mine' | 'music' = 'map';
   /** El jugador ha demanat tornar a baixar l'app de música després d'un error. */
   let musicRetrying = false;
@@ -575,7 +587,7 @@ async function bootstrap(): Promise<void> {
     const env = environment.getState();
     cameraSystem.setEnvironmentState(env.timeOfDay, env.weather, env.season);
     if (seasonalTrees.setMonth(env.month)) engine.renderer.shadowMap.needsUpdate = true;
-    livingEvents.syncWithEnvironment(env.month, env.season, env.timeOfDay, env.weather);
+    livingEvents.syncWithEnvironment(env, playerProfile.deliveredPhotosCount);
   };
   syncWorldWithEnv();
 
@@ -688,6 +700,8 @@ async function bootstrap(): Promise<void> {
         const group = multiplayerBots.detectGroupPhotoContext(engine.camera);
         if (group.isGroupPhoto) tags.push('👥 Foto de grup!');
         else if (group.groupMemberCount > 0) tags.push(`👥 En grup (${group.groupMemberCount})`);
+        const contest = competitionInFrame();
+        if (contest) tags.unshift(`🏆 ${contest}`);
         return tags;
       },
       onSelectLens: (lens) => selectLensFromViewfinder(lens),
@@ -1629,59 +1643,15 @@ async function bootstrap(): Promise<void> {
 
 
   const renderCarriletPanel = () => {
-    const status = carrilet.getStatus(player.position);
-    const mapStops = carrilet.getMapStops().filter((s) => isStopOpen(s.stop.id));
-    const trips = playerProfile.carriletTrips;
-    const canPay = trips > 0 || isCarriletFree();
-    const packsHtml = CARRILET_PACKS.map((p) => {
-      const missing = p.cost - playerProfile.tickets;
-      return `<button data-carrilet-pack="${p.trips}" ${missing > 0 ? 'disabled' : ''} style="flex:1;min-width:120px;padding:7px 8px;">
-        <strong>${p.trips} viatges</strong><br/><small>${p.cost} punts${missing > 0 ? ` · te’n falten ${missing}` : ''}</small></button>`;
-    }).join('');
-
-    const stopsHtml = mapStops
-      .map(({ stop: s, activated, isCurrent }) => {
-        const disabled = !status.atStop || isCurrent || !activated || status.isTraveling || !canPay ? 'disabled' : '';
-        const icon = isCurrent ? '📍 ' : activated ? '🚌 ' : '🔒 ';
-        const label = isCurrent ? 'Ets aquí' : activated ? 'Viatjar' : 'Per activar';
-        return `
-          <div style="margin:5px 0;padding:7px;border-radius:8px;opacity:${activated ? 1 : 0.7};background:${isCurrent ? 'rgba(245,158,11,0.16)' : 'rgba(255,255,255,0.05)'};border:1px solid ${isCurrent ? 'rgba(245,158,11,0.45)' : 'rgba(255,255,255,0.1)'};">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <strong>${icon}${s.name}</strong>
-              <button data-carrilet-dest="${s.id}" ${disabled} style="font-size:11px;padding:3px 8px;background:${activated ? '#0284c7' : '#475569'};">
-                ${label}
-              </button>
-            </div>
-            <small style="color:#cbd5e1;">${activated ? s.description : 'Arriba-hi caminant una vegada per activar-la.'}</small>
-          </div>
-        `;
-      })
-      .join('');
-
-    carriletPanel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>Viatge ràpid entre parades</strong>
-        <span style="font-size:11px;color:#fbbf24;">${mapStops.filter((s) => s.activated).length}/${mapStops.length} parades</span>
-      </div>
-      <div style="margin-bottom:10px;padding:8px;border-radius:8px;background:${status.atStop ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.12)'};border:1px solid ${status.atStop ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};">
-        ${
-          status.atStop
-            ? `<strong style="color:#6ee7b7;">✅ Ets a la parada: ${status.atStop.name}</strong><br/>
-               <small>Tria una parada activada i el Carrilet t’hi porta a l’instant.</small>`
-            : `<strong>🚶 No ets a cap parada</strong><br/>
-               <small>Apropa’t caminant a una parada. La més propera és <b>${status.nearestStop.name}</b> (a <b>${status.distanceToNearestM} m</b>). Cada parada nova que trobis queda activada.</small>`
-        }
-      </div>
-      ${lastCarriletNotice ? `<div style="margin-bottom:8px;padding:6px;background:rgba(56,189,248,0.15);border-radius:6px;color:#bae6fd;"><small>${lastCarriletNotice}</small></div>` : ''}
-      <div style="margin-bottom:10px;">
-        <strong>🎫 ${isCarriletFree() ? 'Durant el tutorial no gastes bitllet' : trips > 0 ? tripsLeftText(trips) : 'No et queden viatges: compra un bitllet'}</strong>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">${packsHtml}</div>
-      </div>
-      <strong>Parades:</strong>
-      <div class="ffc-cols">
-        ${stopsHtml}
-      </div>
-    `;
+    carriletPanel.innerHTML = carriletHtml({
+      status: carrilet.getStatus(player.position),
+      stops: carrilet.getMapStops().filter((s) => isStopOpen(s.stop.id)),
+      trips: playerProfile.carriletTrips,
+      points: playerProfile.tickets,
+      isFree: isCarriletFree(),
+      notice: plainLabel(lastCarriletNotice),
+    });
+    bindFolds(carriletPanel);
 
     carriletPanel.querySelectorAll<HTMLButtonElement>('[data-carrilet-pack]').forEach((btn) => {
       btn.addEventListener('click', () => buyCarriletPack(Number(btn.dataset.carriletPack)));
@@ -1694,91 +1664,13 @@ async function bootstrap(): Promise<void> {
   };
 
   const renderGroupPanel = () => {
-    const bots = multiplayerBots.getBotStates(player.position);
-    const groupMembers = multiplayerBots.getGroupMembers();
-    const camState = cameraSystem.getState();
-
-    const activeGroupHtml =
-      groupMembers.length === 0
-        ? '<small style="color:#94a3b8;">Encara no vas en grup. Obre els <b>Missatges del Telèfon (T)</b> per veure on es troben els altres fotògrafs i anar-hi caminant o amb el Carrilet.</small>'
-        : groupMembers
-            .map(
-              (m) => `
-              <div style="margin:4px 0;padding:7px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);border-radius:8px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <div>
-                    <strong>📷 ${m.alias}</strong> <small>(${m.lens}${m.lentOutToPlayer ? ' · lent teva' : ''})</small><br/>
-                    <small style="color:#fde68a;">${m.lentOutToPlayer ? `T’ha prestat el seu ${m.originalLens}` : m.specialty}</small>
-                  </div>
-                  <button data-group-leave="${m.id}" style="font-size:11px;padding:3px 7px;">Separar-se</button>
-                </div>
-                <div style="margin-top:6px;">
-                  <button data-swap-lens="${m.id}" style="width:100%;font-size:11px;padding:4px 8px;background:${m.lentOutToPlayer ? '#b45309' : '#0284c7'};">
-                    ${m.lentOutToPlayer ? `↩️ Retornar objectiu (${m.originalLens})` : `🔄 Intercanviar objectiu (provar ${m.lens})`}
-                  </button>
-                </div>
-              </div>
-            `
-            )
-            .join('');
-
-    const nearbyHtml = bots
-      .filter((b) => !b.inGroup)
-      .map((b) => {
-        const nearest = carrilet.getNearestStop(player.position);
-        const canJoin = b.distanceToPlayerM <= 30;
-        return `
-          <div style="margin:6px 0;padding:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>${b.alias}</strong>
-              <span style="font-size:11px;color:#7dd3fc;">${b.distanceToPlayerM} m</span>
-            </div>
-            <small style="color:#cbd5e1;display:block;margin:2px 0;">
-              ${b.cameraTier} (${b.lens}) · ${b.specialty}
-            </small>
-            <small style="color:#94a3b8;display:block;margin-bottom:5px;">
-              📍 Ara a: ${b.currentAreaName}
-            </small>
-            <div style="display:flex;gap:6px;">
-              <button data-group-join="${b.id}" ${canJoin ? '' : 'disabled'} style="font-size:11px;padding:3px 8px;background:#0284c7;">
-                ${canJoin ? '🤝 Unir-se aquí' : 'Apropa’t (< 30 m)'}
-              </button>
-              <button data-open-msg="${b.id}" style="font-size:11px;padding:3px 8px;">💬 Missatge al mòbil</button>
-            </div>
-            <small style="display:none;">${nearest.stop.name}</small>
-          </div>
-        `;
-      })
-      .join('');
-
-    groupPanel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>👥 Sortides en Grup (${groupMembers.length}/4)</strong>
-        <span style="font-size:11px;color:#fbbf24;">+12 punts/company · +30 punts Foto Grup</span>
-      </div>
-      ${
-        camState.borrowedLens
-          ? `<div style="margin-bottom:8px;padding:6px;background:rgba(56,189,248,0.16);border-radius:6px;color:#bae6fd;"><small>🔄 Portes un objectiu prestat del grup: <b>${camState.borrowedLens}</b> (es retornarà en separar-te).</small></div>`
-          : ''
-      }
-      ${lastGroupNotice ? `<div style="margin-bottom:8px;padding:6px;background:rgba(16,185,129,0.16);border-radius:6px;color:#a7f3d0;"><small>${lastGroupNotice}</small></div>` : ''}
-      <div style="margin-bottom:10px;padding:8px;background:rgba(255,255,255,0.06);border-radius:8px;">
-        <strong>El teu Grup actual:</strong>
-        <div style="margin-top:4px;">${activeGroupHtml}</div>
-        <div style="display:flex;gap:6px;margin-top:8px;">
-          <button id="btn-pose-group" ${groupMembers.length === 0 ? 'disabled' : ''} style="flex:1;background:#d97706;border-color:#fbbf24;color:#0f172a;font-weight:700;">
-            📸 Alinear per Foto de Grup
-          </button>
-          <button id="btn-leave-all-group" ${groupMembers.length === 0 ? 'disabled' : ''} style="font-size:11px;padding:4px 8px;">
-            🚪 Separar-se
-          </button>
-        </div>
-      </div>
-      <strong>Altres jugadors a Calella:</strong>
-      <div class="ffc-cols">
-        ${nearbyHtml}
-      </div>
-    `;
+    groupPanel.innerHTML = groupHtml({
+      bots: multiplayerBots.getBotStates(player.position),
+      joinable: new Set(multiplayerBots.getMeetupMessages(player.position).filter((m) => m.canJoinHere).map((m) => m.botId)),
+      borrowedLens: cameraSystem.getState().borrowedLens,
+      notice: plainLabel(lastGroupNotice),
+    });
+    bindFolds(groupPanel);
 
     groupPanel.querySelector('#btn-pose-group')?.addEventListener('click', () => {
       const res = multiplayerBots.poseGroupForPhoto(player.position, engine.camera.rotation.y);
@@ -1829,18 +1721,13 @@ async function bootstrap(): Promise<void> {
         syncUi();
       });
     });
-
-    groupPanel.querySelectorAll<HTMLButtonElement>('[data-open-msg]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        screens.open('messages', true);
-      });
-    });
   };
 
   const renderEventsPanel = () => {
     const env = environment.getState();
     const events = livingEvents.getEvents();
-    const activeEvents = events.filter((ev) => ev.active).length;
+    const delivered = playerProfile.deliveredPhotosCount;
+    const unlockedEvents = events.filter((ev) => isEventUnlocked(ev.id, delivered)).length;
     const pick = (attr: string, isOn: boolean, label: string): string =>
       `<button type="button" ${attr} class="${isOn ? 'is-active' : ''}" aria-pressed="${isOn}">${label}</button>`;
 
@@ -1860,18 +1747,27 @@ async function bootstrap(): Promise<void> {
       .map((w) => pick(`data-weather="${w}"`, env.weather === w, WEATHER_LABELS[w]))
       .join('');
 
-    const eventRows = events
-      .map((ev) =>
-        foldRow(
+    const eventRows = [...events]
+      .sort((a, b) => LIVING_EVENT_RULES[a.id].photos - LIVING_EVENT_RULES[b.id].photos)
+      .map((ev) => {
+        const { photos, when } = LIVING_EVENT_RULES[ev.id];
+        const title = plainLabel(LIVING_LABELS[ev.id]);
+        if (!isEventUnlocked(ev.id, delivered)) {
+          const left = photos - delivered;
+          return foldRow(
+            `fenomen-${ev.id}`,
+            { icon: 'lock', tone: 'locked', title, sub: ev.description, state: `${delivered} de ${photos} fotos` },
+            `<p class="mission-note">S’activa sol quan hagis entregat ${photos} fotos: ${left === 1 ? 'te’n falta 1' : `te’n falten ${left}`}.</p>`
+          );
+        }
+        return foldRow(
           `fenomen-${ev.id}`,
-          { icon: 'photo', tone: ev.active ? 'done' : 'todo', title: plainLabel(LIVING_LABELS[ev.id]), sub: ev.description, state: ev.active ? 'Ara hi és' : 'Ara no hi és' },
-          `<p class="mission-hint">💡 ${ev.recommendedTip}</p>
-           <div class="page-actions">
-             <button type="button" data-toggle-ev="${ev.id}">${ev.active ? 'Amagar' : 'Fer-ho sortir ara'}</button>
-             <button type="button" data-goto-ev="${ev.id}">Parada del Carrilet</button>
-           </div>`
-        )
-      )
+          { icon: 'photo', tone: ev.active ? 'done' : 'todo', title, sub: ev.description, state: ev.active ? 'Ara hi és' : 'Ara no hi és' },
+          `<p class="mission-note">${when}</p>
+           <p class="mission-hint">💡 ${ev.recommendedTip}</p>
+           <div class="page-actions"><button type="button" data-goto-ev="${ev.id}">Parada del Carrilet</button></div>`
+        );
+      })
       .join('');
 
     const colorButtons = (
@@ -1910,7 +1806,7 @@ async function bootstrap(): Promise<void> {
         `<div class="pick-row">${weatherButtons}</div>`,
         true
       )}
-      ${rowGroup('config-fenomens', 'Animals i festes per fotografiar', `${activeEvents} de ${events.length}`, eventRows)}
+      ${rowGroup('config-fenomens', 'Animals i festes per fotografiar', `${unlockedEvents} de ${events.length}`, `<p class="mission-note">S’activen sols a mesura que entregues fotos.</p>${eventRows}`)}
       ${rowGroup(
         'config-joc',
         'El joc',
@@ -1959,20 +1855,12 @@ async function bootstrap(): Promise<void> {
       });
     });
 
-    eventsPanel.querySelectorAll<HTMLButtonElement>('[data-toggle-ev]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        livingEvents.forceToggleEvent(btn.dataset.toggleEv as LivingSubjectType);
-        renderEventsPanel();
-      });
-    });
-
     eventsPanel.querySelectorAll<HTMLButtonElement>('[data-goto-ev]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const ev = livingEvents.getEvents().find((x) => x.id === btn.dataset.gotoEv);
         if (!ev) return;
-        if (!ev.active) livingEvents.forceToggleEvent(ev.id);
         const nearest = carrilet.getNearestStop(ev.worldPosition);
-        lastCarriletNotice = `Per veure ${LIVING_LABELS[ev.id]}, agafa el Carrilet fins a: ${nearest.stop.name} (a ${nearest.distanceM} m de l’esdeveniment).`;
+        lastCarriletNotice = `Per veure ${LIVING_LABELS[ev.id]}, agafa el Carrilet fins a: ${nearest.stop.name} (a ${nearest.distanceM} m de l’esdeveniment).${ev.active ? '' : ` Ara no hi és. ${LIVING_EVENT_RULES[ev.id].when}`}`;
         screens.open('carrilet', true);
       });
     });
@@ -2044,40 +1932,13 @@ async function bootstrap(): Promise<void> {
     if (activeMobileTab === 'map') {
       photoMap.render(mobileWebPanel);
     } else if (activeMobileTab === 'messages') {
-      const messages = multiplayerBots.getMeetupMessages(player.position);
-      const msgsHtml = messages
-        .map((m) => {
-          const nearestStop = carrilet.getNearestStopToLatLon(m.meetingLat, m.meetingLon);
-          return `
-            <div style="margin:8px 0;padding:8px;border-radius:10px;background:${m.inGroup ? 'rgba(16,185,129,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${m.inGroup ? 'rgba(16,185,129,0.4)' : 'rgba(255,255,255,0.14)'};">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong>💬 ${m.senderAlias}</strong>
-                <small style="color:#7dd3fc;">${m.distanceToPlayerM} m</small>
-              </div>
-              <p style="margin:4px 0;color:#e2e8f0;font-size:12px;">${m.text}</p>
-              <small style="color:#fde68a;display:block;margin-bottom:6px;">
-                📍 Punt de trobada: <b>${m.meetingAreaName}</b><br/>
-                🚌 Parada Carrilet propera: <b>${nearestStop.stop.name}</b>
-              </small>
-              ${
-                m.inGroup
-                  ? '<small style="color:#6ee7b7;">✅ Ja aneu junts en grup!</small>'
-                  : `<button data-msg-join="${m.botId}" ${m.canJoinHere ? '' : 'disabled'} style="width:100%;font-size:12px;padding:5px;background:#0284c7;">
-                      ${m.canJoinHere ? '🤝 Iniciar sortida en grup aquí' : `Ves fins a ${m.meetingAreaName} (< 30 m) per començar`}
-                    </button>`
-              }
-            </div>
-          `;
-        })
-        .join('');
-
-      mobileWebPanel.innerHTML = `
-        <small style="color:#94a3b8;display:block;margin-bottom:6px;">
-          Les trobades grupals comencen quan arribes caminant o en Carrilet al punt indicat. En grup podreu intercanviar objectius!
-        </small>
-        ${lastGroupNotice ? `<div style="margin-bottom:6px;padding:6px;background:rgba(16,185,129,0.16);border-radius:6px;color:#a7f3d0;"><small>${lastGroupNotice}</small></div>` : ''}
-        ${msgsHtml}
-      `;
+      mobileWebPanel.innerHTML = messagesHtml({
+        messages: multiplayerBots.getMeetupMessages(player.position),
+        bots: multiplayerBots.getBotStates(player.position),
+        stopNear: (lat, lon) => carrilet.getNearestStopToLatLon(lat, lon).stop.name,
+        notice: plainLabel(lastGroupNotice),
+      });
+      bindFolds(mobileWebPanel);
 
       mobileWebPanel.querySelectorAll<HTMLButtonElement>('[data-msg-join]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2268,6 +2129,7 @@ async function bootstrap(): Promise<void> {
     const env = environment.getState();
     const activeMission = missions.getActive();
     const assignment = activeMission ? missions.getAssignment(activeMission) : {};
+    const deliveredBefore = playerProfile.deliveredPhotosCount;
     const res = office.deliverPendingPhotos(
       method,
       player.position,
@@ -2338,6 +2200,13 @@ async function bootstrap(): Promise<void> {
         });
         if (halfway.length) hud.toast(`${halfway.length > 1 ? 'Desafiaments' : 'Desafiament'}: ${halfway.join(', ')}`, { kind: 'mission' });
         settleProgression();
+      }
+      const unlocked = newlyUnlockedEvents(deliveredBefore, playerProfile.deliveredPhotosCount);
+      if (unlocked.length) {
+        syncWorldWithEnv();
+        const names = unlocked.map((id) => plainLabel(LIVING_LABELS[id])).join(', ');
+        missionNotice += `<br/>Ja pots fotografiar: ${names}. Quan surten, a ${menuPath('settings')}.`;
+        if (!tutorial.isActive()) hud.toast(`Nou per fotografiar: ${names}`, { kind: 'mission', strong: true });
       }
       const people = progression.stats.people;
       const nextLevel = POPULARITY_LEVELS[popularityLevel(people) + 1];
@@ -2419,7 +2288,6 @@ async function bootstrap(): Promise<void> {
             detailHtml: lastDeliveryDetail,
             profile: playerProfile,
             competition: activeCompetition,
-            leagueTheme,
             archived: photographedLocationIds.size,
             places: catalog.locations.length,
             missionsLeft: missionCount.open.length,
@@ -2454,14 +2322,16 @@ async function bootstrap(): Promise<void> {
         refresh: () => renderHqPanel(),
       });
 
-      hqPanel.querySelector('#btn-toggle-member')?.addEventListener('click', () => {
-        hq.toggleMembership(playerProfile);
+      hqPanel.querySelector('#btn-join-member')?.addEventListener('click', () => {
+        hq.joinAssociation(playerProfile);
         renderHqPanel();
+        syncUi();
       });
 
       hqPanel.querySelectorAll<HTMLButtonElement>('[data-comp]').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeCompetition = btn.dataset.comp as CompetitionType;
+          saveCompetition(activeCompetition);
           renderHqPanel();
         });
       });
@@ -2694,6 +2564,34 @@ async function bootstrap(): Promise<void> {
       scenery: view.scenery,
     };
   };
+  /** La foto que sortiria ara és feta a algú? */
+  const isFrameOfPeople = (isGroupPhoto: boolean, isSelfie: boolean): boolean =>
+    isPhotoOfPeople(npcCrowd.peopleInFrame((p) => cameraSystem.projectToFrame(p), engine.camera.position), {
+      encounterPeople: judgeEncounter() === 'good' ? (encounters.getActive()?.people ?? 0) : 0,
+      isGroupPhoto,
+      events: livingEvents.detectVisibleSubjects(engine.camera, PEOPLE_EVENT_M),
+      isSelfie,
+    });
+  /** Nom del concurs triat si la foto que sortiria ara és del seu tema. */
+  const competitionInFrame = (): string | null => {
+    const competition = openCompetition(activeCompetition, playerProfile.isMember);
+    if (competition.bonus === 0) return null;
+    const frame = getFrameFacts();
+    const isSelfie = cameraSystem.isSelfieActive();
+    const placeId = frame.locationId;
+    const counts = competition.fits({
+      location: catalog.locations.find((l) => l.id === placeId) ?? null,
+      isArchivedPlace: placeId !== null && [...archive.getRecords(), ...office.getPendingPhotos()].some((p) => p.locationId === placeId),
+      ofPeople: isFrameOfPeople(multiplayerBots.detectGroupPhotoContext(engine.camera).isGroupPhoto, isSelfie),
+      isEdited: frame.isEdited,
+      isSelfie,
+      hasTree: albumSpecies(frame.nature).some((s) => !isBird(s)),
+      timeOfDay: frame.timeOfDay,
+      lens: frame.lens,
+      takenAt: Date.now(),
+    });
+    return counts ? `${competition.name}: hi compta` : null;
+  };
   /** Falta a la missió en curs la foto que sortiria ara? */
   const isMissionFrame = (): boolean => {
     const mission = missions.getActive();
@@ -2769,12 +2667,7 @@ async function bootstrap(): Promise<void> {
     }
     photo.competition = activeCompetition;
     // Abans de cap espera: la gent es mou
-    photo.ofPeople = isPhotoOfPeople(npcCrowd.peopleInFrame((p) => cameraSystem.projectToFrame(p), engine.camera.position), {
-      encounterPeople: judgeEncounter() === 'good' ? (encounters.getActive()?.people ?? 0) : 0,
-      isGroupPhoto: photo.isGroupPhoto ?? false,
-      events: livingEvents.detectVisibleSubjects(engine.camera, PEOPLE_EVENT_M),
-      isSelfie: !!photo.selfie,
-    });
+    photo.ofPeople = isFrameOfPeople(photo.isGroupPhoto ?? false, !!photo.selfie);
     const env = environment.getState();
     photo.moment = {
       isTrainPassing: env.isTrainPassing,
@@ -3329,7 +3222,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, THREE, engine, player, environment, loader, carrilet, multiplayerBots, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

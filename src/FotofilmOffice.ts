@@ -167,6 +167,8 @@ export class FotofilmOffice {
       const loc = locations.find((l) => l.id === photo.locationId) ?? null;
       const evalResult = evaluator.evaluateAndArchive(photo, loc, archive, profile, photo.moment ?? envContext);
       photo.ticketValue = evalResult.ticketsEarned;
+      // Fora de tema: va a l'Arxiu com qualsevol altra, sense exposar-se enlloc
+      if (!evalResult.countsForCompetition) photo.competition = 'arxiu_general';
       totalTicketsEarned += evalResult.ticketsEarned;
 
       for (const b of evalResult.newlyUnlockedBadges) {
