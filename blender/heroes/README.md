@@ -42,7 +42,8 @@ els blocs genèrics de `calella_base.glb` que queden a sota).
 | Caserna de la Guàrdia Civil | `guardia_civil.py` (usa `desa.py`) |
 | Tanatori Municipal | `tanatori.py` (usa `desa.py`) |
 | Hotels de Garbí: Amaika, Les Palmeres, Maritim i Garbí | `hotels_garbi.py` (usa `desa.py`) |
-| Policia Local (Av. del Parc) i entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`policia`, `fabrica_entrada`) |
+| Policia Local (Av. del Parc, 22) | `policia.py` (usa `facana.py` i `desa.py`; substitueix `policia` d'`herois2.py`) |
+| Entrada de la fàbrica (porxo blau, escales, torre blanca) | `herois2.py` (`fabrica_entrada`) |
 | Can Salvador de la Plaça, Antiga Biblioteca Costa i Fornaguera | `herois2.py` (usa `edge_info.py`) |
 
 ## Com es regeneren
@@ -109,6 +110,8 @@ python3 placa_ajuntament.py
 python3 carrer_bartrina.py
 # mo. Ca l'Aleix Serra, Cal Menuts, c. Sant Josep 16 i Can Dalmau (després de patrimoni_heroes.py)
 python3 aleix_serra.py && python3 modernistes.py && python3 can_dalmau.py
+# mp. Policia Local (després de herois2.py)
+python3 policia.py
 # ex. Escorxador i torre de l'aigua (després de herois2.py)
 python3 escorxador.py
 # gc. Guàrdia Civil i Tanatori
@@ -184,7 +187,8 @@ Si només canvia el terreny del nivell (p. ex. `npm run build:level` amb el rell
 - Can Saleta i Can Salvador de la Plaça (2026-12-17, `polish_heroes.py`): descripcions de les fitxes de
   patrimoni de la Diputació (patrimonicultural.diba.cat: Can Saleta, node 96129; Can Salvador, node 95563)
   i plantes d'OSM. Colors i proporcions aproximats: **provisional** fins tenir fotos frontals.
-- Policia Local i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
+- Policia Local (2026-12-31, `policia.py`): planta d'OpenStreetMap (via 297844480) i composició i proporcions de quatre fotos de l'usuari (`policia*`, `comissaria-policia-local-web`), només com a referència. L'escut del rètol no es reprodueix i el text del plafó informatiu són ratlles. Provisional: alçades (±0,4 m), darrere, façana de ponent i coberta.
+- Policia Local (model antic) i entrada de la fàbrica (2026-12-17): referència visual a les fotos de l'usuari `fabrica*.jpg/png`,
   `policia*.jpg/png` i la captura de mapa `policia local mapa.png` (no s'han copiat píxels). Model **provisional**:
   proporcions i colors aproximats; l'escala metàl·lica exterior encara no hi és.
 - Capella de Sant Elm (Sant Quirze i Santa Julita) i Can Bartrina (2026-12-17, `polish_heroes.py`, secció 5):

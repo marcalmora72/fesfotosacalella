@@ -2576,6 +2576,61 @@
         "Catastro INSPIRE, 1269201, 1269502, 1269503 i 1269504 (DG7016N)",
         "© OpenStreetMap contributors (ODbL)"
       ]
+    },
+    {
+      "id": "policia_local",
+      "name": "Policia Local",
+      "circuit": "modernisme_cultura",
+      "address": "Avinguda del Parc, 22",
+      "lat": 41.617561,
+      "lon": 2.660678,
+      "elevationM": 14,
+      "arrivalRadiusM": 35,
+      "style": "Arquitectura contemporània, xapa blanca i formigó",
+      "era": "Segle XXI",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Heroi_Policia"
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoPoints": [
+        {
+          "lat": 41.617452,
+          "lon": 2.660535
+        },
+        {
+          "lat": 41.617499,
+          "lon": 2.660608
+        },
+        {
+          "lat": 41.617616,
+          "lon": 2.660618
+        },
+        {
+          "lat": 41.617665,
+          "lon": 2.660565
+        }
+      ],
+      "photoTips": "Des de la cantonada, amb 24 mm: la finestra correguda negra gira l'angle i la torre de formigó fa de vertical.",
+      "sources": [
+        "OpenStreetMap, via 297844480 (amenity=police)",
+        "Catastro INSPIRE, 1876603DG7017N"
+      ]
     }
   ]
 }
