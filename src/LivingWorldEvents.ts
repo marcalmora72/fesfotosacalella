@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CalellaLoader } from './CalellaLoader';
-import type { LivingSubjectType, SeasonType, TimeOfDay, WeatherType } from './types';
-import type { Month } from './world/SeasonCalendar';
+import type { LivingSubjectType } from './types';
+import { LIVING_EVENT_RULES, isEventUnlocked, type LivingConditions } from './world/LivingEventRules';
 
 export interface LivingEventInfo {
   id: LivingSubjectType;
@@ -16,7 +16,6 @@ export interface LivingEventInfo {
 interface EventNode {
   info: LivingEventInfo;
   group: THREE.Group;
-  forced: boolean;
   phase: number;
 }
 
@@ -80,7 +79,6 @@ export class LivingWorldEvents {
         active: true,
       },
       group,
-      forced: false,
       phase: Math.random() * Math.PI * 2,
     });
   }
@@ -283,7 +281,7 @@ export class LivingWorldEvents {
       'Rua de Carnaval',
       'cultura',
       'Carrossa festiva i comparses plenes de color pels carrers de Calella.',
-      'Activa a l’hivern o des del panell d’esdeveniments. Busca colors vius!',
+      'Busca colors vius i acosta’t a les comparses.',
       41.6145,
       2.659,
       0.5,
@@ -423,59 +421,13 @@ export class LivingWorldEvents {
     }
   }
 
-  /**
-   * Activa o desactiva esdeveniments segons l'estació, la franja horària i el clima.
-   */
-  syncWithEnvironment(month: Month, season: SeasonType, timeOfDay: TimeOfDay, weather: WeatherType): void {
-    const isStorm = weather === 'temporal_llevant';
-
+  /** Mostra els esdeveniments ja activats per les fotos entregades, quan toca segons el mes, l'hora i el temps. */
+  syncWithEnvironment(conditions: LivingConditions, deliveredPhotos: number): void {
     for (const ev of this.events) {
-      if (ev.forced) {
-        ev.info.active = true;
-        ev.group.visible = true;
-        continue;
-      }
-
-      let shouldBeActive = true;
-      switch (ev.info.id) {
-        case 'focs_artificials':
-          shouldBeActive = timeOfDay === 'nit' && !isStorm;
-          break;
-        case 'rua_carnaval':
-          shouldBeActive = month === 2 && timeOfDay !== 'nit';
-          break;
-        case 'esports_platja':
-        case 'triatlo':
-          shouldBeActive = (season === 'estiu' || season === 'primavera') && !isStorm && timeOfDay !== 'nit';
-          break;
-        case 'cursa_ciclista':
-        case 'sardanes':
-        case 'geganters':
-          shouldBeActive = !isStorm && timeOfDay !== 'nit';
-          break;
-        case 'tirada_xarxa':
-          shouldBeActive = timeOfDay !== 'nit' && !isStorm;
-          break;
-        case 'aus':
-          shouldBeActive = timeOfDay !== 'nit';
-          break;
-        case 'animals_marins':
-          shouldBeActive = true;
-          break;
-      }
-
-      ev.info.active = shouldBeActive;
-      ev.group.visible = shouldBeActive;
+      const isOn = isEventUnlocked(ev.info.id, deliveredPhotos) && LIVING_EVENT_RULES[ev.info.id].isOn(conditions);
+      ev.info.active = isOn;
+      ev.group.visible = isOn;
     }
-  }
-
-  forceToggleEvent(id: LivingSubjectType): boolean {
-    const node = this.events.find((e) => e.info.id === id);
-    if (!node) return false;
-    node.forced = !node.forced;
-    node.info.active = node.forced;
-    node.group.visible = node.forced;
-    return node.forced;
   }
 
   isActive(id: LivingSubjectType): boolean {

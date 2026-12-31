@@ -2,7 +2,6 @@
 import './office.css';
 import type { ArchiveRecord } from '../ArchiveHistory';
 import type { CommunityPhotoEntry } from '../CommunityGallery';
-import { COMPETITIONS } from '../FotofilmHQ';
 import { ZONES, zoneOf } from '../data/zones';
 import { thumbHtml } from '../gallery/PhotoThumbs';
 import { CAMERA_STORAGE, DELIVERY_LIMIT, storageSpec } from '../missions/CameraStorage';
@@ -10,6 +9,7 @@ import type { MissionController } from '../missions/MissionController';
 import { EMBLEM_PHOTOS } from '../progression/Badges';
 import type { CalellaLocation, CameraTierId, CompetitionType, LivingSubjectType, PhotoMetadata, PlayerProfile, TimeOfDay } from '../types';
 import { uiIcon } from '../ui/icons';
+import { COMPETITIONS, bonusText, leagueDaysLeft, themeText } from './Competitions';
 import { buttonRow, esc, foldRow, linkRow, rowGroup, totalHtml } from '../ui/rows';
 
 const TIMES: readonly TimeOfDay[] = ['dia', 'capvespre', 'nit'];
@@ -140,8 +140,6 @@ export interface CounterContext extends DarkroomContext {
   detailHtml: string;
   profile: PlayerProfile;
   competition: CompetitionType;
-  /** Tema de la ronda de la Lliga Social. */
-  leagueTheme: { title: string; rule: string };
   archived: number;
   places: number;
   missionsLeft: number;
@@ -156,6 +154,9 @@ export function counterHtml(ctl: MissionController, ctx: CounterContext, pending
   const goal = goals.find((n) => delivered < n) ?? goals[goals.length - 1];
   const roll = inRoll(ctl, pending).length;
 
+  const now = Date.now();
+  const daysLeft = leagueDaysLeft(now);
+  const chosen = COMPETITIONS.find((c) => c.id === ctx.competition && c.bonus > 0);
   const competitions = COMPETITIONS.map((c) => {
     const isOn = c.id === ctx.competition;
     const isShut = c.membersOnly && !profile.isMember;
@@ -163,8 +164,12 @@ export function counterHtml(ctl: MissionController, ctx: CounterContext, pending
       icon: isShut ? 'lock' : 'trophy',
       tone: isOn ? 'active' : isShut ? 'locked' : 'todo',
       title: c.name,
-      sub: isOn && c.id === 'lliga_social' ? `Tema: ${esc(ctx.leagueTheme.title)}. ${esc(ctx.leagueTheme.rule)}` : esc(c.venue),
-      state: isOn ? 'Hi participes' : isShut ? 'Cal el carnet' : 'Triar',
+      sub: [
+        c.bonus > 0 ? `Tema: ${esc(themeText(c, now))}.` : 'Les fotos van només a l’Arxiu, sense extra.',
+        c.id === 'lliga_social' ? (daysLeft === 1 ? 'Demà canvia.' : `Canvia d’aquí a ${daysLeft} dies.`) : '',
+        esc(c.extra ?? ''),
+      ].filter(Boolean).join(' '),
+      state: `${c.bonus > 0 ? `${bonusText(c)} punts<br/>` : ''}${isOn ? (c.bonus > 0 ? 'Hi participes' : 'Triat') : isShut ? 'Cal el carnet' : 'Triar'}`,
     });
   }).join('');
 
@@ -178,11 +183,18 @@ export function counterHtml(ctl: MissionController, ctx: CounterContext, pending
     ${foldRow(
       'carnet',
       { icon: 'card', tone: profile.isMember ? 'done' : 'todo', title: 'Carnet de soci', sub: 'Obre la Lliga Social, els emblemes i les insígnies.', state: profile.isMember ? 'Actiu' : 'No en tens' },
-      `<p>És gratuït. Sense carnet pots fer fotos, entregar-les i comprar equip igualment.</p>
-       <div class="page-actions"><button type="button" id="btn-toggle-member" class="${profile.isMember ? '' : 'is-primary'}">${profile.isMember ? 'Deixar el carnet' : 'Fer-me soci/a'}</button></div>`
+      profile.isMember
+        ? '<p>Ja formes part de l’Associació FFC. El carnet és per sempre: no caduca ni s’ha de renovar.</p>'
+        : `<p>És gratuït i per sempre. Sense carnet pots fer fotos, entregar-les i comprar equip igualment.</p>
+       <div class="page-actions"><button type="button" id="btn-join-member" class="is-primary">Fer-me soci/a</button></div>`
     )}
     ${rowGroup('habilitats', 'Habilitats', '', ctx.skillsHtml)}
-    ${rowGroup('concursos', 'Concursos', '', `<p class="mission-note">Les fotos que entreguis van al concurs que triïs aquí.</p>${competitions}`)}`;
+    ${rowGroup(
+      'concursos',
+      'Concursos',
+      chosen ? esc(chosen.name) : '',
+      `<p class="mission-note">Tria un concurs i surt a fer fotos del seu tema: les que facis a partir d’ara hi participen soles. En entregar-les, les que són del tema valen més punts; les altres cobren els de sempre. Dins del visor, la copa 🏆 et diu si la foto hi compta.</p>${competitions}`
+    )}`;
 }
 
 // ----------------------------------------------------------------------------- Arxiu patrimonial
