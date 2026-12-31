@@ -22,6 +22,8 @@ Les alçades són metres sobre el mar, com el terreny del joc: no cal `reseat_he
 import json, math, os, re, sys
 import numpy as np, trimesh, mapbox_earcut
 from PIL import Image, ImageDraw, ImageFont
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from shapely.geometry import LineString, Point, Polygon, box as sbox
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
@@ -838,7 +840,14 @@ def add_meshes(sc, group, srgb=False):
         ok = m.area_faces > 1e-7; m.update_faces(ok)
         mat = trimesh.visual.material.PBRMaterial(name=f"Calella_Hero_{group}_{name}", baseColorTexture=img, metallicFactor=0.0, roughnessFactor=.45 if name.startswith("vidre") else .9,
                                                   baseColorFactor=None if img else [*(round(255 * (c / 255) ** 2.2) if srgb else c for c in src), 255])
-        m.visual = trimesh.visual.TextureVisuals(uv=np.array(us) if img else None, material=mat)
+        # les coordenades de textura grosses (UTM) perden els decimals amb Draco i esborren la textura: cada peça es torna a prop de zero.
+        # Restar-hi un enter no la mou, perquè les textures es repeteixen.
+        uv = np.array(us, float) if img else None
+        if img:
+            f = np.array(fs); n = len(uv); _, piece = connected_components(coo_matrix((np.ones(2 * len(f)), (f[:, [0, 1]].ravel(), f[:, [1, 2]].ravel())), (n, n)), directed=False)
+            low = np.full((piece.max() + 1, 2), np.inf); np.minimum.at(low, piece, uv); low = np.floor(low)
+            uv -= np.where(np.abs(low) > 8, low, 0)[piece]
+        m.visual = trimesh.visual.TextureVisuals(uv=uv, material=mat)
         sc.add_geometry(m, node_name=f"Hero_{group}_{name}", geom_name=f"Hero_{group}_{name}"); total += len(m.faces)
     return total
 
@@ -847,11 +856,6 @@ def main():
     global TERRACE_W
     TERRACE_W = street_gap(); print(f"terrassa de {TERRACE_W:.1f} m")
     front(); terr = sant_pere_side(); blau = school_entrance(); carrilet_side(); wings(); rear(); courtyard(); tower(); porch(); chimney()
-    # les cobertes de prism porten coordenades UTM: amb la compressió Draco esborraven la textura sencera (el granit sortia negre)
-    for m, (_, _, uv) in buf.items():
-        k = MATS[m][1] or 1
-        for i, (x, y) in enumerate(uv):
-            if abs(y) > 1e4: uv[i] = (x - 471000 // k, y - 4607000 // k)
     sc = trimesh.load(GLB); foot = json.load(open(JSON))
     own = re.compile(r"^Hero_(Fabrica_|Heroi_FabricaEntrada_)")
     for node in [n for n in sc.graph.nodes_geometry if own.match(n)]: sc.graph.transforms.remove_node(node)
