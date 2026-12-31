@@ -1787,14 +1787,14 @@
       "name": "Refugi Antiaeri de la Granja",
       "circuit": "memoria_democratica",
       "address": "Carrer del Doctor Vivas, cantonada amb el carrer de la Indústria",
-      "lat": 41.61938,
-      "lon": 2.66304,
+      "lat": 41.619357,
+      "lon": 2.663141,
       "elevationM": 15,
       "arrivalRadiusM": 25,
       "style": "Refugi antiaeri (galeries subterrànies)",
       "era": "1936–1937",
       "difficulty": 2,
-      "isHeroAsset": false,
+      "isHeroAsset": true,
       "isHQ": false,
       "exhibitionType": null,
       "recommendedLenses": [
@@ -1813,14 +1813,38 @@
       "photoTips": "Un dels tres refugis construïts a Calella durant la guerra. L'interior no és visitable: fotografia les dues boques tapiades al talús i el plafó del Memorial Democràtic.",
       "sources": [
         "Ajuntament de Calella, «Calella senyalitza una ruta dels espais de memòria» (9/2/2022)",
-        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-185"
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), fitxa 08035-185",
+        "Google Maps, vistes públiques del carrer del Doctor Vivas (febrer de 2025), només com a referència"
       ],
       "history": {
         "facts": [
           "És un dels tres refugis que el Comitè Municipal va decidir construir el 2 de novembre de 1936. També se'l coneix com el refugi de «las Cuevas».",
           "Està excavat en un marge. Les dues boques, avui tancades, donen a galeries que conflueixen en una cambra circular."
         ]
-      }
+      },
+      "ownFootprints": [
+        "Heroi_RefugiGranja",
+        "Heroi_RefugiGranja_reixa",
+        "Heroi_RefugiGranja_faristol"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.619355,
+          "lon": 2.66309
+        },
+        {
+          "lat": 41.619393,
+          "lon": 2.663149
+        },
+        {
+          "lat": 41.619374,
+          "lon": 2.66312
+        },
+        {
+          "lat": 41.619419,
+          "lon": 2.663189
+        }
+      ]
     },
     {
       "id": "monolit_barri_pequin",
