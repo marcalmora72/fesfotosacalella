@@ -234,8 +234,9 @@ export class MapRenderer {
 
     if (opts.revealedZones) this.drawRevealState(ctx, view, w, h, opts.revealedZones);
     if (this.data.area) this.drawOutsideArea(ctx, view, w, h, this.data.area);
-    if (opts.labels && !opts.hideStreetLabels) this.drawStreetLabels(ctx, view, w, h);
+    // Els noms, sempre per damunt de la ruta
     if (opts.route) drawRoute(ctx, view, opts.route);
+    if (opts.labels && !opts.hideStreetLabels) this.drawStreetLabels(ctx, view, w, h);
     this.drawPois(ctx, view, w, h, opts);
     for (const c of opts.companions ?? []) {
       const { sx, sy } = worldToScreen(view, c.x, c.z);
@@ -355,10 +356,9 @@ export class MapRenderer {
 
   private drawPois(ctx: CanvasRenderingContext2D, view: MapView, w: number, h: number, opts: DrawOptions): void {
     const r = opts.poiRadius;
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    const o = opts.objective;
+    const destinationR = Math.max(8, r * 1.4);
+    const labels: { text: string; sx: number; sy: number; selected: boolean }[] = [];
     for (const p of [...this.data.pois, ...(opts.extraPois ?? [])]) {
       const { sx, sy } = worldToScreen(view, p.x, p.z);
       if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) continue;
@@ -374,23 +374,32 @@ export class MapRenderer {
       drawPoiIcon(ctx, p, sx, sy, selected ? r * 1.35 : r, p.kind === 'location' && opts.isDone?.(p));
       const isMemorial = p.circuit === 'memoria_democratica';
       if (opts.labels && (selected || p.isHero || isMemorial || p.kind === 'hq' || p.kind === 'encounter' || view.scale > 1.6) && p.kind !== 'carrilet') {
-        ctx.font = `700 ${selected ? 13 : 11}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-        const label = shortName(p.name);
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = 'rgba(20,14,10,0.9)';
-        ctx.strokeText(label, sx, sy - r - 9);
-        ctx.fillStyle = selected ? MAP_COLORS.objective : MAP_COLORS.text;
-        ctx.fillText(label, sx, sy - r - 9);
+        // El punt de destinació és més gros que la marca del lloc: el nom puja per no trepitjar-lo
+        const isDestination = !!o && Math.hypot(o.x - p.x, o.z - p.z) < 1;
+        labels.push({ text: shortName(p.name), sx, sy: sy - (isDestination ? destinationR * 1.35 + 10 : r + 9), selected });
       }
     }
-    ctx.restore();
 
-    if (opts.objective) {
-      const o = opts.objective;
+    if (o) {
       const { sx, sy } = worldToScreen(view, o.x, o.z);
       if (o.radiusM) drawArrivalZone(ctx, sx, sy, o.radiusM * view.scale);
-      drawDestination(ctx, sx, sy, w, h, Math.max(8, r * 1.4));
+      drawDestination(ctx, sx, sy, w, h, destinationR);
     }
+
+    // Els noms, al final: ni les marques ni la destinació els tapen
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(20,14,10,0.9)';
+    for (const l of labels) {
+      ctx.font = `700 ${l.selected ? 13 : 11}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+      ctx.strokeText(l.text, l.sx, l.sy);
+      ctx.fillStyle = l.selected ? MAP_COLORS.objective : MAP_COLORS.text;
+      ctx.fillText(l.text, l.sx, l.sy);
+    }
+    ctx.restore();
   }
 
   /** Dibuixa només la fletxa del protagonista (amb `skipPlayer`, per pintar-la al final). */
