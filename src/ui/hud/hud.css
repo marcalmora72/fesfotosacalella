@@ -318,6 +318,7 @@ body.viewfinder-on .hud-photo-exit { display: none !important; }
 .cam-dial { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; border-radius: 9px; min-width: 96px; border: 1px solid transparent; }
 .cam-dial.is-sel { border-color: var(--cam-accent, #fb923c); background: rgba(255, 255, 255, 0.05); }
 .cam-hud button, .cam-hud-top button { font-family: inherit; }
+.cam-dial-key { font: 700 10.5px var(--hud-font); padding: 0 5px; margin-right: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.85); color: #1a120c; }
 .cam-k { font-size: 12px; font-weight: 600; opacity: 0.8; cursor: pointer; }
 .cam-v { display: flex; align-items: center; gap: 4px; }
 .cam-v b { font-size: 17px; font-variant-numeric: tabular-nums; min-width: 62px; text-align: center; cursor: pointer; }

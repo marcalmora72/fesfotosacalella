@@ -139,6 +139,9 @@ const SURFACE_LIFT = 0.12;
 /** Intensitat (cd) del feix del far a plena nit. */
 const HEADLIGHT_INTENSITY = 26;
 
+/** Quantes pantalles per segon es mou l'enquadrament amb Shift i les fletxes. */
+const AIM_FRAMES_PER_SEC = 0.6;
+
 export class PlayerController {
   public readonly position = new THREE.Vector3();
   public readonly avatarGroup = new THREE.Group();
@@ -167,6 +170,7 @@ export class PlayerController {
   /** Valors suavitzats del selfie: canviar de costat o de posa no fa cap salt. */
   private readonly selfieNow = { ndcX: 0, ndcY: 0, distanceM: 1 };
   private viewModeBeforeMount: CameraViewMode = 'third_person';
+  private isAimBlocked: (() => boolean) | null = null;
 
   private yaw = 0;
   private pitch = 0;
@@ -332,10 +336,11 @@ export class PlayerController {
   }
 
   setViewMode(mode: CameraViewMode): void {
+    // Amb la càmera a la cara sempre és primera persona: si no, el protagonista sortiria
+    // d'esquena a la foto. El canvi queda per quan la desmunti.
+    this.viewModeBeforeMount = mode;
+    if (this.isCameraMounted) return;
     this.viewMode = mode;
-    if (!this.isCameraMounted) {
-      this.viewModeBeforeMount = mode;
-    }
     this.updateAvatarVisibility();
     this.onViewModeChange?.(mode);
   }
@@ -703,6 +708,7 @@ export class PlayerController {
     }
 
     this.lastDeltaSec = Math.min(0.1, Math.max(0, deltaSec));
+    this.aimWithArrows(this.lastDeltaSec);
     const input = this.readInput();
     const cfg = this.mobilityConfig();
     const riding = cfg.isVehicle;
@@ -1249,21 +1255,46 @@ export class PlayerController {
     return Number.isFinite(slope) ? THREE.MathUtils.clamp(slope, -MAX_RIDE_SLOPE, MAX_RIDE_SLOPE) : 0;
   }
 
+  private isShiftDown(): boolean {
+    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+  }
+
+  /** Shift dins el visor: el ratolí (encara que es vegi el cursor) i les fletxes mouen l'enquadrament. */
+  private isAiming(): boolean {
+    return this.isCameraMounted && this.isShiftDown() && !this.isAimBlocked?.();
+  }
+
+  /** Cert quan hi ha un menú a sobre del visor i el ratolí és seu. */
+  setAimBlocked(check: () => boolean): void {
+    this.isAimBlocked = check;
+  }
+
+  /** Fletxes amb Shift: un objectiu llarg (camp de visió estret) es mou més a poc a poc. */
+  private aimWithArrows(deltaSec: number): void {
+    if (!this.isAiming()) return;
+    const x = (this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('ArrowLeft') ? 1 : 0);
+    const y = (this.keys.has('ArrowDown') ? 1 : 0) - (this.keys.has('ArrowUp') ? 1 : 0);
+    const step = AIM_FRAMES_PER_SEC * THREE.MathUtils.degToRad(this.camera.fov) * deltaSec;
+    if (x || y) this.addLookDelta(x * step, y * step);
+  }
+
   private readInput(): MovementInput {
+    const aiming = this.isAiming();
+    const arrow = (code: string) => !aiming && this.keys.has(code);
     const forward =
-      (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
-      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) +
+      (this.keys.has('KeyW') || arrow('ArrowUp') ? 1 : 0) -
+      (this.keys.has('KeyS') || arrow('ArrowDown') ? 1 : 0) +
       this.virtualJoystick.y;
 
     const strafe =
-      (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
-      (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) +
+      (this.keys.has('KeyD') || arrow('ArrowRight') ? 1 : 0) -
+      (this.keys.has('KeyA') || arrow('ArrowLeft') ? 1 : 0) +
       this.virtualJoystick.x;
 
     return {
       forward: THREE.MathUtils.clamp(forward, -1, 1),
       strafe: THREE.MathUtils.clamp(strafe, -1, 1),
-      run: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.isTouchRun,
+      run: (this.isShiftDown() && !aiming) || this.isTouchRun,
       crouch: this.keys.has('ControlLeft') || this.keys.has('ControlRight') || this.isTouchCrouch,
       jump: this.keys.has('Space'),
     };
@@ -1272,9 +1303,6 @@ export class PlayerController {
   private bindDesktopInputs(): void {
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
-      if (e.code === 'KeyV' && !e.repeat) {
-        this.toggleViewMode();
-      }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     // En canviar de finestra (Alt+Tab) el navegador no avisa que s'ha deixat la tecla i el
@@ -1282,7 +1310,7 @@ export class PlayerController {
     window.addEventListener('blur', () => this.keys.clear());
 
     window.addEventListener('mousemove', (e) => {
-      if (document.pointerLockElement === null) return;
+      if (document.pointerLockElement === null && !this.isAiming()) return;
       const sensitivity = 0.0022;
       this.applyYawLook(e.movementX * sensitivity);
       this.pitch = THREE.MathUtils.clamp(

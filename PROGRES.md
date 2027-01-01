@@ -154,6 +154,15 @@ Pendent: comprovar els filtres del visor en un iPhone real; desafiament de blanc
 
 Pendent de verificar: ritme de sortida jugant de debò i fluïdesa en un mòbil real amb la colla (quatre personatges detallats).
 
+## Dreceres, posició vertical i botó dret al Modo Foto (31-12-2026)
+
+Demanat per l'usuari. Dins el visor:
+
+- `B`, `O`, `I` i `E` van directes a oBturació, Obertura, ISO i Enfocament (`DIAL_KEYS` a `CameraHud.ts`); `Tab` passa al dial següent. Les opcions del visor passen a `X`.
+- `V` gira la càmera entre horitzontal i vertical; també és a les opcions. L'angle de l'objectiu correspon sempre al costat curt del quadre. Amb la càmera muntada no es pot passar a tercera persona, i el protagonista només surt a la foto amb el selfie (`J`).
+- `Shift` premut mou l'enquadrament amb el ratolí, encara que es vegi el cursor, o amb les fletxes. Lectura de Claude, pendent que l'usuari la validi.
+- El botó dret ja no dispara: amb el ratolí capturat, Chrome envia un «click» també amb el botó dret, i el joc no mirava quin botó era.
+
 ## Botó dret i rodeta al Modo Foto (22-12-2026)
 
 Decisió de l'usuari: el botó dret passa de mode i la rodeta canvia el valor del mode actiu.

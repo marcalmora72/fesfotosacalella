@@ -427,7 +427,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         text: (h, k) =>
           h.isTouch()
             ? 'Obre el calaix <strong>☀</strong> i toca <strong>◀ ▶</strong>.'
-            : `El ${k('Botó dret', '')} tria què ajustes i la ${k('Rodeta', '')} en canvia el valor.`,
+            : `El ${k('Botó dret', '')} o ${k('Tab', '')} tria què ajustes i la ${k('Rodeta', '')} en canvia el valor.`,
         allow: ['photo'],
         world: true,
         outdoors: true,
@@ -442,7 +442,7 @@ export const TUTORIAL_CHAPTERS: readonly TutorialChapter[] = [
         text: (h, k) =>
           h.isTouch()
             ? 'Toca el botó d’<strong>opcions</strong>, a dalt: hi ha les guies, el format i la mida del quadre.'
-            : `Prem ${k('G', '')}. Les línies t’ajuden a compondre. Més opcions: ${k('Tab', '')}.`,
+            : `Prem ${k('G', '')}. Les línies t’ajuden a compondre. Més opcions: ${k('X', '')}.`,
         allow: ['photo'],
         world: true,
         outdoors: true,

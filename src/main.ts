@@ -56,7 +56,7 @@ import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
 import { CAMERA_CAPS, CameraSystem, lensAvailability } from './CameraSystem';
-import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
+import { CameraHud, DIAL_KEYS, LENSES, formatFocus, type DialId } from './ui/hud/CameraHud';
 import { SELFIE_POSES } from './selfie/SelfieMode';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
@@ -199,6 +199,8 @@ const playerProfile: PlayerProfile = profileStore.profile;
 
 /** Cada quant es pot repetir l'avís de la vora del tutorial, i quan es reintenta una baixada (ms). */
 const EDGE_NOTICE_MS = 9000;
+/** Un clic que arriba tan de pressa després del botó dret no és de l'usuari: no dispara. */
+const RIGHT_CLICK_GUARD_MS = 250;
 /** Segons a la zona de l'Associació, sense visor ni menús, abans de lliurar les fotos soles. */
 const AUTO_DELIVERY_DELAY_SEC = 1.2;
 /** Cada quant es miren i es desen els desafiaments (s). */
@@ -719,6 +721,7 @@ async function bootstrap(): Promise<void> {
       onToggleFocusMode: () => toggleFocusMode(),
       onShutter: () => triggerCapture(),
       onOpenOptions: () => viewfinder.toggleSettings(),
+      onRotate: () => toggleView(),
       onDeliver: () => deliverPhotos(),
       onExit: () => cameraSystem.unmountCamera(),
       onToggleSelfie: () => toggleSelfie(),
@@ -985,7 +988,7 @@ async function bootstrap(): Promise<void> {
       { id: 'gear', group: 'now', label: 'Càmera i objectiu', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('gear') },
       { id: 'mobility', group: 'now', label: 'Com et mous', key: 'B', metric: () => `${player.getMobilityConfig().label} · ${formatKm(totalDistanceM())}`, action: () => screens.open('mobility') },
       { id: 'settings', group: 'now', label: 'Hora i temps', key: 'X', metric: () => { const env = environment.getState(); return `${monthLabel(env.month)} · ${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
-      { id: 'view', group: 'game', label: 'Vista', key: 'V', stay: true, metric: () => (player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => player.toggleViewMode() },
+      { id: 'view', group: 'game', label: 'Vista', key: 'V', stay: true, metric: () => (cameraSystem.isViewfinderActive() ? (viewfinder.getOptions().vertical ? 'Foto vertical' : 'Foto horitzontal') : player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => toggleView() },
       { id: 'streets', group: 'game', label: 'Noms dels carrers', key: 'N', stay: true, metric: () => (streetNames.isEnabled() ? 'Sí' : 'No'), action: () => toggleStreetNamesBtn.click() },
       { id: 'restart', group: 'game', label: 'Tornar a començar', note: 'Et porta davant la seu. No esborra el progrés.', confirm: 'Segur? Prem un altre cop', action: () => void returnToStart() },
       { id: 'exit', group: 'game', label: 'Desar o sortir', action: () => exitScreen.open() },
@@ -2778,6 +2781,16 @@ async function bootstrap(): Promise<void> {
     hud.toast(mode === 'AF' ? 'AF: enfoca el centre del visor' : 'MF: enfocament manual (rodeta, ◀ ▶ o − / +)');
   };
 
+  /** V: al carrer canvia de persona; dins el visor gira la càmera entre horitzontal i vertical. */
+  const toggleView = () => {
+    if (!cameraSystem.isViewfinderActive()) {
+      player.toggleViewMode();
+      return;
+    }
+    const position = viewfinder.toggleOrientation();
+    hud.toast(position ? `Format ${position}` : 'El format 1:1 és quadrat: igual en vertical que en horitzontal');
+  };
+
   /** J («jo»): gira el mòbil per sortir a la foto. */
   const toggleSelfie = () => {
     const wasPhone = cameraSystem.getState().activeCamera === 'mobil_basic';
@@ -2876,7 +2889,7 @@ async function bootstrap(): Promise<void> {
   const touchControls = touchMode
     ? new TouchControls(player, engine.renderer.domElement, {
         onToggleCamera: () => togglePhotoMode(),
-        onToggleView: () => player.toggleViewMode(),
+        onToggleView: () => toggleView(),
         onShutter: () => triggerCapture(),
         onGearWheel: () => {
           if (tutorial.isActive()) return false;
@@ -2887,7 +2900,16 @@ async function bootstrap(): Promise<void> {
       })
     : null;
 
-  engine.renderer.domElement.addEventListener('click', () => {
+  // Només dispara el botó esquerre. Alguns ratolins i trackpads envien també un clic normal
+  // amb el botó dret: el que arriba just després d'un botó dret tampoc no compta.
+  let lastRightButtonAt = -Infinity;
+  for (const type of ['mousedown', 'mouseup', 'contextmenu'] as const) {
+    window.addEventListener(type, (e) => {
+      if (type === 'contextmenu' || e.button === 2) lastRightButtonAt = performance.now();
+    }, { capture: true });
+  }
+  engine.renderer.domElement.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.buttons & 2 || performance.now() - lastRightButtonAt < RIGHT_CLICK_GUARD_MS) return;
     // Al mòbil el dit serveix per mirar; es dispara amb el botó rodó.
     if (touchMode) return;
     if (document.pointerLockElement !== engine.renderer.domElement) {
@@ -2908,12 +2930,23 @@ async function bootstrap(): Promise<void> {
   // Amb un menú o les opcions del visor oberts, el ratolí és per al menú.
   const viewfinderHasMouse = () =>
     cameraSystem.isViewfinderActive() && !viewfinder.isSettingsOpen() && !screens.isOpen() && !exitScreen.isOpen();
+  player.setAimBlocked(() => viewfinder.isSettingsOpen() || screens.isOpen() || exitScreen.isOpen());
   const showCameraMode = (intro = false) => {
     const card = cameraHud.modeCard();
     if (card) viewfinder.showModeCard(card, intro);
   };
   const nextCameraMode = () => {
     cameraHud.cycleMode();
+    tutorial.notify('mode');
+    showCameraMode();
+  };
+  const DIAL_BY_KEY = Object.fromEntries(Object.entries(DIAL_KEYS).map(([dial, key]) => [`Key${key}`, dial as DialId]));
+  const selectCameraDial = (dial: DialId) => {
+    const why = cameraHud.selectMode(dial);
+    if (why) {
+      hud.toast(why);
+      return;
+    }
     tutorial.notify('mode');
     showCameraMode();
   };
@@ -2974,23 +3007,35 @@ async function bootstrap(): Promise<void> {
     { capture: true }
   );
   window.addEventListener('keydown', (e) => {
+    // Tab mantingut (es repeteix) tampoc no ha de passejar el focus pels botons
+    if (e.code === 'Tab' && cameraSystem.isViewfinderActive() && !screens.isOpen() && !isTyping(e)) e.preventDefault();
     if (e.repeat) return;
+    // Ctrl és ajupir-se: dins el visor, amb Ctrl premut també es gira la càmera i es trien dials
+    if (e.ctrlKey && !e.altKey && !e.metaKey && viewfinderHasMouse() && (e.code === 'KeyV' || DIAL_BY_KEY[e.code])) {
+      e.preventDefault();
+      if (e.code === 'KeyV') toggleView();
+      else selectCameraDial(DIAL_BY_KEY[e.code]);
+      return;
+    }
     if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (exitScreen.isOpen()) return;
     if (e.code === 'KeyF') togglePhotoMode();
     const inViewfinder = cameraSystem.isViewfinderActive();
+    if (e.code === 'KeyV') toggleView();
+    // Dins el visor, B, O, I i E trien dial i X obre les opcions; al carrer són pantalles i música.
+    if (inViewfinder && !screens.isOpen() && (DIAL_BY_KEY[e.code] || e.code === 'KeyX')) {
+      if (e.code === 'KeyX') viewfinder.toggleSettings();
+      else selectCameraDial(DIAL_BY_KEY[e.code]);
+      return;
+    }
     // Dins el visor, G canvia la guia de composició i T marca amb el teleobjectiu (més avall).
     if (e.code === 'KeyG' && inViewfinder) viewfinder.cycleGuide(cameraSystem.getState().activeGuide);
     else if (e.code === 'KeyH') deliverPhotos();
     else if (e.code === 'KeyL' && !inViewfinder) shop.openCatalogAtFocus();
     else if (SCREEN_KEYS[e.code] && e.code !== 'KeyA' && !(e.code === 'KeyT' && inViewfinder)) toggleScreenByKey(SCREEN_KEYS[e.code]);
-    if (e.code === 'Tab' && cameraSystem.isViewfinderActive()) {
-      e.preventDefault();
-      viewfinder.toggleSettings();
-    }
-    // El mateix que el ratolí, amb teclat: R canvia de mode i − / + el valor.
+    // El mateix que el ratolí, amb teclat: Tab o R canvia de mode i − / + el valor.
     if (cameraSystem.isViewfinderActive() && e.code === 'KeyZ') toggleFocusMode();
-    if (cameraSystem.isViewfinderActive() && e.code === 'KeyR') {
+    if (cameraSystem.isViewfinderActive() && (e.code === 'KeyR' || (e.code === 'Tab' && !screens.isOpen()))) {
       nextCameraMode();
     }
     if (cameraSystem.isViewfinderActive() && /^(Minus|Equal|NumpadSubtract|NumpadAdd|BracketLeft|BracketRight)$/.test(e.code)) {
