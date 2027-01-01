@@ -50,6 +50,17 @@ const REAL_HEIGHTS: Readonly<Record<number, readonly [number, number, number]>> 
   530: [15.9, 14.2, 11.1],
 };
 const FIRST_X = -940;
+/**
+ * Davant de l'entrada del Museu del Turisme (cantonada de Sant Pere amb la N-II): x, z, alçada real (m). El nivell hi feia un pendent
+ * d'un metre que tapava mitja porta. Mesurat amb Street View (±0,2 m); han de coincidir amb blender/heroes/llobet_guri.py.
+ */
+const MUSEU_HEIGHTS: readonly (readonly [number, number, number])[] = [
+  [240, -390, 9.7],
+  [250, -390, 8.6],
+  [240, -380, 8.85],
+  [250, -380, 8.45],
+  [260, -380, 8.6],
+];
 /** Parts d'edifici: pugen o baixen senceres, sense inclinar-se amb el pendent. */
 const BUILDING_PARTS = /^Calella_(Facana_|Terrat|Teula|LOD_Edificis)/;
 
@@ -74,7 +85,8 @@ export function sampleTerrain(t: TerrainGrid, x: number, z: number, at: (i: numb
 export class TerrainPatch {
   /** Canvi d'alçada (m) de cada node tocat. */
   private readonly delta = new Map<number, number>();
-  private readonly box = new THREE.Box2();
+  /** Una capsa per cada tros corregit, perquè la ciutat que hi ha entremig no s'hagi de repassar. */
+  private readonly boxes: THREE.Box2[] = [];
 
   /** Corregeix `heights` (cm, files de nord a sud) i recorda quant s'ha mogut cada node. */
   constructor(
@@ -82,26 +94,29 @@ export class TerrainPatch {
     private readonly heights: Int16Array,
     relief: ReliefFile | null = null
   ) {
+    const west = new THREE.Box2();
+    const museum = new THREE.Box2();
     relief?.cm.forEach((cm, k) => {
-      if (cm !== null) this.setNode(relief.x0 + (k % relief.nx) * grid.cell, relief.z0 + Math.floor(k / relief.nx) * grid.cell, cm);
+      if (cm !== null) this.setNode(relief.x0 + (k % relief.nx) * grid.cell, relief.z0 + Math.floor(k / relief.nx) * grid.cell, cm, west);
     });
     for (const [key, row] of Object.entries(REAL_HEIGHTS)) {
-      row.forEach((height, k) => this.setNode(FIRST_X + k * grid.cell, Number(key), Math.round(height * 100)));
+      row.forEach((height, k) => this.setNode(FIRST_X + k * grid.cell, Number(key), Math.round(height * 100), west));
     }
-    this.box.expandByScalar(grid.cell);
+    for (const [x, z, height] of MUSEU_HEIGHTS) this.setNode(x, z, Math.round(height * 100), museum);
+    this.boxes.push(west.expandByScalar(grid.cell), museum.expandByScalar(grid.cell));
   }
 
-  private setNode(x: number, z: number, cm: number): void {
+  private setNode(x: number, z: number, cm: number, box: THREE.Box2): void {
     const { x0, z0, cell, nx } = this.grid;
     const index = Math.round((z - z0) / cell) * nx + Math.round((x - x0) / cell);
     this.delta.set(index, (this.delta.get(index) ?? 0) + (cm - this.heights[index]) / 100);
     this.heights[index] = cm;
-    this.box.expandByPoint(new THREE.Vector2(x, z));
+    box.expandByPoint(new THREE.Vector2(x, z));
   }
 
   /** Metres que ha pujat (o baixat) el terra en aquest punt respecte del nivell original. */
   deltaAt(x: number, z: number): number {
-    if (x < this.box.min.x || x > this.box.max.x || z < this.box.min.y || z > this.box.max.y) return 0;
+    if (!this.boxes.some(({ min, max }) => x >= min.x && x <= max.x && z >= min.y && z <= max.y)) return 0;
     const t = this.grid;
     return sampleTerrain(t, x, z, (i, j) => this.delta.get((t.nz - 1 - j) * t.nx + i) ?? 0);
   }
@@ -121,14 +136,13 @@ export class TerrainPatch {
       const geometry = child.geometry as THREE.BufferGeometry;
       if (!geometry.boundingBox) geometry.computeBoundingBox();
       const bounds = geometry.boundingBox!.clone().applyMatrix4(child.matrixWorld);
-      const { min, max } = this.box;
-      if (bounds.min.x > max.x || bounds.max.x < min.x || bounds.min.z > max.y || bounds.max.z < min.y) return;
+      const touches = ({ min, max }: THREE.Box2) => bounds.min.x <= max.x && bounds.max.x >= min.x && bounds.min.z <= max.y && bounds.max.z >= min.y;
+      if (!this.boxes.some(touches)) return;
       if (BUILDING_PARTS.test((child.material as THREE.Material).name)) return void buildings.push(child);
       const position = geometry.getAttribute('position');
       let moved = false;
       for (let k = 0; k < position.count; k += 1) {
         v.fromBufferAttribute(position, k).applyMatrix4(child.matrixWorld);
-        if (v.x < min.x || v.x > max.x || v.z < min.y || v.z > max.y) continue;
         const d = this.deltaAt(v.x, v.z);
         if (d === 0) continue;
         position.setY(k, position.getY(k) + d);

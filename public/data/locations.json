@@ -2057,6 +2057,53 @@
       ]
     },
     {
+      "id": "museu_del_turisme",
+      "name": "Museu del Turisme",
+      "circuit": "modernisme_cultura",
+      "address": "Carrer de Sant Pere, cantonada amb el carrer de Sant Jaume",
+      "lat": 41.617153,
+      "lon": 2.661319,
+      "elevationM": 8,
+      "arrivalRadiusM": 25,
+      "style": "Porxo de formigó sota la terrassa de la fàbrica Llobet-Guri",
+      "era": "Contemporani",
+      "difficulty": 1,
+      "isHeroAsset": true,
+      "ownFootprints": [
+        "Fabrica"
+      ],
+      "photoPoints": [
+        {
+          "lat": 41.617153,
+          "lon": 2.661277
+        },
+        {
+          "lat": 41.617177,
+          "lon": 2.661304
+        }
+      ],
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "El plafó taronja mana: posa'l en un terç i deixa que la façana de pedra faci de fons. De prop, el porxo emmarca la paret de benvinguda.",
+      "sources": [
+        "Vistes públiques de Google Street View, febrer de 2025 (només com a referència)",
+        "© OpenStreetMap contributors (ODbL)"
+      ]
+    },
+    {
       "id": "memoria_bombardeig_llobet_guri",
       "name": "Placa en record al bombardeig de Calella",
       "circuit": "memoria_democratica",

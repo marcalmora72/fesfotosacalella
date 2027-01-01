@@ -37,6 +37,10 @@ lvl = json.load(open(os.path.join(ROOT, "public/models/calella_level.json")))
 OLAT, OLON = lvl["origin"]["lat"], lvl["origin"]["lon"]
 _t = lvl["terrain"]
 _H = np.fromfile(os.path.join(ROOT, "public/models", _t["url"]), dtype="<i2").reshape(_t["nz"], _t["nx"]) / 100.0
+# Terra del davant del Museu del Turisme: el del nivell hi fa un pendent d'un metre que no existeix. Mesurat amb Street View (±0,2 m).
+# Han de coincidir amb MUSEU_HEIGHTS a src/world/terrainPatch.ts, que ho corregeix al joc.
+for (_x, _z), _h in {(240, -390): 9.7, (250, -390): 8.6, (240, -380): 8.85, (250, -380): 8.45, (260, -380): 8.6}.items():
+    _H[round((_z - _t["z0"]) / _t["cell"]), round((_x - _t["x0"]) / _t["cell"])] = _h
 
 V = lambda *a: np.array(a, float)
 unit = lambda v: v / np.linalg.norm(v)
@@ -55,6 +59,15 @@ def ground(p):
     c, r = (x - _t["x0"]) / _t["cell"], (z - _t["z0"]) / _t["cell"]
     i, j = int(c), int(r); u, v = c - i, r - j
     return float((_H[j, i] * (1 - u) + _H[j, i + 1] * u) * (1 - v) + (_H[j + 1, i] * (1 - u) + _H[j + 1, i + 1] * u) * v)
+
+
+def ground_tri(p):
+    """Com `ground`, però sobre els mateixos triangles que la malla del joc: per a terres que hi han d'anar just a sobre."""
+    x, z = game(*p)
+    c, r = (x - _t["x0"]) / _t["cell"], (z - _t["z0"]) / _t["cell"]
+    i, j = int(c), int(r); u, v = c - i, 1 - (r - j)
+    s0, s1, n0, n1 = _H[j + 1, i], _H[j + 1, i + 1], _H[j, i], _H[j, i + 1]
+    return float(s0 + u * (s1 - s0) + v * (n1 - s1) if u >= v else s0 + v * (n0 - s0) + u * (n1 - n0))
 
 
 # ------------------------------------------------------------------ alçades (m sobre el mar) i planta
@@ -162,11 +175,39 @@ def tex_label():
     return im
 
 
-def tex_museu():
-    im = Image.new("RGB", (512, 320), (238, 116, 34)); d = ImageDraw.Draw(im); P = "/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf"
-    f = lambda s, b="-Bold": ImageFont.truetype(P % b, s) if os.path.exists(P % b) else ImageFont.load_default(s)
-    for t, y, ff in (("MUSEU del", 66, f(62)), ("TURISME", 134, f(74)), ("CALELLA", 202, f(62)), ("Costa Barcelona", 262, f(34, ""))):
-        d.text((92, y), t, font=ff, fill=(255, 255, 255), anchor="lm")
+def museu_font(size, bold=True):
+    p = "/usr/share/fonts/opentype/inter/Inter-%s.otf" % ("Bold" if bold else "Light")                 # Inter (llicència OFL)
+    if not os.path.exists(p): p = "/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if bold else "")
+    return ImageFont.truetype(p, size) if os.path.exists(p) else ImageFont.load_default(size)
+
+
+def tex_museu():       # plafó de 6 × 3,75 m, amb la composició del real; lletra semblant, no la mateixa
+    im = Image.new("RGB", (1024, 640), (240, 112, 32)); d = ImageDraw.Draw(im); W = (255, 252, 246); x = 318; f = museu_font
+    d.text((x, 226), "MUSEU", font=f(112), fill=W, anchor="ls"); d.text((x + d.textlength("MUSEU ", f(112)), 226), "del", font=f(104, False), fill=W, anchor="ls")
+    d.text((x, 348), "TURISME", font=f(134), fill=W, anchor="ls"); d.rectangle([x - 46, 253, x + 8, 270], fill=W)
+    d.text((x, 458), "CALELLA", font=f(112), fill=W, anchor="ls"); d.text((x, 526), "Costa Barcelona", font=f(60, False), fill=W, anchor="ls")
+    return im
+
+
+def tex_benvinguts():  # paret blanca de l'entrada: salutació i columnes de text menut taronja (il·legible a posta)
+    im = Image.new("RGB", (1024, 448), (240, 238, 232)); d = ImageDraw.Draw(im); r = np.random.default_rng(6)
+    for i, t in enumerate(("BENVINGUTS", "BIENVENIDOS", "WELCOME")): d.text((150, 92 + i * 62), t, font=museu_font(44), fill=(34, 34, 36), anchor="ls")
+    for x in (560, 700):
+        for k in range(17): d.rectangle([x, 60 + k * 18, x + int(r.integers(50, 104)), 67 + k * 18], fill=(236, 138, 92))
+    return im
+
+
+def tex_museu_porta(): # porta de vidre fosc amb adhesius
+    im = Image.new("RGB", (512, 512), (24, 26, 30)); d = ImageDraw.Draw(im)
+    d.polygon([(0, 330), (512, 190), (512, 250), (0, 400)], fill=(44, 48, 54)); d.rectangle([60, 14, 452, 30], fill=(120, 124, 124))
+    for x in (4, 170, 340, 508): d.line([x, 0, x, 512], fill=(10, 10, 12), width=8)
+    for y, c in ((150, (236, 226, 120)), (190, (220, 224, 226)), (232, (206, 90, 70)), (274, (226, 226, 222))): d.rectangle([40, y, 72, y + 30], fill=c)
+    d.rectangle([330, 236, 346, 330], fill=(150, 154, 156)); return im
+
+
+def tex_vorera():      # panot gris de la vorera
+    im = noise_img(256, 256, (166, 164, 160), 5); d = ImageDraw.Draw(im)
+    for k in range(0, 257, 32): d.line([k, 0, k, 256], fill=(140, 138, 134), width=1); d.line([0, k, 256, k], fill=(140, 138, 134), width=1)
     return im
 
 
@@ -220,7 +261,7 @@ MATS = {
     "teulada": (tex_tile(), 3.0), "terrat": ((178, 116, 88), 0),
     "vidre": (tex_glass(2, 3, (34, 36, 42)), None), "vidre_mig": (tex_glass(2, 3, (34, 36, 42), blind=.42), None),
     "vidre_ferro": (tex_glass(4, 5, (212, 208, 196)), None),
-    "porticons": (tex_shutter(), None), "retol": (tex_sign(), None), "retol_seu": (tex_label(), None), "retol_museu": (tex_museu(), None),
+    "porticons": (tex_shutter(), None), "retol": (tex_sign(), None), "retol_seu": (tex_label(), None), "retol_museu": (tex_museu(), None), "benvinguts": (tex_benvinguts(), None), "museu_porta": (tex_museu_porta(), None), "vorera": (tex_vorera(), 1.6), "groc": ((226, 176, 44), 0), "malla_verda": ((92, 172, 104), 0), "formigo_encofrat": (noise_img(256, 256, (178, 172, 160), 5, 9), 3.0),
     "ombra": ((58, 54, 50), 0), "forja": (IRON, 0), "blau": (BLUE, 0), "cornisa_fosca": ((38, 38, 42), 0),
     "tanca_blanca": ((232, 232, 228), 0), "pista": (tex_court(), None), "sorra": ((206, 190, 152), 0), "taronja": ((238, 116, 34), 0), "mao": ((168, 100, 74), 0), "graons": ((192, 188, 178), 0),
     "escola": (tex_escola(), None), "escola_blau": ((42, 122, 198), 0), "acer": ((176, 180, 184), 0),
@@ -538,14 +579,9 @@ def sant_pere_side():
     u0, u1, W = ESC_U1, L - ret - .4, TERRACE_W
     lowt = min(ground(w.p(u, 0, W + 1)[:2]) for u in np.linspace(u0, u1, 8)) - .6
     o = Wall(w.p(u0, 0, W)[:2], w.p(u1, 0, W)[:2])
-    o.wall(R(0, o.L, lowt, Z_PB + .25), "formigo")
+    o.wall(R(0, MUS_R0 - u0, lowt, Z_PB + .25), "formigo"); o.wall(R(MUS_R0 - u0, o.L, MUS_ZB, Z_PB + .25), "formigo_encofrat")
     a, b = w.p(u0, 0)[:2], w.p(u0, 0, W)[:2]; quad("formigo", (*a, lowt), (*b, lowt), (*b, Z_PB + .25), (*a, Z_PB + .25))
-    # cap de la carretera: entrada enfonsada del Museu del Turisme sota el plafó taronja
-    e = Wall(w.p(u1, 0, W)[:2], w.p(u1, 0)[:2]); g = ground(e.p(W / 2, 0, 1)[:2])
-    e.wall(R(0, W, lowt, Z_PB + .02), "formigo", [(R(.35, W - .3, g - .1, Z_PB - .3), 2.4, "formigo")])
-    e.wall(R(W - 2.6, W - .5, g, Z_PB - .5), "ombra", d=-2.34)
-    e.bar(0, W - .1, Z_PB - .2, 14.6, .22, "taronja", d0=-.12); e.face(R(.15, W - .25, Z_PB, 14.4), "retol_museu", d=.24)
-    q = [e.p(0, Z_PB - .2, -.12), e.p(W - .1, Z_PB - .2, -.12), e.p(W - .1, 14.6, -.12), e.p(0, 14.6, -.12)]; quad("taronja", *q[::-1])
+    museum_entrance(w, u1, W)
     flat([w.p(u, 0, d)[:2] for u, d in ((u0, 0), (u0, W), (u1, W), (u1, 0))], Z_PB + .02, "formigo")
     np_ = 16; ps = np.linspace(.12, o.L - .5, np_)
     for i, u in enumerate(ps):
@@ -554,10 +590,52 @@ def sant_pere_side():
         if i % 2 == 0: beam(o.p(u, Z_PB, -W * .62), o.p(u, 13.85, -W * .62), .12, .12, "tanca_blanca")
     for z in (Z_PB + .35, 12.6, 13.85): beam(o.p(ps[0], z, -.12), o.p(ps[-1], z, -.12), .08, .1, "tanca_blanca")
     beam(o.p(ps[0], 13.85, -W * .62), o.p(ps[-1], 13.85, -W * .62), .1, .12, "tanca_blanca")
+    for i in range(np_ - 7, np_ - 1, 2):                                       # diagonals i teles d'ombra verdes, prop del museu
+        beam(o.p(ps[i], Z_PB + .4, -.12), o.p(ps[i + 1], 13.8, -.12), .1, .1, "tanca_blanca")
+        c = [o.p(ps[i] + .1, 13.7, -.3), o.p(ps[i + 1] + 1.6, 13.75, -.3), o.p(ps[i + 1] + 1.4, 13.2, -W * .6), o.p(ps[i] + .3, 13.3, -W * .6)]
+        quad("malla_verda", *c); quad("malla_verda", *c[::-1])
     for u in np.arange(ps[0], ps[-1], .5): beam(o.p(u, Z_PB + .35, -.12), o.p(u, 12.6, -.12), .025, .025, "tanca_blanca")
     # lames de la pèrgola, paral·leles a la façana
     for d in (.9, 1.75, 2.6, 4.4, 5.2): beam(w.p(u0 if d > 5 else ESC_U0 - .1, 13.95, d), w.p(u1 - .4, 13.95, d), .05, .14, "tanca_blanca")
-    return [w.p(u0, 0)[:2], w.p(u0, 0, W)[:2], w.p(u1, 0, W)[:2], w.p(u1, 0)[:2]]
+    # el porxo del museu queda obert: s'hi pot entrar fins a la porta
+    return [w.p(u, 0, d)[:2] for u, d in ((u0, 0), (u0, W), (MUS_R0, W), (MUS_R0, 4.4), (MUS_R1, 4.4), (MUS_R1, W), (MUS_WALL, W), (MUS_WALL, .62), (u1 + .1, .62), (u1 + .1, 0))]
+
+
+# Museu del Turisme (Street View, febrer de 2025, i fotos de l'usuari; només com a referència). u sobre la façana de Sant Pere, d cap al carrer.
+MUS_R0, MUS_R1, MUS_WALL, MUS_ZB = 82.7, 85.3, 85.58, 10.75     # racó de la porta blanca, paret de benvinguda i sota de la llosa
+
+
+def museum_entrance(w, u1, W):
+    """Porxo obert sota la terrassa: paret de benvinguda, porta de vidre amb marc groc, pilar rodó i plafó taronja al cap de la llosa."""
+    P = lambda u, z, d: w.p(u, z, d); low = 7.7; dv, dr = .62, 4.4; g = ground(P((MUS_WALL + u1) / 2, 0, dv)[:2])
+    side = lambda u, d0, d1: Wall(P(u, 0, d0)[:2], P(u, 0, d1)[:2])      # d0 > d1: mira cap a la carretera; d0 < d1, cap a la plaça
+    a = side(MUS_R0, W, dr); a.face(R(0, a.L, low, MUS_ZB), "formigo_encofrat")
+    b = Wall(P(MUS_R0, 0, dr)[:2], P(MUS_R1, 0, dr)[:2]); gr = ground(P(MUS_R0 + 1.4, 0, dr)[:2])
+    b.face(R(0, b.L, low, MUS_ZB), "formigo_encofrat"); b.bar(.5, b.L - .06, gr - .2, MUS_ZB - .04, .05, "tanca_blanca"); b.bar(b.L - .42, b.L - .34, gr + .95, gr + 1.2, .11, "ombra")
+    b.bar(1.5, 1.52, gr, MUS_ZB - .06, .06, "ombra")
+    c = side(MUS_R1, dr, W); c.face(R(0, c.L, low, MUS_ZB), "formigo_encofrat"); w.bar(MUS_R1, MUS_WALL, low, MUS_ZB, W, "formigo_encofrat", d0=W - .02, ends=False)
+    m = side(MUS_WALL, W, dv - .3); m.face(R(0, m.L, low, MUS_ZB), "tanca_blanca"); zt = MUS_ZB - .05; m.face(R(.15, 4.9, zt - 2.08, zt), "benvinguts", d=.012)
+    m.bar(0, .12, low, MUS_ZB, .015, "formigo_encofrat")
+    f = Wall(P(MUS_WALL, 0, dv)[:2], P(u1 + .1, 0, dv)[:2]); L = f.L; v0, v1 = .55, L - .32                       # marc groc i porta de vidre
+    f.face(R(0, L, low, MUS_ZB), "groc"); f.bar(v0 - .06, v1 + .06, g - .2, MUS_ZB - .06, .03, "ombra"); f.face(R(v0, v1, g + .02, MUS_ZB - .1), "museu_porta", d=.04)
+    q = side(u1 + .1, dv, 0); q.face(R(0, q.L, low, MUS_ZB), "groc")
+    flat([P(u, 0, d)[:2] for u, d in ((MUS_R0, 0), (MUS_R0, W), (u1, W), (u1, 0))], MUS_ZB, "formigo_encofrat", up=False)    # sostre
+    cx = P(u1 - .13, 0, 1.0)[:2]; r = .085; prism([(cx[0] + r * math.cos(t), cx[1] + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 13)[:-1]], low, MUS_ZB, "tanca_blanca")
+    e = side(u1, W, 0); top = 14.5                                          # plafó: xapa fina amb el cantell d'acer
+    e.bar(-.03, W - .1, MUS_ZB - .03, top, .16, "acer", d0=-.05); e.face(R(0, W - .13, MUS_ZB, top - .03), "retol_museu", d=.17)
+    k = [e.p(W - .1, MUS_ZB - .03, -.05), e.p(-.03, MUS_ZB - .03, -.05), e.p(-.03, top, -.05), e.p(W - .1, top, -.05)]; quad("acer", *k)
+    beam(e.p(.3, MUS_ZB + .7, -.12), e.p(.3, top - .1, -.12), .12, .12, "tanca_blanca"); beam(e.p(W * .6, Z_PB, -.12), e.p(W * .6, top - .1, -.12), .12, .12, "tanca_blanca")
+    # vorera plana fins a la cantonada: el nivell hi tenia gespa
+    A = w.L; zone = Polygon([(MUS_R0, W), (MUS_R0, dr), (MUS_R1, dr), (MUS_WALL, W), (MUS_WALL, dv), (u1 + .1, dv), (u1 + .1, .3), (A + 1, .3), (A + 1, 7.2), (MUS_R0 - 9, 7.2), (MUS_R0 - 9, W)])
+    for x in np.arange(math.floor(MUS_R0) - 9, A + 1, 1.0):
+        for y in np.arange(0, 8, 1.0):
+            c = zone.intersection(sbox(x, y, x + 1, y + 1))
+            for s in getattr(c, "geoms", [c]):
+                if s.geom_type != "Polygon" or s.area < .005: continue
+                pts = np.array(orient(s, -1).exterior.coords)[:-1]; tri = mapbox_earcut.triangulate_float64(pts, np.array([len(pts)], np.uint32)).reshape(-1, 3)
+                p3 = [(*P(u, 0, d)[:2], ground_tri(P(u, 0, d)[:2]) + .06) for u, d in pts]
+                up = lambda t: cross2(np.subtract(p3[t[1]], p3[t[0]])[:2], np.subtract(p3[t[2]], p3[t[0]])[:2]) > 0
+                emit("vorera", p3, [t if up(t) else t[::-1] for t in tri], [(u / 1.6, d / 1.6) for u, d in pts])
 
 
 def school_entrance():
@@ -769,6 +847,11 @@ def main():
     global TERRACE_W
     TERRACE_W = street_gap(); print(f"terrassa de {TERRACE_W:.1f} m")
     front(); terr = sant_pere_side(); blau = school_entrance(); carrilet_side(); wings(); rear(); courtyard(); tower(); porch(); chimney()
+    # les cobertes de prism porten coordenades UTM: amb la compressió Draco esborraven la textura sencera (el granit sortia negre)
+    for m, (_, _, uv) in buf.items():
+        k = MATS[m][1] or 1
+        for i, (x, y) in enumerate(uv):
+            if abs(y) > 1e4: uv[i] = (x - 471000 // k, y - 4607000 // k)
     sc = trimesh.load(GLB); foot = json.load(open(JSON))
     own = re.compile(r"^Hero_(Fabrica_|Heroi_FabricaEntrada_)")
     for node in [n for n in sc.graph.nodes_geometry if own.match(n)]: sc.graph.transforms.remove_node(node)
