@@ -32,6 +32,7 @@ import bartrinaPlan from './data/bartrina_car_park.json';
 import minervaPlan from './data/minerva_car_park.json';
 import { MiquelCuniHouses } from './world/MiquelCuniHouses';
 import { SantJosepHouses } from './world/SantJosepHouses';
+import { StreetShops } from './world/StreetShops';
 import { MiquelCuniWestHouses } from './world/MiquelCuniWestHouses';
 import { clearMarketCarParks } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
@@ -400,6 +401,8 @@ async function bootstrap(): Promise<void> {
     colorProgress.registerRoot(new MarketOchreBlock(engine.scene, loader).group);
     colorProgress.registerRoot(new MarketEastHouses(engine.scene, loader).group);
   }
+  // Correus, Wocka's i les botigues de Sant Joan
+  if (loader.getLevelData()) colorProgress.registerRoot(new StreetShops(engine.scene, loader).group);
   const miquelCuniCarPark = loader.getLevelData() ? new MiquelCuniCarPark(engine.scene, loader) : null;
   if (miquelCuniCarPark) {
     for (const houses of [new MiquelCuniHouses(engine.scene, loader), new MiquelCuniWestHouses(engine.scene, loader), new SantJosepHouses(engine.scene, loader)]) colorProgress.registerRoot(houses.group);

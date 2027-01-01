@@ -24,8 +24,11 @@ const REPEAT = 18;
 const PERIOD_M = REPEAT * TILE_M;
 /** Amplada de la greca, en rajoles; la resta fins a la façana és clara. */
 const FRET_COLUMNS = 12;
-/** El generador del nivell dibuixa els carrers de vianants de 7 m; el marge evita restes a la vora. */
-const HALF_WIDTH_M = 3.55;
+/**
+ * El generador del nivell dibuixa els carrers de vianants de 7 m. El marge recull les restes de la vora i no pot passar
+ * de 4,8 m: més enllà el dibuix es repetiria i sortiria una segona greca.
+ */
+const HALF_WIDTH_M = 4.7;
 
 /** Eix del carrer (lat, lon): vies 210277931 i 297840690, © OpenStreetMap contributors (ODbL). */
 const AXIS: readonly [number, number][] = [
@@ -44,10 +47,6 @@ const AXIS: readonly [number, number][] = [
   [41.6163075, 2.6667711],
   [41.6166702, 2.6677907],
 ];
-/** A la cruïlla amb el carrer de Sant Joan la greca s'interromp: allà el terra és d'un altre tipus. */
-const CROSSING_INDEX = 6;
-const CROSSING_HALF_M = 4.5;
-
 // ---------------------------------------------------------------------------
 // Textura
 // ---------------------------------------------------------------------------
@@ -151,9 +150,13 @@ export interface PavingSection {
   maxZ: number;
 }
 
-/** Trams de l'eix en coordenades locals, tallats per la bisectriu perquè no se superposin als girs. */
+/** Trams del carrer. No s'interromp a cap cruïlla: hi mana aquest terra (petició de l'usuari, 31-12-2026). */
 export function buildChurchStreetSections(toLocal: (lat: number, lon: number) => { x: number; z: number }): PavingSection[] {
-  const pts = AXIS.map(([lat, lon]) => toLocal(lat, lon));
+  return buildSections(AXIS.map(([lat, lon]) => toLocal(lat, lon)), HALF_WIDTH_M);
+}
+
+/** Trams d'un eix en coordenades locals, tallats per la bisectriu perquè no se superposin als girs. */
+export function buildSections(pts: readonly { x: number; z: number }[], halfWidth: number): PavingSection[] {
   const dirs = pts.slice(1).map((p, i) => {
     const l = Math.hypot(p.x - pts[i].x, p.z - pts[i].z);
     return { x: (p.x - pts[i].x) / l, z: (p.z - pts[i].z) / l, l };
@@ -165,8 +168,6 @@ export function buildChurchStreetSections(toLocal: (lat: number, lon: number) =>
     const b = pts[i + 1];
     const prev = dirs[i - 1] ?? d;
     const next = dirs[i + 1] ?? d;
-    const from = i === CROSSING_INDEX ? CROSSING_HALF_M : 0;
-    const to = i + 1 === CROSSING_INDEX ? CROSSING_HALF_M : 0;
     const inX = d.x + prev.x;
     const inZ = d.z + prev.z;
     const outX = d.x + next.x;
@@ -174,20 +175,20 @@ export function buildChurchStreetSections(toLocal: (lat: number, lon: number) =>
     const side = d.x * a.z - d.z * a.x;
     sections.push({
       planes: [
-        [inX, inZ, -(inX * (a.x + d.x * from) + inZ * (a.z + d.z * from))],
-        [-outX, -outZ, outX * (b.x - d.x * to) + outZ * (b.z - d.z * to)],
-        [d.z, -d.x, side + HALF_WIDTH_M],
-        [-d.z, d.x, -side + HALF_WIDTH_M],
+        [inX, inZ, -(inX * a.x + inZ * a.z)],
+        [-outX, -outZ, outX * b.x + outZ * b.z],
+        [d.z, -d.x, side + halfWidth],
+        [-d.z, d.x, -side + halfWidth],
       ],
       x: a.x,
       z: a.z,
       dx: d.x,
       dz: d.z,
       start,
-      minX: Math.min(a.x, b.x) - HALF_WIDTH_M,
-      maxX: Math.max(a.x, b.x) + HALF_WIDTH_M,
-      minZ: Math.min(a.z, b.z) - HALF_WIDTH_M,
-      maxZ: Math.max(a.z, b.z) + HALF_WIDTH_M,
+      minX: Math.min(a.x, b.x) - halfWidth,
+      maxX: Math.max(a.x, b.x) + halfWidth,
+      minZ: Math.min(a.z, b.z) - halfWidth,
+      maxZ: Math.max(a.z, b.z) + halfWidth,
     });
     start += d.l;
   });
@@ -235,11 +236,20 @@ function toGeometry(polys: { verts: Vert[]; uv: (v: Vert) => [number, number] }[
   return geom;
 }
 
+/** Terra propi d'un carrer: nom del material, metres que cobreix una repetició i com es fa el material. */
+export interface StreetPaving {
+  name: string;
+  periodM: number;
+  material: (source: THREE.MeshStandardMaterial) => THREE.MeshStandardMaterial;
+}
+
+export const CHURCH_STREET_PAVING: StreetPaving = { name: CHURCH_STREET_MATERIAL, periodM: PERIOD_M, material: getMaterial };
+
 /**
- * Separa d'una malla `Calella_Paviment` la part que és dins del carrer de l'Església i la retorna com
- * una malla germana amb el paviment real. Retorna null si la malla no toca el carrer.
+ * Separa d'una malla `Calella_Paviment` la part que és dins d'un carrer i la retorna com una malla germana
+ * amb el seu paviment. Retorna null si la malla no toca el carrer.
  */
-export function carveChurchStreet(mesh: THREE.Mesh, sections: readonly PavingSection[]): THREE.Mesh | null {
+export function carveStreet(mesh: THREE.Mesh, sections: readonly PavingSection[], paving: StreetPaving): THREE.Mesh | null {
   mesh.updateWorldMatrix(true, false);
   const box = new THREE.Box3().setFromObject(mesh);
   const near = sections.filter((s) => s.maxX > box.min.x && s.minX < box.max.x && s.maxZ > box.min.z && s.minZ < box.max.z);
@@ -290,7 +300,7 @@ export function carveChurchStreet(mesh: THREE.Mesh, sections: readonly PavingSec
             const z = v[7] - s.z;
             const across = x * s.dz - z * s.dx; // positiu cap a muntanya
             const along = s.start + x * s.dx + z * s.dz;
-            return [across / PERIOD_M + 0.5, along / PERIOD_M];
+            return [across / paving.periodM + 0.5, along / paving.periodM];
           },
         });
       }
@@ -302,11 +312,11 @@ export function carveChurchStreet(mesh: THREE.Mesh, sections: readonly PavingSec
 
   mesh.geometry = toGeometry(rest);
   source.dispose();
-  const paving = new THREE.Mesh(toGeometry(street), getMaterial(mesh.material as THREE.MeshStandardMaterial));
-  paving.name = `${CHURCH_STREET_MATERIAL}_${mesh.name}`;
-  paving.position.copy(mesh.position);
-  paving.quaternion.copy(mesh.quaternion);
-  paving.scale.copy(mesh.scale);
-  paving.userData = { ...mesh.userData };
-  return paving;
+  const surface = new THREE.Mesh(toGeometry(street), paving.material(mesh.material as THREE.MeshStandardMaterial));
+  surface.name = `${paving.name}_${mesh.name}`;
+  surface.position.copy(mesh.position);
+  surface.quaternion.copy(mesh.quaternion);
+  surface.scale.copy(mesh.scale);
+  surface.userData = { ...mesh.userData };
+  return surface;
 }
