@@ -327,19 +327,85 @@ const BUILD: Record<string, Build> = {
     k.add('aigua', new THREE.ConeGeometry(0.08, 1.1, 6).translate(0, 1, 0));
     for (const [x, z] of around(5, 1.7, 0.4)) k.cyl(0x5f8a4b, 0.28, 0.28, 0.02, x, 0.31, z, 8);
   },
+  /**
+   * Estany de les Oques, com a les fotos de l'usuari (sense aigua). Origen al mig de la paret de davant, al terra de
+   * la plaça; l'estany va cap a -z i el passeig queda a dalt, darrere.
+   */
+  estany_oques: (k) => {
+    const [W, D, T] = [2.45, 5.6, 0.26];
+    const stucco = 0xe3d3bd;
+    const top = 2.0;
+    const arc = (w: number, out: number, n = 10): [number, number][] =>
+      Array.from({ length: n + 1 }, (_, i) => [w * (1 - (2 * i) / n), -D - out * (1 - (1 - (2 * i) / n) ** 2)]);
+    // Paret de davant amb ampit de maó i reixa verda
+    k.box(stucco, W * 2 + T, 1.2, T, 0, -0.3, 0);
+    k.box(0xa9654c, W * 2 - T, 0.06, T + 0.08, 0, 0.9, 0);
+    for (const y of [1.0, 1.66]) k.bar(0x2f6b4f, 0.018, [-W + T / 2, y, 0], [W - T / 2, y, 0], 4);
+    for (let x = -W + 0.24; x < W - 0.15; x += 0.16) k.bar(0x2f6b4f, 0.011, [x, 0.96, 0], [x, 1.7, 0], 4);
+    // Parets dels costats, llises i altes
+    for (const s of [-1, 1]) k.box(stucco, T, top + 0.3, D + T, s * W, -0.3, -D / 2);
+    // Paret del fons, corbada, amb gelosia clara i coronament granat
+    const wall = arc(W, 0.95);
+    let run = 0;
+    wall.slice(1).forEach(([bx, bz], n) => {
+      const [ax, az] = wall[n];
+      const len = Math.hypot(bx - ax, bz - az);
+      const ry = Math.atan2(-(bz - az), bx - ax);
+      k.box(stucco, len + 0.06, top + 0.3, T, (ax + bx) / 2, -0.3, (az + bz) / 2, ry);
+      k.quads('gelosia', [[[ax, top, az], [bx, top, bz], [bx, top + 0.66, bz], [ax, top + 0.66, az]]], [[[run, 0.03], [run + len, 0.03], [run + len, 0.69], [run, 0.69]]]);
+      k.box(0x7c3034, len + 0.1, 0.11, 0.42, (ax + bx) / 2, top + 0.66, (az + bz) / 2, ry);
+      run += len;
+    });
+    for (const s of [-1, 1]) {
+      k.box(stucco, 0.34, 0.78, 0.34, s * W, top, -D);
+      k.box(stucco, 0.42, 0.07, 0.42, s * W, top + 0.78, -D);
+    }
+    // Vora interior de rajola, faixa blava i fons d'argila amb fulles seques
+    const inner: [number, number][] = [[W - T / 2, -T / 2], ...arc(W - T / 2, 0.82), [-W + T / 2, -T / 2]];
+    const rim: [number, number][] = [[W - 0.5, -0.5], ...arc(W - 0.5, 0.5).map(([x, z]): [number, number] => [x, z + 0.38]), [-W + 0.5, -0.5]];
+    const lay = (finish: number, outline: [number, number][], y: number, hole?: [number, number][]) => {
+      const shape = new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, -z)));
+      if (hole) shape.holes.push(new THREE.Path(hole.map(([x, z]) => new THREE.Vector2(x, -z))));
+      k.add(finish, new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, y, 0));
+    };
+    lay(0xb08468, inner, 0.82, rim);
+    lay(0xc39a78, rim, 0.3);
+    rim.forEach(([ax, az], n) => {
+      const [bx, bz] = rim[(n + 1) % rim.length];
+      k.quads(0x3f95c9, [[[ax, 0.3, az], [bx, 0.3, bz], [bx, 0.82, bz], [ax, 0.82, az]]], [[[0, 0], [1, 0], [1, 1], [0, 1]]]);
+    });
+    for (let n = 0; n < 26; n += 1) {
+      const [u, v] = [((n * 37) % 26) / 26, ((n * 17) % 26) / 26];
+      k.box(n % 3 ? 0x8a5a34 : 0xa5743c, 0.13, 0.012, 0.09, (u - 0.5) * 2 * (W - 0.7), 0.305, -0.8 - v * (D - 1.2), n);
+    }
+    // Caseta: arc de maó a la paret del fons, amb el pilaret blau al davant
+    const back = -D - 0.95 + T / 2;
+    const ring = (r: number, y: number): [number, number][] => Array.from({ length: 11 }, (_, i) => [Math.cos((i * Math.PI) / 10) * r, y + Math.sin((i * Math.PI) / 10) * r]);
+    k.plate('maó', [[0.44, 0.82], ...ring(0.44, 1.36), [-0.44, 0.82]], 0.1, back + 0.05, [[[0.3, 0.82], ...ring(0.3, 1.36), [-0.3, 0.82]]]);
+    k.box(0x8fc0da, 0.42, 0.5, 0.9, 0, 0.3, -D + 0.1);
+    k.box(stucco, 0.46, 0.05, 0.94, 0, 0.8, -D + 0.1);
+    // Medalló del cap de lleó, a la paret de la banda de les escales
+    const mx = W - T / 2;
+    k.add(0xd8c7ae, new THREE.CylinderGeometry(0.25, 0.25, 0.05, 18).rotateZ(Math.PI / 2).translate(mx - 0.02, 1.5, -2.2));
+    k.add(0x8c8272, new THREE.TorusGeometry(0.2, 0.035, 6, 18).rotateY(Math.PI / 2).translate(mx - 0.05, 1.5, -2.2));
+    k.ball(0x746b5d, 0.12, mx - 0.08, 1.52, -2.2, 1.1);
+    k.ball(0x746b5d, 0.06, mx - 0.18, 1.47, -2.2);
+  },
+  /** Font de Sant Jordi: pilar arrebossat a baix i d'obra vista a dalt, capelleta amb la placa de bronze i pica de mig cercle. */
   font_jordi: (k) => {
-    k.plate('maó', [[-1.1, -0.3], [1.1, -0.3], [1.1, 2], [0, 2.7], [-1.1, 2]], 0.6, -0.2);
-    for (const s of [-1, 1]) k.bar(C.crema, 0.08, [s * 1.2, 1.98, -0.2], [0, 2.76, -0.2], 4);
-    // Plafó en relleu amb el cavaller i el drac, esquemàtics
-    k.box(C.crema, 1, 0.95, 0.08, 0, 1.05, 0.12);
-    k.box(0xd2bf98, 0.84, 0.79, 0.06, 0, 1.13, 0.15);
-    k.ball(C.crema, 0.17, -0.06, 1.46, 0.2, 0.7);
-    k.ball(C.crema, 0.09, -0.02, 1.7, 0.2);
-    k.bar(C.crema, 0.02, [-0.28, 1.78, 0.22], [0.3, 1.24, 0.22]);
-    k.ball(C.crema, 0.12, 0.2, 1.25, 0.2, 0.6);
-    k.add(C.pedra, new THREE.CylinderGeometry(0.72, 0.6, 0.5, 14, 1, false, -Math.PI / 2, Math.PI).translate(0, 0.25, 0.1));
-    k.add('aigua', new THREE.CylinderGeometry(0.62, 0.62, 0.02, 14, 1, false, -Math.PI / 2, Math.PI).translate(0, 0.51, 0.1));
-    k.bar(C.plata, 0.022, [0, 0.82, 0.1], [0, 0.78, 0.36]);
+    k.box(C.crema, 0.8, 0.95, 0.55, 0, -0.2, -0.15);
+    k.box('maó', 0.72, 1.0, 0.48, 0, 0.75, -0.15);
+    k.plate('maó', [[-0.36, 1.75], [0.36, 1.75], [0.36, 2.05], [0, 2.35], [-0.36, 2.05]], 0.48, -0.15);
+    for (const s of [-1, 1]) k.bar(C.teula, 0.06, [s * 0.46, 2.0, -0.15], [0, 2.43, -0.15], 4);
+    k.box(C.crema, 0.52, 0.56, 0.03, 0, 1.32, 0.1);
+    k.box(C.bronze, 0.42, 0.46, 0.03, 0, 1.37, 0.12);
+    k.ball(0x7a6c4a, 0.08, -0.03, 1.56, 0.14, 0.8);
+    k.ball(0x7a6c4a, 0.045, -0.02, 1.69, 0.14);
+    k.ball(0x7a6c4a, 0.07, 0.07, 1.44, 0.14, 0.6);
+    k.bar(0x7a6c4a, 0.01, [-0.15, 1.74, 0.15], [0.13, 1.45, 0.15]);
+    k.add(C.pedra, new THREE.CylinderGeometry(0.42, 0.34, 0.45, 14, 1, false, -Math.PI / 2, Math.PI).translate(0, 0.22, 0.1));
+    k.add('aigua', new THREE.CylinderGeometry(0.35, 0.35, 0.02, 14, 1, false, -Math.PI / 2, Math.PI).translate(0, 0.45, 0.1));
+    k.bar(C.plata, 0.022, [0, 0.95, 0.06], [0, 0.9, 0.3]);
   },
   bassa: (k, i) => {
     k.place(0, 0, 0);
@@ -405,18 +471,46 @@ const BUILD: Record<string, Build> = {
     k.ball(0xf0ece0, 0.06, 0, 1.54, 0);
     for (const s of [-1, 1]) k.bar(C.teula, 0.06, [s * 0.52, 1.74, 0], [0, 2.22, 0], 4);
   },
+  /** Estàtua de ferro: figura femenina amb el braç enlaire sobre una columna blava de fosa, com a la foto de l'usuari. */
   torxa: (k) => {
-    k.box(0xa8412f, 0.9, 0.5, 0.9);
-    k.cyl(C.verd, 0.2, 0.26, 1.7, 0, 0.5, 0, 12);
-    k.cyl(C.verd, 0.32, 0.2, 0.14, 0, 2.2, 0, 12);
-    // Figura dreta amb la torxa enlaire
-    for (const s of [-0.08, 0.08]) k.bar(C.bronze, 0.06, [s, 2.34, 0], [s * 0.8, 2.86, 0], 6);
-    k.cyl(C.bronze, 0.16, 0.12, 0.45, 0, 2.84, 0, 7);
-    k.ball(C.bronze, 0.1, 0, 3.42, 0, 1.2);
-    k.bar(C.bronze, 0.045, [0.15, 3.24, 0], [0.36, 3.72, 0.06]);
-    k.bar(C.bronze, 0.045, [-0.15, 3.24, 0], [-0.26, 2.86, 0.06]);
-    k.cyl(C.bronze, 0.08, 0.03, 0.28, 0.37, 3.7, 0.06, 7);
-    k.add(C.groc, new THREE.ConeGeometry(0.08, 0.24, 6).translate(0.37, 4.08, 0.06));
+    const [blue, light, dark] = [0x2b6a8c, 0x3c82a4, 0x46524b];
+    const octagon = (finish: number, hi: number, lo: number, h: number, y: number) =>
+      k.add(finish, new THREE.CylinderGeometry(hi, lo, h, 8).rotateY(Math.PI / 8).translate(0, y + h / 2, 0));
+    k.box('maó', 1.05, 0.5, 1.05, 0, -0.38, 0);
+    octagon(blue, 0.38, 0.4, 0.1, 0.12);
+    octagon(light, 0.3, 0.37, 0.14, 0.22);
+    octagon(blue, 0.28, 0.28, 0.06, 0.36);
+    octagon(blue, 0.18, 0.25, 0.12, 0.42);
+    octagon(blue, 0.165, 0.185, 1.66, 0.54);
+    // Sanefes en relleu a les vuit cares
+    for (let n = 0; n < 8; n += 1) {
+      const a = (n * Math.PI) / 4;
+      for (let j = 0; j < 9; j += 1) {
+        const r = 0.172 - j * 0.0018;
+        k.box(light, 0.05, 0.13, 0.014, Math.sin(a) * r, 0.62 + j * 0.172, Math.cos(a) * r, a, 0, 0);
+      }
+    }
+    octagon(light, 0.2, 0.17, 0.05, 2.2);
+    octagon(blue, 0.19, 0.19, 0.18, 2.25);
+    octagon(0x6b3c38, 0.27, 0.2, 0.08, 2.43);
+    octagon(blue, 0.28, 0.28, 0.04, 2.51);
+    // Figura: túnica fins als peus, mantell creuat, un braç plegat i l'altre enlaire
+    k.cyl(dark, 0.2, 0.22, 0.07, 0, 2.55, 0, 14);
+    const robe = [[0.001, 0], [0.15, 0], [0.145, 0.12], [0.125, 0.4], [0.14, 0.62], [0.135, 0.72], [0.105, 0.84], [0.13, 0.98], [0.145, 1.08], [0.06, 1.17], [0.045, 1.24]];
+    k.add(dark, new THREE.LatheGeometry(robe.map(([r, y]) => new THREE.Vector2(r, y)), 12).scale(1, 1, 0.8).translate(0, 2.62, 0));
+    for (let n = 0; n < 9; n += 1) {
+      const a = (n * Math.PI * 2) / 9 + 0.2;
+      k.bar(n % 2 ? 0x55635a : 0x3b4640, 0.018, [Math.sin(a) * 0.145, 2.63, Math.cos(a) * 0.118], [Math.sin(a) * 0.12, 3.28, Math.cos(a) * 0.1], 4);
+    }
+    for (let n = 0; n < 4; n += 1) k.bar(0x55635a, 0.022, [-0.13, 3.12 + n * 0.065, 0.07], [0.12, 3.34 + n * 0.05, 0.09], 4);
+    k.bar(dark, 0.05, [0.13, 3.34, 0.02], [0.17, 2.95, 0.0], 5);
+    k.ball(dark, 0.088, 0, 3.94, 0.01, 1.25);
+    k.ball(0x3b4640, 0.085, 0, 3.98, -0.04, 0.95);
+    k.bar(dark, 0.04, [-0.14, 3.66, 0], [-0.17, 3.43, 0.07], 6);
+    k.bar(dark, 0.034, [-0.17, 3.43, 0.07], [0.06, 3.47, 0.13], 6);
+    k.bar(dark, 0.042, [0.14, 3.66, 0], [0.27, 3.88, 0.02], 6);
+    k.bar(dark, 0.035, [0.27, 3.88, 0.02], [0.17, 4.16, 0.03], 6);
+    k.ball(dark, 0.045, 0.165, 4.19, 0.03);
   },
   escultura: (k, i) => {
     // Bloc de pedra sobre un cercle de còdols amb vora de maó

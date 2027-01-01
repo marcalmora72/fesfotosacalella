@@ -27,7 +27,7 @@ const PLACES: Record<ZoneId, readonly string[]> = {
   ],
   parc_dalmau: [
     'parc_dalmau', 'refugi_antiaeri_parc_dalmau', 'lapida_parc_dalmau', 'pergola_parc_dalmau', 'monument_jaume_dalmau', 'placa_del_brollador',
-    'jardi_de_lestany', 'escales_del_laberint', 'font_dels_lleons', 'pati_de_los_parc_dalmau', 'escultures_pati_de_los', 'bassa_de_la_pedrera',
+    'jardi_de_lestany', 'estany_de_les_oques', 'estatua_parc_dalmau', 'escales_del_laberint', 'font_dels_lleons', 'pati_de_los_parc_dalmau', 'escultures_pati_de_los', 'bassa_de_la_pedrera',
   ],
   far_torretes: [
     'far_de_calella', 'les_torretes', 'platja_les_roques', 'roca_grossa', 'mirador_lluis_companys', 'escorxador_municipal', 'hotels_garbi', 'piscina_municipal_dory_strobl',
