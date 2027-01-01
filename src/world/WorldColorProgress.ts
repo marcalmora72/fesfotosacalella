@@ -185,6 +185,18 @@ export class WorldColorProgress {
     if (!animate) this.shared.ffcWholeCity.value = on ? 1 : 0;
   }
 
+  /** Dibuixa un instant amb tota la ciutat a color, sense tocar el progrés: les fotos sempre són en color. */
+  inFullColor<T>(draw: () => T): T {
+    const whole = this.shared.ffcWholeCity;
+    const before = whole.value;
+    whole.value = 1;
+    try {
+      return draw();
+    } finally {
+      whole.value = before;
+    }
+  }
+
   update(deltaSec: number): void {
     const step = deltaSec / REVEAL_SEC;
     const whole = this.shared.ffcWholeCity;

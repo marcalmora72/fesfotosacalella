@@ -311,6 +311,8 @@ export interface PhotoMetadata {
   isEdited: boolean; // false = Original (higher ticket value), true = Retocada
   /** Filtre de color amb què s'ha fet, si en porta. */
   labFilter?: PhotoFilterId;
+  /** `dataUrl` no porta el filtre de color: la versió filtrada és una còpia a Favorites (RetouchStore). */
+  hasCleanOriginal?: boolean;
   personCategory: PersonCategory;
   /** Feta a algú: compta per a la popularitat (progression/Popularity.ts). */
   ofPeople?: boolean;
