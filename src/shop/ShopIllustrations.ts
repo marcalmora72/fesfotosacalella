@@ -62,6 +62,15 @@ function lensBarrel(x: number, y: number, len: number, r: number, rings: number[
 }
 
 const ILLUSTRATIONS: Record<IllustrationId, string> = {
+  mobil: wrap(`
+    <rect x="112" y="22" width="96" height="170" rx="15" fill="#5b4632"/>
+    <rect x="119" y="29" width="82" height="156" rx="10" fill="${WASH_LIGHT}"/>
+    <rect x="127" y="37" width="40" height="52" rx="11" fill="${WASH}"/>
+    <circle cx="147" cy="52" r="10" fill="url(#ffc-glass)"/>
+    <circle cx="147" cy="75" r="8" fill="url(#ffc-glass)"/>
+    <circle cx="183" cy="50" r="4.5" fill="#f8fafc" stroke-width="1.4"/>
+    <path d="M112 84 h-3 v24 h3 M208 72 h3 v34 h-3" stroke-width="1.6"/>
+    <path d="M136 168 h48" stroke-width="1.2" opacity="0.5"/>`),
   compacta: wrap(`
     <rect x="70" y="70" width="180" height="104" rx="18" fill="${WASH_LIGHT}"/>
     <path d="M70 98 h180" stroke-width="1.2" opacity="0.5"/>
@@ -126,6 +135,10 @@ const ILLUSTRATIONS: Record<IllustrationId, string> = {
     <text x="236" y="150" font-family="Georgia, serif" font-size="10" fill="${INK}" stroke="none">flaix</text>`),
 };
 
+let uid = 0;
+
 export function illustrationSvg(id: IllustrationId): string {
-  return ILLUSTRATIONS[id];
+  // Identificadors propis a cada còpia: si es comparteixen, amagar-ne una deixa les altres sense vidre
+  uid++;
+  return ILLUSTRATIONS[id].replace(/ffc-(wash|glass)/g, `ffc-$1-${uid}`);
 }

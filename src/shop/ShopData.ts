@@ -19,7 +19,7 @@ export type ShopItemStatus =
   /** Cal un Rang de Fotògraf més alt per comprar-la. */
   | { kind: 'locked'; rankName: string };
 
-export type IllustrationId = 'compacta' | 'reflex' | 'micro' | 'mig_format' | 'lens85' | 'tele200' | 'filtre' | 'accessori';
+export type IllustrationId = 'mobil' | 'compacta' | 'reflex' | 'micro' | 'mig_format' | 'lens85' | 'tele200' | 'filtre' | 'accessori';
 
 /** Fitxa d'equipament (càmera o objectiu) tal com surt al catàleg i a les vitrines. */
 export interface EquipmentSheet {
@@ -45,6 +45,13 @@ const F_MAX = `f/${APERTURE_STOPS[APERTURE_STOPS.length - 1]}`;
 const ISO_RANGE = `ISO ${ISO_VALUES[0]}–${ISO_VALUES[ISO_VALUES.length - 1]}`;
 
 const EXTRA: Record<string, Omit<EquipmentSheet, 'item'>> = {
+  cam_mobil: {
+    typeLabel: 'Càmera de sèrie',
+    illustration: 'mobil',
+    tagline: 'La càmera amb què comences',
+    unlocks: ['Zoom digital i exposició automàtica', 'És la càmera amb què es fan els selfies'],
+    comparison: 'De nit i amb pluja fa soroll: és on més es nota passar a una altra càmera.',
+  },
   cam_compacta: {
     typeLabel: 'Càmera',
     illustration: 'compacta',
@@ -159,6 +166,9 @@ export const EQUIPMENT_SHEETS: EquipmentSheet[] = SHOP_CATALOG.map((item) => {
   const storage = item.kind === 'camera' ? storageSpec(item.targetId as CameraTierId) : null;
   return { item, ...sheet, unlocks: storage ? [...sheet.unlocks, storage] : sheet.unlocks };
 });
+
+/** Text del preu: el que es té des del començament no en té. */
+export const priceText = (cost: number): string => (cost > 0 ? `${cost} punts` : 'De sèrie');
 
 export function getEquipmentSheet(itemId: string): EquipmentSheet | undefined {
   return EQUIPMENT_SHEETS.find((s) => s.item.id === itemId);

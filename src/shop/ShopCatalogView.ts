@@ -10,6 +10,7 @@ import {
   equipmentStatus,
   isComplementEquipped,
   priceStatus,
+  priceText,
   statusLabel,
   type ComplementGroup,
   type ShopItemStatus,
@@ -332,7 +333,7 @@ export class ShopCatalogView {
         return `<button type="button" role="option" aria-selected="${on}" class="cat-card is-${status.kind}${on ? ' is-on' : ''}" data-entry="${e.key}">
           <span class="cat-art">${e.art}</span>
           <strong>${esc(e.name)}</strong>
-          <span class="cat-card-foot"><b>${e.price} punts</b>${status.kind === 'owned' ? `<i>${active ? 'Equipat' : 'El tens'}</i>` : ''}</span>
+          <span class="cat-card-foot"><b>${priceText(e.price)}</b>${status.kind === 'owned' ? `<i>${active ? 'Equipat' : 'El tens'}</i>` : ''}</span>
         </button>`;
       })
       .join('');
@@ -346,7 +347,7 @@ export class ShopCatalogView {
         <div class="cat-art">${entry.art}</div>
         <small class="cat-kicker">${esc(entry.kicker)}</small>
         <h2>${esc(entry.name)}</h2>
-        <p class="cat-price"><b>${entry.price} punts</b><span class="is-${status.kind}">${esc(statusLabel(status))}</span></p>
+        <p class="cat-price"><b>${priceText(entry.price)}</b><span class="is-${status.kind}">${esc(statusLabel(status))}</span></p>
         <p>${esc(entry.description)}</p>
         <ul>${entry.points.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
         ${entry.comparison ? `<p class="cat-compare">${esc(entry.comparison)}</p>` : ''}

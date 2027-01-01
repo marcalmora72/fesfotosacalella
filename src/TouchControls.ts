@@ -6,14 +6,16 @@ import type { PlayerController } from './PlayerController';
  * Controls tàctils per a mòbil i tauleta (en horitzontal):
  *  - Joystick virtual a baix a l'esquerra per caminar.
  *  - Arrossegar el dit per la resta de la pantalla per girar la vista.
- *  - Botó de desplaçament al costat del joystick (a peu → patinet → bici).
+ *  - Botó de desplaçament al costat del joystick (obre la roda de càmera i vehicle).
  *  - Botons grans a la dreta: saltar, córrer (o impuls, en vehicle), ajupir-se, vista, Modo Foto i disparar.
  */
 export interface TouchControlsCallbacks {
   onToggleCamera: () => void;
   onToggleView: () => void;
   onShutter: () => void;
-  /** Botó de desplaçament: es pot canviar de mode ara? */
+  /** Botó de desplaçament: obre la roda de càmera i vehicle. Fals si ara no pot (tutorial): canvia de mode. */
+  onGearWheel: () => boolean;
+  /** Es pot canviar de mode ara? */
   canCycleMobility?: () => boolean;
 }
 
@@ -59,7 +61,7 @@ export class TouchControls {
         <button type="button" class="tc-btn" data-act="jump" aria-label="Saltar">${uiIcon('jump')}<small>Saltar</small></button>
         <button type="button" class="tc-btn tc-photo" data-act="photo" aria-label="Modo Foto">${uiIcon('photo')}<small>Foto</small></button>
       </div>
-      <button type="button" class="tc-btn tc-mobility" data-act="mobility" aria-label="Canviar de desplaçament"
+      <button type="button" class="tc-btn tc-mobility" data-act="mobility" aria-label="Triar càmera o vehicle"
         style="position:absolute; left:calc(max(18px, env(safe-area-inset-left)) + 146px); bottom:18px; pointer-events:auto;"></button>
       <button type="button" class="tc-shutter" data-act="shutter" aria-label="Disparar"></button>
     `;
@@ -104,6 +106,7 @@ export class TouchControls {
     };
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.runBtn.addEventListener(type, endImpulse);
     on('mobility', () => {
+      if (callbacks.onGearWheel()) return;
       if (callbacks.canCycleMobility?.() ?? true) this.player.cycleMobilityMode();
     });
     on('view', callbacks.onToggleView);
