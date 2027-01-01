@@ -133,7 +133,7 @@ export class CalellaLoader implements WorldQuery {
   private readonly bridges: { outer: PolyBox; deck: PolyBox; heightAt: (x: number, z: number) => number }[] = [];
   private collisionBits: Uint8Array | null = null;
   /** Plantes dels edificis singulars: 'hide' (zona on la màscara del cadastre s'ignora) i 'solid' (el que bloqueja). */
-  private heroCollision: { name: string; hide: PolyBox; solid: PolyBox }[] = [];
+  private heroCollision: { name: string; hide: PolyBox; solid: PolyBox; enclosureOf?: string }[] = [];
   /** Plantes afegides pel joc (no surten a la màscara del nivell). */
   private readonly addedSolids: PolyBox[] = [];
   private readonly openViews: PolyBox[] = [];
@@ -263,14 +263,14 @@ export class CalellaLoader implements WorldQuery {
       try {
         const res = await fetch(footprintsUrl);
         if (res.ok) {
-          const data: { footprints: { name: string; polygon: [number, number][]; solid?: [number, number][] }[] } = await res.json();
+          const data: { footprints: { name: string; polygon: [number, number][]; solid?: [number, number][]; enclosureOf?: string }[] } = await res.json();
           this.heroHidePolygons = data.footprints.map((f) => f.polygon);
           this.heroFootprints = data.footprints.map((f) => ({ name: f.name, polygon: f.polygon }));
           if (this.cityMesh) this.hideCityBuildingsInside(this.heroHidePolygons, this.cityMesh);
           // Col·lisions: dins la zona amagada mana la planta real de l'edifici singular, no el bloc del cadastre
           this.heroCollision = data.footprints
             .filter((f) => f.solid && f.solid.length >= 3)
-            .map((f) => ({ name: f.name, hide: polyBox(f.polygon), solid: polyBox(f.solid!) }));
+            .map((f) => ({ name: f.name, hide: polyBox(f.polygon), solid: polyBox(f.solid!), enclosureOf: f.enclosureOf }));
         }
       } catch (err) {
         console.warn('calella_heroes.json no disponible; els edificis genèrics es mantenen.', err);
@@ -647,6 +647,14 @@ export class CalellaLoader implements WorldQuery {
 
   isOpenView(x: number, z: number): boolean {
     return this.openViews.some((box) => inPolyBox(box, x, z));
+  }
+
+  /**
+   * Cert dins del mur alt d'un recinte (`enclosureOf` a calella_heroes.json). És prim com una tanca,
+   * però tapa la vista de tots els llocs menys del que tanca, que treu el cap per sobre.
+   */
+  isTallWall(x: number, z: number, locationId: string): boolean {
+    return this.heroCollision.some((h) => h.enclosureOf !== undefined && h.enclosureOf !== locationId && inPolyBox(h.solid, x, z));
   }
 
   /** Obre o tanca al pas les cel·les d'1 m de la màscara amb el centre dins de la planta (x, z). */

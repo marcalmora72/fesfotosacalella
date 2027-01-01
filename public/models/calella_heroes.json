@@ -1761,6 +1761,7 @@
   },
   {
    "name": "Heroi_EscolaPia_mur_0",
+   "enclosureOf": "escola_lestonnac",
    "polygon": [
     [
      363.2,
@@ -1800,6 +1801,7 @@
   },
   {
    "name": "Heroi_EscolaPia_mur_1",
+   "enclosureOf": "escola_lestonnac",
    "polygon": [
     [
      300.53,
@@ -1956,6 +1958,7 @@
   },
   {
    "name": "Heroi_EscolaPia_mur_5",
+   "enclosureOf": "escola_lestonnac",
    "polygon": [
     [
      318.53,
