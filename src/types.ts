@@ -203,6 +203,11 @@ export interface CalellaLocation {
    * És un paràmetre de joc (no una dada geogràfica). Si falta, vegeu world/ArrivalZones.ts.
    */
   arrivalRadiusM?: number;
+  /**
+   * Radi (m) que recupera el color amb una foto del lloc. Si falta, surt del radi d'arribada.
+   * Cal quan hi ha molts llocs junts, com al Parc Dalmau: cadascun ha de tornar el color al seu racó.
+   */
+  revealRadiusM?: number;
   style: string;
   era: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
@@ -311,6 +316,8 @@ export interface PhotoMetadata {
   isEdited: boolean; // false = Original (higher ticket value), true = Retocada
   /** Filtre de color amb què s'ha fet, si en porta. */
   labFilter?: PhotoFilterId;
+  /** `dataUrl` no porta el filtre de color: la versió filtrada és una còpia a Favorites (RetouchStore). */
+  hasCleanOriginal?: boolean;
   personCategory: PersonCategory;
   /** Feta a algú: compta per a la popularitat (progression/Popularity.ts). */
   ofPeople?: boolean;

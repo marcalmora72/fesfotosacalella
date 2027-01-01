@@ -7,10 +7,10 @@
  *  - Res a sobre de la imatge: les dades i els controls de la càmera viuen al HUD de
  *    càmera (CameraHud.ts), a la franja de sota del quadre; el nom de la càmera, a sobre.
  *  - Llegenda de controls al marge dret.
- *  - Opcions del visor (Tab o ⚙) en un panell lateral amb ✕ que encongeix el quadre
- *    en lloc de tapar-lo: guia, màscara, mida, format i què es mostra.
+ *  - Opcions del visor (X o ⚙) en un panell lateral amb ✕ que encongeix el quadre
+ *    en lloc de tapar-lo: guia, màscara, mida, format, posició (horitzontal o vertical, tecla V) i què es mostra.
  *
- * Només es mostra amb la càmera muntada: en exploració (V) no hi ha cap HUD de càmera.
+ * Només es mostra amb la càmera muntada: en exploració no hi ha cap HUD de càmera.
  * La captura es retalla al quadre (CameraSystem.setViewfinderRect).
  *
  * Dins el quadre només hi ha el mínim: la retícula (que es torna verda quan el centre
@@ -24,12 +24,14 @@ import type { CameraStateSnapshot, FocusReadout, ViewfinderRect } from '../../Ca
 
 export type VfMask = 'negre' | 'fosc';
 export type VfSize = 'gran' | 'complet';
-export type VfFormat = '3:2' | '4:3' | '16:9' | '1:1' | '2:3';
+export type VfFormat = '3:2' | '4:3' | '16:9' | '1:1';
 
 export interface ViewfinderOptions {
   mask: VfMask;
   size: VfSize;
   format: VfFormat;
+  /** Càmera girada: el costat llarg del quadre és el vertical. */
+  vertical: boolean;
   reticle: boolean;
   legend: boolean;
 }
@@ -41,6 +43,7 @@ const DEFAULT_OPTIONS: ViewfinderOptions = {
   mask: 'negre',
   size: 'gran',
   format: '4:3',
+  vertical: false,
   reticle: true,
   legend: true,
 };
@@ -60,7 +63,7 @@ const CONTACTS_W = 116;
 const MASK_ALPHA: Record<VfMask, number> = { negre: 0.94, fosc: 0.62 };
 /** Mida del quadre respecte de l'espai lliure entre el HUD de dalt i el de baix. */
 const SIZE_HEIGHT: Record<Exclude<VfSize, 'complet'>, number> = { gran: 1 };
-const FORMAT_RATIO: Record<VfFormat, number> = { '3:2': 3 / 2, '4:3': 4 / 3, '16:9': 16 / 9, '1:1': 1, '2:3': 2 / 3 };
+const FORMAT_RATIO: Record<VfFormat, number> = { '3:2': 3 / 2, '4:3': 4 / 3, '16:9': 16 / 9, '1:1': 1 };
 
 const GUIDE_LABELS: Record<CompositionGuide, string> = {
   none: 'Cap',
@@ -142,6 +145,7 @@ export class Viewfinder {
   private visible = false;
   private selfieLegend = false;
   private settingsOpen = false;
+  private lastOptionsHtml = '';
   private lastState: CameraStateSnapshot | null = null;
   private rect: ViewfinderRect = { x: 0, y: 0, w: 1, h: 1 };
   private insets: ChromeInsets = { top: 0, bottom: 0 };
@@ -163,7 +167,7 @@ export class Viewfinder {
       </div>
       <div class="vf-legend"></div>
       <aside class="vf-options" aria-label="Opcions del visor">
-        <header><span class="vf-opt-title">Opcions del visor</span><button type="button" class="vf-close" title="Tancar (Tab)" aria-label="Tancar opcions">✕</button></header>
+        <header><span class="vf-opt-title">Opcions del visor</span><button type="button" class="vf-close" title="Tancar (X)" aria-label="Tancar opcions">✕</button></header>
         <div class="vf-opt-body"></div>
       </aside>
     `;
@@ -219,6 +223,17 @@ export class Viewfinder {
     this.layout();
     this.renderLegend();
     if (this.lastState) this.update(this.lastState);
+  }
+
+  /** V dins el visor: gira la càmera. Torna la posició nova, o null si el quadre és quadrat. */
+  toggleOrientation(): 'vertical' | 'horitzontal' | null {
+    if (this.isSquare()) return null;
+    this.setOptions({ vertical: !this.opts.vertical });
+    return this.opts.vertical ? 'vertical' : 'horitzontal';
+  }
+
+  private isSquare(): boolean {
+    return this.opts.size !== 'complet' && this.opts.format === '1:1';
   }
 
   toggleSettings(force?: boolean): void {
@@ -284,7 +299,7 @@ export class Viewfinder {
       <div class="vf-mode-name">${card.name}</div>
       <div class="vf-mode-value"><span>${card.prev}</span><b>${card.value}</b><span>${card.next}</span></div>
       <div class="vf-mode-list">${modes}</div>
-      ${intro ? '<div class="vf-mode-hint"><kbd>Botó dret</kbd> canvia de mode · <kbd>Rodeta</kbd> canvia el valor</div>' : ''}`;
+      ${intro ? '<div class="vf-mode-hint"><kbd>Botó dret</kbd> o <kbd>Tab</kbd> canvia de mode · <kbd>Rodeta</kbd> canvia el valor</div>' : ''}`;
     this.mode.classList.add('is-on');
     window.clearTimeout(this.modeTimer);
     this.modeTimer = window.setTimeout(() => this.hideModeCard(), intro ? MODE_CARD_INTRO_MS : MODE_CARD_MS);
@@ -371,10 +386,10 @@ export class Viewfinder {
     let wPx: number;
     let hPx: number;
     if (o.size === 'complet') {
-      wPx = availW;
+      wPx = o.vertical ? Math.min(availW, (availH * availH) / availW) : availW;
       hPx = availH;
     } else {
-      const ratio = FORMAT_RATIO[o.format];
+      const ratio = o.vertical ? 1 / FORMAT_RATIO[o.format] : FORMAT_RATIO[o.format];
       hPx = availH * SIZE_HEIGHT[o.size];
       wPx = hPx * ratio;
       const maxW = availW * SIZE_HEIGHT[o.size];
@@ -409,11 +424,11 @@ export class Viewfinder {
     this.root.addEventListener('vf-layout', cb);
   }
 
-  /** Només les tecles que no tenen botó: J, H, Tab i F ja són a la barra de dalt. */
+  /** Només les tecles que no tenen botó: J, H, X i F ja són a la barra de dalt. */
   private renderLegend(): void {
     const rows: Array<[string, string]> = [
       ['Clic', 'Disparar'],
-      ['Botó dret · R', 'Canviar mode'],
+      ['Botó dret · Tab', 'Canviar mode'],
       ['Rodeta · − / +', 'Canviar valor'],
       ...((this.selfieLegend
         ? [
@@ -424,6 +439,8 @@ export class Viewfinder {
             ['1-9', 'Objectiu'],
             ['Z', 'AF / MF'],
           ]) as Array<[string, string]>),
+      ['V', this.opts.vertical ? 'Girar a horitzontal' : 'Girar a vertical'],
+      ['Shift + ratolí', 'Moure el visor'],
       ['G', 'Guia'],
       ...((this.selfieLegend ? [] : [['Ctrl', 'Ajupir-se']]) as Array<[string, string]>),
     ];
@@ -444,14 +461,19 @@ export class Viewfinder {
       `<button type="button" data-opt="${name}" data-val="toggle" class="vf-chip ${o[name] ? 'is-on' : ''}">${o[name] ? '✓' : '○'} ${label}</button>`;
 
     const lockedGuides = GUIDE_ORDER.filter((g) => g !== 'none' && !unlocked.includes(g));
-    this.optionsBody.innerHTML = `
+    const html = `
       ${seg<CompositionGuide>('guide', 'Guia', GUIDE_ORDER.map((g) => [g, GUIDE_LABELS[g]]), state.activeGuide, lockedGuides)}
       ${seg<VfMask>('mask', 'Contorn', [['negre', 'Negre'], ['fosc', 'Fosc']], o.mask)}
       ${seg<VfSize>('size', 'Quadre', [['gran', 'Amb format'], ['complet', 'Tot l\'espai']], o.size)}
-      ${seg<VfFormat>('format', 'Format', [['4:3', '4:3'], ['3:2', '3:2'], ['16:9', '16:9'], ['1:1', '1:1'], ['2:3', 'Vertical 2:3']], o.format)}
+      ${seg<VfFormat>('format', 'Format', [['4:3', '4:3'], ['3:2', '3:2'], ['16:9', '16:9'], ['1:1', '1:1']], o.format)}
+      ${seg<'h' | 'v'>('vertical', this.touchMode ? 'Posició' : 'Posició (V)', [['h', 'Horitzontal'], ['v', 'Vertical']], o.vertical ? 'v' : 'h')}
       <div class="vf-opt-row"><span class="vf-opt-label">Mostrar</span><div class="vf-seg">${tog('reticle', 'Retícula')}${this.touchMode ? '' : tog('legend', 'Controls')}</div></div>
-      <p class="vf-opt-hint">Tab o ✕ per tancar · clic a la imatge per tornar a apuntar</p>
+      <p class="vf-opt-hint">${this.touchMode ? '' : 'X o '}✕ per tancar · clic a la imatge per tornar a apuntar</p>
     `;
+    // Refer els botons a mig clic el faria perdre: només quan canvia alguna cosa
+    if (html === this.lastOptionsHtml) return;
+    this.lastOptionsHtml = html;
+    this.optionsBody.innerHTML = html;
   }
 
   private onOptionClick(e: Event): void {
@@ -469,6 +491,7 @@ export class Viewfinder {
     }
     if (name === 'mask') this.setOptions({ mask: val as VfMask });
     if (name === 'size') this.setOptions({ size: val as VfSize });
+    if (name === 'vertical') this.setOptions({ vertical: val === 'v' });
     if (name === 'format') this.setOptions({ format: val as VfFormat });
   }
 
@@ -478,6 +501,9 @@ export class Viewfinder {
       if (!raw) return { ...DEFAULT_OPTIONS };
       const parsed = JSON.parse(raw) as Partial<ViewfinderOptions>;
       const o = { ...DEFAULT_OPTIONS, ...parsed };
+      // Fins al 31-12-2026 el vertical era un format a part («2:3»)
+      if ((parsed.format as string) === '2:3') Object.assign(o, { format: '3:2', vertical: true });
+      if (typeof o.vertical !== 'boolean') o.vertical = false;
       if (!(o.mask in MASK_ALPHA)) o.mask = DEFAULT_OPTIONS.mask;
       if (o.size !== 'complet' && !(o.size in SIZE_HEIGHT)) o.size = DEFAULT_OPTIONS.size;
       if (!(o.format in FORMAT_RATIO)) o.format = DEFAULT_OPTIONS.format;

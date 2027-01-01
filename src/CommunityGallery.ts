@@ -207,7 +207,7 @@ export class CommunityGallery {
       shutterLabel,
       apertureLabel: `f/${photo.exposure.aperture}`,
       iso: photo.exposure.iso,
-      isEdited: photo.isEdited,
+      isEdited: photo.isEdited && !photo.hasCleanOriginal,
       livingSubjects: photo.livingSubjects,
       dataUrl: photo.dataUrl,
       starsAvg: photo.communityStarsAvg ?? 0,

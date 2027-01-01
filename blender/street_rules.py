@@ -32,6 +32,7 @@ VALUES = {
     "fanals": {"façana"},
     "voreres": {"totes dues"},
     "zona": {"blava", "verda"},   # color de les línies de les places; si no es diu, blava
+    "sentit": {*SIDES},   # cap on miren els cotxes, a tot el carrer; ho aplica el joc (build_car_directions.py)
 }
 KEYS = {"carrer", "vies", "entre", "especie", "separacio_m", "calcada_m", "origen", *VALUES}
 

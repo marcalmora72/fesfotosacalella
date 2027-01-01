@@ -364,6 +364,7 @@ export class CameraSystem {
   private readonly tmpSphere = new THREE.Sphere();
   private readonly tmpVec = new THREE.Vector3();
   private focusTargetsAge = Infinity;
+  private withShotLook: (shoot: () => string) => string = (shoot) => shoot();
   private focusProbe: (() => number | null) | null = null;
 
   private locations: CalellaLocation[] = [];
@@ -917,6 +918,11 @@ export class CameraSystem {
     return loc;
   }
 
+  /** Com s'ha de veure el món mentre es dibuixa la foto (la ciutat pot ser grisa al visor). */
+  setShotLook(withLook: (shoot: () => string) => string): void {
+    this.withShotLook = withLook;
+  }
+
   capturePhoto(
     personCategory: PersonCategory = 'cap',
     hideOverlayFn?: () => void,
@@ -928,7 +934,7 @@ export class CameraSystem {
     if (!this.isMounted) return null;
 
     hideOverlayFn?.();
-    const dataUrl = this.engine.captureCanvasRegionDataUrl(this.viewfinderRect, 'image/png', 0.95);
+    const dataUrl = this.withShotLook(() => this.engine.captureCanvasRegionDataUrl(this.viewfinderRect, 'image/png', 0.95));
     restoreOverlayFn?.();
 
     const targetLoc = this.findTargetedOrNearestLocation();
@@ -1204,20 +1210,26 @@ export class CameraSystem {
     const s = Math.max(this.exposure.focusDistanceM, f * 2);
     const cocAtInfinity = (f * f) / (this.exposure.aperture * (s - f));
     const sensorHeight = SENSOR_HEIGHT_BY_CAMERA[this.activeCamera] ?? SENSOR_HEIGHT_M;
-    const cocFrameFraction = caps.depthOfField * (cocAtInfinity / sensorHeight) * this.viewfinderRect.h;
+    const cocFrameFraction = caps.depthOfField * (cocAtInfinity / sensorHeight) * this.frameShortSide();
     this.engine.postFx.setDepthOfField(on, s, cocFrameFraction);
   }
 
+  /** Costat curt del quadre, en fraccions de l'alçada de la pantalla. */
+  private frameShortSide(): number {
+    const aspect = window.innerWidth / (window.innerHeight || 1);
+    return Math.min(this.viewfinderRect.h, this.viewfinderRect.w * aspect);
+  }
+
   private applyLensFov(): void {
-    // L'angle de l'objectiu correspon a l'alçada del quadre; la pantalla sencera en
-    // mostra una mica més al voltant (la zona emmascarada del visor).
+    // L'angle de l'objectiu correspon al costat curt del quadre (l'alçada en horitzontal,
+    // l'amplada amb la càmera girada en vertical); la pantalla sencera en mostra una mica
+    // més al voltant (la zona emmascarada del visor).
     const sensorHeight = SENSOR_HEIGHT_BY_CAMERA[this.activeCamera] ?? SENSOR_HEIGHT_M;
     const baseLensAngle = Math.tan(THREE.MathUtils.degToRad(LENS_FOV_DEG[this.activeLens]) / 2);
     // Les distàncies focals són de referència full frame: el sensor 4/3 tanca l'angle
     // i el mig format l'obre, mantenint la diferència jugable entre càmeres.
     const lensFovRad = 2 * Math.atan(baseLensAngle * (SENSOR_HEIGHT_M / sensorHeight));
-    const frameH = this.viewfinderRect.h;
-    const fullFovRad = 2 * Math.atan(Math.tan(lensFovRad / 2) / frameH);
+    const fullFovRad = 2 * Math.atan(Math.tan(lensFovRad / 2) / this.frameShortSide());
     this.engine.camera.fov = Math.min(THREE.MathUtils.radToDeg(fullFovRad), 120);
     this.engine.camera.updateProjectionMatrix();
     this.applyDepthOfField();

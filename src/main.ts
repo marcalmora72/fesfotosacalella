@@ -32,6 +32,7 @@ import bartrinaPlan from './data/bartrina_car_park.json';
 import minervaPlan from './data/minerva_car_park.json';
 import { MiquelCuniHouses } from './world/MiquelCuniHouses';
 import { SantJosepHouses } from './world/SantJosepHouses';
+import { StreetShops } from './world/StreetShops';
 import { MiquelCuniWestHouses } from './world/MiquelCuniWestHouses';
 import { clearMarketCarParks } from './world/MarketCarParkPlan';
 import { ParkWall } from './world/ParkWall';
@@ -56,7 +57,7 @@ import { CalellaLoader } from './CalellaLoader';
 import { StreetNamesLayer } from './world/StreetNamesLayer';
 import { PlayerController } from './PlayerController';
 import { CAMERA_CAPS, CameraSystem, lensAvailability } from './CameraSystem';
-import { CameraHud, LENSES, formatFocus } from './ui/hud/CameraHud';
+import { CameraHud, DIAL_KEYS, LENSES, formatFocus, type DialId } from './ui/hud/CameraHud';
 import { SELFIE_POSES } from './selfie/SelfieMode';
 import { EnvironmentController } from './EnvironmentController';
 import { LivingWorldEvents } from './LivingWorldEvents';
@@ -134,6 +135,13 @@ import { TouchControls, isTouchDevice } from './TouchControls';
 import { ProfileStore } from './ProfileStore';
 import type { SheetTab } from './ui/CharacterSheet';
 import { MobilityPicker } from './mobility/MobilityPicker';
+import { VEHICLE_MODELS, ownsVehiclePart, vehicleArt, vehicleColorHex, vehicleModelLabel } from './mobility/VehicleCatalog';
+import { EQUIPMENT_SHEETS } from './shop/ShopData';
+import { illustrationSvg } from './shop/ShopIllustrations';
+import { GearWheel, type WheelItem } from './ui/hud/GearWheel';
+import { CAMERA_INFO } from './ui/gearInfo';
+import { uiIcon } from './ui/icons';
+import type { CameraTierId } from './types';
 import { MOBILITY_MODES, formatKm } from './mobility/MobilityModes';
 import { DEFAULT_VEHICLES } from './mobility/VehicleCatalog';
 import { CARRILET_PACKS, CARRILET_WELCOME_TRIPS, tripsLeftText, tripsText } from './mobility/CarriletTickets';
@@ -194,6 +202,8 @@ const playerProfile: PlayerProfile = profileStore.profile;
 
 /** Cada quant es pot repetir l'avís de la vora del tutorial, i quan es reintenta una baixada (ms). */
 const EDGE_NOTICE_MS = 9000;
+/** Un clic que arriba tan de pressa després del botó dret no és de l'usuari: no dispara. */
+const RIGHT_CLICK_GUARD_MS = 250;
 /** Segons a la zona de l'Associació, sense visor ni menús, abans de lliurar les fotos soles. */
 const AUTO_DELIVERY_DELAY_SEC = 1.2;
 /** Cada quant es miren i es desen els desafiaments (s). */
@@ -393,6 +403,8 @@ async function bootstrap(): Promise<void> {
     colorProgress.registerRoot(new MarketOchreBlock(engine.scene, loader).group);
     colorProgress.registerRoot(new MarketEastHouses(engine.scene, loader).group);
   }
+  // Correus, Wocka's i les botigues de Sant Joan
+  if (loader.getLevelData()) colorProgress.registerRoot(new StreetShops(engine.scene, loader).group);
   const miquelCuniCarPark = loader.getLevelData() ? new MiquelCuniCarPark(engine.scene, loader) : null;
   if (miquelCuniCarPark) {
     for (const houses of [new MiquelCuniHouses(engine.scene, loader), new MiquelCuniWestHouses(engine.scene, loader), new SantJosepHouses(engine.scene, loader)]) colorProgress.registerRoot(houses.group);
@@ -500,6 +512,7 @@ async function bootstrap(): Promise<void> {
   const screenFade = new ScreenFade();
   carrilet.setTransition(screenFade);
   const cameraSystem = new CameraSystem(engine, player, playerProfile.gear, loader);
+  cameraSystem.setShotLook((shoot) => colorProgress.inFullColor(shoot));
   const nature = new NatureSystem(engine.scene, loader, cameraSystem);
   nature.load().catch((err) => console.warn('No s\'han pogut carregar els arbres i els ocells:', err));
   nature.onScared = () => hud.toast('Els ocells s’han espantat. Espera’t una mica i acosta-t’hi a poc a poc o ajup-te.', { kind: 'hint' });
@@ -716,6 +729,7 @@ async function bootstrap(): Promise<void> {
       onToggleFocusMode: () => toggleFocusMode(),
       onShutter: () => triggerCapture(),
       onOpenOptions: () => viewfinder.toggleSettings(),
+      onRotate: () => toggleView(),
       onDeliver: () => deliverPhotos(),
       onExit: () => cameraSystem.unmountCamera(),
       onToggleSelfie: () => toggleSelfie(),
@@ -733,6 +747,7 @@ async function bootstrap(): Promise<void> {
   // seva captura de la tecla Esc sigui la primera; les pantalles s'hi registren més avall.
   const screens = new ScreenManager(() => {
     if (exitScreen.isOpen()) exitScreen.close();
+    else if (gearWheel.isOpen()) gearWheel.close();
     else if (viewfinder.isSettingsOpen()) viewfinder.toggleSettings(false);
     else if (cameraSystem.isViewfinderActive()) cameraSystem.unmountCamera();
     else if (!screenFade.isActive()) screens.open('menu'); // porta «Desar o sortir» i «Continuar»
@@ -921,7 +936,7 @@ async function bootstrap(): Promise<void> {
     const location = catalog.locations.find((candidate) => candidate.id === locationId);
     if (!location) return;
     const point = loader.latLonToGround(location.lat, location.lon, location.elevationM);
-    const radius = Math.max(34, (location.arrivalRadiusM ?? 35) * 0.9);
+    const radius = location.revealRadiusM ?? Math.max(34, (location.arrivalRadiusM ?? 35) * 0.9);
     const worldPoint = new THREE.Vector3(point.x, point.y, point.z);
     if (animate) colorProgress.beginReveal(worldPoint, radius);
     else colorProgress.revealLocation(worldPoint, radius);
@@ -948,6 +963,7 @@ async function bootstrap(): Promise<void> {
     getMissionPlaces: () => missionPlaces,
     isPhotographed: (id) => photographedLocationIds.has(id),
     onPhotoMode: () => togglePhotoMode(),
+    onGearWheel: () => gearWheel.toggle(),
     onSetWaypoint: (poi) => {
       waypoint = poi;
       if (poi) {
@@ -981,7 +997,7 @@ async function bootstrap(): Promise<void> {
       { id: 'gear', group: 'now', label: 'Càmera i objectiu', metric: () => hud.getSummary().camera ?? '', action: () => screens.open('gear') },
       { id: 'mobility', group: 'now', label: 'Com et mous', key: 'B', metric: () => `${player.getMobilityConfig().label} · ${formatKm(totalDistanceM())}`, action: () => screens.open('mobility') },
       { id: 'settings', group: 'now', label: 'Hora i temps', key: 'X', metric: () => { const env = environment.getState(); return `${monthLabel(env.month)} · ${TIME_LABELS[env.timeOfDay]} · ${WEATHER_LABELS[env.weather]}`; }, action: () => screens.open('settings') },
-      { id: 'view', group: 'game', label: 'Vista', key: 'V', stay: true, metric: () => (player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => player.toggleViewMode() },
+      { id: 'view', group: 'game', label: 'Vista', key: 'V', stay: true, metric: () => (cameraSystem.isViewfinderActive() ? (viewfinder.getOptions().vertical ? 'Foto vertical' : 'Foto horitzontal') : player.getViewMode() === 'first_person' ? '1a persona' : '3a persona'), action: () => toggleView() },
       { id: 'streets', group: 'game', label: 'Noms dels carrers', key: 'N', stay: true, metric: () => (streetNames.isEnabled() ? 'Sí' : 'No'), action: () => toggleStreetNamesBtn.click() },
       { id: 'restart', group: 'game', label: 'Tornar a començar', note: 'Et porta davant la seu. No esborra el progrés.', confirm: 'Segur? Prem un altre cop', action: () => void returnToStart() },
       { id: 'exit', group: 'game', label: 'Desar o sortir', action: () => exitScreen.open() },
@@ -2696,16 +2712,25 @@ async function bootstrap(): Promise<void> {
     }
 
     const golden = cameraSystem.getGolden(); // abans de cap espera: després podria haver canviat
-    const labSettings = { ...DEFAULT_LAB_SETTINGS, filter: golden.filter, filterIntensity: golden.intensity };
+    const labSettings = { ...DEFAULT_LAB_SETTINGS };
     if (photo.opticalFilter === 'polaritzador_cpl') {
       labSettings.contrast = 1.12;
       labSettings.saturation = 1.15;
     }
 
-    photo.dataUrl = (await (await photoLab.load()).processPhoto(photo, labSettings)).dataUrl;
-    // El polaritzador és una peça de l'equip; un filtre de color sí que és un retoc
+    const lab = await photoLab.load();
+    photo.dataUrl = (await lab.processPhoto(photo, labSettings)).dataUrl;
+    // El polaritzador és una peça de l'equip; un filtre de color sí que és un retoc. L'original es
+    // desa sempre en color i la versió amb filtre és una còpia a Favorites, que es pot treure.
     photo.isEdited = golden.filter !== 'none';
-    if (photo.isEdited) photo.labFilter = golden.filter;
+    let shownUrl = photo.dataUrl;
+    if (photo.isEdited) {
+      photo.labFilter = golden.filter;
+      photo.hasCleanOriginal = true;
+      const settings = { ...DEFAULT_LAB_SETTINGS, filter: golden.filter, filterIntensity: golden.intensity };
+      shownUrl = lab.render(await lab.loadImage(photo.dataUrl), settings).toDataURL('image/jpeg', 0.92);
+      void retouches.set(photo.id, { settings, dataUrl: shownUrl });
+    }
 
     await Promise.all([ownPhotosReady, cameraSystem.whenMeasured(photo)]);
     const estimate = estimatePoints(photo);
@@ -2742,10 +2767,10 @@ async function bootstrap(): Promise<void> {
       if (missionShot || (photo.locationId && !wasAlreadyPhotographed) || (photo.natureSubject && !natureAlbum.has(photo.natureSubject))) soundscape.rewards.photoCounts();
       const value = estimate > 0 ? `≈ ${estimate} punts` : 'Repetida: ja no val punts';
       const count = `${deliveryText(pending)}${touchMode ? '' : ' (H)'}`;
-      if (tutorial.isActive()) viewfinder.showCaptureThumb(photo.dataUrl, `${value} · ${count}\n${captureState}`);
+      if (tutorial.isActive()) viewfinder.showCaptureThumb(shownUrl, `${value} · ${count}\n${captureState}`);
       else {
         // Els punts i la missió van als avisos; la miniatura només confirma la foto
-        viewfinder.showCaptureThumb(photo.dataUrl, `${captureState}\n${count}`);
+        viewfinder.showCaptureThumb(shownUrl, `${captureState}\n${count}`);
         hud.toast(estimate > 0 ? `${value} en lliurar-la${archivistNote()}` : value, { kind: 'points' });
         const active = missions.getActive();
         if (!syncMissionReady() && missionShot && active) {
@@ -2763,6 +2788,16 @@ async function bootstrap(): Promise<void> {
     }
     const mode = cameraSystem.toggleFocusMode();
     hud.toast(mode === 'AF' ? 'AF: enfoca el centre del visor' : 'MF: enfocament manual (rodeta, ◀ ▶ o − / +)');
+  };
+
+  /** V: al carrer canvia de persona; dins el visor gira la càmera entre horitzontal i vertical. */
+  const toggleView = () => {
+    if (!cameraSystem.isViewfinderActive()) {
+      player.toggleViewMode();
+      return;
+    }
+    const position = viewfinder.toggleOrientation();
+    hud.toast(position ? `Format ${position}` : 'El format 1:1 és quadrat: igual en vertical que en horitzontal');
   };
 
   /** J («jo»): gira el mòbil per sortir a la foto. */
@@ -2808,18 +2843,82 @@ async function bootstrap(): Promise<void> {
     );
   };
 
+  // ---------------------------------------------------------------- Roda ràpida (Tab, al carrer)
+  // Només el que el jugador té ara. Dins el visor, Tab és de la càmera; al tutorial, la roda espera.
+  const CAMERA_SHORT: Record<CameraTierId, string> = {
+    mobil_basic: 'Mòbil',
+    compacta_bridge: 'Compacta',
+    reflex_mirrorless: 'Full frame',
+    reflex_4_3: 'Micro 4/3',
+    reflex_medium_format: 'Mig format',
+  };
+  const wheelCameras = (): WheelItem[] =>
+    EQUIPMENT_SHEETS.filter((s) => s.item.kind === 'camera' && playerProfile.unlockedCameras.includes(s.item.targetId as CameraTierId)).map((s) => {
+      const id = s.item.targetId as CameraTierId;
+      return {
+        pick: { kind: 'camera', id },
+        short: CAMERA_SHORT[id],
+        label: CAMERA_INFO[id].label,
+        detail: s.tagline,
+        art: illustrationSvg(s.illustration),
+        active: cameraSystem.getState().activeCamera === id,
+      };
+    });
+  const wheelRides = (): WheelItem[] => {
+    const riding = mobilityPicker.riding();
+    const blocked = shop.isInside() ? 'Els vehicles es queden al carrer' : undefined;
+    return [
+      { pick: { kind: 'ride', id: 'a_peu' }, short: 'A peu', label: 'A peu', detail: 'Baixes del vehicle', art: uiIcon('walk'), active: riding === null },
+      ...VEHICLE_MODELS.filter((m) => ownsVehiclePart(playerProfile, m)).map((m): WheelItem => {
+        const setup = playerProfile.vehicles[m.family];
+        const label = vehicleModelLabel(m.id);
+        return {
+          pick: { kind: 'ride', id: m.id }, short: label, label, detail: m.tagline, active: riding === m.id, blocked,
+          art: vehicleArt(m.id, vehicleColorHex(setup.color), setup.wheels),
+        };
+      }),
+    ];
+  };
+  const gearWheel = new GearWheel({
+    getItems: () => ({ cameras: wheelCameras(), rides: wheelRides() }),
+    canOpen: () =>
+      !tutorial.isActive() && !startScreen.isOpen() && !screens.isOpen() && !exitScreen.isOpen() && !screenFade.isActive() && !cameraSystem.isViewfinderActive(),
+    onPick: (pick) => {
+      if (pick.kind === 'camera') {
+        if (!cameraSystem.selectCameraTier(pick.id, playerProfile)) return;
+        hud.toast(`Portes: ${CAMERA_INFO[pick.id].label}`);
+      } else if (pick.id === 'a_peu') player.setMobilityMode('a_peu');
+      else mobilityPicker.ride(pick.id);
+      syncUi();
+    },
+  });
+
   const touchMode = isTouchDevice();
   document.body.classList.toggle('is-touch', touchMode);
   const touchControls = touchMode
     ? new TouchControls(player, engine.renderer.domElement, {
         onToggleCamera: () => togglePhotoMode(),
-        onToggleView: () => player.toggleViewMode(),
+        onToggleView: () => toggleView(),
         onShutter: () => triggerCapture(),
+        onGearWheel: () => {
+          if (tutorial.isActive()) return false;
+          gearWheel.toggle();
+          return true;
+        },
         canCycleMobility: () => tutorial.allows('vehicle'),
       })
     : null;
 
-  engine.renderer.domElement.addEventListener('click', () => {
+  // Només dispara el botó esquerre. Alguns ratolins i trackpads envien també un clic normal
+  // amb el botó dret: el que arriba just després d'un botó dret tampoc no compta.
+  let lastRightButtonAt = -Infinity;
+  for (const type of ['mousedown', 'mouseup', 'contextmenu'] as const) {
+    window.addEventListener(type, (e) => {
+      if (type === 'contextmenu' || e.button === 2) lastRightButtonAt = performance.now();
+    }, { capture: true });
+  }
+  engine.renderer.domElement.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.buttons & 2 || performance.now() - lastRightButtonAt < RIGHT_CLICK_GUARD_MS) return;
     // Al mòbil el dit serveix per mirar; es dispara amb el botó rodó.
     if (touchMode) return;
     if (document.pointerLockElement !== engine.renderer.domElement) {
@@ -2840,12 +2939,23 @@ async function bootstrap(): Promise<void> {
   // Amb un menú o les opcions del visor oberts, el ratolí és per al menú.
   const viewfinderHasMouse = () =>
     cameraSystem.isViewfinderActive() && !viewfinder.isSettingsOpen() && !screens.isOpen() && !exitScreen.isOpen();
+  player.setAimBlocked(() => viewfinder.isSettingsOpen() || screens.isOpen() || exitScreen.isOpen());
   const showCameraMode = (intro = false) => {
     const card = cameraHud.modeCard();
     if (card) viewfinder.showModeCard(card, intro);
   };
   const nextCameraMode = () => {
     cameraHud.cycleMode();
+    tutorial.notify('mode');
+    showCameraMode();
+  };
+  const DIAL_BY_KEY = Object.fromEntries(Object.entries(DIAL_KEYS).map(([dial, key]) => [`Key${key}`, dial as DialId]));
+  const selectCameraDial = (dial: DialId) => {
+    const why = cameraHud.selectMode(dial);
+    if (why) {
+      hud.toast(why);
+      return;
+    }
     tutorial.notify('mode');
     showCameraMode();
   };
@@ -2906,23 +3016,35 @@ async function bootstrap(): Promise<void> {
     { capture: true }
   );
   window.addEventListener('keydown', (e) => {
+    // Tab mantingut (es repeteix) tampoc no ha de passejar el focus pels botons
+    if (e.code === 'Tab' && cameraSystem.isViewfinderActive() && !screens.isOpen() && !isTyping(e)) e.preventDefault();
     if (e.repeat) return;
+    // Ctrl és ajupir-se: dins el visor, amb Ctrl premut també es gira la càmera i es trien dials
+    if (e.ctrlKey && !e.altKey && !e.metaKey && viewfinderHasMouse() && (e.code === 'KeyV' || DIAL_BY_KEY[e.code])) {
+      e.preventDefault();
+      if (e.code === 'KeyV') toggleView();
+      else selectCameraDial(DIAL_BY_KEY[e.code]);
+      return;
+    }
     if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (exitScreen.isOpen()) return;
     if (e.code === 'KeyF') togglePhotoMode();
     const inViewfinder = cameraSystem.isViewfinderActive();
+    if (e.code === 'KeyV') toggleView();
+    // Dins el visor, B, O, I i E trien dial i X obre les opcions; al carrer són pantalles i música.
+    if (inViewfinder && !screens.isOpen() && (DIAL_BY_KEY[e.code] || e.code === 'KeyX')) {
+      if (e.code === 'KeyX') viewfinder.toggleSettings();
+      else selectCameraDial(DIAL_BY_KEY[e.code]);
+      return;
+    }
     // Dins el visor, G canvia la guia de composició i T marca amb el teleobjectiu (més avall).
     if (e.code === 'KeyG' && inViewfinder) viewfinder.cycleGuide(cameraSystem.getState().activeGuide);
     else if (e.code === 'KeyH') deliverPhotos();
     else if (e.code === 'KeyL' && !inViewfinder) shop.openCatalogAtFocus();
     else if (SCREEN_KEYS[e.code] && e.code !== 'KeyA' && !(e.code === 'KeyT' && inViewfinder)) toggleScreenByKey(SCREEN_KEYS[e.code]);
-    if (e.code === 'Tab' && cameraSystem.isViewfinderActive()) {
-      e.preventDefault();
-      viewfinder.toggleSettings();
-    }
-    // El mateix que el ratolí, amb teclat: R canvia de mode i − / + el valor.
+    // El mateix que el ratolí, amb teclat: Tab o R canvia de mode i − / + el valor.
     if (cameraSystem.isViewfinderActive() && e.code === 'KeyZ') toggleFocusMode();
-    if (cameraSystem.isViewfinderActive() && e.code === 'KeyR') {
+    if (cameraSystem.isViewfinderActive() && (e.code === 'KeyR' || (e.code === 'Tab' && !screens.isOpen()))) {
       nextCameraMode();
     }
     if (cameraSystem.isViewfinderActive() && /^(Minus|Equal|NumpadSubtract|NumpadAdd|BracketLeft|BracketRight)$/.test(e.code)) {
@@ -3133,6 +3255,7 @@ async function bootstrap(): Promise<void> {
       quiet: !!tutorial.isActive() || shop.isInside(),
       covered: cameraSystem.isViewfinderActive() || screens.isOpen() || startScreen.isOpen(),
     });
+    gearWheel.update();
     shop.update(deltaSec);
     livingEvents.update(deltaSec, paused);
     nature.update(deltaSec, player.position, player.isCrouched(), environment.getState().timeOfDay, livingEvents.isActive('aus'), paused);
@@ -3230,7 +3353,7 @@ async function bootstrap(): Promise<void> {
 
   // Accés de depuració només en mode desenvolupament (captures de prova)
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, people, livingEvents, THREE, engine, player, environment, loader, carrilet, multiplayerBots, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, getTutorialStage: () => tutorialStage };
+    (window as unknown as Record<string, unknown>).__ffc = { parkedCars, encounters, progression, playLog, races, getRace: () => raceRun, nature, seasonalTrees, natureAlbum, npcCrowd, people, livingEvents, THREE, engine, player, environment, loader, carrilet, multiplayerBots, travelWithCarrilet, hud, mapData, cameraSystem, viewfinder, profileStore, cityZones, soundscape, soundPanel, musicPlayer, streetProps, railings, shop, screens, exitScreen, tutorial, startScreen, mobilityHud, movementSounds, surfaceProbe, underpasses, playerProfile, fieldGuide, worldCorrections, colorProgress, missions, office, course, album, retouches, pointsCounter, gearReveal, gearWheel, getTutorialStage: () => tutorialStage };
   }
 
   // Mentre es llegeix la història, la ciutat es continua baixant per sota.

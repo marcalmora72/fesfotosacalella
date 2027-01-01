@@ -127,7 +127,8 @@ export class ShopController {
       this.modules = Promise.all([import('./ShopInterior'), import('./ShopCatalogView')]).then(
         ([{ ShopInterior }, { ShopCatalogView }]) => {
           const toTarget = (id: string): ShopTarget => ({ type: 'equipment', itemId: id, label: SHORT_LABEL[id] ?? id });
-          const equipment = EQUIPMENT_SHEETS.map((s) => toTarget(s.item.id));
+          // A les vitrines, només el que es ven: el mòbil ja el porta tothom
+          const equipment = EQUIPMENT_SHEETS.filter((s) => s.item.costTickets > 0).map((s) => toTarget(s.item.id));
           const complements: ShopTarget[] = COMPLEMENT_GROUPS.flatMap((g) =>
             g.options.map((o): ShopTarget => ({ type: 'complement', group: g.group, optionId: o.id, label: SHORT_LABEL[o.id] ?? o.label }))
           );
@@ -371,7 +372,7 @@ export class ShopController {
         : cameraSystem.selectLens(sheet.item.targetId as PlayerProfile['unlockedLenses'][number], profile);
     if (!ok) return { ok: false, message: 'Encara no el tens.' };
     this.deps.onProfileChanged();
-    return { ok: true, message: sheet.item.kind === 'camera' ? `${sheet.item.name}: equipada.` : `${sheet.item.name}: muntat.` };
+    return { ok: true, message: sheet.item.kind === 'camera' && sheet.item.targetId !== 'mobil_basic' ? `${sheet.item.name}: equipada.` : `${sheet.item.name}: ${sheet.item.kind === 'camera' ? 'equipat' : 'muntat'}.` };
   }
 
   private hasReflex(): boolean {

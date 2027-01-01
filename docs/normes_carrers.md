@@ -15,6 +15,7 @@ El resultat és sempre el mateix: cada plaça i cada arbre depenen només de la 
 | `voreres` | `totes dues` | Vorera elevada a banda i banda, de façana a façana |
 | `vies`, `entre` | tram d'OSM, o dos carrers | La norma només val per a aquell tram |
 | `zona` | `blava`, `verda` | Color de les línies de les places; si no es diu, blava |
+| `sentit` | un costat | Cap on miren els cotxes aparcats, a tot el carrer. Si no es diu, cada cotxe mira cap on vol |
 | `origen` | text | Qui ho va demanar, quan i amb quina font |
 
 Els costats són `mar`, `muntanya`, `llevant` (cap a Pineda) i `garbí` (cap a Sant Pol). Un nom de carrer, un camp o un valor que no existeix atura el generador. «Carrer de Sant Jaume» i «Carrer Sant Jaume» són el mateix carrer: OSM els escriu de totes dues maneres i abans la norma es perdia en un dels trams.
@@ -24,6 +25,8 @@ Els costats són `mar`, `muntanya`, `llevant` (cap a Pineda) i `garbí` (cap a S
 1. Edita la llista.
 2. `npm run build:level`, `python blender/build_street_props.py`, `node blender/build_nature_catalog.mjs` i `npm run build`.
 3. `python blender/check_street_rules.py` (compta el que hi ha de debò a cada carrer i falla si alguna norma no es compleix) i `python blender/check_street_collisions.py`.
+
+El `sentit` no surt del nivell: per canviar-lo n'hi ha prou amb `python blender/build_car_directions.py` i `npm run build`. A Sant Isidre és `mar`, que és de baixada (al joc, de 9,7 m a Sant Jaume fins a 4,0 m a baix) i també el sentit únic d'OSM.
 
 ## Barris repassats
 
