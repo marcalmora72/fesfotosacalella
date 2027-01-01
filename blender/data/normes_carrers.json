@@ -15,7 +15,7 @@
     { "carrer": "Carrer de Colom", "entre": ["Carrer de Sant Jaume", "Carrer de la Riera"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
     { "carrer": "Carrer de Colom", "entre": ["Carrer de la Riera", "Carrer de Jovara"], "cotxes": "garbí", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
     { "carrer": "Carrer de Barcelona", "cotxes": "muntanya", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
-    { "carrer": "Carrer de Sant Isidre", "entre": ["Carrer de la Riera", "Carrer de Jovara"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
+    { "carrer": "Carrer de Sant Isidre", "entre": ["Carrer de la Riera", "Carrer de Jovara"], "cotxes": "llevant", "sentit": "mar", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025); sentit de baixada, usuari, 31-12-2026" },
     { "carrer": "Carrer de les Ànimes", "entre": ["Carrer de Sant Jaume", "Carrer de Bruguera"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
     { "carrer": "Carrer de les Ànimes", "entre": ["Carrer de Bruguera", "Carrer de Jovara"], "cotxes": "garbí", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
     { "carrer": "Carrer de les Ànimes", "entre": ["Carrer de Jovara", "Carrer d'Anselm Clavé"], "cotxes": "llevant", "origen": "plànol de Gestvia (gener 2025); costat, Street View (febrer 2025)" },
