@@ -1,10 +1,11 @@
-/** Les quatre zones del Quadern. Són de joc: agrupen llocs propers, no barris oficials. */
-export type ZoneId = 'nucli_antic' | 'passeig_litoral' | 'fabrica_eixample' | 'far_torretes';
+/** Les zones del Quadern. Són de joc: agrupen llocs propers, no barris oficials. */
+export type ZoneId = 'nucli_antic' | 'passeig_litoral' | 'fabrica_eixample' | 'parc_dalmau' | 'far_torretes';
 
 export const ZONES: readonly { id: ZoneId; title: string }[] = [
   { id: 'nucli_antic', title: 'Nucli Antic' },
   { id: 'passeig_litoral', title: 'Passeig i Litoral' },
   { id: 'fabrica_eixample', title: 'Fàbrica i Eixample' },
+  { id: 'parc_dalmau', title: 'Parc Dalmau' },
   { id: 'far_torretes', title: 'Far i Torretes' },
 ];
 
@@ -20,8 +21,12 @@ const PLACES: Record<ZoneId, readonly string[]> = {
   ],
   fabrica_eixample: [
     'fabrica_llobet_guri', 'mercat_municipal', 'biblioteca_costa_fornaguera', 'escola_bressol_el_carrilet', 'teatre_orfeo_calellenc',
-    'ca_aleix_serra', 'escola_lestonnac', 'convent_sant_agusti', 'parc_dalmau', 'refugi_antiaeri_parc_dalmau', 'lapida_parc_dalmau',
+    'ca_aleix_serra', 'escola_lestonnac', 'convent_sant_agusti',
     'escola_el_far', 'memoria_bombardeig_llobet_guri', 'refugi_antiaeri_la_granja', 'escola_la_minerva', 'pavello_municipal_esports', 'hospital_sant_jaume', 'tanatori_municipal', 'guardia_civil', 'policia_local',
+  ],
+  parc_dalmau: [
+    'parc_dalmau', 'refugi_antiaeri_parc_dalmau', 'lapida_parc_dalmau', 'pergola_parc_dalmau', 'monument_jaume_dalmau', 'placa_del_brollador',
+    'jardi_de_lestany', 'escales_del_laberint', 'font_dels_lleons', 'pati_de_los_parc_dalmau', 'escultures_pati_de_los', 'bassa_de_la_pedrera',
   ],
   far_torretes: [
     'far_de_calella', 'les_torretes', 'platja_les_roques', 'roca_grossa', 'mirador_lluis_companys', 'escorxador_municipal', 'hotels_garbi', 'piscina_municipal_dory_strobl',
