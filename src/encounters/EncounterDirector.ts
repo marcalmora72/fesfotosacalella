@@ -4,6 +4,7 @@ import type { CalellaLoader } from '../CalellaLoader';
 import type { PersonCategory } from '../types';
 import type { MapData, MapPoi } from '../ui/hud/MapData';
 import { hasLineOfSight } from '../world/ArrivalZones';
+import type { PeopleRenderer } from '../people/PeopleRenderer';
 import { EncounterCast } from './EncounterCast';
 import {
   ENCOUNTER_TUNING as T,
@@ -55,9 +56,10 @@ export class EncounterDirector {
     scene: THREE.Scene,
     private readonly loader: CalellaLoader,
     private readonly map: MapData,
+    people: PeopleRenderer,
     private readonly random: () => number = Math.random
   ) {
-    this.cast = new EncounterCast(scene);
+    this.cast = new EncounterCast(scene, people);
   }
 
   getPois(): readonly MapPoi[] {

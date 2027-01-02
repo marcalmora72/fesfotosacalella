@@ -44,75 +44,14 @@ export interface CommunityPhotoEntry {
 
 const VOTES_STORAGE_KEY = 'fotofilm_calella_community_votes_v1';
 
-function createProceduralPreview(
-  title: string,
-  skyTop: string,
-  skyBottom: string,
-  accentColor: string,
-  silhouette: 'far' | 'esglesia' | 'passeig' | 'fabrica' | 'torretes'
-): string {
-  const canvas = document.createElement('canvas');
-  canvas.width = 480;
-  canvas.height = 300;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-
-  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  grad.addColorStop(0, skyTop);
-  grad.addColorStop(0.68, skyBottom);
-  grad.addColorStop(1, '#0f172a');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-  ctx.fillRect(0, 210, canvas.width, 90);
-
-  ctx.fillStyle = accentColor;
-  if (silhouette === 'far') {
-    ctx.fillRect(300, 120, 28, 95);
-    ctx.beginPath();
-    ctx.arc(314, 114, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
-    ctx.beginPath();
-    ctx.moveTo(314, 114);
-    ctx.lineTo(40, 60);
-    ctx.lineTo(40, 140);
-    ctx.closePath();
-    ctx.fill();
-  } else if (silhouette === 'esglesia') {
-    ctx.fillRect(190, 130, 100, 82);
-    ctx.fillRect(226, 75, 28, 60);
-    ctx.beginPath();
-    ctx.moveTo(222, 75);
-    ctx.lineTo(240, 48);
-    ctx.lineTo(258, 75);
-    ctx.closePath();
-    ctx.fill();
-  } else if (silhouette === 'passeig') {
-    for (let x = 50; x <= 410; x += 65) {
-      ctx.fillRect(x, 150, 8, 60);
-      ctx.beginPath();
-      ctx.arc(x + 4, 140, 24, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (silhouette === 'fabrica') {
-    ctx.fillRect(90, 135, 300, 75);
-    ctx.fillRect(120, 115, 70, 20);
-    ctx.fillRect(290, 115, 70, 20);
-  } else {
-    ctx.fillRect(150, 115, 24, 95);
-    ctx.fillRect(300, 125, 24, 85);
-  }
-
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.fillRect(0, 266, canvas.width, 34);
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 13px system-ui, sans-serif';
-  ctx.fillText(title, 14, 288);
-
-  return canvas.toDataURL('image/png');
-}
+/** Captures del mateix joc, amb l'objectiu, l'hora i el temps de cada fitxa (blender/capture_story_photos.mjs). */
+const SAMPLE_PHOTOS: Record<string, string> = {
+  comm_far_capvespre: 'far',
+  comm_esglesia_pluja: 'esglesia',
+  comm_passeig_fira: 'passeig',
+  comm_fabrica_llobet: 'fabrica',
+  comm_torretes_tele: 'torretes',
+};
 
 export class CommunityGallery {
   private entries: CommunityPhotoEntry[] = [];
@@ -232,28 +171,12 @@ export class CommunityGallery {
       },
     ];
 
-    const visuals: Array<{
-      skyTop: string;
-      skyBottom: string;
-      accent: string;
-      sil: 'far' | 'esglesia' | 'passeig' | 'fabrica' | 'torretes';
-    }> = [
-      { skyTop: '#1e3a8a', skyBottom: '#f59e0b', accent: '#f8fafc', sil: 'far' },
-      { skyTop: '#020617', skyBottom: '#1e293b', accent: '#cbd5e1', sil: 'esglesia' },
-      { skyTop: '#475569', skyBottom: '#94a3b8', accent: '#1e293b', sil: 'passeig' },
-      { skyTop: '#7c2d12', skyBottom: '#fb923c', accent: '#fef3c7', sil: 'fabrica' },
-      { skyTop: '#312e81', skyBottom: '#f472b6', accent: '#0f172a', sil: 'torretes' },
-    ];
-
-    this.entries = seeds.map((s, idx) => {
-      const v = visuals[idx];
-      return {
-        ...s,
-        osmUrl: buildOpenStreetMapUrl(s.geoCoord.lat, s.geoCoord.lon, 18),
-        dataUrl: createProceduralPreview(s.locationName, v.skyTop, v.skyBottom, v.accent, v.sil),
-        myVote: this.savedVotes[s.id],
-      };
-    });
+    this.entries = seeds.map((s) => ({
+      ...s,
+      osmUrl: buildOpenStreetMapUrl(s.geoCoord.lat, s.geoCoord.lon, 18),
+      dataUrl: `${import.meta.env.BASE_URL}images/arxiu/${SAMPLE_PHOTOS[s.id]}.webp`,
+      myVote: this.savedVotes[s.id],
+    }));
   }
 
   /**
