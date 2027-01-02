@@ -281,6 +281,26 @@ for _part in (LIONS_WALL[:4], LIONS_WALL[4:]):      # el tram de darrere de la f
     _ends = [0.0, 0.55, 0.9, 1.0] if _part is LIONS_WALL[:4] or _part[0] == LIONS_WALL[0] else [1.0, 0.9, 0.55, 0.0]
     WALLS.append({"k": "pedra", "t": 0.4, "p": [[r2(x), r2(y), r2(Z_LIONS - 0.6), r2(Z_LIONS + 1.25 + 0.75 * e)] for (x, y), e in zip(_part, _ends)], "b": 0, "c": 1})
 SOLIDS.append(_lw.buffer(0.35, cap_style="flat"))
+# Estany de les Oques: caixa de parets entre el passeig (a dalt) i la plaça del Brollador (a baix). La planta surt del plànol
+GEESE_R, GEESE_W, GEESE_D = -61.0, 2.45, 5.6
+GEESE = xy(783.3, 742.4)
+_ge = frame(*GEESE, GEESE_R)
+Z_GEESE = h1(*_ge(1.2, 0))
+GEESE_BOX = [_ge(0, GEESE_W), _ge(-GEESE_D, GEESE_W), _ge(-GEESE_D - 0.75, GEESE_W * 0.6), _ge(-GEESE_D - 1.0, 0), _ge(-GEESE_D - 0.75, -GEESE_W * 0.6), _ge(-GEESE_D, -GEESE_W), _ge(0, -GEESE_W)]
+GEESE_POLY = Polygon(GEESE_BOX)
+_gl = LineString(GEESE_BOX)
+for _s in np.arange(0.2, _gl.length - 0.1, 0.5):
+    _q, _r = _gl.interpolate(_s), _gl.interpolate(_s + 0.1)
+    _l = _q.distance(_r) or 1
+    _nx, _ny = -(_r.y - _q.y) / _l, (_r.x - _q.x) / _l
+    if GEESE_POLY.contains(Point(_q.x + _nx * 0.3, _q.y + _ny * 0.3)):
+        _nx, _ny = -_nx, -_ny
+    _out = (_q.x + _nx * 0.3, _q.y + _ny * 0.3)
+    CUTS.append((_q.x - _nx * 0.25, _q.y - _ny * 0.25, Z_GEESE - 0.1))
+    CUTS.append((*_out, min(h1(_q.x + _nx * 1.3, _q.y + _ny * 1.3), Z_GEESE + 1.75)))
+burn(GEESE_POLY.buffer(-0.2), lambda x, y: Z_GEESE - 0.1)
+CUT_ZONE = CUT_ZONE.union(_gl.buffer(0.5, cap_style="flat"))
+SOLIDS.append(GEESE_POLY.buffer(0.25))
 # Darrere de La Minerva el terreny del nivell queda més amunt: un mur aguanta el desnivell
 _m = [(-20.4, 251.3, 13.7), (-23.7, 252.8, 14.8), (-22.9, 258.0, 16.2), (-22.0, 263.6, 17.5), (-25.2, 268.4, 19.4)]
 WALLS.append({"k": "pedra", "t": 0.4, "p": [[x, y, r2(h1(x + 0.6, y) - 1.2), z] for x, y, z in _m], "b": 0, "c": 1})
@@ -291,7 +311,7 @@ wall(STAGE_WALL, "vermell", 0.35, 0.25, 1.3, cap="clar")
 wall([(436, 226), (446, 219)], "pedra", 0.4, 0.5)
 wall([(268, 183), (300, 178), (330, 152), (358, 124)], "pedra", 0.4, 0.3)
 # Terrasses de joc
-wall([(742, 562), (788, 527), (830, 494), (905, 436)], "mao", 0.35, 0.35)
+wall([(742, 562), (788, 527), (830, 494), (905, 436)], "pedra", 0.4, 0.3, cap=False)
 wall([(64.6, 355), (69.5, 364.9), (74.4, 374.6)], "pedra", 0.4, 0.3, local=True)
 # Peu del talús a banda i banda del refugi: mur vermell amb un banc corregut
 SHELTER_WALLS = [[(74.4, 374.6), (76.2, 376.8), (79.6, 380.3), (82.6, 382.5), (85.6, 384.8), _sh(SHELTER_LEN, SHELTER_HALF + 0.35)[:2]],
@@ -488,12 +508,13 @@ for _s in (-1, 1):
     put("banc", _gf, 3.2, _s * 4.4, _ga + 180 - _s * 20, (0.6, 1.8), var=1)
     put("fanal", _gf, 3.4, _s * 5.6, _ga, (0.3, 0.3), var=1)
 put("paperera", _gf, 9.5, 5.0, 0, (0.5, 0.5))
-item("font_jordi", 833.5, 767, -122.0, (1.0, 2.2), z=h1(*xy(829, 775)))
+item("estany_oques", 783.3, 742.4, GEESE_R, None, z=Z_GEESE)
+item("font_jordi", 768.5, 708.5, 165.0, (0.9, 0.9))
 item("fanal", 862, 800, 180, (0.3, 0.3))
 item("bust", 863, 291, face(863, 291, 830, 296), (0.7, 0.7), var=0)
 item("dalmau", 787, 914, face(787, 914, 855, 878), (1.3, 1.3))
 put("capelleta", _li, 4.4, 6.0, LIONS_R, (0.9, 0.9))
-item("torxa", 768, 560, face(768, 560, 745, 560), (0.9, 0.9))
+item("torxa", 762, 630, face(762, 630, 790, 690), (1.1, 1.1))
 item("serveis", 588, 662, face(588, 662, 640, 690), (4.2, 15.0))
 item("casa", 640, 588, face(640, 588, 668, 610), (4.0, 7.0))
 item("torre", 640, 520, 0, (3.6, 3.6))
@@ -619,7 +640,7 @@ PLAY = [Polygon(px((762, 490), (842, 432), (826, 414), (841, 405), (868, 428), (
         Polygon(px((170, 128), (186, 106), (240, 62), (296, 27), (338, 40), (354, 80), (340, 100), (292, 134), (244, 174), (224, 176)))]
 FOREST = REGION.difference(SAULO).difference(HARD)
 PAINT = [["sauló", rings(SAULO)], ["dur", rings(HARD)], ["joc", rings(unary_union(PLAY[:2]))], ["sorra", rings(PLAY[2])],
-         ["vivaces", rings(plan_poly("vivaces"))], ["verd", rings(unary_union([plan_poly("entapissant"), plan_poly("arbust")]))],
+         ["vivaces", rings(plan_poly("vivaces"))], ["verd", rings(unary_union([plan_poly("entapissant"), plan_poly("arbust")]).difference(GEESE_POLY.buffer(0.3)))],
          ["maó", rings(MIRANDA.intersection(REGION))]]
 
 # ---------------------------------------------------------------- arbres

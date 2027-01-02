@@ -1844,6 +1844,79 @@
       ]
     },
     {
+      "id": "estany_de_les_oques",
+      "name": "Estany de les Oques i font de Sant Jordi",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, entre el passeig dels Plàtans i la plaça del Brollador",
+      "lat": 41.616427,
+      "lon": 2.659194,
+      "elevationM": 12,
+      "arrivalRadiusM": 30,
+      "revealRadiusM": 16,
+      "style": "Estany ornamental amb gelosia",
+      "era": "Segle XX",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "24mm",
+        "50mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Des de dalt, la barana corbada tanca el quadre i porta la mirada fins a la plaça. Des de baix, posa la reixa verda en primer terme.",
+      "sources": [
+        "Pla director del Parc Dalmau (Ajuntament de Calella, 2015)",
+        "Calella Comunicació, «L'Estany de les Oques» (2026)",
+        "Mapes de Patrimoni Cultural (Diputació de Barcelona), node 97479",
+        "Fotografies aportades per l'usuari (no incloses)"
+      ]
+    },
+    {
+      "id": "estatua_parc_dalmau",
+      "name": "Estàtua de ferro del Parc Dalmau",
+      "circuit": "litoral_natura",
+      "address": "Parc Dalmau, entrada dels jocs de baix",
+      "lat": 41.616652,
+      "lon": 2.659148,
+      "elevationM": 13,
+      "arrivalRadiusM": 30,
+      "revealRadiusM": 14,
+      "style": "Escultura de fosa sobre columna",
+      "era": "Segle XX",
+      "difficulty": 1,
+      "isHeroAsset": false,
+      "isHQ": false,
+      "exhibitionType": null,
+      "recommendedLenses": [
+        "50mm",
+        "85mm"
+      ],
+      "recommendedLight": [
+        "dia",
+        "capvespre"
+      ],
+      "recommendedWeather": [
+        "assolellat",
+        "nuvol"
+      ],
+      "specialEvents": [],
+      "photoTips": "Ajup-te i fes un contrapicat: el braç enlaire es retalla contra el cel. Amb 85 mm, separa la columna blava dels plàtans.",
+      "sources": [
+        "Pla director del Parc Dalmau (Ajuntament de Calella, 2015)",
+        "APHIC, «El Parc Dalmau»",
+        "Fotografies aportades per l'usuari (no incloses)"
+      ]
+    },
+    {
       "id": "pergola_parc_dalmau",
       "name": "Pèrgola i roserar del Parc Dalmau",
       "circuit": "litoral_natura",
