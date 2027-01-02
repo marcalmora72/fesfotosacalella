@@ -1059,6 +1059,7 @@ def build_recinte_escola_pia(sc, foot):
     for k, sp in enumerate(solids):
         foot["footprints"].append({
             "name": f"Heroi_EscolaPia_mur_{k}",
+            **({"enclosureOf": "escola_lestonnac"} if k in (0, 1, 5) else {}),      # murs de 5 m: tapen la vista dels altres llocs
             "polygon": [[round(x, 2), round(z, 2)] for x, z in sp.buffer(.6, join_style=2).exterior.coords[:-1]],
             "solid": [[round(x, 2), round(z, 2)] for x, z in sp.exterior.coords[:-1]]})
     print(f"Recinte de l'Escola Pia: {n_mur} trams de mur ({ring.exterior.length:.0f} m de perímetre), {len(solids)} sòlids")

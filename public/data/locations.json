@@ -619,6 +619,24 @@
       "era": "Segle XX",
       "difficulty": 1,
       "isHeroAsset": true,
+      "photoPoints": [
+        {
+          "lat": 41.617217,
+          "lon": 2.661611
+        },
+        {
+          "lat": 41.617312,
+          "lon": 2.661756
+        },
+        {
+          "lat": 41.617406,
+          "lon": 2.661901
+        },
+        {
+          "lat": 41.617477,
+          "lon": 2.66201
+        }
+      ],
       "isHQ": true,
       "exhibitionType": "festimatge",
       "recommendedLenses": [
